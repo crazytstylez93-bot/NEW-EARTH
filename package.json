@@ -1,0 +1,17 @@
+{
+  "name": "new-earth",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "description": "Eden: a living world god game. Source in src/, built into one dist/index.html.",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "test": "node --test tests/unit/",
+    "sim": "node tests/sim.mjs",
+    "e2e": "node build.mjs && node tests/e2e.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
