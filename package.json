@@ -7,7 +7,7 @@
   "scripts": {
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",
-    "test": "node --test tests/unit/",
+    "test": "node --test \"tests/unit/*.test.mjs\"",
     "sim": "node tests/sim.mjs",
     "e2e": "node build.mjs && node tests/e2e.mjs"
   },

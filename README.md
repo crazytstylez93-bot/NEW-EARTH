@@ -1,0 +1,71 @@
+# NEW EARTH (Eden)
+
+A browser god game: a living island where every villager has its own mind. You are **The Lord**. You can watch,
+change the speed, skip time, and speak to one person at a time at the shrine. They tell the others what they
+*understood*, and decide for themselves what to believe.
+
+The plan, with progress: **[ROADMAP.md](ROADMAP.md)**.
+
+## Play
+
+Open `dist/index.html` in a browser. It is one self-contained file (no server, no network needed). Without the
+artifact `sample` capability, villagers think with the built-in rules instead of Claude.
+
+## Build and test
+
+```bash
+npm install
+```
+
+```bash
+npm run build          # src/ → dist/index.html   (npm run watch rebuilds on change)
+```
+
+```bash
+npm test               # unit tests in Node: registry, plan validation, saves, simulation, AI minds (stubbed)
+```
+
+```bash
+npm run sim            # 100 years headless, rules only; yearly metrics; fails if everyone dies
+npm run sim -- --years 50 --seeds 1,2,3 --every 5
+```
+
+```bash
+npm run e2e            # builds, then drives the real page in headless Chromium (screenshots in tests/out/)
+```
+
+## Code map (`src/`)
+
+| Folder | What lives there |
+|---|---|
+| `core/` | constants, seedable random numbers, the calendar (36-day year, 4 seasons) |
+| `state.js` | the world `G`, shared UI state, `hooks` (the only way the simulation talks to the UI) |
+| `data/` | **knowledge** (`knowledge.js`) and **items, buildings, recipes** (`registry.js`) as plain data |
+| `world/` | terrain, objects and their indexes, pathfinding |
+| `sim/` | people, construction sites, **actions** (`defineAction`), rule brain, world step, the devil |
+| `ai/` | Claude access, plan validation + per-person world rules (`plan.js`), minds, the shrine conversation |
+| `persist/` | save format and migrations (`migrate.js`), IndexedDB/localStorage (`storage.js`) |
+| `render/`, `ui/` | canvas drawing; panels, input, time controls |
+| `main.js` | start-up and the frame loop |
+
+The simulation (`core`, `data`, `world`, `sim`, `ai`, `persist/migrate.js`) never touches the DOM, so it runs in Node.
+
+### Adding things
+
+- **A building or recipe:** add an entry to `src/data/registry.js` with its `requires`. Prompts, plan validation,
+  the rule brain's site work and the UI pick it up.
+- **A verb:** one `defineAction('verb', { requires, params, doc, label, run })` in `src/sim/actions.js`.
+  `params` describes what an AI plan may set; `doc` is the prompt line (`<param>` is filled with the values that
+  person may use).
+- **Knowledge:** add it to `src/data/knowledge.js`. A person only sees and can plan actions whose knowledge they have.
+- **A change to the save shape:** bump `SAVE_VERSION` in `src/persist/migrate.js` and add `MIGRATIONS[oldVersion]`,
+  plus a test in `tests/unit/save.test.mjs`.
+
+## Saves
+
+Stored in IndexedDB (`eden` database), with localStorage as a fallback. Saves from the old v2 game
+(`eden_world_v2` in localStorage) are found and migrated automatically when you press *Continue*.
+
+## History
+
+`legacy/` holds the original single-file v2 game and its build scripts, for reference.

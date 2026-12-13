@@ -1,0 +1,142 @@
+// Browser test of the built game (dist/index.html) with headless Chromium.
+//   npm run e2e        (builds first)
+// Screenshots go to tests/out/.
+import { createRequire } from 'module';
+import fs from 'fs';
+import assert from 'assert/strict';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const URL_ = new URL('../dist/index.html', import.meta.url).href;
+const OUT = new URL('./out/', import.meta.url);
+fs.mkdirSync(OUT, { recursive: true });
+const shot = name => new URL(name, OUT).pathname;
+const v2save = fs.readFileSync(new URL('./fixtures/v2-save.json', import.meta.url), 'utf8');
+
+// A stand-in for Claude, so AI code paths run without a network.
+const STUB = `window.__calls={minds:0,convo:0,devil:0};
+window.claude={use:async n=>{if(n!=='sample')return null;
+  return async prompt=>{
+    if(prompt.startsWith('Reply with'))return{text:'OK'};
+    await new Promise(r=>setTimeout(r,20));
+    if(prompt.includes('inner minds')){__calls.minds++;const v=JSON.parse(prompt.split('VILLAGERS:\\n')[1]);
+      return{text:JSON.stringify(v.map(x=>({id:x.id,thought:'I wonder what lies beyond the sea.',say:'',plan:[{a:'gather',what:'berries',n:2},{a:'eat'}]})))}}
+    if(prompt.includes('kneeling at the stone shrine')){__calls.convo++;return{text:'{"reply":"I hear you. You want us to share. Will you stay with us?","will_tell":"The voice wants us to share.","feeling":"awe","trust":5}'}}
+    if(prompt.includes('trickster')){__calls.devil++;return{text:'{"whisper":"They do not love you."}'}}
+    return{text:'{}'}}}};`;
+
+const results = [];
+async function check(name, fn) {
+  try { await fn(); results.push(['ok', name]); console.log('ok  ', name); }
+  catch (e) { results.push(['FAIL', name]); console.log('FAIL', name, '\n     ', e.message.split('\n')[0]); }
+}
+
+const browser = await chromium.launch();
+async function page(ctx, opts = {}) {
+  const pg = await ctx.newPage({ viewport: { width: 1500, height: 850 } });
+  pg.errors = [];
+  pg.on('pageerror', e => pg.errors.push(String(e)));
+  pg.on('console', m => { if (m.type() === 'error') pg.errors.push(m.text()); });
+  if (opts.stub) await pg.addInitScript(STUB);
+  await pg.goto(URL_);
+  return pg;
+}
+const years = (pg, n) => pg.evaluate(n => { const E = __eden, G = E.G, end = G.T + n * 36 * 1440; while (G.T < end && G.people.length) E.step(10); }, n);
+
+// 1. New world, play, save, reload, continue.
+{
+  const ctx = await browser.newContext();
+  const pg = await page(ctx);
+  let saved;
+  await check('fresh start shows no Continue button', async () => {
+    await pg.waitForTimeout(300);
+    assert.equal(await pg.isVisible('#contBtn'), false);
+  });
+  await check('new world runs a year and every tab renders', async () => {
+    await pg.click('#newBtn');
+    await pg.waitForFunction(() => __eden.G);
+    await years(pg, 1);
+    for (const t of ['ppl', 'vg', 'chr', 'opt', 'vil']) { await pg.click(`#tabs button[data-t=${t}]`); await pg.waitForTimeout(150); }
+    await pg.evaluate(() => { __eden.ui.sel = __eden.G.people[0].id; });
+    await pg.waitForTimeout(400);
+    assert.match(await pg.textContent('#tabBody'), /Knows how to/);
+    await pg.screenshot({ path: shot('e2e-play.png') });
+    assert.deepEqual(pg.errors, []);
+  });
+  await check('save goes to IndexedDB', async () => {
+    saved = await pg.evaluate(async () => { const ok = await __eden.saveWorld(); return { ok, backend: __eden.storage.backend, T: __eden.G.T, pop: __eden.G.people.length }; });
+    assert.equal(saved.ok, true);
+    assert.equal(saved.backend, 'indexedDB');
+  });
+  await check('reload and continue restores the same world', async () => {
+    await pg.evaluate(() => { __eden.G.set.autosave = false; });
+    await pg.reload();
+    await pg.waitForSelector('#contBtn', { state: 'visible' });
+    await pg.click('#contBtn');
+    await pg.waitForTimeout(300);
+    const now = await pg.evaluate(() => ({ T: __eden.G.T, pop: __eden.G.people.length, v: __eden.G.v }));
+    assert.equal(now.v, 3);
+    assert.equal(now.pop, saved.pop);
+    assert.ok(now.T >= saved.T && now.T - saved.T < 600, `time jumped: ${saved.T} -> ${now.T}`);
+    assert.deepEqual(pg.errors, []);
+  });
+  await check('delete save and restart leaves no save behind', async () => {
+    pg.once('dialog', d => d.accept());
+    await pg.click('#tabs button[data-t=opt]');
+    await pg.click('#resetW');
+    await pg.waitForLoadState('load');
+    await pg.waitForTimeout(500);
+    assert.equal(await pg.isVisible('#contBtn'), false);
+  });
+  await ctx.close();
+}
+
+// 2. A save from the old game (localStorage, v2) is found and migrated.
+{
+  const ctx = await browser.newContext();
+  const pg = await page(ctx);
+  await check('an old v2 save continues and is migrated', async () => {
+    await pg.evaluate(s => localStorage.setItem('eden_world_v2', s), v2save);
+    await pg.reload();
+    await pg.waitForSelector('#contBtn', { state: 'visible' });
+    await pg.click('#contBtn');
+    await pg.waitForTimeout(300);
+    const r = await pg.evaluate(() => ({ v: __eden.G.v, know: __eden.G.people.every(p => p.know.length > 0), pop: __eden.G.people.length }));
+    assert.equal(r.v, 3); assert.ok(r.know); assert.equal(r.pop, JSON.parse(v2save).people.length);
+    await years(pg, 1);
+    assert.deepEqual(pg.errors, []);
+  });
+  await ctx.close();
+}
+
+// 3. AI minds and talking at the shrine, through the real UI, with the stub.
+{
+  const ctx = await browser.newContext();
+  const pg = await page(ctx, { stub: true });
+  await check('AI minds think and plans run', async () => {
+    await pg.click('#newBtn');
+    await pg.waitForFunction(() => __eden.G);
+    await pg.evaluate(() => { const E = __eden; let n = 0; while (!E.G.shrineBuilt && n++ < 5000) E.step(10); E.ui.speed = 4; });
+    await pg.waitForFunction(() => __calls.minds > 0 && __eden.G.people.some(p => p.thought), null, { timeout: 15000 });
+    assert.match(await pg.textContent('#ai'), /Claude/);
+  });
+  await check('the Lord speaks to a villager and gets an answer', async () => {
+    const id = await pg.evaluate(() => __eden.G.people[0].id);
+    await pg.selectOption('#callSel', String(id));
+    await pg.click('#callBtn');
+    await pg.evaluate(() => { const E = __eden; let n = 0; while (!(E.G.convo && E.G.convo.arrived) && n++ < 2000) E.step(5); });
+    await pg.waitForSelector('#cvIn:not([disabled])');
+    await pg.fill('#cvIn', 'I am with you. Share what you have.');
+    await pg.click('#cvSend');
+    await pg.waitForFunction(() => document.querySelectorAll('#cvLog .b.p').length > 0, null, { timeout: 10000 });
+    assert.match(await pg.textContent('#cvLog'), /Will you stay with us/);
+    await pg.screenshot({ path: shot('e2e-shrine.png') });
+    await pg.click('#cvEnd');
+    assert.deepEqual(pg.errors, []);
+  });
+  await ctx.close();
+}
+
+await browser.close();
+const failed = results.filter(r => r[0] === 'FAIL').length;
+console.log(`\n${results.length - failed}/${results.length} passed`);
+process.exit(failed ? 1 : 0);
