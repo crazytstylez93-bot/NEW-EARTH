@@ -108,6 +108,27 @@ const years = (pg, n) => pg.evaluate(n => { const E = __eden, G = E.G, end = G.T
   await ctx.close();
 }
 
+// 2b. Without IndexedDB (some sandboxes), saves fall back to localStorage.
+{
+  const ctx = await browser.newContext();
+  await ctx.addInitScript(() => { try { Object.defineProperty(window, 'indexedDB', { value: undefined }); } catch (e) { /* ignore */ } });
+  const pg = await page(ctx);
+  await check('without IndexedDB, saves use localStorage and continue works', async () => {
+    await pg.click('#newBtn');
+    await pg.waitForFunction(() => __eden.G);
+    await years(pg, .5);
+    const r = await pg.evaluate(async () => { __eden.G.set.autosave = false; const ok = await __eden.saveWorld(); return { ok, backend: __eden.storage.backend, pop: __eden.G.people.length }; });
+    assert.equal(r.ok, true); assert.equal(r.backend, 'localStorage');
+    await pg.reload();
+    await pg.waitForSelector('#contBtn', { state: 'visible' });
+    await pg.click('#contBtn');
+    await pg.waitForTimeout(300);
+    assert.equal(await pg.evaluate(() => __eden.G.people.length), r.pop);
+    assert.deepEqual(pg.errors, []);
+  });
+  await ctx.close();
+}
+
 // 3. AI minds and talking at the shrine, through the real UI, with the stub.
 {
   const ctx = await browser.newContext();
