@@ -6,13 +6,13 @@ Technology stops at the classical (ancient) era: no gunpowder, printing or engin
 
 **Status:** ✅ done · 🔨 in progress · ⬜ not started · ★ essential
 
-**Now working on:** Phase 0, steps 0.5–0.7 (testing saves, the test harness, the browser test)
+**Now working on:** Phase 0 is finished except publishing (0.8). Next: Phase 1, starting with housing (1.1).
 
 ## Overview
 
 | Phase | Theme | Status |
 |---|---|---|
-| 0 | Foundation (code structure, saves, tests) | 🔨 in progress |
+| 0 | Foundation (code structure, saves, tests) | ✅ (publish pending) |
 | 1 | Survival without help | ⬜ |
 | 2 | Knowledge and research tree | ⬜ |
 | 3 | Society | ⬜ |
@@ -25,7 +25,7 @@ Each phase ends with a playable build, a test run and a short "what changed" not
 
 ---
 
-## Phase 0 – Foundation 🔨
+## Phase 0 – Foundation ✅
 
 Nothing changes in gameplay yet. This phase makes everything after it possible.
 
@@ -35,14 +35,35 @@ Nothing changes in gameplay yet. This phase makes everything after it possible.
 | 0.2 | ★ Split the 125 KB file into modules in `src/`, built by esbuild into one `dist/index.html` | ✅ |
 | 0.3 | ★ One registry for items, buildings, recipes and actions; each entry has `requires: [knowledge]` | ✅ |
 | 0.4 | ★ Every villager has a `know` list; the rules an AI mind sees are generated from what that person knows | ✅ |
-| 0.5 | ★ Saves: version number, migrations (your v2 saves keep working), IndexedDB with localStorage fallback | 🔨 written, being tested |
-| 0.6 | ★ Headless test harness: run 100 years without AI in Node, print yearly metrics, assert survival | ⬜ |
-| 0.7 | Browser test of the built game (loads, no errors, save, reload, continue) | ⬜ |
+| 0.5 | ★ Saves: version number, migrations (your v2 saves keep working), IndexedDB with localStorage fallback | ✅ |
+| 0.6 | ★ Headless test harness: run 100 years without AI in Node, print yearly metrics, assert survival (`npm run sim`) | ✅ |
+| 0.7 | Browser test of the built game: play, save, reload, continue, old v2 save, no-IndexedDB fallback, AI minds, shrine talk (`npm run e2e`, 9 checks) | ✅ |
 | 0.8 | Publish the new build to the live artifact | ⬜ |
 
 **Done when:** the built game plays the same as v2, old saves load, and `npm test` plus `npm run sim` pass.
 
 ## Phase 1 – Survival without help ⬜
+
+### Found by the Phase 0 test harness (fix first)
+The 100-year runs (`npm run sim -- --seeds 1,2,3`) show the population booming to ~100 and then crashing:
+- **Starvation with full storage:** 190 of 224 deaths in one run were starvation while the sheds held 20,000+ food.
+- **Runaway construction:** finished sites get re-created by people still carrying the old plan, e.g. 246 fields or 116 fire pits.
+- **One hut for everyone:** grown children keep their parents' hut, so 1–2 huts serve 100 people.
+- **Speed:** 100 years with ~100 people takes 1–5 minutes headless; skipping decades in the browser is slow.
+
+The old v2 build shows the same building and housing problems (37 storage sheds and 1 hut for 76 people at year 51).
+
+### 1.1 ★ Housing: a hut holds 1–8 people (your rule) ⬜
+- A hut belongs to a **household** and never holds more than **8**.
+- A household is a couple (or a single adult) plus their children. Children always live with their parents
+  until 16; adult children may stay until they find a partner, as long as there is room.
+- A new couple needs their own hut; until it is built they stay with one of their families if there is room.
+- Old people may move in with an adult child's household.
+- Adults without family may share a hut with siblings or close friends (good relations), up to the limit.
+- When a hut is full, the oldest child who is an adult moves out and a hut site is marked for them.
+- The Village tab shows each hut with its people and free places.
+
+### The rest of Phase 1
 - ⬜ 6. ★ Settlement planner replacing `genTasks()`: seasonal foresight, food quotas, job assignment.
 - ⬜ 7. ★ Food preservation and storage (drying, smoking, salting, pottery jars, spoilage).
 - ⬜ 8. ★ Professions and labour division (skill XP for every activity).
@@ -51,7 +72,7 @@ Nothing changes in gameplay yet. This phase makes everything after it possible.
 - ⬜ 11. Disasters: drought, harsh winter, storm, flood, wildfire, famine.
 - ⬜ 12. Children learn by watching parents and elders.
 
-**Done when:** rules-only, the population survives 100 years and grows past the winter food limit.
+**Done when:** rules-only, the population survives 100 years in every test seed without a starvation crash, nobody lives in a hut with more than 8 people, and the number of buildings stays sensible.
 
 ## Phase 2 – Knowledge and research tree ⬜
 - ⬜ 13. ★ Knowledge belongs to individuals. It spreads by teaching and is lost if all knowers die (until writing).
@@ -114,5 +135,6 @@ Nothing changes in gameplay yet. This phase makes everything after it possible.
 ---
 
 ## Log
+- **2026-12-13** – Phase 0 tests: 15 unit tests, 9 browser checks, and a 100-year simulation harness. The harness found the starvation crash, runaway building and hut overcrowding listed under Phase 1. Housing rule from you: 1–8 people per hut.
 - **2026-12-13** – Game split into modules (`src/`), built into `dist/index.html`. Actions, buildings and recipes now live in one registry; each villager has a knowledge list (shown in the Villager tab) and AI prompts are built from it. The simulation now also runs in Node without a browser (5 game years in 0.4 s).
 - **2026-12-13** – Original v2 source committed. Baseline (old build, rules only): population 2 → 10 in about 21 years, 2 huts.
