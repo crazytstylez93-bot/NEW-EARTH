@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Eden — a living world</title>
+<meta name="claude:search" content="A top-down cartoon world simulation and god game. Two people, Adam and Eva, begin in a lush valley and build a village on their own. Every villager has an AI mind, needs, friendships, children and a death. You are The Lord: read prayers at the shrine, speak to one person at a time, and speed time up or skip years. A pink tree and a dark purple shadow test their faith.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#0d1711;--panel:rgba(12,22,17,.94);--line:rgba(255,255,255,.1);--ink:#eef3e8;--mut:#98ae9d;--acc:#f2b84b;--pink:#ff7ab8;--grn:#6fcf7a;--red:#ff6b5b;--blue:#6ab7ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b140f;color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#cv{position:fixed;left:0;top:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#cv.drag{cursor:grabbing}
+button,select,input{font:inherit;color:inherit}
+button{background:#1d3126;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+button:hover{background:#27402f}
+button.on{background:var(--acc);color:#1a1405;border-color:var(--acc);font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+#top{position:fixed;left:12px;top:12px;right:412px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none}
+#top>*{pointer-events:auto}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 12px;display:flex;gap:10px;align-items:center}
+#clock b{font-size:16px;letter-spacing:.3px}
+#clock span{color:var(--mut)}
+#speeds{display:flex;gap:4px;padding:5px}
+#speeds button{min-width:42px}
+#skipwrap{display:flex;gap:6px;align-items:center}
+#skipSel{background:#1d3126;border:1px solid var(--line);border-radius:8px;padding:6px}
+#ai{font-size:12px}
+#ai i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#888;margin-right:6px}
+#ai.on i{background:var(--grn)}#ai.off i{background:var(--red)}#ai.busy i{background:var(--acc)}
+#side{position:fixed;right:0;top:0;bottom:0;width:400px;background:#0c1611;border-left:1px solid var(--line);display:flex;flex-direction:column}
+#shrine{padding:12px 14px;border-bottom:1px solid var(--line);max-height:50%;display:flex;flex-direction:column;gap:8px;min-height:190px}
+#shrine h2{margin:0;font-size:15px;color:var(--acc);display:flex;justify-content:space-between;align-items:center}
+#shrine h2 small{color:var(--mut);font-weight:400;font-size:12px}
+#inbox{overflow:auto;display:flex;flex-direction:column;gap:6px;min-height:48px}
+.msg{background:rgba(255,255,255,.05);border-radius:10px;padding:8px 10px;font-size:13px}
+.msg .who{color:var(--acc);font-weight:600}.msg .when{color:var(--mut);font-size:11px;margin-left:6px}
+.msg .row{display:flex;justify-content:flex-end;margin-top:4px}
+.msg.done{opacity:.55}
+#convo{display:none;flex-direction:column;gap:6px;min-height:0}
+#convo.show{display:flex}
+#cvHead{font-size:13px;color:var(--mut)}
+#cvLog{overflow:auto;max-height:200px;display:flex;flex-direction:column;gap:5px;padding-right:4px}
+.b{padding:7px 10px;border-radius:10px;font-size:13px;max-width:92%;white-space:pre-wrap}
+.b.lord{align-self:flex-end;background:#4b3a12;color:#ffe9a8}
+.b.p{align-self:flex-start;background:#1f3a2b}
+.b.sys{align-self:center;color:var(--mut);font-size:12px;background:none}
+#cvForm{display:flex;gap:6px}
+#cvIn{flex:1;background:#0a120d;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.callrow{display:flex;gap:6px}
+.callrow select{flex:1;background:#1d3126;border:1px solid var(--line);border-radius:8px;padding:6px;min-width:0}
+#tabs{display:flex;border-bottom:1px solid var(--line)}
+#tabs button{flex:1;border:0;border-radius:0;background:none;padding:9px 4px;color:var(--mut)}
+#tabs button.on{color:var(--acc);background:rgba(255,255,255,.04);box-shadow:inset 0 -2px var(--acc);font-weight:600}
+#tabBody{flex:1;overflow:auto;padding:12px 14px}
+.bar{height:7px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden;margin:3px 0 7px}
+.bar i{display:block;height:100%;border-radius:4px}
+.lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.sec{margin:12px 0 4px;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.8px}
+.tag{display:inline-block;background:rgba(255,255,255,.08);border-radius:999px;padding:1px 8px;margin:2px 3px 2px 0;font-size:12px}
+.mem{font-size:12.5px;color:#d5e2d6;margin:3px 0}
+.link{color:var(--blue);cursor:pointer;text-decoration:underline}
+.pr{display:flex;justify-content:space-between;gap:8px;padding:5px 6px;border-radius:7px;cursor:pointer;font-size:13px}
+.pr:hover{background:rgba(255,255,255,.07)}
+.pr small{color:var(--mut)}
+.ev{font-size:12.5px;margin:4px 0;color:#dbe7dc}.ev time{color:var(--mut);font-size:11px;margin-right:6px}
+.ev.b1{color:var(--grn)}.ev.d1{color:#ff9a8c}.ev.f1{color:var(--acc)}.ev.dv{color:#c58bff}.ev.pk{color:var(--pink)}.ev.tk{color:#9fb3a3}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:13px}
+.opt input[type=range]{width:150px}
+.note{color:var(--mut);font-size:12px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);top:70px;background:var(--panel);border:1px solid var(--acc);border-radius:12px;padding:10px 16px;opacity:0;transition:opacity .4s;pointer-events:none;max-width:520px;text-align:center;z-index:5}
+#toast.show{opacity:1}
+#skipbar{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:var(--panel);border:1px solid var(--acc);border-radius:14px;padding:12px 18px;display:none;gap:14px;align-items:center;z-index:5;min-width:360px}
+#skipbar.show{display:flex}
+#skipbar .p{flex:1}#skipbar .pb{height:8px;background:rgba(255,255,255,.12);border-radius:4px;overflow:hidden;margin-top:6px}#skipbar .pb i{display:block;height:100%;background:var(--acc)}
+#start{position:fixed;inset:0;background:radial-gradient(ellipse at center,#1a3a24 0,#0a140d 75%);display:flex;align-items:center;justify-content:center;z-index:10}
+#start .card{max-width:560px;padding:32px;text-align:center}
+#start h1{font-size:54px;margin:0;letter-spacing:6px;color:#9ce08a}
+#start p{color:#c4d6c6;line-height:1.55}
+#start .btns{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+#start button{padding:12px 22px;font-size:16px}
+#start button.main{background:var(--acc);color:#1a1405;font-weight:700;border-color:var(--acc)}
+#start small{display:block;margin-top:18px;color:var(--mut)}
+@media (max-width:900px){#side{top:auto;height:48%;width:100%;border-left:0;border-top:1px solid var(--line)}#top{right:12px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="top">
+  <div class="chip" id="clock"><b id="clk">Year 1 · Day 1</b><span id="clk2">06:00</span><span id="pop">Pop 2</span></div>
+  <div class="chip" id="speeds">
+    <button data-s="0" title="Pause (Space)">⏸</button>
+    <button data-s="1">×1</button><button data-s="2">×2</button><button data-s="4">×4</button><button data-s="8">×8</button><button data-s="16">×16</button>
+  </div>
+  <div class="chip" id="skipwrap">
+    <select id="skipSel">
+      <option value="1">1 day</option><option value="7">1 week</option><option value="30">1 month</option>
+      <option value="365" selected>1 year</option><option value="1825">5 years</option><option value="3650">10 years</option><option value="18250">50 years</option>
+    </select>
+    <button id="skipBtn">Skip ⏩</button>
+  </div>
+  <div class="chip" id="ai"><i></i><span id="aiTxt">minds</span></div>
+</div>
+
+<aside id="side">
+  <section id="shrine">
+    <h2><span>🕯 The Shrine</span><small id="shrineState"></small></h2>
+    <div id="inbox"></div>
+    <div id="convo">
+      <div id="cvHead"></div>
+      <div id="cvLog"></div>
+      <form id="cvForm" autocomplete="off"><input id="cvIn" placeholder="Speak as The Lord…" maxlength="400"><button id="cvSend">Speak</button></form>
+      <button id="cvEnd">Let them go</button>
+    </div>
+    <div class="callrow"><select id="callSel"></select><button id="callBtn">Call to shrine</button></div>
+  </section>
+  <nav id="tabs">
+    <button data-t="vil" class="on">Villager</button><button data-t="ppl">People</button><button data-t="chr">Chronicle</button><button data-t="opt">Options</button>
+  </nav>
+  <div id="tabBody"></div>
+</aside>
+
+<div id="toast"></div>
+<div id="skipbar"><div class="p"><div id="skipTxt">Skipping…</div><div class="pb"><i id="skipFill" style="width:0%"></i></div></div><button id="skipCancel">Stop</button></div>
+
+<div id="start"><div class="card">
+  <h1>EDEN</h1>
+  <p>Two people wake in a green valley. They have needs, memories and minds of their own. They will build a shrine, raise a family, and decide for themselves what to believe.</p>
+  <p>You are <b>The Lord</b>. You can watch, read their prayers, speak to one person at a time at the shrine, and move time forward.</p>
+  <div class="btns"><button class="main" id="newBtn">New world</button><button id="contBtn" style="display:none">Continue saved world</button></div>
+  <small>Drag to move · wheel to zoom · click a person · Space pauses · keys 1–5 set speed</small>
+</div></div>
+
+<script>
+'use strict';
+/* ====================== constants & helpers ====================== */
+const W=80,H=80,TS=32,DAY=1440,YEAR=365*DAY,CAP=12;
+const $=id=>document.getElementById(id);
+const rnd=Math.random,rr=(a,b)=>a+rnd()*(b-a),ri=(a,b)=>Math.floor(rr(a,b+1)),pick=a=>a[Math.floor(rnd()*a.length)];
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hash2(x,y){let h=(x*374761393+y*668265263)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
+const dayOf=t=>Math.floor(t/DAY),hourOf=t=>Math.floor(t/60)%24;
+function fmtT(t){const d=dayOf(t);return `Y${Math.floor(d/365)+1} D${d%365+1} ${String(hourOf(t)).padStart(2,'0')}:${String(Math.floor(t%60)).padStart(2,'0')}`}
+const T_GRASS=0,T_WATER=1,T_SAND=2,T_MTN=3,T_FORD=4;
+const SOLID=new Set(['tree','fruit','bush','rock','pinktree','shrine','hut','storage','fire']);
+const FV={cooked:55,meat:35,fish:30,crop:30,fruit:25,berries:12};
+const ORDER=['cooked','meat','fish','crop','fruit','berries'];
+const COST={fire:{wood:3,stone:1},hut:{wood:10,stone:2},field:{wood:4,seeds:2},storage:{wood:8,stone:2}};
+const BT={fire:60,hut:360,field:120,storage:300};
+const SKIN=['#f6d3b3','#e8b48a','#c98c5e','#a56a3f','#7a4a2a'],HAIR=['#2b1b12','#5a3520','#8a5a2b','#d9a441','#c2452d','#e6e0d0','#1a1a22'],TUNIC=['#d96a4a','#5aa0d6','#6cc070','#e6b84a','#a76bd1','#e8e2c8','#d6728f','#4fc1b0'];
+
+/* ====================== terrain ====================== */
+let ter=new Uint8Array(W*H),occ=new Int32Array(W*H),shore=[],terrCanvas=null;
+const tAt=(x,y)=>x<0||y<0||x>=W||y>=H?T_MTN:ter[y*W+x];
+function riverPt(u){return{x:16+44*u+Math.sin(u*7)*5,y:6+48*u}}
+function genTerrain(){
+  ter.fill(0);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const d=Math.min(x,y,W-1-x,H-1-y),n=(Math.sin(x*.37+y*.21)+Math.sin(x*.13-y*.29+2)+Math.sin(x*.11+y*.07+5))/3;
+    if(d+n*2.6<6)ter[y*W+x]=T_MTN;
+  }
+  const carve=(cx,cy,r)=>{for(let y=Math.floor(cy-r-1);y<=cy+r+1;y++)for(let x=Math.floor(cx-r-1);x<=cx+r+1;x++){if(x<0||y<0||x>=W||y>=H)continue;if(Math.hypot(x+.5-cx,y+.5-cy)<=r&&ter[y*W+x]!==T_MTN)ter[y*W+x]=T_WATER}};
+  for(let u=0;u<=1;u+=.002){const p=riverPt(u);carve(p.x,p.y,1.4+.5*Math.sin(u*13)+(u>.85?.8:0))}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const dd=Math.hypot(x+.5-60,y+.5-56);if(dd<7+1.2*Math.sin(x*.5)+1.2*Math.cos(y*.45)&&ter[y*W+x]!==T_MTN)ter[y*W+x]=T_WATER}
+  carve(22,54,3.2);
+  for(const u of[.3,.55,.74]){const p=riverPt(u);for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const x=Math.round(p.x)+dx,y=Math.round(p.y)+dy;if(x>=0&&y>=0&&x<W&&y<H&&ter[y*W+x]===T_WATER&&Math.hypot(dx,dy)<=2.4)ter[y*W+x]=T_FORD}}
+  const sand=[];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(ter[y*W+x]!==T_GRASS)continue;let nw=false;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const t=tAt(x+dx,y+dy);if(t===T_WATER||t===T_FORD)nw=true}if(nw)sand.push(y*W+x)}
+  for(const i of sand)ter[i]=T_SAND;
+  shore=[];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t=ter[y*W+x];if(t===T_WATER||t===T_MTN)continue;if(tAt(x+1,y)===T_WATER||tAt(x-1,y)===T_WATER||tAt(x,y+1)===T_WATER||tAt(x,y-1)===T_WATER)shore.push([x,y])}
+}
+function renderTerrain(){
+  const cv=document.createElement('canvas');cv.width=W*TS;cv.height=H*TS;const c=cv.getContext('2d');
+  const rrect=(x,y,w,h,r)=>{c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)};
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const h=hash2(x,y);c.fillStyle=`hsl(${98+h*10},${52+h*8}%,${55+h*7}%)`;c.fillRect(x*TS,y*TS,TS+1,TS+1)}
+  // soft grass patches
+  for(let i=0;i<500;i++){const x=hash2(i,7)*W*TS,y=hash2(i,9)*H*TS;c.fillStyle=`rgba(${hash2(i,3)>.5?'255,255,170':'40,120,60'},.07)`;c.beginPath();c.ellipse(x,y,30+hash2(i,5)*50,20+hash2(i,6)*30,0,0,7);c.fill()}
+  // sand
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(ter[y*W+x]===T_SAND){c.fillStyle=`hsl(${44+hash2(x,y)*5},62%,${76+hash2(y,x)*5}%)`;rrect(x*TS-2,y*TS-2,TS+4,TS+4,12);c.fill()}}
+  // water
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t=ter[y*W+x];if(t===T_WATER||t===T_FORD){c.fillStyle=t===T_FORD?'#8fdcee':`hsl(${197+hash2(x,y)*6},68%,${52+hash2(y,x)*5}%)`;rrect(x*TS-1,y*TS-1,TS+2,TS+2,t===T_FORD?4:13);c.fill()}}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t=ter[y*W+x];if(t===T_FORD){c.fillStyle='rgba(120,130,125,.9)';for(let k=0;k<4;k++){c.beginPath();c.ellipse(x*TS+6+hash2(x+k,y)*20,y*TS+6+hash2(x,y+k)*20,4,3,0,0,7);c.fill()}}}
+  c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=2;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(ter[y*W+x]!==T_WATER)continue;const e=(dx,dy)=>{const t=tAt(x+dx,y+dy);return t!==T_WATER&&t!==T_FORD};
+    c.beginPath();if(e(0,-1)){c.moveTo(x*TS+4,y*TS+3);c.lineTo(x*TS+TS-4,y*TS+3)}if(e(0,1)){c.moveTo(x*TS+4,y*TS+TS-3);c.lineTo(x*TS+TS-4,y*TS+TS-3)}if(e(-1,0)){c.moveTo(x*TS+3,y*TS+4);c.lineTo(x*TS+3,y*TS+TS-4)}if(e(1,0)){c.moveTo(x*TS+TS-3,y*TS+4);c.lineTo(x*TS+TS-3,y*TS+TS-4)}c.stroke()}
+  // flowers & tufts
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(ter[y*W+x]!==T_GRASS)continue;const h=hash2(x*3,y*5);
+    if(h<.5){c.strokeStyle='rgba(40,120,50,.55)';c.lineWidth=1.6;const px=x*TS+hash2(x,y+1)*TS,py=y*TS+hash2(x+1,y)*TS;c.beginPath();c.moveTo(px-3,py);c.lineTo(px-4,py-5);c.moveTo(px,py);c.lineTo(px,py-7);c.moveTo(px+3,py);c.lineTo(px+4,py-5);c.stroke()}
+    if(h>.93){const px=x*TS+hash2(x,y+2)*TS,py=y*TS+hash2(x+2,y)*TS;c.fillStyle=pick(['#fff','#ffe36b','#ff9ad0','#9ad0ff']);for(let k=0;k<5;k++){c.beginPath();c.arc(px+Math.cos(k*1.256)*3,py+Math.sin(k*1.256)*3,2,0,7);c.fill()}c.fillStyle='#f6a31b';c.beginPath();c.arc(px,py,1.6,0,7);c.fill()}}
+  // mountains
+  const mt=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(ter[y*W+x]===T_MTN)mt.push([x,y]);
+  for(const[x,y]of mt){c.fillStyle=`hsl(${150+hash2(x,y)*30},${10+hash2(y,x)*8}%,${40+hash2(x*2,y)*10}%)`;rrect(x*TS-4,y*TS-4,TS+8,TS+8,16);c.fill()}
+  // forest shadow near mountains
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(ter[y*W+x]===T_MTN)continue;let m=9;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++)if(tAt(x+dx,y+dy)===T_MTN)m=Math.min(m,Math.hypot(dx,dy));if(m<=3.2){c.fillStyle=`rgba(10,60,40,${(3.3-m)*.09})`;c.fillRect(x*TS,y*TS,TS,TS)}}
+  for(const[x,y]of mt){const h=hash2(x*7,y*3);if(h<.38){const bx=x*TS+16,by=y*TS+30,s=14+h*40;c.fillStyle='#8d9a96';c.beginPath();c.moveTo(bx-s,by);c.lineTo(bx,by-s*1.5);c.lineTo(bx+s,by);c.closePath();c.fill();c.fillStyle='#b9c5c1';c.beginPath();c.moveTo(bx,by-s*1.5);c.lineTo(bx+s,by);c.lineTo(bx+s*.2,by);c.closePath();c.fill();if(h<.18){c.fillStyle='#f4f8f8';c.beginPath();c.moveTo(bx,by-s*1.5);c.lineTo(bx-s*.35,by-s*1.05);c.lineTo(bx+s*.2,by-s*1.15);c.lineTo(bx+s*.38,by-s*1.0);c.closePath();c.fill()}}}
+  terrCanvas=cv;
+}
+/* ====================== objects ====================== */
+let objById=new Map(),byType={};
+function addObj(type,x,y,extra){const o=Object.assign({id:G.nextId++,type,x,y,v:Math.random()},extra||{});G.objs.push(o);objById.set(o.id,o);(byType[type]||(byType[type]=[])).push(o);if(SOLID.has(type))occ[y*W+x]=o.id;return o}
+function delObj(o){const i=G.objs.indexOf(o);if(i>=0)G.objs.splice(i,1);objById.delete(o.id);const a=byType[o.type];if(a){const j=a.indexOf(o);if(j>=0)a.splice(j,1)}if(occ[o.y*W+o.x]===o.id)occ[o.y*W+o.x]=0}
+function rebuildIndex(){objById=new Map();byType={};occ.fill(0);for(const o of G.objs){objById.set(o.id,o);(byType[o.type]||(byType[o.type]=[])).push(o);if(SOLID.has(o.type))occ[o.y*W+o.x]=o.id}}
+const walk=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&ter[y*W+x]!==T_MTN&&ter[y*W+x]!==T_WATER&&!occ[y*W+x];
+const free=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&ter[y*W+x]===T_GRASS&&!occ[y*W+x];
+function findClear(cx,cy,r){for(let rad=0;rad<30;rad++)for(let dy=-rad;dy<=rad;dy++)for(let dx=-rad;dx<=rad;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==rad)continue;const x=Math.round(cx)+dx,y=Math.round(cy)+dy;let ok=true;for(let j=-r;j<=r&&ok;j++)for(let i=-r;i<=r;i++)if(!free(x+i,y+j)){ok=false;break}if(ok)return[x,y]}return[Math.round(cx),Math.round(cy)]}
+function genObjects(){
+  const R=mulberry32(1337),rx=(a,b)=>a+R()*(b-a);
+  const rp=riverPt(.5);const S=findClear(rp.x-9,rp.y+1,3);G.shrinePos={x:S[0],y:S[1]};
+  const near=(x,y)=>Math.hypot(x-S[0],y-S[1])<6.5;
+  const tryPlace=(type,extra,pred)=>{for(let k=0;k<40;k++){const x=Math.floor(rx(6,W-6)),y=Math.floor(rx(6,H-6));if(!free(x,y)||near(x,y))continue;if(pred&&!pred(x,y))continue;return addObj(type,x,y,extra())}return null};
+  const centers=[];for(let i=0;i<8;i++)centers.push([rx(10,70),rx(10,70)]);
+  for(const[cx,cy]of centers)for(let k=0;k<17;k++){const x=Math.round(cx+(R()+R()+R()-1.5)*7),y=Math.round(cy+(R()+R()+R()-1.5)*7);if(free(x,y)&&!near(x,y))addObj('tree',x,y,{wood:4})}
+  for(let i=0;i<26;i++)tryPlace('tree',()=>({wood:4}));
+  for(let i=0;i<30;i++)tryPlace('fruit',()=>({fruit:ri(2,5)}));
+  for(let i=0;i<40;i++)tryPlace('bush',()=>({berries:ri(1,4)}));
+  for(let i=0;i<46;i++)tryPlace('rock',()=>({stone:ri(3,6)}));
+  const seeded=[[-7,5],[-5,-7],[6,7],[8,-2]];
+  for(const[dx,dy]of seeded){const p=findClear(S[0]+dx,S[1]+dy,0);if(free(p[0],p[1])&&Math.hypot(p[0]-S[0],p[1]-S[1])>3.5)addObj('fruit',p[0],p[1],{fruit:5})}
+  for(const[dx,dy]of[[-6,2],[7,4],[2,-8]]){const p=findClear(S[0]+dx,S[1]+dy,0);if(free(p[0],p[1]))addObj('bush',p[0],p[1],{berries:4})}
+  for(const[dx,dy]of[[9,9],[-9,-3]]){const p=findClear(S[0]+dx,S[1]+dy,0);if(free(p[0],p[1]))addObj('rock',p[0],p[1],{stone:6})}
+  for(const[dx,dy]of[[-10,6],[11,-1],[4,10]]){const p=findClear(S[0]+dx,S[1]+dy,0);if(free(p[0],p[1]))addObj('tree',p[0],p[1],{wood:4})}
+  for(const[dx,dy]of[[12,3],[-3,12]]){const p=findClear(S[0]+dx,S[1]+dy,0);if(free(p[0],p[1]))addObj('tree',p[0],p[1],{wood:4})}
+  addObj('shrine',S[0],S[1],{built:false,prog:0});
+  for(let i=0;i<20;i++)spawnAnimal();
+}
+function spawnAnimal(){for(let k=0;k<40;k++){const x=ri(8,W-9),y=ri(8,H-9);if(!walk(x,y)||ter[y*W+x]!==T_GRASS)continue;const rab=rnd()<.5;G.animals.push({id:G.nextId++,kind:rab?'rabbit':'deer',x:x+.5,y:y+.5,meat:rab?2:4,flee:0,fx:0,fy:0,dir:rnd()*6.28});return}}
+
+/* ====================== pathfinding ====================== */
+const GS=new Float32Array(W*H),ST=new Uint32Array(W*H),FR=new Int32Array(W*H),CL=new Uint32Array(W*H);let AST=0;
+const HF=new Float32Array(8192),HI=new Int32Array(8192);let HN=0;
+function hpush(f,i){let k=HN++;if(k>=8190){HN--;return}while(k>0){const pr=(k-1)>>1;if(HF[pr]<=f)break;HF[k]=HF[pr];HI[k]=HI[pr];k=pr}HF[k]=f;HI[k]=i}
+function hpop(){const top=HI[0];HN--;if(HN>0){const f=HF[HN],i=HI[HN];let k=0;for(;;){let l=2*k+1;if(l>=HN)break;if(l+1<HN&&HF[l+1]<HF[l])l++;if(HF[l]>=f)break;HF[k]=HF[l];HI[k]=HI[l];k=l}HF[k]=f;HI[k]=i}return top}
+function astar(sx,sy,goal,hx,hy){
+  AST++;HN=0;const s=sy*W+sx;GS[s]=0;ST[s]=AST;FR[s]=-1;hpush(0,s);let iter=0;
+  while(HN>0&&iter++<2600){
+    const i=hpop();if(CL[i]===AST)continue;CL[i]=AST;const x=i%W,y=(i/W)|0;
+    if(goal(x,y)){const path=[];let k=i;while(k!==s){path.push([k%W,(k/W)|0]);k=FR[k]}path.reverse();return path}
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;if(!walk(nx,ny))continue;if(dx&&dy&&(!walk(x+dx,y)||!walk(x,y+dy)))continue;const j=ny*W+nx;if(CL[j]===AST)continue;const g=GS[i]+(dx&&dy?1.414:1);if(ST[j]!==AST||g<GS[j]){ST[j]=AST;GS[j]=g;FR[j]=i;hpush(g+2.2*Math.hypot(nx-hx,ny-hy),j)}}
+  }
+  return null;
+}
+function setPathTo(p,tx,ty,adj){
+  const sx=Math.floor(p.x),sy=Math.floor(p.y);
+  if(adj?Math.max(Math.abs(sx-tx),Math.abs(sy-ty))<=1:(sx===tx&&sy===ty)){p.path=[];return true}
+  const path=astar(sx,sy,adj?(x,y)=>Math.max(Math.abs(x-tx),Math.abs(y-ty))<=1:(x,y)=>x===tx&&y===ty,tx,ty);
+  if(!path)return false;p.path=path;return true;
+}
+function spd(p){const a=age(p);let s=a<16?.6+.4*a/16:a>60?.8:1;if(G.T<p.sickUntil)s*=.6;return s}
+function moveAlong(p,dt){
+  let d=.15*dt*spd(p);
+  while(d>0&&p.path.length){const n=p.path[0],nx=n[0]+.5,ny=n[1]+.5,dx=nx-p.x,dy=ny-p.y,L=Math.hypot(dx,dy);if(dx)p.face=dx<0?-1:1;if(L<=d){p.x=nx;p.y=ny;d-=L;p.path.shift()}else{p.x+=dx/L*d;p.y+=dy/L*d;d=0}}
+  return p.path.length===0;
+}
+
+/* ====================== world state ====================== */
+let G=null;
+const DEFAULTSET={fert:1.5,think:3,tags:true,night:true,autoSlow:true,autosave:true,ai:true,kin:true};
+function age(p){return(G.T-p.born)/YEAR}
+const ageY=p=>Math.floor(age(p));
+const personById=id=>G.pmap.get(id);
+function newWorld(){
+  G={v:1,T:6*60,nextId:1,people:[],dead:[],objs:[],animals:[],chron:[],inbox:[],names:{},contacted:false,contactT:0,shrineBuilt:false,firsts:{},convo:null,
+     devil:{on:false,x:0,y:0,vis:0,state:'away',target:0,until:0,nextT:0,hist:[],pend:false},stats:{births:0,deaths:0},set:Object.assign({},DEFAULTSET),pmap:new Map(),lastHour:6};
+  objById=new Map();byType={};occ.fill(0);
+  genTerrain();genObjects();renderTerrain();
+  const spawn=(name,sex,dx)=>{const pos=findClear(G.shrinePos.x+dx,G.shrinePos.y+5,0);const p=mkPerson({name,sex,born:G.T-22*YEAR,x:pos[0]+.5,y:pos[1]+.5});G.names[name.toLowerCase()]=1;return p};
+  const a=spawn('Adam','m',-2),e=spawn('Eva','f',2);a.partner=e.id;e.partner=a.id;a.rel[e.id]=70;e.rel[a.id]=70;
+  for(const p of[a,e]){p.mem.push('I awoke in a green valley beside a river. I remember nothing before this.');p.mem.push('A strong feeling in my chest tells me to raise stones in the clearing nearby, and I do not know why.');p.plan=[{a:'raise'}]}
+  a.mem.push(`${e.name} woke beside me. I feel close to her.`);e.mem.push(`${a.name} woke beside me. I feel close to him.`);
+  chron('Adam and Eva wake in a green valley.','f1');
+  rebuildIndex();centerOnShrine();
+}
+function centerOnShrine(){cam.x=G.shrinePos.x*TS+TS/2;cam.y=(G.shrinePos.y+3)*TS;cam.z=1.5}
+function genName(){
+  const on=['b','d','f','g','h','k','l','m','n','r','s','t','v','z','br','kr','th','sh','ch','tr','gl'],vo=['a','e','i','o','u','ia','ea','ou','ai'],en=['','n','l','r','s','k','m','th','na','ra','la','el','en'];
+  for(let k=0;k<3000;k++){let n=pick(on)+pick(vo)+(rnd()<.55?pick(on)+pick(vo):'')+pick(en);n=n[0].toUpperCase()+n.slice(1);if(n.length<3||n.length>9)continue;if(!G.names[n.toLowerCase()]){G.names[n.toLowerCase()]=1;return n}}
+  let i=2,b=pick(on)+pick(vo)+pick(en);b=b[0].toUpperCase()+b.slice(1);while(G.names[(b+i).toLowerCase()])i++;G.names[(b+i).toLowerCase()]=1;return b+i;
+}
+function mkPerson(o){
+  const p=Object.assign({id:G.nextId++,name:'',sex:'m',born:G.T,x:0,y:0,path:[],plan:[],cur:null,src:'rules',
+    needs:{food:90,thirst:90,energy:90,social:60},health:100,mood:60,
+    traits:{kind:rr(.15,.95),brave:rr(.15,.95),curious:rr(.15,.95),social:rr(.15,.95),temper:rr(.05,.85)},faith:rr(.15,.5),
+    inv:{},mem:[],beliefs:[],rel:{},parents:[],kids:[],partner:0,home:0,preg:null,lastBirth:-1e9,curse:0,frail:0,
+    sickUntil:0,angryUntil:0,dreadUntil:0,asleep:false,held:false,bubble:null,thought:'',mission:'',lastThink:-1e9,urgent:false,
+    skin:pick(SKIN),hair:pick(HAIR),tunic:pick(TUNIC),life:60+rnd()*30,carer:0,alive:true,skill:{hunt:0,fish:0,build:0,farm:0},face:1,hurtBy:''},o||{});
+  if(!p.name)p.name=genName();
+  G.people.push(p);G.pmap.set(p.id,p);return p;
+}
+function chron(text,kind){G.chron.push({t:G.T,text,kind:kind||''});if(G.chron.length>500)G.chron.splice(0,G.chron.length-500)}
+function remember(p,text){const s=`${G.ds||fmtT(G.T).slice(0,-6)}: ${text}`;if(p.mem.length&&p.mem[p.mem.length-1].slice(p.mem[p.mem.length-1].indexOf(': '))===s.slice(s.indexOf(': ')))return;p.mem.push(s);if(p.mem.length>18)p.mem.shift()}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.remove('show'),4200)}
+const inv=(p,k)=>p.inv[k]||0;
+function addInv(p,k,n){p.inv[k]=clamp((p.inv[k]||0)+n,0,k==='wood'?14:CAP);if(!p.inv[k])delete p.inv[k]}
+const foodCount=p=>ORDER.reduce((s,k)=>s+inv(p,k),0);
+function rel(p,q){return p.rel[q.id||q]||0}
+function bumpRel(p,qid,d){p.rel[qid]=clamp((p.rel[qid]||0)+d,-100,100)}
+function kinship(p,q){if(p.parents.includes(q.id)||q.parents.includes(p.id))return 2;if(p.parents.some(a=>q.parents.includes(a)))return 1;for(const a of p.parents){const pa=personById(a);if(pa&&pa.parents.includes(q.id))return 2}for(const a of q.parents){const pa=personById(a);if(pa&&pa.parents.includes(p.id))return 2}return 0}
+function nearbyPeople(p,r){const out=[];for(const q of G.people)if(q!==p&&Math.abs(q.x-p.x)<=r&&Math.abs(q.y-p.y)<=r&&Math.hypot(q.x-p.x,q.y-p.y)<=r)out.push(q);return out}
+function nearestObj(p,type,ok,n){const a=byType[type]||[];const c=[];for(const o of a){if(ok&&!ok(o))continue;c.push([(o.x+.5-p.x)**2+(o.y+.5-p.y)**2,o])}c.sort((x,y)=>x[0]-y[0]);return c.slice(0,n||1).map(v=>v[1])}
+function pathToNearest(p,type,ok,adj){for(const o of nearestObj(p,type,ok,3)){if(setPathTo(p,o.x,o.y,adj!==false))return o}return null}
+
+/* ====================== life events ====================== */
+function die(p,cause){
+  if(!p.alive)return;p.alive=false;G.stats.deaths++;
+  const a=age(p);chron(`${p.name} died at ${Math.floor(a)} (${cause}).`,'d1');
+  G.dead.push({id:p.id,name:p.name,born:p.born,died:G.T,cause,parents:p.parents});if(G.dead.length>400)G.dead.shift();
+  const gx=Math.floor(p.x),gy=Math.floor(p.y);if(!occ[gy*W+gx]&&G.objs.length<4000&&G.dead.length<200)addObj('grave',gx,gy,{name:p.name,y:Math.floor(a)});
+  if(G.convo&&G.convo.pid===p.id)endConvo(true);
+  for(const q of G.people){if(q===p||!q.alive)continue;if(q.partner===p.id){q.partner=0;q.mood-=25;remember(q,`${p.name} died (${cause}). I am alone now.`);q.urgent=true}else if(q.kids.includes(p.id)||p.kids.includes(q.id)||(q.rel[p.id]||0)>40){q.mood-=12;remember(q,`${p.name} died (${cause}).`);if(Math.hypot(q.x-p.x,q.y-p.y)<14)q.urgent=true}if(q.carer===p.id)q.carer=0}
+  const i=G.people.indexOf(p);if(i>=0)G.people.splice(i,1);G.pmap.delete(p.id);
+  if(ui.sel===p.id)ui.sel=null;if(ui.follow===p.id)ui.follow=null;
+}
+function birth(m){
+  const f=personById(m.preg.father);const kid=mkPerson({sex:rnd()<.5?'m':'f',born:G.T,x:m.x,y:m.y,parents:[m.id].concat(f?[f.id]:[])});
+  const fa=f||m;for(const k in kid.traits)kid.traits[k]=clamp((m.traits[k]+fa.traits[k])/2+rr(-.2,.2),.05,.98);
+  kid.faith=clamp((m.faith+fa.faith)/2+rr(-.15,.15),0,1);kid.skin=pick([m.skin,fa.skin]);kid.hair=pick([m.hair,fa.hair,pick(HAIR)]);kid.tunic=pick(TUNIC);
+  kid.curse=(m.curse||fa.curse)&&rnd()<.7?1:0;kid.frail=f&&kinship(m,f)===1?1:0;kid.life=60+rnd()*30-(kid.curse?10:0)-(kid.frail?6:0);kid.carer=m.id;
+  kid.needs={food:70,thirst:80,energy:90,social:60};kid.home=m.home;kid.rel[m.id]=60;if(f)kid.rel[f.id]=50;
+  m.kids.push(kid.id);if(f)f.kids.push(kid.id);m.preg=null;m.lastBirth=G.T;G.stats.births++;
+  remember(m,`I gave birth to ${kid.name}.`);m.mood+=15;m.urgent=true;if(f){remember(f,`${m.name} gave birth to our child ${kid.name}.`);f.mood+=12;f.urgent=true}
+  chron(`${kid.name} is born to ${m.name}${f?' and '+f.name:''}.${kid.curse?' A shadow lies on the child.':''}`,'b1');
+  if(rnd()<.012+(m.health<50?.04:0)&&age(m)>16){die(m,'childbirth')}
+}
+const NIGHT=h=>h>=21||h<5;
+function isFertile(p){const a=age(p);return p.sex==='f'&&a>=16&&a<=42}
+
+/* ====================== actions ====================== */
+const GATHER={
+  fruit:{type:'fruit',ok:o=>o.fruit>0,time:15,n:4,label:'fruit tree',take(p,o){o.fruit--;addInv(p,'fruit',1);if(rnd()<.2)addInv(p,'seeds',1)}},
+  berries:{type:'bush',ok:o=>o.berries>0,time:10,n:5,label:'berry bush',take(p,o){o.berries--;addInv(p,'berries',1);if(rnd()<.15)addInv(p,'seeds',1)}},
+  wood:{type:'tree',ok:o=>o.wood>0,time:35,n:4,label:'tree',take(p,o){o.wood--;addInv(p,'wood',1);if(o.wood<=0)o.regrow=G.T+10*DAY}},
+  stone:{type:'rock',ok:o=>o.stone>0,time:45,n:2,label:'rock',take(p,o){o.stone--;addInv(p,'stone',1)}},
+  pink_fruit:{type:'pinktree',ok:o=>o.fruit>0&&(G.T-o.bornT)>180,time:8,n:1,label:'pink tree',take(p,o){o.fruit--;eatPink(p)}}
+};
+function fail(p,a,msg){if(msg)remember(p,`Tried to ${a.a} but ${msg}.`);p.lastFail={a:a.a,msg:msg||'',t:G.T};return true}
+function eatPink(p){
+  p.needs.food=Math.min(100,p.needs.food+30);const r=rnd();const nm=p.name;
+  if(r<.35){p.sickUntil=G.T+ri(3,6)*DAY;remember(p,'I ate the pink fruit. It was sweet, then my belly burned and I fell sick.');chron(`${nm} ate the pink fruit and fell ill.`,'pk')}
+  else if(r<.6){p.angryUntil=G.T+ri(2,4)*DAY;p.mood-=25;remember(p,'I ate the pink fruit. A hot anger rose in me that I cannot explain.');chron(`${nm} ate the pink fruit and was seized by anger.`,'pk')}
+  else if(r<.85){p.dreadUntil=G.T+ri(4,8)*DAY;p.mood-=15;remember(p,'I ate the pink fruit. Since then my sleep is full of terrible dreams.');chron(`${nm} ate the pink fruit and is plagued by nightmares.`,'pk')}
+  else{if(!p.curse){p.curse=1;p.life-=10}p.mood-=20;remember(p,'I ate the pink fruit and felt something cold settle in me, as if I were marked.');chron(`${nm} ate the pink fruit and was marked by a curse.`,'pk')}
+  p.urgent=true;
+  for(const q of nearbyPeople(p,8))if(q.alive){remember(q,`I saw ${nm} eat the pink fruit.`);q.urgent=true}
+}
+function speak(p,text,tone,toId){
+  text=String(text||'').slice(0,160);if(!text)return;p.bubble={text,until:G.T+80};
+  const tg=toId?personById(toId):null;
+  for(const q of nearbyPeople(p,6)){if(!q.alive||q.asleep)continue;const isT=tg&&q===tg;remember(q,`${p.name}${tg&&!isT?' (to '+tg.name+')':''} said: "${text.slice(0,110)}"`);
+    if(isT||!tg){const d={friendly:4,kind:6,neutral:1,hostile:-8,flirt:isFertile(q)||isFertile(p)?5:2}[tone||'neutral']??1;bumpRel(q,p.id,isT?d:d/2);if(isT){q.urgent=true;q.needs.social=Math.min(100,q.needs.social+15);bumpRel(p,q.id,d>0?Math.abs(d)/2+1:d/2)}}}
+  p.needs.social=Math.min(100,p.needs.social+10);
+  if(G.set.autoSlow===false)return;
+}
+function runAct(p,dt){
+  const a=p.cur;
+  switch(a.a){
+  case 'say':{speak(p,a.text,a.tone);return true}
+  case 'gather':{
+    if(a.what==='seeds'){a.t=(a.t||0)+dt;a.n=a.n||3;if(!a.s){a.s=1}while(a.t>=20&&(a.got||0)<a.n){a.t-=20;a.got=(a.got||0)+1;addInv(p,'seeds',1)}return(a.got||0)>=a.n}
+    const gi=GATHER[a.what];if(!gi)return fail(p,a,'did not know how');
+    if(!a.s){const o=pathToNearest(p,gi.type,gi.ok);if(!o)return fail(p,a,`found no ${gi.label} to use`);a.oid=o.id;a.want=clamp(a.n||gi.n,1,8);a.got=0;a.s='go';a.t=0}
+    if(a.s==='go'){if(moveAlong(p,dt)){a.s='work'}else return false}
+    const o=objById.get(a.oid);if(!o||!gi.ok(o)){return a.got>0||fail(p,a,'it was already used up')}
+    a.t+=dt;while(a.t>=gi.time&&gi.ok(o)&&a.got<a.want){a.t-=gi.time;if(a.what!=='pink_fruit'&&inv(p,a.what)>=(a.what==='wood'?14:CAP)){a.got=a.want;break}gi.take(p,o);a.got++}
+    return a.got>=a.want||!gi.ok(o);}
+  case 'drink':{
+    if(!a.s){if(inv(p,'water')>0){a.s='work';a.t=0}else{let best=null,bd=1e9;for(const[x,y]of shore){if(occ[y*W+x])continue;const d=(x+.5-p.x)**2+(y+.5-p.y)**2;if(d<bd){bd=d;best=[x,y]}}if(!best||!setPathTo(p,best[0],best[1],false))return fail(p,a,'could not reach water');a.s='go'}}
+    if(a.s==='go'){if(moveAlong(p,dt))a.s='work';else return false}
+    if(a.s==='work'){if(inv(p,'water')>0&&p.needs.thirst<80){p.needs.thirst=Math.min(100,p.needs.thirst+25*inv(p,'water'));delete p.inv.water}
+      p.needs.thirst=Math.min(100,p.needs.thirst+dt*3);if(p.needs.thirst>=98){for(const q of nearbyPeople(p,3))if(q.carer===p.id)q.needs.thirst=100;return true}}return false}
+  case 'collect_water':{
+    if(!a.s){let best=null,bd=1e9;for(const[x,y]of shore){if(occ[y*W+x])continue;const d=(x+.5-p.x)**2+(y+.5-p.y)**2;if(d<bd){bd=d;best=[x,y]}}if(!best||!setPathTo(p,best[0],best[1],false))return fail(p,a,'could not reach water');a.s='go'}
+    if(a.s==='go'){if(moveAlong(p,dt)){a.s='work';a.t=0}else return false}
+    a.t+=dt;if(a.t>=15){p.inv.water=4;return true}return false}
+  case 'eat':{
+    if(!a.s){if(foodCount(p)<=0)return fail(p,a,'had nothing to eat');a.s=1;a.t=0}
+    a.t+=dt;while(a.t>=12&&p.needs.food<92){let k=ORDER.find(k=>inv(p,k)>0);if(!k)return true;a.t-=12;addInv(p,k,-1);p.needs.food=Math.min(100,p.needs.food+FV[k]);if((k==='meat'||k==='fish')&&rnd()<.1){p.sickUntil=Math.max(p.sickUntil,G.T+2*DAY);remember(p,'The raw meat made me sick.')}}
+    if(p.needs.food>=92||foodCount(p)<=0){for(const q of nearbyPeople(p,3))if(q.carer===p.id&&q.needs.food<60){q.needs.food=Math.min(100,q.needs.food+25)}return true}return false}
+  case 'fish':{
+    if(!a.s){let best=null,bd=1e9;for(const[x,y]of shore){if(occ[y*W+x])continue;const d=(x+.5-p.x)**2+(y+.5-p.y)**2;if(d<bd){bd=d;best=[x,y]}}if(!best||!setPathTo(p,best[0],best[1],false))return fail(p,a,'could not reach water');a.s='go';a.t=0}
+    if(a.s==='go'){if(moveAlong(p,dt))a.s='work';else return false}
+    a.t+=dt;if(a.t>=60){if(rnd()<.45+p.skill.fish*.4){const n=ri(1,2);addInv(p,'fish',n);p.skill.fish=Math.min(1,p.skill.fish+.03);remember(p,`I caught ${n} fish.`)}else remember(p,'The fish got away.');return true}return false}
+  case 'hunt':{
+    if(!a.s){let best=null,bd=1e9;for(const an of G.animals){const d=(an.x-p.x)**2+(an.y-p.y)**2;if(d<bd){bd=d;best=an}}if(!best)return fail(p,a,'saw no animals');a.aid=best.id;a.s='go';a.t=0;a.rp=0;if(!setPathTo(p,Math.floor(best.x),Math.floor(best.y),true))return fail(p,a,'could not reach the animal')}
+    const an=G.animals.find(z=>z.id===a.aid);if(!an)return fail(p,a,'the animal was gone');
+    if(a.s==='go'){a.rp+=dt;if(Math.hypot(an.x-p.x,an.y-p.y)<1.8){a.s='work';a.t=0}else{if(a.rp>20||!p.path.length){a.rp=0;if(!setPathTo(p,Math.floor(an.x),Math.floor(an.y),true))return fail(p,a,'lost the animal')}moveAlong(p,dt);a.hunt=(a.hunt||0)+dt;if(a.hunt>360)return fail(p,a,'the animal ran too far');return false}}
+    a.t+=dt;if(a.t>=30){const sp=inv(p,'spear')>0;const ch=(sp?.55:.2)+p.skill.hunt*.3-(an.kind==='rabbit'?.05:0)+(age(p)<16?-.15:0);
+      if(rnd()<ch){G.animals.splice(G.animals.indexOf(an),1);addInv(p,'meat',an.meat);p.skill.hunt=Math.min(1,p.skill.hunt+.05);remember(p,`I hunted a ${an.kind} and got ${an.meat} meat.`);if(!G.firsts.hunt){G.firsts.hunt=1;chron(`${p.name} made the first kill with a hunt.`,'f1')}}
+      else{an.flee=G.T+240;an.fx=an.x-p.x;an.fy=an.y-p.y;remember(p,`The ${an.kind} escaped me.`)}return true}return false}
+  case 'craft_spear':{
+    if(!a.s){if(inv(p,'wood')<2||inv(p,'stone')<1)return fail(p,a,'lacked 2 wood and 1 stone for a spear');a.s=1;a.t=0}
+    a.t+=dt;if(a.t>=40){addInv(p,'wood',-2);addInv(p,'stone',-1);p.inv.spear=1;remember(p,'I made a spear.');if(!G.firsts.spear){G.firsts.spear=1;chron(`${p.name} made the first spear.`,'f1')}return true}return false}
+  case 'cook':{
+    if(!a.s){if(inv(p,'meat')+inv(p,'fish')<=0)return fail(p,a,'had no raw meat or fish to cook');const o=pathToNearest(p,'fire');if(!o)return fail(p,a,'there was no fire');a.s='go';a.t=0}
+    if(a.s==='go'){if(moveAlong(p,dt)){a.s='work'}else return false}
+    a.t+=dt;while(a.t>=20&&(inv(p,'meat')+inv(p,'fish'))>0){a.t-=20;const k=inv(p,'meat')>0?'meat':'fish';addInv(p,k,-1);addInv(p,'cooked',1)}
+    if(inv(p,'meat')+inv(p,'fish')<=0){return true}return false}
+  case 'build':{
+    const kind=a.kind;if(!COST[kind])return fail(p,a,'did not know how to build that');
+    if(!a.s){const miss={};for(const k in COST[kind]){const need=COST[kind][k]-inv(p,k);if(need>0)miss[k]=need}
+      if(Object.keys(miss).length){p.missing=miss;return fail(p,a,`lacked ${Object.entries(miss).map(([k,v])=>v+' '+k).join(', ')} for a ${kind}`)}
+      let ax=p.x,ay=p.y;const home=objById.get(p.home);
+      if(a.near==='shrine'){ax=G.shrinePos.x;ay=G.shrinePos.y}else if(a.near==='home'&&home){ax=home.x;ay=home.y}else if(a.near==='river'&&shore.length){let bd=1e9;for(const[x,y]of shore){const d=(x-p.x)**2+(y-p.y)**2;if(d<bd){bd=d;ax=x;ay=y}}}else if(!a.near&&home){ax=home.x;ay=home.y}else if(!a.near){ax=G.shrinePos.x;ay=G.shrinePos.y}
+      const site=findSite(kind,Math.round(ax),Math.round(ay));if(!site)return fail(p,a,'found no good place');a.sx=site[0];a.sy=site[1];if(!setPathTo(p,a.sx,a.sy,true))return fail(p,a,'could not reach the place');a.s='go';a.t=0}
+    if(a.s==='go'){if(moveAlong(p,dt)){a.s='work'}else return false}
+    if(!(kind==='field'?free(a.sx,a.sy):free(a.sx,a.sy))){return fail(p,a,'the place was taken')}
+    a.t+=dt*(1+p.skill.build*.5)*(age(p)<16?.5:1);
+    if(a.t>=BT[kind]){for(const k in COST[kind])addInv(p,k,-COST[kind][k]);
+      const o=addObj(kind,a.sx,a.sy,kind==='hut'?{owner:p.id}:kind==='field'?{state:'empty',plantT:0}:kind==='storage'?{inv:{}}:{});
+      p.skill.build=Math.min(1,p.skill.build+.04);
+      if(kind==='hut'){p.home=o.id;if(p.partner){const q=personById(p.partner);if(q&&!q.home)q.home=o.id}for(const k of p.kids){const q=personById(k);if(q&&age(q)<16)q.home=o.id}}
+      remember(p,`I built a ${kind}.`);p.mood+=6;
+      const nm={fire:'a fire pit',hut:'a hut',field:'a field',storage:'a storage shed'}[kind];
+      if(!G.firsts[kind]){G.firsts[kind]=1;chron(`${p.name} built the first ${kind}.`,'f1')}else if(kind==='hut'||kind==='storage')chron(`${p.name} built ${nm}.`,'f1');
+      return true}return false}
+  case 'raise':{
+    const s=byType.shrine&&byType.shrine[0];if(!s)return true;if(s.built)return true;
+    if(!a.s){if(!setPathTo(p,s.x,s.y,true))return fail(p,a,'could not reach the shrine site');a.s='go'}
+    if(a.s==='go'){if(moveAlong(p,dt))a.s='work';else return false}
+    s.prog+=dt/360;if(s.prog>=1){s.built=true;s.prog=1;G.shrineBuilt=true;chron('Adam and Eva finished the shrine of stones. The Lord may now speak.','f1');toast('The shrine is built. You may now speak to them.');remember(p,'We raised a shrine of stones. It hums quietly.');p.mood+=10;p.urgent=true;return true}return false}
+  case 'farm':{
+    const planting=a.task!=='harvest';
+    if(!a.s){if(planting&&inv(p,'seeds')<1)return fail(p,a,'had no seeds');const o=pathToNearest(p,'field',f=>planting?f.state==='empty':f.state==='ripe',false);if(!o)return fail(p,a,planting?'there was no empty field':'nothing was ripe');a.fid=o.id;a.s='go';a.t=0}
+    if(a.s==='go'){if(moveAlong(p,dt))a.s='work';else return false}
+    const f=objById.get(a.fid);if(!f)return fail(p,a,'the field vanished');a.t+=dt;
+    if(a.t>=40){if(planting&&f.state==='empty'&&inv(p,'seeds')>0){addInv(p,'seeds',-1);f.state='planted';f.plantT=G.T;p.skill.farm=Math.min(1,p.skill.farm+.03);if(!G.firsts.plant){G.firsts.plant=1;chron(`${p.name} planted the first crop.`,'f1')}}
+      else if(!planting&&f.state==='ripe'){addInv(p,'crop',6+Math.floor(p.skill.farm*3));addInv(p,'seeds',2);f.state='empty';remember(p,'I harvested the field.');if(!G.firsts.harvest){G.firsts.harvest=1;chron(`${p.name} brought in the first harvest.`,'f1')}}return true}return false}
+  case 'deposit':case 'withdraw':{
+    if(!a.s){const o=pathToNearest(p,'storage',a.a==='withdraw'?s=>Object.values(s.inv).some(v=>v>0):null);if(!o)return fail(p,a,'there was no storage with what I needed');a.sid=o.id;a.s='go';a.t=0}
+    if(a.s==='go'){if(moveAlong(p,dt))a.s='work';else return false}
+    const s=objById.get(a.sid);if(!s)return true;a.t+=dt;if(a.t<20)return false;
+    if(a.a==='deposit'){let keep=2;for(const k of ORDER){const n=inv(p,k);const mv=Math.max(0,n-(keep>0?Math.min(keep,n):0));keep-=Math.min(keep,n);if(mv>0){s.inv[k]=(s.inv[k]||0)+mv;addInv(p,k,-mv)}}
+      for(const k of['wood','stone','seeds']){const n=inv(p,k)-(k==='seeds'?2:4);if(n>0){s.inv[k]=(s.inv[k]||0)+n;addInv(p,k,-n)}}}
+    else{const w=a.what||'food';if(w==='food'){let n=5;for(const k of ORDER){while(n>0&&(s.inv[k]||0)>0&&foodCount(p)<CAP){s.inv[k]--;addInv(p,k,1);n--}}}else{const n=Math.min(s.inv[w]||0,6);if(n>0){s.inv[w]-=n;addInv(p,w,n)}}}
+    return true}
+  case 'sleep':{
+    if(!a.s){const home=objById.get(p.home);if(home&&Math.hypot(home.x-p.x,home.y-p.y)>1.6){if(setPathTo(p,home.x,home.y,true))a.s='go';else a.s='sleep'}else a.s='sleep'}
+    if(a.s==='go'){if(moveAlong(p,dt))a.s='sleep';else return false}
+    if(a.s==='sleep'){p.asleep=true;p.path=[];a.s='z';a.inhome=!!objById.get(p.home)&&Math.hypot(objById.get(p.home).x-p.x,objById.get(p.home).y-p.y)<2}
+    return false}
+  case 'rest':{a.t=(a.t||0)+dt;p.needs.energy=Math.min(100,p.needs.energy+dt*.05);return a.t>=(a.d||60)}
+  case 'wander':{
+    if(!a.s){for(let k=0;k<12;k++){const x=Math.floor(p.x+rr(-9,9)),y=Math.floor(p.y+rr(-9,9));if(walk(x,y)&&setPathTo(p,x,y,false)){a.s='go';break}}if(!a.s)return true}
+    return moveAlong(p,dt)}
+  case 'talk':case 'court':case 'give':{
+    const q=personById(a.to);if(!q||!q.alive||q===p)return fail(p,a,'that person was not there');
+    if(!a.s){a.s='go';a.t=0;a.rp=0}
+    if(a.s==='go'){a.rp+=dt;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<=1.6)a.s='work';else{if(!p.path.length||a.rp>30){a.rp=0;if(!setPathTo(p,Math.floor(q.x),Math.floor(q.y),true))return fail(p,a,'could not reach '+q.name)}moveAlong(p,dt);a.go=(a.go||0)+dt;if(a.go>480)return fail(p,a,'could not find '+q.name);return false}}
+    a.t+=dt;if(a.t<20)return false;
+    if(a.a==='talk'){speak(p,a.say||'Hello.',a.tone,q.id)}
+    else if(a.a==='give'){const it=a.item||'fruit',n=Math.min(clamp(a.n||2,1,6),inv(p,it));if(n<=0)return fail(p,a,`had no ${it} to give`);addInv(p,it,-n);addInv(q,it,n);bumpRel(q,p.id,8);bumpRel(p,q.id,3);remember(q,`${p.name} gave me ${n} ${it}.`);remember(p,`I gave ${n} ${it} to ${q.name}.`);q.urgent=true;if(a.say)speak(p,a.say,'kind',q.id)}
+    else{speak(p,a.say||'I enjoy being near you.','flirt',q.id);
+      const ka=kinship(p,q),ok=!p.partner&&!q.partner&&age(p)>=16&&age(q)>=16&&p.sex!==q.sex&&ka<2&&(ka===0||G.set.kin);
+      if(ok&&rel(p,q)>=20&&rel(q,p)>=15&&rnd()<.45+rel(q,p)/200){p.partner=q.id;q.partner=p.id;bumpRel(p,q.id,15);bumpRel(q,p.id,15);p.mood+=15;q.mood+=15;remember(p,`${q.name} and I are partners now.`);remember(q,`${p.name} and I are partners now.`);chron(`${p.name} and ${q.name} became partners.`,'b1');const h=objById.get(p.home)||objById.get(q.home);if(h){p.home=h.id;q.home=h.id}p.urgent=q.urgent=true}
+      else if(ok)bumpRel(q,p.id,3)}
+    return true}
+  case 'pray':{
+    if(!a.s){const s=byType.shrine&&byType.shrine[0];if(!s||!s.built)return fail(p,a,'there was no shrine');if(!setPathTo(p,s.x,s.y,true))return fail(p,a,'could not reach the shrine');a.s='go';a.t=0}
+    if(a.s==='go'){if(moveAlong(p,dt)){a.s='work';p.kneel=true;
+        const txt=String(a.say||prayerText(p)).slice(0,220);p.bubble={text:txt,until:G.T+120};
+        G.inbox.push({id:G.nextId++,pid:p.id,name:p.name,text:txt,t:G.T,answered:false});if(G.inbox.length>60)G.inbox.shift();remember(p,'I prayed at the shrine.');p.mood+=4;
+        if(G.contacted||true){ui.newPrayer=(ui.newPrayer||0)+1;if(G.set.autoSlow&&ui.speed>1&&!ui.skip){setSpeed(1);toast(`${p.name} is praying at the shrine.`)}else if(!ui.skip)toast(`${p.name} prays at the shrine.`)}}else return false}
+    a.t+=dt;if(a.t>=90){p.kneel=false;return true}return false}
+  case 'attend':{
+    if(!a.s){const s=byType.shrine&&byType.shrine[0];if(!s||!s.built)return true;if(!setPathTo(p,s.x,s.y,true)){return true}a.s='go';p.kneel=false}
+    if(a.s==='go'){if(moveAlong(p,dt)){a.s='wait';p.kneel=true;a.t=0;p.path=[];if(G.convo&&G.convo.pid===p.id)convoArrived()}else return false}
+    if(a.s==='wait'){p.held=true;a.t+=dt;if(a.t>900||!G.convo||G.convo.pid!==p.id){p.held=false;p.kneel=false;return true}}return false}
+  case 'other':{a.t=(a.t||0)+dt;if(!a.s){a.s=1;p.bubble={text:String(a.text||'…').slice(0,120),until:G.T+90};remember(p,`I tried: ${String(a.text||'something').slice(0,100)}`);p.mood+=1}return a.t>=30}
+  default:return true;
+  }
+}
+function prayerText(p){
+  const n=p.needs;
+  if(n.thirst<35)return pick(['Voice, my throat is dry. Please guide us to water.','Voice, we thirst. Hear us.']);
+  if(n.food<35)return pick(['Voice, we are hungry. Is there food you can show us?','I am hungry, Voice. Please do not forget us.']);
+  if(p.mood<35)return pick(['I feel heavy and I do not know why. Are you there?','Something troubles me, Voice. Please speak.']);
+  if(p.mood>75)return pick(['Voice, thank you for this good day.','I am glad to be alive, Voice.']);
+  return pick(['Voice, are you there? We built this place for you.','I came to listen, Voice. What do you want from us?','Voice, show us how we should live.']);
+}
+function findSite(kind,ax,ay){
+  const nearSolid=(x,y)=>{for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const xx=x+i,yy=y+j;if(xx<0||yy<0||xx>=W||yy>=H)continue;const id=occ[yy*W+xx];if(id){const o=objById.get(id);if(o&&(o.type==='hut'||o.type==='storage'||o.type==='shrine'||o.type==='fire'))return true}}return false};
+  for(let r=1;r<=16;r++){const c=[];for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const x=ax+dx,y=ay+dy;if(!free(x,y))continue;if(kind==='field'){if(Math.hypot(x-G.shrinePos.x,y-G.shrinePos.y)<3)continue}else if(nearSolid(x,y))continue;if(x<7||y<7||x>W-8||y>H-8)continue;c.push([x,y])}if(c.length)return pick(c)}
+  return null;
+}
+
+/* ====================== behaviour (rules) ====================== */
+function hasObj(type){return(byType[type]||[]).length>0}
+function fallbackPlan(p){
+  const n=p.needs,h=hourOf(G.T),a=age(p),ad=a>=16,night=NIGHT(h);
+  if(a<5)return[{a:'rest',d:90}];
+  if(n.thirst<42)return[{a:'drink'}];
+  if(n.food<48){
+    if(foodCount(p)>0)return[{a:'eat'}];
+    const st=(byType.storage||[]).find(s=>ORDER.some(k=>(s.inv[k]||0)>0));if(st)return[{a:'withdraw',what:'food'},{a:'eat'}];
+    const opts=[];if(hasObj('fruit'))opts.push([{a:'gather',what:'fruit',n:5},{a:'eat'}]);if(hasObj('bush'))opts.push([{a:'gather',what:'berries',n:5},{a:'eat'}]);
+    if(ad&&inv(p,'spear')&&G.animals.length)opts.push([{a:'hunt'},{a:'cook'},{a:'eat'}]);
+    if(p.sex==='f'||rnd()<.5)opts.push([{a:'fish'},{a:'eat'}]);
+    return pick(opts.length?opts:[[{a:'fish'},{a:'eat'}]]);
+  }
+  if(n.energy<28||(night&&n.energy<80)){return[{a:'sleep'}]}
+  if(night)return[{a:'rest',d:60}];
+  const plan=[];
+  // spiritual
+  if(G.shrineBuilt&&rnd()<.04+p.faith*.1)return[{a:'pray'}];
+  if(a<16){const c=personById(p.carer)||personById(p.parents[0]);if(c&&Math.hypot(c.x-p.x,c.y-p.y)>6&&setPathTo(p,Math.floor(c.x),Math.floor(c.y),true))return[{a:'wander'}];
+    return pick([[{a:'wander'}],[{a:'rest',d:40}],[{a:'gather',what:'berries',n:2}],[{a:'gather',what:'fruit',n:2}]]);}
+  // missing materials from last failed build
+  if(p.missing){const m=p.missing;p.missing=null;const out=[];for(const k in m){if(k==='wood')out.push({a:'gather',what:'wood',n:Math.min(8,m[k])});else if(k==='stone')out.push({a:'gather',what:'stone',n:Math.min(4,m[k])});else if(k==='seeds')out.push({a:'gather',what:'seeds',n:m[k]})}if(out.length)return out}
+  const st=(byType.storage||[]);
+  // development
+  if(!hasObj('fire')&&inv(p,'wood')>=3&&inv(p,'stone')>=1)return[{a:'build',kind:'fire',near:'shrine'}];
+  if(!p.home&&inv(p,'wood')>=10&&inv(p,'stone')>=2)return[{a:'build',kind:'hut',near:'shrine'}];
+  if(!inv(p,'spear')&&inv(p,'wood')>=2&&inv(p,'stone')>=1&&rnd()<.6)return[{a:'craft_spear'}];
+  if(inv(p,'meat')+inv(p,'fish')>0&&hasObj('fire'))return[{a:'cook'}];
+  if(G.people.length>=4&&!st.length&&inv(p,'wood')>=8&&inv(p,'stone')>=2)return[{a:'build',kind:'storage',near:'shrine'}];
+  if(hasObj('field')){const f=byType.field;if(f.some(z=>z.state==='ripe')&&rnd()<.7)return[{a:'farm',task:'harvest'}];if(f.some(z=>z.state==='empty')&&inv(p,'seeds')>0)return[{a:'farm',task:'plant'}]}
+  if(inv(p,'seeds')>=2&&inv(p,'wood')>=4&&G.people.length>=3&&(byType.field||[]).length<Math.ceil(G.people.length/3))return[{a:'build',kind:'field',near:'home'}];
+  if(!p.home&&inv(p,'wood')<10)return[{a:'gather',what:'wood',n:6}];
+  if(!p.home&&inv(p,'stone')<2)return[{a:'gather',what:'stone',n:2}];
+  if(!hasObj('fire')&&inv(p,'wood')<3)return[{a:'gather',what:'wood',n:4}];
+  if(!hasObj('fire')&&inv(p,'stone')<1)return[{a:'gather',what:'stone',n:1}];
+  if(st.length&&foodCount(p)>6&&rnd()<.5)return[{a:'deposit'}];
+  if(foodCount(p)<3)return pick([[{a:'gather',what:'fruit',n:4}],[{a:'gather',what:'berries',n:5}],[{a:'fish'}]]);
+  if(inv(p,'seeds')<2&&rnd()<.15)return[{a:'gather',what:'seeds',n:3}];
+  // social & partnership
+  if(ad&&!p.partner){const c=G.people.filter(q=>q!==p&&age(q)>=16&&q.sex!==p.sex&&!q.partner&&kinship(p,q)<2&&(kinship(p,q)===0||G.set.kin)).sort((x,y)=>Math.hypot(x.x-p.x,x.y-p.y)-Math.hypot(y.x-p.x,y.y-p.y))[0];
+    if(c&&rnd()<.5)return rel(p,c)>=20?[{a:'court',to:c.id}]:[{a:'talk',to:c.id,say:pick(['Shall we gather fruit together?','Walk with me a while.','You are good company.']),tone:'friendly'}]}
+  const q=nearbyPeople(p,12).filter(z=>age(z)>=5)[0];
+  if(q&&rnd()<.35)return[{a:'talk',to:q.id,say:pick(['How was your day?','Have you eaten?','The valley is beautiful today.','Do you ever wonder where we came from?']),tone:'friendly'}];
+  if(rnd()<.25&&p.home&&hasObj('fire')&&inv(p,'wood')<4)return[{a:'gather',what:'wood',n:4}];
+  return pick([[{a:'wander'}],[{a:'rest',d:45}],[{a:'gather',what:'fruit',n:3}],[{a:'gather',what:'wood',n:3}],[{a:'fish'}]]);
+}
+function emergency(p){
+  const n=p.needs;
+  if(n.thirst<12)return{a:'drink'};
+  if(n.food<10&&foodCount(p)>0)return{a:'eat'};
+  if(n.energy<6)return{a:'sleep'};
+  return null;
+}
+function startNext(p){
+  const em=emergency(p);if(em){p.cur=em;return}
+  if(!p.plan.length){p.plan=fallbackPlan(p);p.src='rules'}
+  p.cur=p.plan.shift()||{a:'rest',d:30};
+}
+function updatePerson(p,dt){
+  const a=age(p),hrs=dt/60,kid=a<5,T=G.T;
+  p.needs.food=Math.max(0,p.needs.food-(kid?.7:1.2)*hrs*(p.asleep?.6:1));
+  p.needs.thirst=Math.max(0,p.needs.thirst-(kid?1.3:2.4)*hrs*(p.asleep?.6:1));
+  if(!p.asleep&&!kid)p.needs.energy=Math.max(0,p.needs.energy-4*hrs);
+  p.needs.social=Math.max(0,p.needs.social-.9*hrs);
+  const sick=T<p.sickUntil;
+  const maxH=100-(p.curse?20:0)-(p.frail?15:0);
+  if(p.needs.food<=0)p.health-=2*hrs;if(p.needs.thirst<=0)p.health-=4*hrs;if(sick)p.health-=1.4*hrs;
+  if(p.needs.food>40&&p.needs.thirst>40&&!sick)p.health=Math.min(maxH,p.health+.5*hrs);else if(p.health>maxH)p.health=maxH;
+  let tm=60-(p.needs.food<30?18:0)-(p.needs.thirst<30?18:0)-(p.needs.energy<20?14:0)-(sick?18:0)-(T<p.angryUntil?14:0)-(T<p.dreadUntil?14:0)-(p.needs.social<20?10:0)+(p.partner?5:0)-(p.curse?5:0);
+  p.mood+=(tm-p.mood)*Math.min(1,.06*hrs);p.mood=clamp(p.mood,0,100);
+  if(p.health<=0){const c=p.needs.thirst<=0?'thirst':p.needs.food<=0?'starvation':sick?'illness':'wounds';return die(p,c)}
+  if(a>p.life&&rnd()<Math.min(1,.003*(a-p.life+1)*hrs))return die(p,'old age');
+  if(T<p.angryUntil&&rnd()<.1*hrs){const q=nearbyPeople(p,3).filter(z=>z.alive&&!z.asleep)[0];if(q){bumpRel(q,p.id,-12);bumpRel(p,q.id,-4);remember(q,`${p.name} snapped at me in anger.`);remember(p,`I snapped at ${q.name} in anger and regretted it.`);q.urgent=true;p.bubble={text:pick(['Leave me alone!','Not now!','What are you looking at?']),until:T+60}}}
+  if(p.bubble&&p.bubble.until<T)p.bubble=null;
+  if(p.held){if(!G.convo||G.convo.pid!==p.id){p.held=false;p.kneel=false;if(p.cur&&p.cur.a==='attend')p.cur=null}else if(T-G.convo.lastT>720)endConvo();return}
+  if(kid){const c=personById(p.carer);if(c){p.asleep=c.asleep;const d=Math.hypot(c.x-p.x,c.y-p.y);if(!p.asleep&&d>2.5){if(!p.path.length&&T-(p.pT||0)>45){p.pT=T;setPathTo(p,Math.floor(c.x),Math.floor(c.y),true)}moveAlong(p,dt)}
+      if(p.needs.food<50&&foodCount(c)>0&&d<4){const k=ORDER.find(k=>inv(c,k)>0);addInv(c,k,-1);p.needs.food=Math.min(100,p.needs.food+FV[k])}
+      else if(p.needs.food<50&&d<4){const st=(byType.storage||[]).find(s=>ORDER.some(k=>(s.inv[k]||0)>0)&&Math.hypot(s.x-p.x,s.y-p.y)<10);if(st){const k=ORDER.find(k=>(st.inv[k]||0)>0);st.inv[k]--;p.needs.food=Math.min(100,p.needs.food+FV[k])}}
+      if(p.needs.thirst<45&&c.needs.thirst>80&&!c.asleep)p.needs.thirst=Math.min(100,p.needs.thirst+dt*.5)}
+    else{p.carer=0;const o=G.people.find(q=>q.alive&&age(q)>=16&&(p.parents.includes(q.id)||p.kids.includes(q.id)||q.parents.some(z=>p.parents.includes(z))));if(o)p.carer=o.id}
+    return}
+  if(p.asleep){
+    const gain=(p.cur&&p.cur.inhome?10:6)*(T<p.dreadUntil?.55:1);p.needs.energy=Math.min(100,p.needs.energy+gain*hrs);p.health=Math.min(maxH,p.health+.3*hrs);
+    const h=hourOf(T);const crit=p.needs.thirst<8||p.needs.food<6;
+    if(crit||(p.needs.energy>=96)||(p.needs.energy>=65&&h>=6&&h<12)){p.asleep=false;p.cur=null;p.kneel=false}
+    return}
+  if(!p.cur)startNext(p);
+  let done=false;try{done=runAct(p,dt)}catch(e){console.error(e);done=true}
+  if(done){if(p.cur&&p.cur.a==='sleep'&&p.asleep)return;p.cur=null;if(!p.plan.length&&p.src==='ai')p.src='rules'}
+}
+/* ====================== world step ====================== */
+function stepSim(dt){
+  G.T+=dt;const T=G.T;
+  const h1=Math.floor(T/60);while(G.lastHour<h1){G.lastHour++;hourly(G.lastHour)}
+  const list=G.people.slice();for(const p of list)if(p.alive)updatePerson(p,dt);
+  updateAnimals(dt);updateDevil(dt);
+}
+function hourly(h){
+  const hod=h%24,T=h*60;if(hod===0||!G.ds)G.ds=fmtT(T).slice(0,-6);
+  for(const o of byType.fruit||[])if(o.fruit<6&&rnd()<.028)o.fruit++;
+  for(const o of byType.bush||[])if(o.berries<4&&rnd()<.04)o.berries++;
+  for(const o of byType.tree||[]){if(o.wood<=0&&o.regrow&&T>=o.regrow){o.wood=2;o.regrow=0}else if(o.wood>0&&o.wood<4&&rnd()<.014)o.wood++}
+  for(const o of byType.rock||[])if(o.stone<6&&rnd()<.0021)o.stone++;
+  for(const o of byType.pinktree||[])if(o.fruit<5&&(T-o.bornT)>180&&rnd()<.04)o.fruit++;
+  for(const o of byType.field||[])if(o.state==='planted'&&T-o.plantT>25*DAY)o.state='ripe';
+  if(hod===3&&G.animals.length<26&&rnd()<.5)spawnAnimal();
+  if(hod===4){
+    for(const f of G.people){if(!isFertile(f)||f.preg||!f.partner)continue;const m=personById(f.partner);if(!m||!m.alive||Math.hypot(m.x-f.x,m.y-f.y)>14)continue;
+      if(T-f.lastBirth<240*DAY||f.needs.food<35||f.health<45)continue;if(rnd()<.0025*G.set.fert)f.preg={due:T+270*DAY,father:m.id},remember(f,'I think I am carrying a child.'),(f.urgent=true)}
+    for(const p of G.people){for(const k in p.rel){p.rel[k]*=.995;if(!G.pmap.has(+k)&&Math.abs(p.rel[k])<2)delete p.rel[k]}}
+  }
+  for(const f of G.people.slice())if(f.alive&&f.preg&&T>=f.preg.due)birth(f);
+}
+function updateAnimals(dt){
+  for(const an of G.animals){
+    if(an.flee>G.T){const L=Math.hypot(an.fx,an.fy)||1;nudge(an,an.fx/L*.2*dt,an.fy/L*.2*dt)}
+    else if(rnd()<.2){an.dir+=rr(-.8,.8);nudge(an,Math.cos(an.dir)*.04*dt,Math.sin(an.dir)*.04*dt)}
+  }
+}
+function nudge(an,dx,dy){const nx=an.x+dx,ny=an.y+dy;if(walk(Math.floor(nx),Math.floor(ny))&&ter[Math.floor(ny)*W+Math.floor(nx)]!==T_SAND){an.x=nx;an.y=ny}else an.dir+=2}
+
+/* ====================== devil ====================== */
+const WHISPERS=['Nobody here truly loves you. They only need you.','The Voice at the shrine keeps the sweetest fruit for itself. Take the pink fruit, it is yours.','Why should you work while the others rest?','Look how they laugh without you.','The pink fruit will make you strong. Only a fool would leave it hanging.','The Voice never answers when you need it most.'];
+function updateDevil(dt){
+  const d=G.devil,T=G.T;
+  if(!G.contacted||!G.people.length){d.vis=Math.max(0,d.vis-dt*.01);return}
+  if(!d.on&&T>G.contactT+1.5*DAY){d.on=true;d.nextT=T+rr(.2,1)*DAY}
+  if(!d.on)return;
+  if(d.state==='away'){d.vis=Math.max(0,d.vis-dt*.012);if(T>=d.nextT&&NIGHT(hourOf(T))||T>=d.nextT+DAY){const t=chooseVictim();if(t){d.state='roam';d.target=t.id;d.x=t.x+rr(-9,9);d.y=t.y+rr(-9,9);d.until=T+rr(240,420);d.whisper=null;d.pend=false;d.asked=false;d.delivered=false}else d.nextT=T+DAY}}
+  else{
+    d.vis=Math.min(1,d.vis+dt*.012);const t=personById(d.target);
+    if(!t){d.state='away';d.nextT=T+rr(.5,1.5)*DAY;return}
+    const dist=Math.hypot(t.x-d.x,t.y-d.y);
+    if(!d.asked){d.asked=true;whisperRequest(t)}
+    if(d.delivered){d.vis=Math.max(0,d.vis-dt*.02)}
+    const near=d.whisper?2.4:7;if(dist>near){const L=dist||1;d.x+=(t.x-d.x)/L*.18*dt;d.y+=(t.y-d.y)/L*.18*dt}else{d.x+=Math.sin(T*.01)*.01*dt;d.y+=Math.cos(T*.013)*.01*dt}
+    if(d.whisper&&dist<=3){deliverWhisper(t,d.whisper);d.whisper=null;d.delivered=true;d.until=Math.min(d.until,T+60)}
+    if(T>d.until&&!d.pend&&!d.whisper){d.state='away';d.nextT=T+rr(.6,2.2)*DAY}
+  }
+}
+function chooseVictim(){
+  const c=G.people.filter(p=>age(p)>=8&&p.alive);if(!c.length)return null;
+  const w=c.map(p=>1+Math.max(0,50-p.mood)/20+Math.max(0,40-p.needs.social)/20+(p.curse?1:0)+(p.faith>.6?.5:0));
+  let s=w.reduce((a,b)=>a+b,0)*rnd();for(let i=0;i<c.length;i++){s-=w[i];if(s<=0)return c[i]}return c[0];
+}
+function deliverWhisper(t,text){
+  const d=G.devil;d.hist.push({to:t.name,text});if(d.hist.length>6)d.hist.shift();
+  remember(t,`A dark purple shadow with glowing eyes whispered to me: "${String(text).slice(0,140)}"`);t.urgent=true;t.mood-=6;t.bubble={text:'…?',until:G.T+40};
+  for(const q of nearbyPeople(t,7)){remember(q,`I saw a dark purple shadow hovering near ${t.name}.`);q.urgent=true}
+  chron(`A dark shadow whispered to ${t.name}.`,'dv');
+}
+
+/* ====================== AI minds ====================== */
+const ai={sample:null,state:'off',busy:false,backoff:0,last:0,n:0,devilBusy:false,canDevil(){return !!ai.sample&&G&&G.set.ai&&!ai.dBack}};
+async function initAI(){
+  ai.state='off';
+  try{if(typeof claude!=='undefined'&&claude.use)ai.sample=await claude.use('sample')}catch(e){ai.sample=null}
+  if(!ai.sample){setAI('off','Minds: simple rules (AI unavailable)');return}
+  try{await ai.sample('Reply with the single word OK.',{modelTier:'quick',cache:false});setAI('on','Minds: Claude')}
+  catch(e){if(e&&e.code==='not_granted'){ai.sample=null;setAI('off','Minds: rules (permission not granted)')}else setAI('on','Minds: Claude')}
+}
+function setAI(st,txt){ai.state=st;const e=$('ai');e.className='chip '+st;$('aiTxt').textContent=txt}
+async function callAI(prompt,tier){const r=await ai.sample(prompt,{modelTier:tier||'quick',cache:false});return(r&&r.text)||''}
+function parseJ(txt){
+  if(!txt)return null;try{return JSON.parse(txt)}catch(e){}
+  const f=txt.match(/```(?:json)?\s*([\s\S]*?)```/);if(f){try{return JSON.parse(f[1])}catch(e){}}
+  const a=txt.indexOf('['),b=txt.lastIndexOf(']'),c=txt.indexOf('{'),d=txt.lastIndexOf('}');
+  if(a>=0&&b>a&&(c<0||a<c)){try{return JSON.parse(txt.slice(a,b+1))}catch(e){}}
+  if(c>=0&&d>c){try{return JSON.parse(txt.slice(c,d+1))}catch(e){}}
+  return null;
+}
+const WORLD_RULES=`WORLD: A small green valley ringed by mountains that cannot be crossed. A river and lake (drinkable), fruit trees, berry bushes, trees (wood), rocks (stone), deer and rabbits. Day and night; people need food, water and sleep or they weaken and die. People age, fall in love, have children and die. Nobody has any written knowledge: you only know what is in your own memories. You do not know words like god, devil, religion or Eden unless someone taught you.
+CRAFT: spear = 2 wood + 1 stone. fire pit = 3 wood + 1 stone (cooks meat/fish, gives light). hut = 10 wood + 2 stone (home to sleep in). field = 4 wood + 2 seeds (plant seeds, ripens in ~25 days). storage = 8 wood + 2 stone (shared food/material store).
+ACTIONS (the "plan" is 1-5 of these, done in order):
+{"a":"gather","what":"fruit|berries|wood|stone|seeds|pink_fruit","n":1-8} {"a":"drink"} {"a":"collect_water"} {"a":"eat"} {"a":"fish"} {"a":"hunt"} {"a":"craft_spear"} {"a":"cook"}
+{"a":"build","kind":"fire|hut|field|storage","near":"home|shrine|river|here"} {"a":"farm","task":"plant|harvest"} {"a":"deposit"} {"a":"withdraw","what":"food|wood|stone|seeds"}
+{"a":"sleep"} {"a":"rest"} {"a":"wander"} {"a":"talk","to":ID,"say":"words","tone":"friendly|kind|neutral|hostile|flirt"} {"a":"give","to":ID,"item":"fruit|berries|meat|cooked|fish|crop|water|wood|stone|seeds","n":1-6}
+{"a":"court","to":ID,"say":"words"} {"a":"pray","say":"what you say to the shrine"} {"a":"other","text":"anything else you decide to try, described briefly"}
+The world rules decide whether an action works; you may try anything, including disagreeing, ignoring advice, lying, arguing, sharing or refusing.`;
+const VALID=new Set(['gather','drink','collect_water','eat','fish','hunt','craft_spear','cook','build','farm','deposit','withdraw','sleep','rest','wander','talk','give','court','pray','other','say']);
+function cleanPlan(p,plan){
+  if(!Array.isArray(plan))return[];const out=[];
+  for(const s of plan.slice(0,5)){if(!s||typeof s!=='object'||!VALID.has(s.a))continue;const o={a:s.a};
+    if(s.a==='gather'){if(!['fruit','berries','wood','stone','seeds','pink_fruit'].includes(s.what))continue;o.what=s.what;o.n=clamp(+s.n||0,0,8)||undefined}
+    else if(s.a==='build'){if(!COST[s.kind])continue;o.kind=s.kind;o.near=['home','shrine','river','here'].includes(s.near)?s.near:undefined}
+    else if(s.a==='farm')o.task=s.task==='harvest'?'harvest':'plant';
+    else if(s.a==='withdraw')o.what=['food','wood','stone','seeds'].includes(s.what)?s.what:'food';
+    else if(s.a==='talk'||s.a==='court'||s.a==='give'){const id=+s.to;if(!id||id===p.id||!personById(id))continue;o.to=id;o.say=String(s.say||'').slice(0,160);o.tone=['friendly','kind','neutral','hostile','flirt'].includes(s.tone)?s.tone:'neutral';
+      if(s.a==='give'){if(!['fruit','berries','meat','cooked','fish','crop','water','wood','stone','seeds'].includes(s.item))continue;o.item=s.item;o.n=clamp(+s.n||1,1,6)}}
+    else if(s.a==='pray')o.say=String(s.say||'').slice(0,200);
+    else if(s.a==='other')o.text=String(s.text||'something').slice(0,120);
+    else if(s.a==='say'){o.text=String(s.text||'').slice(0,160)}
+    out.push(o)}
+  return out;
+}
+const word=(v,lo,mid,hi)=>v<.35?lo:v>.65?hi:mid;
+function describe(p){
+  const T=G.T,a=ageY(p),n=p.needs;
+  const near=nearbyPeople(p,9).slice(0,6).map(q=>({id:q.id,name:q.name,age:ageY(q),sex:q.sex,feelsAboutThem:Math.round(rel(p,q)),asleep:q.asleep||undefined}));
+  const sees=[];const pk=(byType.pinktree||[])[0];
+  if(pk&&Math.hypot(pk.x-p.x,pk.y-p.y)<16)sees.push(`a strange tree with pink blossoms and sweet-smelling pink fruit, ${Math.round(Math.hypot(pk.x-p.x,pk.y-p.y))} tiles away`);
+  const dv=G.devil;if(dv.vis>.3&&Math.hypot(dv.x-p.x,dv.y-p.y)<10)sees.push('a dark purple shadow with glowing violet eyes hovering nearby');
+  const sh=byType.shrine&&byType.shrine[0];if(sh&&sh.built)sees.push('the stone shrine, '+Math.round(Math.hypot(sh.x-p.x,sh.y-p.y))+' tiles away');
+  const st=[];if(T<p.sickUntil)st.push('sick and weak');if(T<p.angryUntil)st.push('burning with an anger you cannot explain');if(T<p.dreadUntil)st.push('haunted by nightmares');if(p.curse)st.push('feels a cold mark inside');if(p.preg)st.push('pregnant');
+  const fm=p.kids.map(id=>personById(id)).filter(Boolean).map(k=>`${k.name}(${k.id},${ageY(k)})`);
+  const part=personById(p.partner);
+  return{id:p.id,name:p.name,age:a,sex:p.sex,time:`${String(hourOf(T)).padStart(2,'0')}:00, day ${dayOf(T)%365+1}, year ${Math.floor(dayOf(T)/365)+1}`,
+    mood:p.mood<30?'low':p.mood>70?'happy':'okay',needs:{food:Math.round(n.food),water:Math.round(n.thirst),energy:Math.round(n.energy),company:Math.round(n.social),health:Math.round(p.health)},
+    carrying:Object.entries(p.inv).filter(([k,v])=>v>0).map(([k,v])=>k+':'+v).join(' ')||'nothing',home:p.home?'has a hut':'no hut',
+    partner:part?{id:part.id,name:part.name}:null,children:fm.join(', ')||'none',status:st,
+    personality:{kindness:word(p.traits.kind,'cold','balanced','warm'),courage:word(p.traits.brave,'timid','steady','bold'),curiosity:word(p.traits.curious,'cautious','balanced','curious'),sociability:word(p.traits.social,'solitary','balanced','sociable'),temper:word(p.traits.temper,'calm','balanced','hot-tempered'),faith:word(p.faith,'doubtful','open','devout')},
+    nearby:near,sees,memories:p.mem.slice(-8),teachingsFromTheVoiceAtTheShrine:p.beliefs.slice(-3),wantsToTellOthers:p.mission||undefined,lastThought:p.thought||undefined,
+    existing:{fire:hasObj('fire'),huts:(byType.hut||[]).length,fields:(byType.field||[]).length,storage:(byType.storage||[]).length,spear:!!inv(p,'spear'),villagers:G.people.length}};
+}
+async function mindsTick(){
+  if(!ai.sample||!G||!G.set.ai||ai.busy||ui.skip||ui.paused||ui.speed===0)return;
+  const now=performance.now();if(now<ai.backoff||now-ai.last<2200)return;
+  const T=G.T,cd=G.set.think*60;
+  const c=G.people.filter(p=>p.alive&&age(p)>=5&&!p.asleep&&!p.held&&!p.aiBusy&&p.src==='rules'&&(p.urgent&&T-p.lastThink>=30||T-p.lastThink>=cd)&&!(p.plan.length&&p.plan[0].a==='raise'));
+  if(!c.length)return;
+  c.sort((x,y)=>(y.urgent?1e9:0)+(T-y.lastThink)-((x.urgent?1e9:0)+(T-x.lastThink)));
+  const batch=c.slice(0,4);ai.busy=true;ai.last=now;batch.forEach(p=>p.aiBusy=true);setAI('busy','Minds thinking…');
+  try{
+    const prompt=`You are the inner minds of villagers in a living-world simulation. For EACH villager below, decide what that person does next, as that individual would, from their personality, needs, memories and beliefs. Be human: vary behaviour, hold opinions, make friends and enemies, take risks, be curious, gossip, share or hoard. Survival matters but is not everything. Keep each thought short and in the first person.\n\n${WORLD_RULES}\n\nOUTPUT: JSON only, an array with one object per villager: [{"id":ID,"thought":"short first-person thought","say":"optional words said aloud right now (may be empty)","plan":[ ...actions... ]}]\n\nVILLAGERS:\n${JSON.stringify(batch.map(describe))}`;
+    const txt=await callAI(prompt,'quick');let arr=parseJ(txt);if(arr&&!Array.isArray(arr))arr=arr.villagers||arr.minds||[arr];
+    let okN=0;
+    if(Array.isArray(arr))for(const r of arr){const p=personById(+(r&&r.id));if(!p||!p.alive||!batch.includes(p))continue;const plan=cleanPlan(p,r.plan);if(!plan.length)continue;
+      if(r.say&&String(r.say).trim())plan.unshift({a:'say',text:String(r.say).slice(0,160),tone:'neutral'});
+      p.thought=String(r.thought||'').slice(0,160);p.plan=plan;p.src='ai';p.lastThink=T;p.urgent=false;okN++;
+      if(p.cur&&p.cur.a==='rest'&&!p.cur.s&&p.cur.t>0){p.cur=null}}
+    batch.forEach(p=>{if(!p.src||p.src!=='ai'){p.lastThink=T-cd*.6}});
+    setAI('on','Minds: Claude');
+  }catch(e){
+    if(e&&e.code==='rate_limited'){ai.backoff=performance.now()+20000;setAI('on','Minds: Claude (waiting for rate limit)')}
+    else if(e&&e.code==='not_granted'){ai.sample=null;setAI('off','Minds: rules (permission not granted)')}
+    else{ai.backoff=performance.now()+6000;setAI('on','Minds: Claude (retrying)')}
+    batch.forEach(p=>p.lastThink=T-cd*.5);
+  }
+  batch.forEach(p=>p.aiBusy=false);ai.busy=false;
+}
+async function whisperRequest(t){
+  const d=G.devil;
+  if(!ai.sample||!G.set.ai){d.whisper=pick(WHISPERS);return}
+  d.pend=true;
+  try{
+    const prompt=`You are a cunning, malevolent trickster spirit of darkness in a living-world simulation. You appear to villagers as a dark purple shadow with glowing eyes. You cannot touch anyone. You only whisper. Your aim is to sow doubt, envy, pride and distrust, to turn villagers against the mysterious Voice at the shrine and against one another, and to tempt them to eat the pink fruit of the strange pink tree. Be subtle, personal and specific to this villager's situation: use their lonely moments, hurts and desires. Lie plausibly. One or two sentences, in simple words. Do not encourage anyone to harm or kill themselves or others; keep it psychological, not violent.\n\nVICTIM:\n${JSON.stringify(describe(t))}\nYOUR RECENT WHISPERS: ${JSON.stringify(d.hist.slice(-3))}\n\nOUTPUT JSON only: {"whisper":"..."}`;
+    const r=parseJ(await callAI(prompt,'default'));d.whisper=String((r&&r.whisper)||pick(WHISPERS)).slice(0,220);
+  }catch(e){d.whisper=pick(WHISPERS);if(e&&e.code==='rate_limited')ai.dBack=true,setTimeout(()=>ai.dBack=false,20000)}
+  d.pend=false;
+}
+/* ====================== talking to the villagers (shrine) ====================== */
+function startConvo(pid){
+  if(!G.shrineBuilt){toast('The shrine is not finished yet.');return}
+  if(ui.skip){toast('Stop skipping first.');return}
+  const p=personById(pid);if(!p)return;
+  if(G.convo&&G.convo.pid!==pid){toast('You can only speak to one person at a time. Let them go first.');return}
+  if(!G.convo){G.convo={pid,hist:[],busy:false,arrived:false,lastT:G.T};lastHtml.cv=null}
+  p.asleep=false;p.held=false;p.kneel=false;p.path=[];p.cur={a:'attend'};
+  for(const m of G.inbox)if(m.pid===pid)m.answered=true;
+  renderConvo(true);
+}
+function convoArrived(){if(!G.convo)return;G.convo.arrived=true;G.convo.lastT=G.T;renderConvo(true)}
+function endConvo(silent){
+  const c=G.convo;if(!c)return;const p=personById(c.pid);G.convo=null;
+  if(p){p.held=false;p.kneel=false;if(p.cur&&p.cur.a==='attend')p.cur=null;p.urgent=true}
+  renderConvo(true);if(!silent)toast('You let them go.');
+}
+async function sendToPerson(text){
+  const c=G.convo;if(!c||c.busy||!c.arrived)return;const p=personById(c.pid);if(!p)return;
+  text=text.trim().slice(0,400);if(!text)return;
+  if(!G.contacted){G.contacted=true;G.contactT=G.T;
+    const pos=findClear(G.shrinePos.x+8,G.shrinePos.y-6,1);const o=addObj('pinktree',pos[0],pos[1],{fruit:0,bornT:G.T});
+    chron('The Lord spoke for the first time. A pink tree sprouted in the valley.','pk');setTimeout(()=>toast('A pink tree begins to grow near the shrine.'),1500)}
+  c.hist.push({who:'lord',text});c.busy=true;c.lastT=G.T;renderConvo(true);
+  let res=null;
+  if(ai.sample&&G.set.ai){
+    try{
+      const lines=c.hist.slice(0,-1).slice(-8).map(h=>h.who==='lord'?`The voice said: "${h.text}"`:`${p.name} said: "${h.text}"`).join('\n');
+      const prompt=`You play ${p.name}, a villager in a living-world simulation, kneeling at the stone shrine they built. A mysterious voice that calls itself "The Lord" now speaks to ${p.name}. ${p.name} knows nothing of gods or religion; they interpret the voice as they would given their own personality, mood, needs and memories. They may misunderstand, add their own meaning, doubt, fear, revere, bargain or even disagree. They do not repeat the words perfectly: they say what THEY understood.\n\nPERSON:\n${JSON.stringify(describe(p))}\n\nCONVERSATION SO FAR:\n${lines||'(this is the first thing the voice has ever said)'}\nThe Lord says now: "${text}"\n\nOUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person, at most 60 words, beginning with how they understood the Lord's words in their own terms","will_tell":"what ${p.name} intends to tell the other villagers about this, in their own version, at most 30 words","feeling":"one or two words","trust":-10 to 10}`;
+      res=parseJ(await callAI(prompt,'default'));
+    }catch(e){res=null}
+  }
+  if(!res||!res.reply){const tr=p.traits;res={reply:fallbackReply(p,text),will_tell:`The voice at the shrine said something about "${text.slice(0,50)}".`,feeling:'uncertain',trust:rr(-2,4)}}
+  c.busy=false;if(!G.convo||G.convo.pid!==p.id)return;
+  c.hist.push({who:'p',text:String(res.reply).slice(0,500)});
+  const will=String(res.will_tell||'').slice(0,200);if(will){p.beliefs.push(`${fmtT(G.T).slice(0,-6)}: The voice said (as I understood it): ${will}`);if(p.beliefs.length>6)p.beliefs.shift();p.mission=will}
+  p.faith=clamp(p.faith+(+res.trust||0)/60,0,1);p.mood=clamp(p.mood+(+res.trust||0),0,100);
+  remember(p,`The voice at the shrine spoke to me. I understood: ${String(res.reply).slice(0,120)}`);
+  renderConvo(true);
+}
+function fallbackReply(p,t){return pick([`I heard a voice say something about "${t.slice(0,60)}". I do not fully understand, but I will think on it.`,`You speak, and my heart stirs. I think you ask us to remember: "${t.slice(0,60)}".`,`I am afraid and glad at once. I believe you said: "${t.slice(0,60)}".`])}
+/* ====================== persistence ====================== */
+const SAVEKEY='eden_world_v1';
+function saveWorld(){
+  if(!G)return;
+  try{const s=Object.assign({},G);delete s.pmap;const st=JSON.stringify(s);localStorage.setItem(SAVEKEY,st)}catch(e){}
+}
+function loadWorld(){
+  try{const s=localStorage.getItem(SAVEKEY);if(!s)return false;const g=JSON.parse(s);G=g;G.pmap=new Map();for(const p of G.people)G.pmap.set(p.id,p);G.set=Object.assign({},DEFAULTSET,G.set||{});
+    genTerrain();rebuildIndex();renderTerrain();
+    for(const p of G.people){p.aiBusy=false;if(p.cur&&p.cur.a==='attend')p.cur=null;p.held=false}G.convo=null;
+    if(!G.devil.hist)G.devil.hist=[];G.devil.pend=false;G.devil.asked=false;centerOnShrine();return true}catch(e){console.error(e);return false}
+}
+/* ====================== rendering ====================== */
+const cv=$('cv'),cx=cv.getContext('2d');let DPR=1,CW=0,CH=0;
+const cam={x:0,y:0,z:1.5};
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);CW=innerWidth;CH=innerHeight;cv.width=CW*DPR;cv.height=CH*DPR}
+addEventListener('resize',resize);resize();
+const butterflies=Array.from({length:14},(_,i)=>({x:hash2(i,1)*W,y:hash2(i,2)*H,a:hash2(i,3)*6,c:['#ffd24a','#ff8ac0','#8ad0ff','#ffffff'][i%4]}));
+function nightAmt(t){const h=(t/60)%24;if(h>=8&&h<17)return 0;if(h>=20.5||h<4.5)return 1;if(h>=17)return(h-17)/3.5;return clamp(1-(h-4.5)/3.5,0,1)}
+function ell(c,x,y,rx,ry,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill()}
+function drawObj(c,o,tm){
+  const X=o.x*TS+TS/2,Y=o.y*TS+TS-3,v=o.v;
+  switch(o.type){
+  case'tree':{ell(c,X,Y,15,6,'rgba(0,0,0,.2)');if(o.wood<=0){c.fillStyle='#8a5a33';c.fillRect(X-6,Y-8,12,8);ell(c,X,Y-8,6,3,'#b88458');return}
+    c.fillStyle='#7a4e2b';c.fillRect(X-4,Y-20,8,20);const s=.9+v*.25;
+    ell(c,X,Y-34*s,19*s,17*s,'#2f8f45');ell(c,X-9*s,Y-25*s,12*s,11*s,'#3aa152');ell(c,X+9*s,Y-26*s,12*s,11*s,'#3aa152');ell(c,X-3,Y-40*s,11*s,8*s,'#58bd62');return}
+  case'fruit':{ell(c,X,Y,15,6,'rgba(0,0,0,.2)');c.fillStyle='#7a4e2b';c.fillRect(X-4,Y-18,8,18);ell(c,X,Y-30,19,16,'#4aa84f');ell(c,X-9,Y-23,11,10,'#58b85c');ell(c,X+9,Y-24,11,10,'#58b85c');ell(c,X,Y-37,10,7,'#74d072');
+    for(let i=0;i<o.fruit;i++){c.fillStyle='#ff5a4a';c.beginPath();c.arc(X-12+((i*9+v*20)%24),Y-18-((i*7)%16)-6,3.2,0,7);c.fill();c.fillStyle='rgba(255,255,255,.6)';c.fillRect(X-13+((i*9+v*20)%24),Y-25-((i*7)%16),1.5,1.5)}return}
+  case'bush':{ell(c,X,Y,12,4,'rgba(0,0,0,.18)');ell(c,X-6,Y-7,9,8,'#3f9d4c');ell(c,X+6,Y-7,9,8,'#3f9d4c');ell(c,X,Y-11,10,8,'#57b660');for(let i=0;i<o.berries;i++){c.fillStyle='#d94f9a';c.beginPath();c.arc(X-8+((i*7+v*9)%16),Y-5-((i*5)%8),2.4,0,7);c.fill()}return}
+  case'rock':{ell(c,X,Y,13,5,'rgba(0,0,0,.2)');const s=.7+o.stone*.08;c.fillStyle='#8c9399';c.beginPath();c.moveTo(X-13*s,Y);c.lineTo(X-9*s,Y-14*s);c.lineTo(X+2*s,Y-19*s);c.lineTo(X+13*s,Y-8*s);c.lineTo(X+14*s,Y);c.closePath();c.fill();c.fillStyle='#b6bdc2';c.beginPath();c.moveTo(X-9*s,Y-14*s);c.lineTo(X+2*s,Y-19*s);c.lineTo(X+3*s,Y-9*s);c.closePath();c.fill();return}
+  case'pinktree':{const g=clamp((G.T-o.bornT)/180,0,1);if(g<=0)return;const s=g;ell(c,X,Y,16*s,6*s,'rgba(0,0,0,.2)');c.save();c.translate(X,Y);c.scale(s,s);c.fillStyle='#6b3a46';c.fillRect(-5,-22,10,22);
+    ell(c,0,-38,23,19,'#ff8cc4');ell(c,-12,-28,14,12,'#ff6fb2');ell(c,12,-29,14,12,'#ff6fb2');ell(c,-3,-46,13,9,'#ffb8dc');
+    for(let i=0;i<o.fruit;i++){c.fillStyle='#c4177a';c.beginPath();c.arc(-14+((i*10)%28),-24-((i*6)%14),3.4,0,7);c.fill()}
+    c.restore();c.fillStyle='rgba(255,170,215,.85)';for(let i=0;i<6;i++){const a=tm*.7+i*1.05,py=((tm*14+i*23)%46);c.beginPath();c.ellipse(X+Math.sin(a)*22,Y-60+py,2.2,1.4,a,0,7);c.fill()}return}
+  case'shrine':{const X0=o.x*TS+TS/2,Y0=o.y*TS+TS/2+8;ell(c,X0,Y0+8,40,16,'rgba(0,0,0,.2)');
+    const n=o.built?10:Math.floor(o.prog*10);for(let i=0;i<10;i++){if(i>=n&&!o.built){c.strokeStyle='rgba(255,255,255,.35)';c.setLineDash([3,3]);c.beginPath();c.arc(X0+Math.cos(i*.628)*34,Y0+4+Math.sin(i*.628)*14,6,0,7);c.stroke();c.setLineDash([]);continue}
+      const px=X0+Math.cos(i*.628)*34,py=Y0+4+Math.sin(i*.628)*14;c.fillStyle='#9aa3a8';c.beginPath();c.roundRect(px-6,py-18,12,20,4);c.fill();c.fillStyle='#bcc5ca';c.fillRect(px-4,py-18,4,18)}
+    if(o.built||o.prog>.5){c.fillStyle='#aeb7bc';c.beginPath();c.roundRect(X0-12,Y0-26,24,30,5);c.fill();c.fillStyle='#d3dade';c.fillRect(X0-12,Y0-26,24,6)}
+    if(o.built){const pu=.6+.4*Math.sin(tm*2);const g=c.createRadialGradient(X0,Y0-40,2,X0,Y0-40,46);g.addColorStop(0,`rgba(255,235,150,${.9*pu})`);g.addColorStop(1,'rgba(255,235,150,0)');c.fillStyle=g;c.beginPath();c.arc(X0,Y0-40,46,0,7);c.fill();c.fillStyle='#fff3b8';c.beginPath();c.arc(X0,Y0-38+Math.sin(tm*2)*2,6,0,7);c.fill()}return}
+  case'hut':{ell(c,X,Y,24,8,'rgba(0,0,0,.22)');c.fillStyle='#a9743f';c.fillRect(X-18,Y-26,36,26);c.fillStyle='#8c5c30';for(let i=0;i<4;i++)c.fillRect(X-18+i*9,Y-26,2,26);c.fillStyle='#d9a441';c.beginPath();c.moveTo(X-24,Y-24);c.lineTo(X,Y-48);c.lineTo(X+24,Y-24);c.closePath();c.fill();c.fillStyle='#b98a2e';c.beginPath();c.moveTo(X,Y-48);c.lineTo(X+24,Y-24);c.lineTo(X+8,Y-24);c.closePath();c.fill();c.fillStyle='#3a2414';c.fillRect(X-5,Y-16,10,16);return}
+  case'fire':{ell(c,X,Y,11,4,'rgba(0,0,0,.2)');c.fillStyle='#6a4a2a';c.fillRect(X-10,Y-5,20,4);c.fillStyle='#8a8f93';for(let i=0;i<6;i++){c.beginPath();c.arc(X+Math.cos(i*1.05)*11,Y-3+Math.sin(i*1.05)*3,3,0,7);c.fill()}
+    const f=1+Math.sin(tm*14+o.x)*.15;ell(c,X,Y-12,7*f,12*f,'#ff8a1f');ell(c,X,Y-10,4.5*f,8*f,'#ffd24a');return}
+  case'field':{const x0=o.x*TS,y0=o.y*TS;c.fillStyle='#8a5f3a';c.fillRect(x0+1,y0+1,TS-2,TS-2);c.fillStyle='#704a2b';for(let i=0;i<4;i++)c.fillRect(x0+3,y0+5+i*7,TS-6,3);
+    if(o.state==='planted'){const g=clamp((G.T-o.plantT)/(25*DAY),.15,1);c.fillStyle='#5bc257';for(let i=0;i<4;i++)for(let j=0;j<3;j++){c.fillRect(x0+6+j*9,y0+5+i*7-g*7,3,3+g*7)}}
+    else if(o.state==='ripe'){c.fillStyle='#e8c040';for(let i=0;i<4;i++)for(let j=0;j<3;j++){c.fillRect(x0+6+j*9,y0-2+i*7,3,11)}}
+    c.strokeStyle='#d8b078';c.lineWidth=2;c.strokeRect(x0+1,y0+1,TS-2,TS-2);return}
+  case'storage':{ell(c,X,Y,22,7,'rgba(0,0,0,.22)');c.fillStyle='#b78548';c.fillRect(X-18,Y-24,36,24);c.fillStyle='#8a6232';c.fillRect(X-18,Y-24,36,5);c.fillStyle='#d4a05f';c.fillRect(X-14,Y-17,12,12);c.fillRect(X+2,Y-17,12,12);c.strokeStyle='#8a6232';c.strokeRect(X-14,Y-17,12,12);c.strokeRect(X+2,Y-17,12,12);return}
+  case'grave':{ell(c,X,Y-2,10,4,'#6b5a3a');c.fillStyle='#b9bfc2';c.beginPath();c.roundRect(X-5,Y-17,10,16,4);c.fill();c.fillStyle='#8c9396';c.fillRect(X-1,Y-14,2,9);c.fillRect(X-3,Y-12,6,2);return}
+  }
+}
+function drawPerson(c,p,tm,sel){
+  const X=p.x*TS,Y=p.y*TS,a=age(p),s=a<1?.42:a<16?.5+.5*(a/16):1,moving=p.path.length>0&&!p.asleep,bob=moving?Math.abs(Math.sin(tm*9+p.id))*2.2*s:0,f=p.face||1;
+  ell(c,X,Y,9*s,3.5*s,'rgba(0,0,0,.25)');
+  if(sel){c.strokeStyle='#ffe27a';c.lineWidth=2.5;c.beginPath();c.ellipse(X,Y,14*s+3,6*s+2,0,0,7);c.stroke()}
+  if(p.asleep){c.fillStyle=p.tunic;c.beginPath();c.ellipse(X,Y-5*s,11*s,5*s,0,0,7);c.fill();c.fillStyle=p.skin;c.beginPath();c.arc(X-10*s*f,Y-6*s,5.5*s,0,7);c.fill();c.fillStyle=p.hair;c.beginPath();c.arc(X-10*s*f,Y-8*s,5.5*s,Math.PI,0);c.fill();
+    c.fillStyle='rgba(255,255,255,.85)';c.font=`bold ${10}px sans-serif`;c.fillText('z',X+4,Y-16-Math.sin(tm*2)*2);c.fillText('Z',X+10,Y-24-Math.sin(tm*2+1)*2);return}
+  const k=p.kneel?5*s:0;
+  const sw=moving?Math.sin(tm*9+p.id)*4*s:0;
+  c.strokeStyle='#5a3a2a';c.lineWidth=3*s;c.lineCap='round';c.beginPath();if(!k){c.moveTo(X-3*s,Y-8*s-bob);c.lineTo(X-3*s+sw,Y);c.moveTo(X+3*s,Y-8*s-bob);c.lineTo(X+3*s-sw,Y)}else{c.moveTo(X-3*s,Y-6*s);c.lineTo(X-6*s,Y);c.moveTo(X+3*s,Y-6*s);c.lineTo(X+6*s,Y)}c.stroke();
+  c.fillStyle=p.tunic;c.beginPath();c.roundRect(X-7*s,Y-20*s+k-bob,14*s,14*s,5*s);c.fill();c.fillStyle='rgba(0,0,0,.12)';c.fillRect(X-7*s,Y-9*s+k-bob,14*s,2.2*s);
+  if(p.kneel){c.strokeStyle=p.skin;c.lineWidth=3*s;c.beginPath();c.moveTo(X-6*s,Y-14*s+k);c.lineTo(X-4*s,Y-24*s+k);c.moveTo(X+6*s,Y-14*s+k);c.lineTo(X+4*s,Y-24*s+k);c.stroke()}
+  else{c.strokeStyle=p.skin;c.lineWidth=3*s;c.beginPath();c.moveTo(X-7*s,Y-17*s-bob);c.lineTo(X-10*s,Y-10*s-bob+sw*.5);c.moveTo(X+7*s,Y-17*s-bob);c.lineTo(X+10*s,Y-10*s-bob-sw*.5);c.stroke()}
+  const hy=Y-26*s+k-bob;c.fillStyle=p.skin;c.beginPath();c.arc(X,hy,7.5*s,0,7);c.fill();
+  c.fillStyle=p.hair;c.beginPath();c.arc(X,hy-1*s,8*s,Math.PI*1.02,Math.PI*1.98);c.fill();if(p.sex==='f'){c.beginPath();c.ellipse(X-7.2*s,hy+2*s,2.6*s,6*s,0,0,7);c.ellipse(X+7.2*s,hy+2*s,2.6*s,6*s,0,0,7);c.fill()}
+  c.fillStyle='#2b1b12';c.beginPath();c.arc(X+f*2.6*s-2.4*s,hy+.5*s,1.2*s,0,7);c.arc(X+f*2.6*s+2.4*s,hy+.5*s,1.2*s,0,7);c.fill();
+  c.strokeStyle='#8a3b2a';c.lineWidth=1.2*s;c.beginPath();c.arc(X+f*2.4*s,hy+3*s,2*s,.2,Math.PI-.2);c.stroke();
+  if(p.curse){c.fillStyle='rgba(120,40,160,.55)';c.beginPath();c.arc(X,hy-12*s,2.5*s,0,7);c.fill()}
+}
+function drawAnimal(c,a,tm){
+  const X=a.x*TS,Y=a.y*TS,m=a.flee>G.T?Math.sin(tm*14)*2:0;ell(c,X,Y,8,3,'rgba(0,0,0,.2)');
+  if(a.kind==='deer'){c.fillStyle='#b8793f';c.beginPath();c.ellipse(X,Y-10+m,11,6,0,0,7);c.fill();c.strokeStyle='#8a5a2c';c.lineWidth=2.4;c.beginPath();c.moveTo(X-6,Y-6);c.lineTo(X-6,Y);c.moveTo(X+6,Y-6);c.lineTo(X+6,Y);c.stroke();
+    c.fillStyle='#b8793f';c.beginPath();c.ellipse(X+11,Y-17+m,5,4,0,0,7);c.fill();c.strokeStyle='#6b4a2a';c.lineWidth=1.4;c.beginPath();c.moveTo(X+11,Y-20);c.lineTo(X+9,Y-26);c.moveTo(X+11,Y-20);c.lineTo(X+14,Y-26);c.stroke();ell(c,X-3,Y-11+m,3,2,'#f0d8b0')}
+  else{ell(c,X,Y-6+m,6,4.5,'#ece6da');ell(c,X+5,Y-9+m,3.4,3,'#ece6da');c.fillStyle='#ece6da';c.fillRect(X+4,Y-18+m,2,7);c.fillRect(X+7,Y-17+m,2,6)}
+}
+function drawDevil(c,d,tm){
+  if(d.vis<=.02)return;const X=d.x*TS,Y=d.y*TS-26+Math.sin(tm*1.8)*5,al=d.vis;
+  const g=c.createRadialGradient(X,Y,2,X,Y,52);g.addColorStop(0,`rgba(150,60,220,${.4*al})`);g.addColorStop(1,'rgba(150,60,220,0)');c.fillStyle=g;c.beginPath();c.arc(X,Y,52,0,7);c.fill();
+  c.fillStyle=`rgba(40,10,70,${.88*al})`;c.beginPath();c.moveTo(X-18,Y+22);for(let i=0;i<=6;i++){c.lineTo(X-18+i*6,Y+22+(i%2?10:0)+Math.sin(tm*4+i)*3)}c.lineTo(X+18,Y);c.quadraticCurveTo(X,Y-34,X-18,Y);c.closePath();c.fill();
+  c.fillStyle=`rgba(90,30,140,${.5*al})`;c.beginPath();c.ellipse(X-4,Y-4,9,12,0,0,7);c.fill();
+  c.fillStyle=`rgba(225,160,255,${al})`;c.shadowColor='#d58bff';c.shadowBlur=12;c.beginPath();c.ellipse(X-6,Y-3,3.6,5,.2,0,7);c.ellipse(X+6,Y-3,3.6,5,-.2,0,7);c.fill();c.shadowBlur=0;
+  for(let i=0;i<5;i++){c.fillStyle=`rgba(120,50,180,${.35*al})`;c.beginPath();c.arc(X+Math.sin(tm*1.3+i*2)*20,Y+26+((tm*20+i*13)%34),3-i*.3,0,7);c.fill()}
+}
+function bubble(c,x,y,text,z){
+  const fs=12/z;c.font=`${fs}px system-ui,sans-serif`;const t=text.length>70?text.slice(0,68)+'…':text;const w=Math.min(c.measureText(t).width,220/z);
+  const lines=[];let line='';for(const wd of t.split(' ')){const test=line?line+' '+wd:wd;if(c.measureText(test).width>w+4/z&&line){lines.push(line);line=wd}else line=test}lines.push(line);
+  const bw=Math.max(...lines.map(l=>c.measureText(l).width))+12/z,bh=lines.length*fs*1.25+8/z;
+  const bx=x-bw/2,by=y-bh-6/z;c.fillStyle='rgba(255,255,255,.95)';c.beginPath();c.roundRect(bx,by,bw,bh,7/z);c.fill();c.beginPath();c.moveTo(x-4/z,by+bh);c.lineTo(x,by+bh+6/z);c.lineTo(x+4/z,by+bh);c.fill();
+  c.fillStyle='#222';c.textBaseline='top';lines.forEach((l,i)=>c.fillText(l,bx+6/z,by+4/z+i*fs*1.25));c.textBaseline='alphabetic';
+}
+function render(now){
+  const tm=now,z=cam.z;
+  cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle='#0b140f';cx.fillRect(0,0,CW,CH);
+  const sideW=CW>900?400:0;
+  cx.save();cx.translate((CW-sideW)/2,CH/2);cx.scale(z,z);cx.translate(-cam.x,-cam.y);
+  const vx0=cam.x-(CW-sideW)/2/z-40,vx1=cam.x+(CW-sideW)/2/z+40,vy0=cam.y-CH/2/z-60,vy1=cam.y+CH/2/z+40;
+  cx.drawImage(terrCanvas,0,0);
+  // water shimmer
+  cx.strokeStyle='rgba(255,255,255,.35)';cx.lineWidth=1.5;
+  const tx0=Math.max(0,Math.floor(vx0/TS)),tx1=Math.min(W-1,Math.floor(vx1/TS)),ty0=Math.max(0,Math.floor(vy0/TS)),ty1=Math.min(H-1,Math.floor(vy1/TS));
+  for(let y=ty0;y<=ty1;y++)for(let x=tx0;x<=tx1;x++){if(ter[y*W+x]!==T_WATER)continue;const h=hash2(x,y);if(h>.45)continue;const ph=tm*.8+h*20,ox=Math.sin(ph)*5;cx.beginPath();cx.moveTo(x*TS+6+ox,y*TS+10+h*12);cx.quadraticCurveTo(x*TS+14+ox,y*TS+6+h*12,x*TS+22+ox,y*TS+10+h*12);cx.stroke()}
+  // drawables
+  const dr=[];
+  for(const o of G.objs){const px=o.x*TS,py=o.y*TS;if(px<vx0||px>vx1||py<vy0||py>vy1+60)continue;dr.push([o.type==='field'?o.y*TS-100:o.y*TS+TS,0,o])}
+  for(const p of G.people){const px=p.x*TS,py=p.y*TS;if(px<vx0||px>vx1||py<vy0||py>vy1)continue;dr.push([py,1,p])}
+  for(const a of G.animals){const px=a.x*TS,py=a.y*TS;if(px<vx0||px>vx1||py<vy0||py>vy1)continue;dr.push([py,2,a])}
+  dr.sort((a,b)=>a[0]-b[0]);
+  for(const[,k,e]of dr){if(k===0)drawObj(cx,e,tm);else if(k===1)drawPerson(cx,e,tm,e.id===ui.sel);else drawAnimal(cx,e,tm)}
+  // butterflies
+  for(const b of butterflies){b.a+=.02;b.x+=Math.cos(b.a)*.012;b.y+=Math.sin(b.a*1.3)*.012;const X=b.x*TS,Y=b.y*TS-20+Math.sin(tm*3+b.a)*3,w=Math.abs(Math.sin(tm*14+b.a))*5+1;cx.fillStyle=b.c;cx.beginPath();cx.ellipse(X-w/2,Y,w,3,0,0,7);cx.ellipse(X+w/2,Y,w,3,0,0,7);cx.fill()}
+  drawDevil(cx,G.devil,tm);
+  // labels and bubbles
+  if(z>=.9){for(const[,k,e]of dr){if(k!==1)continue;if(G.set.tags||e.id===ui.sel){cx.font=`${11/z}px system-ui,sans-serif`;const nm=e.name;const w=cx.measureText(nm).width;const yy=e.y*TS-(age(e)<16?40:48)*(age(e)<16?.7:1);cx.fillStyle='rgba(0,0,0,.45)';cx.beginPath();cx.roundRect(e.x*TS-w/2-4/z,yy-10/z,w+8/z,14/z,5/z);cx.fill();cx.fillStyle='#fff';cx.fillText(nm,e.x*TS-w/2,yy)}}
+    let nb=0;for(const[,k,e]of dr){if(k!==1||!e.bubble||nb>10)continue;nb++;bubble(cx,e.x*TS,e.y*TS-58*(age(e)<16?.7:1),e.bubble.text,z)}}
+  cx.restore();
+  // night
+  const na=G.set.night?nightAmt(G.T):0;
+  if(na>.02){const nc=nightCanvas(CW,CH);const n=nc.getContext('2d');n.globalCompositeOperation='source-over';n.clearRect(0,0,CW,CH);n.fillStyle=`rgba(10,16,52,${.62*na})`;n.fillRect(0,0,CW,CH);n.globalCompositeOperation='destination-out';
+    const light=(wx,wy,r,a)=>{const sx=(wx*TS-cam.x)*z+(CW-sideW)/2,sy=(wy*TS-cam.y)*z+CH/2;const g=n.createRadialGradient(sx,sy,0,sx,sy,r*z);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');n.fillStyle=g;n.beginPath();n.arc(sx,sy,r*z,0,7);n.fill()};
+    for(const o of byType.fire||[])light(o.x+.5,o.y+.3,130,.9);const sh=byType.shrine&&byType.shrine[0];if(sh&&sh.built)light(sh.x+.5,sh.y-.3,150,.85);
+    for(const o of byType.pinktree||[])light(o.x+.5,o.y-.6,60,.35);
+    cx.drawImage(nc,0,0,CW,CH)}
+}
+let _nc=null;function nightCanvas(w,h){if(!_nc||_nc.width!==w||_nc.height!==h){_nc=document.createElement('canvas');_nc.width=w;_nc.height=h}return _nc}
+/* ====================== input / camera ====================== */
+const ui={sel:null,follow:null,tab:'vil',speed:1,paused:false,skip:null,newPrayer:0};
+let drag=null;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:false}});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4){drag.moved=true;cv.classList.add('drag');ui.follow=null}if(drag.moved){cam.x=drag.cx-dx/cam.z;cam.y=drag.cy-dy/cam.z}});
+cv.addEventListener('pointerup',e=>{cv.classList.remove('drag');if(drag&&!drag.moved)clickWorld(e.clientX,e.clientY);drag=null});
+cv.addEventListener('wheel',e=>{e.preventDefault();const f=e.deltaY<0?1.12:1/1.12;cam.z=clamp(cam.z*f,.45,3.2)},{passive:false});
+function clickWorld(sx,sy){
+  const sideW=CW>900?400:0;const wx=(sx-(CW-sideW)/2)/cam.z+cam.x,wy=(sy-CH/2)/cam.z+cam.y;let best=null,bd=28*28;
+  for(const p of G.people){const d=(p.x*TS-wx)**2+(p.y*TS-18-wy)**2;if(d<bd){bd=d;best=p}}
+  if(best){selectP(best.id);}else{ui.sel=null;}
+}
+function selectP(id){ui.sel=id;setTab('vil');uiForce=true}
+function updateCamera(dt){if(ui.follow){const p=personById(ui.follow);if(p){cam.x+=(p.x*TS-cam.x)*Math.min(1,dt*4);cam.y+=(p.y*TS-18-cam.y)*Math.min(1,dt*4)}else ui.follow=null}
+  cam.x=clamp(cam.x,0,W*TS);cam.y=clamp(cam.y,0,H*TS)}
+addEventListener('keydown',e=>{if(!G||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
+  if(e.code==='Space'){e.preventDefault();ui.paused?setSpeed(ui.speed||1):setSpeed(0)}
+  else if('12345'.includes(e.key)&&e.key.length===1)setSpeed([1,2,4,8,16][+e.key-1]);
+  else if(e.key==='Escape'){ui.sel=null;ui.follow=null}
+  else if(e.key==='f'&&ui.sel)ui.follow=ui.follow?null:ui.sel;
+  const m=14/cam.z;if(e.key==='ArrowLeft'||e.key==='a'){cam.x-=m;ui.follow=null}if(e.key==='ArrowRight'||e.key==='d'){cam.x+=m;ui.follow=null}if(e.key==='ArrowUp'||e.key==='w'){cam.y-=m;ui.follow=null}if(e.key==='ArrowDown'||e.key==='s'){cam.y+=m;ui.follow=null}});
+function setSpeed(s){if(s===0){ui.paused=true}else{ui.paused=false;ui.speed=s}syncSpeeds()}
+function syncSpeeds(){document.querySelectorAll('#speeds button').forEach(b=>{const s=+b.dataset.s;b.classList.toggle('on',ui.paused?s===0:s===ui.speed)})}
+document.querySelectorAll('#speeds button').forEach(b=>b.onclick=()=>setSpeed(+b.dataset.s));
+/* skip */
+function startSkip(days){if(ui.skip||!G)return;if(G.convo){toast('Let them go first, then skip time.');return}
+  ui.skip={target:G.T+days*DAY,start:G.T,b0:G.stats.births,d0:G.stats.deaths,p0:G.people.length};$('skipbar').classList.add('show')}
+function doSkip(){const s=ui.skip,t0=performance.now();while(G.T<s.target&&performance.now()-t0<22){stepSim(Math.min(30,s.target-G.T))}
+  const f=(G.T-s.start)/(s.target-s.start);$('skipFill').style.width=(f*100).toFixed(1)+'%';$('skipTxt').textContent=`Skipping… ${fmtT(G.T).slice(0,-6)} · population ${G.people.length}`;
+  if(G.T>=s.target||!G.people.length)endSkip()}
+function endSkip(){const s=ui.skip;if(!s)return;ui.skip=null;$('skipbar').classList.remove('show');
+  const yrs=((G.T-s.start)/YEAR).toFixed(1);const txt=`Skipped ${yrs} years: ${G.stats.births-s.b0} births, ${G.stats.deaths-s.d0} deaths, population ${s.p0} → ${G.people.length}.`;chron(txt,'f1');toast(txt);saveWorld()}
+$('skipBtn').onclick=()=>startSkip(+$('skipSel').value);$('skipCancel').onclick=endSkip;
+/* ====================== UI panels ====================== */
+let uiForce=true,lastUI=0,lastHtml={};
+function setTab(t){ui.tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));uiForce=true;lastHtml={};if(t==='opt')renderOptions()}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
+const bar=(v,col)=>`<div class="bar"><i style="width:${clamp(v,0,100)}%;background:${col}"></i></div>`;
+function actText(p){if(p.asleep)return'Sleeping';if(p.held)return'Speaking with The Lord';const a=p.cur;if(!a)return'Thinking';const m={gather:`Gathering ${a.what||''}`,drink:'Drinking',collect_water:'Fetching water',eat:'Eating',fish:'Fishing',hunt:'Hunting',craft_spear:'Making a spear',cook:'Cooking',build:`Building a ${a.kind||''}`,raise:'Raising the shrine',farm:a.task==='harvest'?'Harvesting':'Planting',deposit:'Storing goods',withdraw:'Fetching from storage',sleep:'Going to sleep',rest:'Resting',wander:'Wandering',talk:'Talking',court:'Courting',give:'Sharing',pray:'Praying',attend:'Walking to the shrine',other:a.text||'Doing something',say:'Speaking'};return m[a.a]||a.a}
+function renderVillager(){
+  const p=personById(ui.sel);const e=$('tabBody');
+  if(!p){const h='<p class="note">Click a villager on the map, or open the People tab.</p><p class="note">Each one has needs, memories and opinions, and decides for themselves what to do.</p>';if(lastHtml.vil!==h){e.innerHTML=h;lastHtml.vil=h}return}
+  const a=ageY(p),n=p.needs,T=G.T;const part=personById(p.partner);
+  const fr=Object.entries(p.rel).map(([k,v])=>[personById(+k),v]).filter(([q])=>q).sort((x,y)=>y[1]-x[1]);
+  const pl=q=>`<span class="link" data-sel="${q.id}">${esc(q.name)}</span>`;
+  const st=[];if(T<p.sickUntil)st.push('sick');if(T<p.angryUntil)st.push('angry');if(T<p.dreadUntil)st.push('nightmares');if(p.curse)st.push('cursed');if(p.frail)st.push('frail');if(p.preg)st.push('pregnant');
+  let h=`<div style="display:flex;justify-content:space-between;align-items:center"><div><b style="font-size:17px">${esc(p.name)}</b> <span class="note">${p.sex==='f'?'woman':'man'}${a<16?' (child)':''}, age ${a}</span></div><div><button data-act="follow">${ui.follow===p.id?'Unfollow':'Follow'}</button> <button data-act="call">Call</button></div></div>
+  <div class="note" style="margin-top:4px">${esc(actText(p))}${st.length?' · '+st.join(', '):''}</div>
+  ${p.thought?`<div class="mem" style="margin-top:6px"><i>“${esc(p.thought)}”</i></div>`:''}
+  <div class="sec">Needs</div>
+  <div class="lbl"><span>Food</span><span>${Math.round(n.food)}</span></div>${bar(n.food,'#e0a040')}
+  <div class="lbl"><span>Water</span><span>${Math.round(n.thirst)}</span></div>${bar(n.thirst,'#4aa8e8')}
+  <div class="lbl"><span>Energy</span><span>${Math.round(n.energy)}</span></div>${bar(n.energy,'#9a7be0')}
+  <div class="lbl"><span>Company</span><span>${Math.round(n.social)}</span></div>${bar(n.social,'#e87aa8')}
+  <div class="lbl"><span>Health</span><span>${Math.round(p.health)}</span></div>${bar(p.health,'#6fcf7a')}
+  <div class="lbl"><span>Mood</span><span>${Math.round(p.mood)}</span></div>${bar(p.mood,'#f2b84b')}
+  <div class="sec">Family</div><div class="mem">Partner: ${part?pl(part):'none'}<br>Children: ${p.kids.map(personById).filter(Boolean).map(pl).join(', ')||'none'}<br>Parents: ${p.parents.map(personById).filter(Boolean).map(pl).join(', ')||'—'}</div>
+  <div class="sec">Carrying</div><div>${Object.entries(p.inv).map(([k,v])=>`<span class="tag">${esc(k)} ${v}</span>`).join('')||'<span class="note">nothing</span>'}</div>
+  <div class="sec">Character</div><div>${Object.entries(p.traits).map(([k,v])=>`<span class="tag">${k} ${Math.round(v*100)}</span>`).join('')}<span class="tag">faith ${Math.round(p.faith*100)}</span></div>
+  <div class="sec">Friends and rivals</div><div class="mem">${fr.slice(0,3).filter(x=>x[1]>5).map(([q,v])=>pl(q)+' ('+Math.round(v)+')').join(', ')||'—'}${fr.length&&fr[fr.length-1][1]<-5?'<br>Dislikes: '+fr.slice(-2).filter(x=>x[1]<-5).map(([q,v])=>pl(q)+' ('+Math.round(v)+')').join(', '):''}</div>
+  ${p.beliefs.length?`<div class="sec">What they believe about the Voice</div>${p.beliefs.slice(-3).map(b=>`<div class="mem">${esc(b)}</div>`).join('')}`:''}
+  <div class="sec">Memories</div>${p.mem.slice(-7).reverse().map(m=>`<div class="mem">${esc(m)}</div>`).join('')||'<div class="note">—</div>'}`;
+  if(lastHtml.vil!==h){e.innerHTML=h;lastHtml.vil=h}
+}
+let pplFilter='';
+function renderPeople(){
+  const e=$('tabBody');
+  if(!e.querySelector('#pf')){e.innerHTML='<input id="pf" placeholder="Search by name…" style="width:100%;background:#0a120d;border:1px solid var(--line);border-radius:8px;padding:7px 10px;margin-bottom:8px"><div id="pl"></div>';$('pf').value=pplFilter;$('pf').oninput=()=>{pplFilter=$('pf').value;listPeople()}}
+  listPeople();
+}
+function listPeople(){
+  const f=pplFilter.toLowerCase();let list=G.people.filter(p=>!f||p.name.toLowerCase().includes(f)).sort((a,b)=>age(b)-age(a));const tot=list.length;list=list.slice(0,150);
+  const h=list.map(p=>`<div class="pr" data-sel="${p.id}"><span>${esc(p.name)} <small>${p.sex==='f'?'♀':'♂'} ${ageY(p)}</small></span><small>${esc(actText(p))}</small></div>`).join('')+(tot>150?`<div class="note">…and ${tot-150} more. Use search.</div>`:'');
+  const pl=$('pl');if(pl&&lastHtml.ppl!==h){pl.innerHTML=h;lastHtml.ppl=h}
+}
+function renderChron(){
+  const e=$('tabBody');const h=G.chron.slice(-150).reverse().map(c=>`<div class="ev ${c.kind==='d1'?'d1':c.kind==='b1'?'b1':c.kind==='f1'?'f1':c.kind==='dv'?'dv':c.kind==='pk'?'pk':''}"><time>${fmtT(c.t)}</time>${esc(c.text)}</div>`).join('')||'<p class="note">Nothing yet.</p>';
+  if(lastHtml.chr!==h){e.innerHTML=h;lastHtml.chr=h}
+}
+function renderOptions(){
+  const s=G.set,e=$('tabBody');
+  e.innerHTML=`<div class="opt"><span>Fertility<br><span class="note">how often couples have children</span></span><span><input type="range" min="0.3" max="4" step="0.1" value="${s.fert}" data-o="fert"> <b id="o_fert">${s.fert}×</b></span></div>
+  <div class="opt"><span>How often minds think<br><span class="note">game hours between thoughts</span></span><span><input type="range" min="1" max="12" step="1" value="${s.think}" data-o="think"> <b id="o_think">${s.think}h</b></span></div>
+  <div class="opt"><span>AI minds</span><input type="checkbox" ${s.ai?'checked':''} data-o="ai"></div>
+  <div class="opt"><span>Names above villagers</span><input type="checkbox" ${s.tags?'checked':''} data-o="tags"></div>
+  <div class="opt"><span>Day and night</span><input type="checkbox" ${s.night?'checked':''} data-o="night"></div>
+  <div class="opt"><span>Slow to ×1 when someone prays</span><input type="checkbox" ${s.autoSlow?'checked':''} data-o="autoSlow"></div>
+  <div class="opt"><span>Siblings may pair<br><span class="note">needed for the first generation</span></span><input type="checkbox" ${s.kin?'checked':''} data-o="kin"></div>
+  <div class="opt"><span>Autosave</span><input type="checkbox" ${s.autosave?'checked':''} data-o="autosave"></div>
+  <div style="display:flex;gap:8px;margin-top:14px"><button id="saveNow">Save now</button><button id="resetW" style="margin-left:auto;border-color:#a44">Delete save and restart</button></div>
+  <p class="note" style="margin-top:14px">At ×1 one day lasts 60 seconds. Controls: drag to move, wheel to zoom, F follows the selected person.</p>`;
+  e.querySelectorAll('[data-o]').forEach(i=>i.oninput=()=>{const k=i.dataset.o;if(i.type==='checkbox')G.set[k]=i.checked;else{G.set[k]=+i.value;const lab=$('o_'+k);if(lab)lab.textContent=k==='fert'?i.value+'×':i.value+'h'}if(k==='ai'&&G.set.ai&&!ai.sample)initAI()});
+  $('saveNow').onclick=()=>{saveWorld();toast('World saved.')};
+  $('resetW').onclick=()=>{if(confirm('Delete the saved world and start over?')){try{localStorage.removeItem(SAVEKEY)}catch(e){}location.reload()}};
+}
+$('tabBody').addEventListener('pointerdown',e=>{
+  const s=e.target.closest('[data-sel]');if(s){selectP(+s.dataset.sel);return}
+  const b=e.target.closest('[data-act]');if(!b)return;const p=personById(ui.sel);if(!p)return;
+  if(b.dataset.act==='follow')ui.follow=ui.follow===p.id?null:p.id;if(b.dataset.act==='call')startConvo(p.id);
+});
+/* shrine panel */
+function renderShrine(){
+  const ss=$('shrineState');ss.textContent=!G.shrineBuilt?'being raised…':G.contacted?'The Lord is known':'silent';
+  const ib=$('inbox');
+  if(!G.shrineBuilt){ib.innerHTML='<div class="note">Adam and Eva are raising a shrine of stones. When it is done, you may speak to them here.</div>'}
+  else{const list=G.inbox.slice(-20).reverse();const h=list.map(m=>`<div class="msg ${m.answered?'done':''}"><span class="who">${esc(m.name)}</span><span class="when">${fmtT(m.t)}</span><div>“${esc(m.text)}”</div>${!m.answered&&personById(m.pid)?`<div class="row"><button data-ans="${m.id}">Answer</button></div>`:''}</div>`).join('')||'<div class="note">No prayers yet. You can call someone to the shrine below.</div>';
+    if(lastHtml.inbox!==h){ib.innerHTML=h;lastHtml.inbox=h}}
+  ib.style.display=G.convo?'none':'flex';
+  const sel=$('callSel');const opts=G.people.slice().sort((a,b)=>a.name.localeCompare(b.name));const sig=opts.map(p=>p.id).join(',')+'|'+(sel.dataset.sig||'');
+  if(sel.dataset.sig!==opts.map(p=>p.id).join(',')){const cur=sel.value;sel.innerHTML=opts.map(p=>`<option value="${p.id}">${esc(p.name)} (${ageY(p)})</option>`).join('');sel.dataset.sig=opts.map(p=>p.id).join(',');if(cur&&G.pmap.has(+cur))sel.value=cur}
+  $('callBtn').disabled=!G.shrineBuilt||!!ui.skip;
+  document.querySelector('.callrow').style.display=G.convo?'none':'flex';
+}
+$('inbox').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-ans]');if(!b)return;const m=G.inbox.find(x=>x.id===+b.dataset.ans);if(m)startConvo(m.pid)});
+$('callBtn').onclick=()=>{const v=+$('callSel').value;if(v)startConvo(v)};
+function renderConvo(force){
+  const c=G.convo,box=$('convo');box.classList.toggle('show',!!c);if(!c){return}
+  const p=personById(c.pid);if(!p){endConvo(true);return}
+  $('cvHead').textContent=c.arrived?`${p.name} kneels at the shrine and listens.`:`${p.name} feels a pull toward the shrine and is walking there…`;
+  const log=$('cvLog');
+  const h=(c.arrived&&!c.hist.length?'<div class="b sys">Speak. They will tell you how they understood it.</div>':'')+c.hist.map(m=>`<div class="b ${m.who==='lord'?'lord':'p'}">${m.who==='lord'?'':'<b>'+esc(p.name)+':</b> '}${esc(m.text)}</div>`).join('')+(c.busy?'<div class="b sys">…</div>':'');
+  if(lastHtml.cv!==h){log.innerHTML=h;lastHtml.cv=h;log.scrollTop=log.scrollHeight}
+  $('cvIn').disabled=!c.arrived||c.busy;$('cvSend').disabled=!c.arrived||c.busy;
+}
+$('cvForm').onsubmit=e=>{e.preventDefault();const v=$('cvIn').value;if(!v.trim())return;$('cvIn').value='';sendToPerson(v)};
+$('cvEnd').onclick=()=>endConvo();
+function uiTick(now){
+  if(now-lastUI<250&&!uiForce)return;lastUI=now;uiForce=false;
+  const d=dayOf(G.T);$('clk').textContent=`Year ${Math.floor(d/365)+1} · Day ${d%365+1}`;$('clk2').textContent=`${String(hourOf(G.T)).padStart(2,'0')}:${String(Math.floor(G.T%60)).padStart(2,'0')}`;$('pop').textContent=`Pop ${G.people.length}`;
+  renderShrine();if(G.convo)renderConvo();
+  if(ui.tab==='vil')renderVillager();else if(ui.tab==='ppl')renderPeople();else if(ui.tab==='chr')renderChron();
+}
+document.addEventListener('pointerdown',e=>{const s=e.target.closest('#tabBody [data-sel]');});
+/* ====================== main loop ====================== */
+let started=false,last=performance.now(),saveAt=0;
+function frame(now){
+  const dtR=Math.min(.1,(now-last)/1000);last=now;
+  if(G&&started){
+    if(ui.skip)doSkip();
+    else if(!ui.paused&&ui.speed>0){let gm=24*ui.speed*dtR;while(gm>0){const d=Math.min(10,gm);stepSim(d);gm-=d}}
+    updateCamera(dtR);render(now/1000);uiTick(now);
+    if(G.set.autosave&&now-saveAt>30000){saveAt=now;saveWorld()}
+    if(!G.people.length&&!ui.skip&&!G._ended){G._ended=true;toast('Everyone has died. The valley is quiet.');chron('The last villager died. The valley falls silent.','d1')}
+  }
+  requestAnimationFrame(frame);
+}
+setInterval(()=>{if(G&&started)mindsTick()},1000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&started)saveWorld()});
+function begin(){$('start').style.display='none';started=true;syncSpeeds();setTab('vil');initAI()}
+let hasSave=false;try{hasSave=!!localStorage.getItem(SAVEKEY)}catch(e){}
+if(hasSave)$('contBtn').style.display='';
+$('newBtn').onclick=()=>{try{localStorage.removeItem(SAVEKEY)}catch(e){}newWorld();begin()};
+$('contBtn').onclick=()=>{if(loadWorld())begin();else{newWorld();begin()}};
+window.__eden={get G(){return G},step:stepSim,ui,ai,begin,newWorld,startConvo,sendToPerson,mindsTick,describe,cam,fallbackPlan};
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

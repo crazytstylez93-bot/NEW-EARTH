@@ -1,0 +1,32 @@
+# ---- time / island / seasons basics
+rep('''<option value="1">1 day</option><option value="7">1 week</option><option value="30">1 month</option>
+      <option value="365" selected>1 year</option><option value="1825">5 years</option><option value="3650">10 years</option><option value="18250">50 years</option>''',
+'''<option value="1">1 day</option><option value="9">1 season</option><option value="36" selected>1 year</option><option value="180">5 years</option><option value="360">10 years</option><option value="1800">50 years</option>''')
+rep("const walk=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&ter[y*W+x]!==T_MTN&&ter[y*W+x]!==T_WATER&&!occ[y*W+x];","const walk=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&ter[y*W+x]!==T_SEA&&ter[y*W+x]!==T_WATER&&!occ[y*W+x];")
+rep("G={v:1,T:6*60,","G={v:2,T:2*DAY+8*60,")
+rep("lastHour:6};","lastHour:2*24+8,sites:[]};")
+rep("const NIGHT=h=>h>=21||h<5;\n","")
+rep("night=NIGHT(h);","night=isNight(G.T);")
+rep("NIGHT(hourOf(T))||T>=d.nextT+DAY","isNight(T)||T>=d.nextT+DAY")
+rep("function nightAmt(t){const h=(t/60)%24;if(h>=8&&h<17)return 0;if(h>=20.5||h<4.5)return 1;if(h>=17)return(h-17)/3.5;return clamp(1-(h-4.5)/3.5,0,1)}\n","")
+rep("const SAVEKEY='eden_world_v1';","const SAVEKEY='eden_world_v2';")
+rep("time:`${String(hourOf(T)).padStart(2,'0')}:00, day ${dayOf(T)%365+1}, year ${Math.floor(dayOf(T)/365)+1}`","time:`${String(hourOf(T)).padStart(2,'0')}:00, ${SEASONS[seasonIdx(T)]} day ${doyOf(T)%9+1} of 9, year ${yearOf(T)}`,season:SEASONS[seasonIdx(T)],outsideTemp:Math.round(temperature(T))+'C'+(temperature(T)<3?' (freezing; stay warm by a lit fire or inside a hut)':''),daylight:isNight(T)?'night':'day'")
+rep("const d=dayOf(G.T);$('clk').textContent=`Year ${Math.floor(d/365)+1} · Day ${d%365+1}`;","$('clk').textContent=`Year ${yearOf(G.T)} · ${SEASONS[seasonIdx(G.T)]} ${doyOf(G.T)%9+1}/9`;")
+# illness / ageing / pregnancy rescaled to the 36-day year
+rep("p.sickUntil=G.T+ri(3,6)*DAY;","p.sickUntil=G.T+ri(2,4)*DAY;")
+rep("p.angryUntil=G.T+ri(2,4)*DAY;","p.angryUntil=G.T+ri(1,3)*DAY;")
+rep("p.dreadUntil=G.T+ri(4,8)*DAY;","p.dreadUntil=G.T+ri(2,5)*DAY;")
+rep("G.T+2*DAY);remember(p,'The raw meat","G.T+1*DAY);remember(p,'The raw meat")
+rep("o.regrow=G.T+10*DAY","o.regrow=G.T+3*DAY")
+rep("rnd()<Math.min(1,.003*(a-p.life+1)*hrs)","rnd()<Math.min(1,.0006*(a-p.life+1)*hrs)")
+rep("T-f.lastBirth<240*DAY","T-f.lastBirth<.6*YEAR")
+rep("rnd()<.0025*G.set.fert)f.preg={due:T+270*DAY,","rnd()<.03*G.set.fert)f.preg={due:T+.75*YEAR,")
+# seasonal growth
+rep("for(const o of byType.fruit||[])if(o.fruit<6&&rnd()<.028)o.fruit++;","const SM=[.8,1.2,1.5,.12][seasonIdx(T)],tmp=temperature(T);G.tmp=tmp;\n  for(const o of byType.fruit||[])if(o.fruit<6&&rnd()<.028*SM)o.fruit++;")
+rep("if(o.berries<4&&rnd()<.04)o.berries++;","if(o.berries<4&&rnd()<.04*SM)o.berries++;")
+rep("else if(o.wood>0&&o.wood<4&&rnd()<.014)o.wood++","else if(o.wood>0&&o.wood<4&&rnd()<.014*(SM>1?1:.5))o.wood++")
+rep("for(const o of byType.field||[])if(o.state==='planted'&&T-o.plantT>25*DAY)o.state='ripe';","for(const o of byType.field||[])if(o.state==='planted'){if(tmp>5)o.grow=(o.grow||0)+1;if(o.grow>=216)o.state='ripe'}")
+rep("const g=clamp((G.T-o.plantT)/(25*DAY),.15,1);","const g=clamp((o.grow||0)/216,.15,1);")
+rep("f.state='planted';f.plantT=G.T;","f.state='planted';f.plantT=G.T;f.grow=0;")
+rep("Skipped ${yrs} years","Skipped ${yrs} years")
+rep("valley is quiet","island is quiet")
