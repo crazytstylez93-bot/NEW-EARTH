@@ -6,14 +6,14 @@ Technology stops at the classical (ancient) era: no gunpowder, printing or engin
 
 **Status:** ✅ done · 🔨 in progress · ⬜ not started · ★ essential
 
-**Now working on:** Phase 0 is finished except publishing (0.8). Next: Phase 1, starting with housing (1.1).
+**Now working on:** Phase 1, step 1.1 (housing: 1–8 people per hut)
 
 ## Overview
 
 | Phase | Theme | Status |
 |---|---|---|
-| 0 | Foundation (code structure, saves, tests) | ✅ (publish pending) |
-| 1 | Survival without help | ⬜ |
+| 0 | Foundation (code structure, saves, tests) | ✅ |
+| 1 | Survival without help | 🔨 in progress |
 | 2 | Knowledge and research tree | ⬜ |
 | 3 | Society | ⬜ |
 | 4 | Faith as a system | ⬜ |
@@ -38,11 +38,11 @@ Nothing changes in gameplay yet. This phase makes everything after it possible.
 | 0.5 | ★ Saves: version number, migrations (your v2 saves keep working), IndexedDB with localStorage fallback | ✅ |
 | 0.6 | ★ Headless test harness: run 100 years without AI in Node, print yearly metrics, assert survival (`npm run sim`) | ✅ |
 | 0.7 | Browser test of the built game: play, save, reload, continue, old v2 save, no-IndexedDB fallback, AI minds, shrine talk (`npm run e2e`, 9 checks) | ✅ |
-| 0.8 | Publish the new build to the live artifact | ⬜ |
+| 0.8 | Publish the new build to the live artifact (`npm run release` → `release/index.html`) | ✅ |
 
 **Done when:** the built game plays the same as v2, old saves load, and `npm test` plus `npm run sim` pass.
 
-## Phase 1 – Survival without help ⬜
+## Phase 1 – Survival without help 🔨
 
 ### Found by the Phase 0 test harness (fix first)
 The 100-year runs (`npm run sim -- --seeds 1,2,3`) show the population booming to ~100 and then crashing:
@@ -51,9 +51,9 @@ The 100-year runs (`npm run sim -- --seeds 1,2,3`) show the population booming t
 - **One hut for everyone:** grown children keep their parents' hut, so 1–2 huts serve 100 people.
 - **Speed:** 100 years with ~100 people takes 1–5 minutes headless; skipping decades in the browser is slow.
 
-The old v2 build has the same problems, so they are not caused by the Phase 0 refactor: at year 61 it had 180 fields, 120 storage sheds, 32 fire pits, 1 hut for 94 people, and starvation deaths starting.
+The old v2 build has the same problems, so they are not caused by the Phase 0 refactor: at year 61 it had 180 fields, 120 storage sheds, 32 fire pits and 1 hut for 94 people; by year 71 the population had fallen from 94 to 56, with 53 starvation deaths and 411 fields.
 
-### 1.1 ★ Housing: a hut holds 1–8 people (your rule) ⬜
+### 1.1 ★ Housing: a hut holds 1–8 people (your rule) 🔨
 - A hut belongs to a **household** and never holds more than **8**.
 - A household is a couple (or a single adult) plus their children. Children always live with their parents
   until 16; adult children may stay until they find a partner, as long as there is room.
@@ -135,6 +135,7 @@ The old v2 build has the same problems, so they are not caused by the Phase 0 re
 ---
 
 ## Log
+- **2026-12-13** – New build published to the live artifact (v3). Phase 0 done. Started Phase 1 with housing.
 - **2026-12-13** – Phase 0 tests: 15 unit tests, 9 browser checks, and a 100-year simulation harness. The harness found the starvation crash, runaway building and hut overcrowding listed under Phase 1. Housing rule from you: 1–8 people per hut.
 - **2026-12-13** – Game split into modules (`src/`), built into `dist/index.html`. Actions, buildings and recipes now live in one registry; each villager has a knowledge list (shown in the Villager tab) and AI prompts are built from it. The simulation now also runs in Node without a browser (5 game years in 0.4 s).
 - **2026-12-13** – Original v2 source committed. Baseline (old build, rules only): population 2 → 10 in about 21 years, 2 huts.

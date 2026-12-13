@@ -6,7 +6,8 @@ import fs from 'fs';
 import assert from 'assert/strict';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const URL_ = new URL('../dist/index.html', import.meta.url).href;
+const TARGET = process.argv[2] || '../dist/index.html';   // node tests/e2e.mjs ../release/index.html
+const URL_ = new URL(TARGET, import.meta.url).href;
 const OUT = new URL('./out/', import.meta.url);
 fs.mkdirSync(OUT, { recursive: true });
 const shot = name => new URL(name, OUT).pathname;
