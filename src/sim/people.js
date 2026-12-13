@@ -1,0 +1,133 @@
+// People: creation, inventory, relationships, family, birth and death.
+import { W, rnd, rr, pick, clamp } from '../core/util.js';
+import { G, ui, age, personById, chron, remember } from '../state.js';
+import { itemCap, FOOD } from '../data/registry.js';
+import { occ } from '../world/terrain.js';
+import { objById, byType, addObj } from '../world/objects.js';
+import { setPathTo } from '../world/path.js';
+import { endConvo } from '../ai/shrine.js';
+
+export const SKIN = ['#f6d3b3', '#e8b48a', '#c98c5e', '#a56a3f', '#7a4a2a'];
+export const HAIR = ['#2b1b12', '#5a3520', '#8a5a2b', '#d9a441', '#c2452d', '#e6e0d0', '#1a1a22'];
+export const TUNIC = ['#d96a4a', '#5aa0d6', '#6cc070', '#e6b84a', '#a76bd1', '#e8e2c8', '#d6728f', '#4fc1b0'];
+
+export function genName() {
+  const on = ['b', 'd', 'f', 'g', 'h', 'k', 'l', 'm', 'n', 'r', 's', 't', 'v', 'z', 'br', 'kr', 'th', 'sh', 'ch', 'tr', 'gl'];
+  const vo = ['a', 'e', 'i', 'o', 'u', 'ia', 'ea', 'ou', 'ai'];
+  const en = ['', 'n', 'l', 'r', 's', 'k', 'm', 'th', 'na', 'ra', 'la', 'el', 'en'];
+  for (let k = 0; k < 3000; k++) {
+    let n = pick(on) + pick(vo) + (rnd() < .55 ? pick(on) + pick(vo) : '') + pick(en);
+    n = n[0].toUpperCase() + n.slice(1);
+    if (n.length < 3 || n.length > 9) continue;
+    if (!G.names[n.toLowerCase()]) { G.names[n.toLowerCase()] = 1; return n; }
+  }
+  let i = 2, b = pick(on) + pick(vo) + pick(en); b = b[0].toUpperCase() + b.slice(1);
+  while (G.names[(b + i).toLowerCase()]) i++;
+  G.names[(b + i).toLowerCase()] = 1; return b + i;
+}
+
+export function mkPerson(o) {
+  const p = Object.assign({
+    id: G.nextId++, name: '', sex: 'm', born: G.T, x: 0, y: 0, path: [], plan: [], cur: null, src: 'rules',
+    needs: { food: 90, thirst: 90, energy: 90, social: 60 }, health: 100, mood: 60,
+    traits: { kind: rr(.15, .95), brave: rr(.15, .95), curious: rr(.15, .95), social: rr(.15, .95), temper: rr(.05, .85) }, faith: rr(.15, .5),
+    know: [], inv: {}, mem: [], beliefs: [], rel: {}, parents: [], kids: [], partner: 0, home: 0, preg: null, lastBirth: -1e9, curse: 0, frail: 0,
+    sickUntil: 0, angryUntil: 0, dreadUntil: 0, asleep: false, held: false, bubble: null, thought: '', mission: '', lastThink: -1e9, urgent: false,
+    skin: pick(SKIN), hair: pick(HAIR), tunic: pick(TUNIC), life: 60 + rnd() * 30, carer: 0, alive: true, skill: { hunt: 0, fish: 0, build: 0, farm: 0 }, face: 1, hurtBy: '',
+  }, o || {});
+  if (!p.name) p.name = genName();
+  G.people.push(p); G.pmap.set(p.id, p);
+  return p;
+}
+
+/* inventory */
+export const inv = (p, k) => p.inv[k] || 0;
+export function addInv(p, k, n) { p.inv[k] = clamp((p.inv[k] || 0) + n, 0, itemCap(k)); if (!p.inv[k]) delete p.inv[k]; }
+export const foodCount = p => FOOD.reduce((s, k) => s + inv(p, k), 0);
+
+/* relationships */
+export function rel(p, q) { return p.rel[q.id || q] || 0; }
+export function bumpRel(p, qid, d) { p.rel[qid] = clamp((p.rel[qid] || 0) + d, -100, 100); }
+// 2 = parent/child or grandparent, 1 = siblings, 0 = not close kin
+export function kinship(p, q) {
+  if (p.parents.includes(q.id) || q.parents.includes(p.id)) return 2;
+  if (p.parents.some(a => q.parents.includes(a))) return 1;
+  for (const a of p.parents) { const pa = personById(a); if (pa && pa.parents.includes(q.id)) return 2; }
+  for (const a of q.parents) { const pa = personById(a); if (pa && pa.parents.includes(p.id)) return 2; }
+  return 0;
+}
+export function isFertile(p) { const a = age(p); return p.sex === 'f' && a >= 16 && a <= 42; }
+
+/* surroundings */
+export function nearbyPeople(p, r) {
+  const out = [];
+  for (const q of G.people) if (q !== p && Math.abs(q.x - p.x) <= r && Math.abs(q.y - p.y) <= r && Math.hypot(q.x - p.x, q.y - p.y) <= r) out.push(q);
+  return out;
+}
+export function nearestObj(p, type, ok, n) {
+  const a = byType[type] || [], c = [];
+  for (const o of a) { if (ok && !ok(o)) continue; c.push([(o.x + .5 - p.x) ** 2 + (o.y + .5 - p.y) ** 2, o]); }
+  c.sort((x, y) => x[0] - y[0]);
+  return c.slice(0, n || 1).map(v => v[1]);
+}
+export function pathToNearest(p, type, ok, adj) {
+  for (const o of nearestObj(p, type, ok, 3)) if (setPathTo(p, o.x, o.y, adj !== false)) return o;
+  return null;
+}
+
+export function homeOf(p) {
+  let h = objById.get(p.home); if (h && h.type === 'hut') return h;
+  const q = personById(p.partner);
+  if (q) { h = objById.get(q.home); if (h && h.type === 'hut') { p.home = h.id; return h; } }
+  if (age(p) < 16) for (const id of p.parents) { const m = personById(id); if (m) { h = objById.get(m.home); if (h && h.type === 'hut') { p.home = h.id; return h; } } }
+  return null;
+}
+
+/* life events */
+export function birth(m) {
+  const f = personById(m.preg.father);
+  const kid = mkPerson({ sex: rnd() < .5 ? 'm' : 'f', born: G.T, x: m.x, y: m.y, parents: [m.id].concat(f ? [f.id] : []) });
+  const fa = f || m;
+  for (const k in kid.traits) kid.traits[k] = clamp((m.traits[k] + fa.traits[k]) / 2 + rr(-.2, .2), .05, .98);
+  kid.faith = clamp((m.faith + fa.faith) / 2 + rr(-.15, .15), 0, 1);
+  kid.skin = pick([m.skin, fa.skin]); kid.hair = pick([m.hair, fa.hair, pick(HAIR)]); kid.tunic = pick(TUNIC);
+  // Phase 0 placeholder: children grow up knowing what their parents know. Phase 2 replaces this with teaching.
+  kid.know = [...new Set(m.know.concat(fa.know))];
+  kid.curse = (m.curse || fa.curse) && rnd() < .7 ? 1 : 0;
+  kid.frail = f && kinship(m, f) === 1 ? 1 : 0;
+  kid.life = 60 + rnd() * 30 - (kid.curse ? 10 : 0) - (kid.frail ? 6 : 0);
+  kid.carer = m.id;
+  kid.needs = { food: 70, thirst: 80, energy: 90, social: 60 }; kid.home = m.home; kid.rel[m.id] = 60; if (f) kid.rel[f.id] = 50;
+  m.kids.push(kid.id); if (f) f.kids.push(kid.id);
+  m.preg = null; m.lastBirth = G.T; G.stats.births++;
+  remember(m, `I gave birth to ${kid.name}.`); m.mood += 15; m.urgent = true;
+  if (f) { remember(f, `${m.name} gave birth to our child ${kid.name}.`); f.mood += 12; f.urgent = true; }
+  chron(`${kid.name} is born to ${m.name}${f ? ' and ' + f.name : ''}.${kid.curse ? ' A shadow lies on the child.' : ''}`, 'b1');
+  if (rnd() < .012 + (m.health < 50 ? .04 : 0) && age(m) > 16) die(m, 'childbirth');
+}
+
+export function die(p, cause) {
+  if (!p.alive) return;
+  p.alive = false; G.stats.deaths++;
+  const a = age(p);
+  chron(`${p.name} died at ${Math.floor(a)} (${cause}).`, 'd1');
+  G.dead.push({ id: p.id, name: p.name, born: p.born, died: G.T, cause, parents: p.parents });
+  if (G.dead.length > 400) G.dead.shift();
+  const gx = Math.floor(p.x), gy = Math.floor(p.y);
+  if (!occ[gy * W + gx] && G.objs.length < 4000 && G.dead.length < 200) addObj('grave', gx, gy, { name: p.name, y: Math.floor(a) });
+  if (G.convo && G.convo.pid === p.id) endConvo(true);
+  for (const q of G.people) {
+    if (q === p || !q.alive) continue;
+    if (q.partner === p.id) { q.partner = 0; q.mood -= 25; remember(q, `${p.name} died (${cause}). I am alone now.`); q.urgent = true; }
+    else if (q.kids.includes(p.id) || p.kids.includes(q.id) || (q.rel[p.id] || 0) > 40) {
+      q.mood -= 12; remember(q, `${p.name} died (${cause}).`);
+      if (Math.hypot(q.x - p.x, q.y - p.y) < 14) q.urgent = true;
+    }
+    if (q.carer === p.id) q.carer = 0;
+  }
+  const i = G.people.indexOf(p); if (i >= 0) G.people.splice(i, 1);
+  G.pmap.delete(p.id);
+  if (ui.sel === p.id) ui.sel = null;
+  if (ui.follow === p.id) ui.follow = null;
+}
+

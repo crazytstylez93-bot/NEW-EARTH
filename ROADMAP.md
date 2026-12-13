@@ -6,7 +6,7 @@ Technology stops at the classical (ancient) era: no gunpowder, printing or engin
 
 **Status:** ✅ done · 🔨 in progress · ⬜ not started · ★ essential
 
-**Now working on:** Phase 0, step 0.2 (splitting the game into modules)
+**Now working on:** Phase 0, steps 0.5–0.7 (testing saves, the test harness, the browser test)
 
 ## Overview
 
@@ -32,10 +32,10 @@ Nothing changes in gameplay yet. This phase makes everything after it possible.
 | Step | What | Status |
 |---|---|---|
 | 0.1 | Original v2 source committed (`legacy/`), baseline measured: rules-only, population 10 after 21 years | ✅ |
-| 0.2 | ★ Split the 125 KB file into modules in `src/`, built by esbuild into one `dist/index.html` | 🔨 |
-| 0.3 | ★ One registry for items, buildings, recipes and actions; each entry has `requires: [knowledge]` | ⬜ |
-| 0.4 | ★ Every villager has a `know` list; the rules an AI mind sees are generated from what that person knows | ⬜ |
-| 0.5 | ★ Saves: version number, migrations (your v2 saves keep working), IndexedDB with localStorage fallback | ⬜ |
+| 0.2 | ★ Split the 125 KB file into modules in `src/`, built by esbuild into one `dist/index.html` | ✅ |
+| 0.3 | ★ One registry for items, buildings, recipes and actions; each entry has `requires: [knowledge]` | ✅ |
+| 0.4 | ★ Every villager has a `know` list; the rules an AI mind sees are generated from what that person knows | ✅ |
+| 0.5 | ★ Saves: version number, migrations (your v2 saves keep working), IndexedDB with localStorage fallback | 🔨 written, being tested |
 | 0.6 | ★ Headless test harness: run 100 years without AI in Node, print yearly metrics, assert survival | ⬜ |
 | 0.7 | Browser test of the built game (loads, no errors, save, reload, continue) | ⬜ |
 | 0.8 | Publish the new build to the live artifact | ⬜ |
@@ -114,4 +114,5 @@ Nothing changes in gameplay yet. This phase makes everything after it possible.
 ---
 
 ## Log
+- **2026-12-13** – Game split into modules (`src/`), built into `dist/index.html`. Actions, buildings and recipes now live in one registry; each villager has a knowledge list (shown in the Villager tab) and AI prompts are built from it. The simulation now also runs in Node without a browser (5 game years in 0.4 s).
 - **2026-12-13** – Original v2 source committed. Baseline (old build, rules only): population 2 → 10 in about 21 years, 2 huts.

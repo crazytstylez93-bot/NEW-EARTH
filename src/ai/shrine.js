@@ -1,0 +1,73 @@
+// Talking to one villager at a time at the shrine, as The Lord.
+import { rr, pick, clamp } from '../core/util.js';
+import { fmtT } from '../core/time.js';
+import { G, ui, hooks, personById, chron, remember } from '../state.js';
+import { addObj, findClear } from '../world/objects.js';
+import { ai, callAI, parseJ } from './client.js';
+import { describe } from './plan.js';
+
+export function startConvo(pid) {
+  if (!G.shrineBuilt) { hooks.toast('The shrine is not finished yet.'); return; }
+  if (ui.skip) { hooks.toast('Stop skipping first.'); return; }
+  const p = personById(pid); if (!p) return;
+  if (G.convo && G.convo.pid !== pid) { hooks.toast('You can only speak to one person at a time. Let them go first.'); return; }
+  if (!G.convo) G.convo = { pid, hist: [], busy: false, arrived: false, lastT: G.T };
+  p.asleep = false; p.held = false; p.kneel = false; p.path = []; p.cur = { a: 'attend' };
+  for (const m of G.inbox) if (m.pid === pid) m.answered = true;
+  hooks.convoChanged(true);
+}
+
+export function convoArrived() { if (!G.convo) return; G.convo.arrived = true; G.convo.lastT = G.T; hooks.convoChanged(); }
+
+export function endConvo(silent) {
+  const c = G.convo; if (!c) return;
+  const p = personById(c.pid); G.convo = null;
+  if (p) { p.held = false; p.kneel = false; if (p.cur && p.cur.a === 'attend') p.cur = null; p.urgent = true; }
+  hooks.convoChanged();
+  if (!silent) hooks.toast('You let them go.');
+}
+
+export async function sendToPerson(text) {
+  const c = G.convo; if (!c || c.busy || !c.arrived) return;
+  const p = personById(c.pid); if (!p) return;
+  text = text.trim().slice(0, 400); if (!text) return;
+  if (!G.contacted) {
+    G.contacted = true; G.contactT = G.T;
+    const pos = findClear(G.shrinePos.x + 8, G.shrinePos.y - 6, 1);
+    addObj('pinktree', pos[0], pos[1], { fruit: 0, bornT: G.T });
+    chron('The Lord spoke for the first time. A pink tree sprouted in the valley.', 'pk');
+    setTimeout(() => hooks.toast('A pink tree begins to grow near the shrine.'), 1500);
+  }
+  c.hist.push({ who: 'lord', text }); c.busy = true; c.lastT = G.T; hooks.convoChanged();
+  let res = null;
+  if (ai.sample && G.set.ai) {
+    try {
+      const lines = c.hist.slice(0, -1).slice(-8).map(h => h.who === 'lord' ? `The voice said: "${h.text}"` : `${p.name} said: "${h.text}"`).join('\n');
+      const prompt = `You play ${p.name}, a villager in a living-world simulation, kneeling at the stone shrine they built. A mysterious voice that calls itself "The Lord" now speaks to ${p.name}. ${p.name} knows nothing of gods or religion; they interpret the voice as they would given their own personality, mood, needs and memories. They may misunderstand, add their own meaning, doubt, fear, revere, bargain or even disagree. They do not repeat the words perfectly: they say what THEY understood.\n\nPERSON:\n${JSON.stringify(describe(p))}\n\nCONVERSATION SO FAR:\n${lines || '(this is the first thing the voice has ever said)'}\nThe Lord says now: "${text}"\n\nOUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person, at most 60 words, beginning with how they understood the Lord's words in their own terms, and ending with a NEW question or request of their own that has not been asked before","will_tell":"what ${p.name} intends to tell the other villagers about this, in their own version, at most 30 words","feeling":"one or two words","trust":-10 to 10}`;
+      res = parseJ(await callAI(prompt, 'default'));
+    } catch (e) { res = null; }
+  }
+  if (!res || !res.reply) res = { reply: fallbackReply(text), will_tell: `The voice at the shrine said something about "${text.slice(0, 50)}".`, feeling: 'uncertain', trust: rr(-2, 4) };
+  c.busy = false;
+  if (!G.convo || G.convo.pid !== p.id) return;
+  c.hist.push({ who: 'p', text: String(res.reply).slice(0, 500) });
+  const will = String(res.will_tell || '').slice(0, 200);
+  if (will) {
+    p.beliefs.push(`${fmtT(G.T).slice(0, -6)}: The voice said (as I understood it): ${will}`);
+    if (p.beliefs.length > 6) p.beliefs.shift();
+    p.mission = will;
+  }
+  p.faith = clamp(p.faith + (+res.trust || 0) / 60, 0, 1);
+  p.mood = clamp(p.mood + (+res.trust || 0), 0, 100);
+  remember(p, `The voice at the shrine spoke to me. I understood: ${String(res.reply).slice(0, 120)}`);
+  hooks.convoChanged();
+}
+
+const FOLLOW = ['But how do we know you are real?', 'What should we do about the cold?', 'Who made the pink tree?', 'May we ask you for help when we hunger?', 'Where did the first of us come from?', 'Should I tell the others everything?'];
+function fallbackReply(t) {
+  return pick([
+    `I heard a voice say something about "${t.slice(0, 60)}". I do not fully understand, but I will think on it.`,
+    `You speak, and my heart stirs. I think you ask us to remember: "${t.slice(0, 60)}".`,
+    `I am afraid and glad at once. I believe you said: "${t.slice(0, 60)}".`,
+  ]) + ' ' + pick(FOLLOW);
+}

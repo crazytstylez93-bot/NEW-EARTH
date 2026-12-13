@@ -1,0 +1,129 @@
+// The side panel: shrine inbox and conversation, and the Villager / People / Village / Chronicle / Options tabs.
+import { clamp, esc } from '../core/util.js';
+import { SEASONS, fmtT, yearOf, seasonIdx, doyOf, hourOf, isNight, sunrise, sunset, temperature } from '../core/time.js';
+import { G, ui, age, ageY, personById } from '../state.js';
+import { BUILDINGS } from '../data/registry.js';
+import { KNOWLEDGE } from '../data/knowledge.js';
+import { byType } from '../world/objects.js';
+import { homeOf } from '../sim/people.js';
+import { actLabel } from '../sim/actions.js';
+import { ai, initAI } from '../ai/client.js';
+import { startConvo, endConvo, sendToPerson } from '../ai/shrine.js';
+import { storage, deleteSave } from '../persist/storage.js';
+import { $, toast } from './dom.js';
+import { saveWorld } from './save.js';
+
+export function selectP(id){ui.sel=id;setTab('vil');panel.force=true}
+export function resetPanels(){lastHtml={};panel.force=true}
+
+export const panel={force:true};let lastUI=0;export let lastHtml={};
+export function setTab(t){ui.tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));panel.force=true;lastHtml={};if(t==='opt')renderOptions()}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
+const bar=(v,col)=>`<div class="bar"><i style="width:${clamp(v,0,100)}%;background:${col}"></i></div>`;
+export function actText(p){if(p.asleep)return'Sleeping';if(p.held)return'Speaking with The Lord';const a=p.cur;if(!a)return'Thinking';return actLabel(a)}
+function renderVillager(){
+  const p=personById(ui.sel);const e=$('tabBody');
+  if(!p){const h='<p class="note">Click a villager on the map, or open the People tab.</p><p class="note">Each one has needs, memories and opinions, and decides for themselves what to do.</p>';if(lastHtml.vil!==h){e.innerHTML=h;lastHtml.vil=h}return}
+  const a=ageY(p),n=p.needs,T=G.T;const part=personById(p.partner);
+  const fr=Object.entries(p.rel).map(([k,v])=>[personById(+k),v]).filter(([q])=>q).sort((x,y)=>y[1]-x[1]);
+  const pl=q=>`<span class="link" data-sel="${q.id}">${esc(q.name)}</span>`;
+  const st=[];if(T<p.sickUntil)st.push('sick');if(T<p.angryUntil)st.push('angry');if(T<p.dreadUntil)st.push('nightmares');if(p.curse)st.push('cursed');if(p.frail)st.push('frail');if(p.preg)st.push('pregnant');
+  let h=`<div style="display:flex;justify-content:space-between;align-items:center"><div><b style="font-size:17px">${esc(p.name)}</b> <span class="note">${p.sex==='f'?'woman':'man'}${a<16?' (child)':''}, age ${a}</span></div><div><button data-act="follow">${ui.follow===p.id?'Unfollow':'Follow'}</button> <button data-act="call">Call</button></div></div>
+  <div class="note" style="margin-top:4px">${esc(actText(p))}${st.length?' · '+st.join(', '):''}</div>
+  ${p.thought?`<div class="mem" style="margin-top:6px"><i>“${esc(p.thought)}”</i></div>`:''}
+  <div class="sec">Needs</div>
+  <div class="lbl"><span>Food</span><span>${Math.round(n.food)}</span></div>${bar(n.food,'#e0a040')}
+  <div class="lbl"><span>Water</span><span>${Math.round(n.thirst)}</span></div>${bar(n.thirst,'#4aa8e8')}
+  <div class="lbl"><span>Energy</span><span>${Math.round(n.energy)}</span></div>${bar(n.energy,'#9a7be0')}
+  <div class="lbl"><span>Company</span><span>${Math.round(n.social)}</span></div>${bar(n.social,'#e87aa8')}
+  <div class="lbl"><span>Health</span><span>${Math.round(p.health)}</span></div>${bar(p.health,'#6fcf7a')}
+  <div class="lbl"><span>Mood</span><span>${Math.round(p.mood)}</span></div>${bar(p.mood,'#f2b84b')}
+  <div class="sec">Family</div><div class="mem">Partner: ${part?pl(part):'none'}<br>Children: ${p.kids.map(personById).filter(Boolean).map(pl).join(', ')||'none'}<br>Parents: ${p.parents.map(personById).filter(Boolean).map(pl).join(', ')||'—'}</div>
+  <div class="sec">Carrying</div><div>${Object.entries(p.inv).map(([k,v])=>`<span class="tag">${esc(k)} ${v}</span>`).join('')||'<span class="note">nothing</span>'}</div>
+  <div class="sec">Character</div><div>${Object.entries(p.traits).map(([k,v])=>`<span class="tag">${k} ${Math.round(v*100)}</span>`).join('')}<span class="tag">faith ${Math.round(p.faith*100)}</span></div>
+  <div class="sec">Knows how to</div><div>${p.know.map(k=>`<span class="tag">${esc(KNOWLEDGE[k]?KNOWLEDGE[k].name:k)}</span>`).join('')||'<span class="note">nothing yet</span>'}</div>
+  <div class="sec">Friends and rivals</div><div class="mem">${fr.slice(0,3).filter(x=>x[1]>5).map(([q,v])=>pl(q)+' ('+Math.round(v)+')').join(', ')||'—'}${fr.length&&fr[fr.length-1][1]<-5?'<br>Dislikes: '+fr.slice(-2).filter(x=>x[1]<-5).map(([q,v])=>pl(q)+' ('+Math.round(v)+')').join(', '):''}</div>
+  ${p.beliefs.length?`<div class="sec">What they believe about the Voice</div>${p.beliefs.slice(-3).map(b=>`<div class="mem">${esc(b)}</div>`).join('')}`:''}
+  <div class="sec">Memories</div>${p.mem.slice(-7).reverse().map(m=>`<div class="mem">${esc(m)}</div>`).join('')||'<div class="note">—</div>'}`;
+  if(lastHtml.vil!==h){e.innerHTML=h;lastHtml.vil=h}
+}
+let pplFilter='';
+function renderPeople(){
+  const e=$('tabBody');
+  if(!e.querySelector('#pf')){e.innerHTML='<input id="pf" placeholder="Search by name…" style="width:100%;background:#0a120d;border:1px solid var(--line);border-radius:8px;padding:7px 10px;margin-bottom:8px"><div id="pl"></div>';$('pf').value=pplFilter;$('pf').oninput=()=>{pplFilter=$('pf').value;listPeople()}}
+  listPeople();
+}
+function listPeople(){
+  const f=pplFilter.toLowerCase();let list=G.people.filter(p=>!f||p.name.toLowerCase().includes(f)).sort((a,b)=>age(b)-age(a));const tot=list.length;list=list.slice(0,150);
+  const h=list.map(p=>`<div class="pr" data-sel="${p.id}"><span>${esc(p.name)} <small>${p.sex==='f'?'♀':'♂'} ${ageY(p)}</small></span><small>${esc(actText(p))}</small></div>`).join('')+(tot>150?`<div class="note">…and ${tot-150} more. Use search.</div>`:'');
+  const pl=$('pl');if(pl&&lastHtml.ppl!==h){pl.innerHTML=h;lastHtml.ppl=h}
+}
+function renderVillage(){
+  const e=$('tabBody'),T=G.T,sea=seasonIdx(T),tp=temperature(T);
+  const cnt=t=>(byType[t]||[]).length;
+  let st={};for(const o of byType.storage||[])for(const k in o.inv)st[k]=(st[k]||0)+o.inv[k];
+  const sites=(byType.site||[]).map(s=>{const need=Object.entries(s.need).map(([k,v])=>`${k} ${s.have[k]||0}/${v}`).join(', ');const who=s.forIds.map(i=>personById(i)).filter(Boolean).map(q=>q.name).join(', ');return `<div class="ev"><b>${esc((BUILDINGS[s.kind]||{label:s.kind}).label)}</b> · ${Math.round(s.prog*100)}% built<br><span class="note">${esc(need)}${who?' · for '+esc(who):''}</span></div>`}).join('')||'<p class="note">No open building tasks.</p>';
+  const fires=(byType.fire||[]).map(f=>f.fuel>0?`lit (${Math.round(f.fuel)}h)`:'out').join(', ')||'none';
+  const homeless=G.people.filter(p=>age(p)>=16&&!homeOf(p)).length;
+  const h=`<div class="ev f1"><b>${SEASONS[sea]}</b>, day ${doyOf(T)%9+1} of 9 · ${Math.round(tp)}°C · ${isNight(T)?'night':'day'} (sun ${sunrise(T).toFixed(1)}–${sunset(T).toFixed(1)}h)</div>
+  <div class="ev">Population <b>${G.people.length}</b> · huts <b>${cnt('hut')}</b> · homeless adults <b>${homeless}</b><br>Fires: ${fires}<br>Fields ${cnt('field')} · storage ${cnt('storage')}<br>Stored: ${Object.entries(st).map(([k,v])=>k+' '+v).join(', ')||'nothing'}</div>
+  <h4 style="margin:10px 0 4px">Building tasks</h4>${sites}`;
+  if(lastHtml.vg!==h){e.innerHTML=h;lastHtml.vg=h}
+}
+function renderChron(){
+  const e=$('tabBody');const h=G.chron.slice(-150).reverse().map(c=>`<div class="ev ${c.kind==='d1'?'d1':c.kind==='b1'?'b1':c.kind==='f1'?'f1':c.kind==='dv'?'dv':c.kind==='pk'?'pk':''}"><time>${fmtT(c.t)}</time>${esc(c.text)}</div>`).join('')||'<p class="note">Nothing yet.</p>';
+  if(lastHtml.chr!==h){e.innerHTML=h;lastHtml.chr=h}
+}
+export function renderOptions(){
+  const s=G.set,e=$('tabBody');
+  e.innerHTML=`<div class="opt"><span>Fertility<br><span class="note">how often couples have children</span></span><span><input type="range" min="0.3" max="4" step="0.1" value="${s.fert}" data-o="fert"> <b id="o_fert">${s.fert}×</b></span></div>
+  <div class="opt"><span>How often minds think<br><span class="note">game hours between thoughts</span></span><span><input type="range" min="1" max="12" step="1" value="${s.think}" data-o="think"> <b id="o_think">${s.think}h</b></span></div>
+  <div class="opt"><span>AI minds</span><input type="checkbox" ${s.ai?'checked':''} data-o="ai"></div>
+  <div class="opt"><span>Names above villagers</span><input type="checkbox" ${s.tags?'checked':''} data-o="tags"></div>
+  <div class="opt"><span>Day and night</span><input type="checkbox" ${s.night?'checked':''} data-o="night"></div>
+  <div class="opt"><span>Slow to ×1 when someone prays</span><input type="checkbox" ${s.autoSlow?'checked':''} data-o="autoSlow"></div>
+  <div class="opt"><span>Siblings may pair<br><span class="note">needed for the first generation</span></span><input type="checkbox" ${s.kin?'checked':''} data-o="kin"></div>
+  <div class="opt"><span>Autosave</span><input type="checkbox" ${s.autosave?'checked':''} data-o="autosave"></div>
+  <div style="display:flex;gap:8px;margin-top:14px"><button id="saveNow">Save now</button><span class="note" id="saveInfo" style="align-self:center">${storage.backend==='none'?'':'saved in '+storage.backend}</span><button id="resetW" style="margin-left:auto;border-color:#a44">Delete save and restart</button></div>
+  <p class="note" style="margin-top:14px">At ×1 one day lasts 60 seconds. Controls: drag to move, wheel to zoom, F follows the selected person.</p>`;
+  e.querySelectorAll('[data-o]').forEach(i=>i.oninput=()=>{const k=i.dataset.o;if(i.type==='checkbox')G.set[k]=i.checked;else{G.set[k]=+i.value;const lab=$('o_'+k);if(lab)lab.textContent=k==='fert'?i.value+'×':i.value+'h'}if(k==='ai'&&G.set.ai&&!ai.sample)initAI()});
+  $('saveNow').onclick=async()=>{const ok=await saveWorld();toast(ok?'World saved.':'Could not save the world.');const i=$('saveInfo');if(i)i.textContent=ok?'saved in '+storage.backend:''};
+  $('resetW').onclick=async()=>{if(confirm('Delete the saved world and start over?')){ui.resetting=true;await deleteSave();location.reload()}};
+}
+$('tabBody').addEventListener('pointerdown',e=>{
+  const s=e.target.closest('[data-sel]');if(s){selectP(+s.dataset.sel);return}
+  const b=e.target.closest('[data-act]');if(!b)return;const p=personById(ui.sel);if(!p)return;
+  if(b.dataset.act==='follow')ui.follow=ui.follow===p.id?null:p.id;if(b.dataset.act==='call')startConvo(p.id);
+});
+/* shrine panel */
+function renderShrine(){
+  const ss=$('shrineState');ss.textContent=!G.shrineBuilt?'being raised…':G.contacted?'The Lord is known':'silent';
+  const ib=$('inbox');
+  if(!G.shrineBuilt){ib.innerHTML='<div class="note">Adam and Eva are raising a shrine of stones. When it is done, you may speak to them here.</div>'}
+  else{const list=G.inbox.slice(-20).reverse();const h=list.map(m=>`<div class="msg ${m.answered?'done':''}"><span class="who">${esc(m.name)}</span><span class="when">${fmtT(m.t)}</span><div>“${esc(m.text)}”</div>${!m.answered&&personById(m.pid)?`<div class="row"><button data-ans="${m.id}">Answer</button></div>`:''}</div>`).join('')||'<div class="note">No prayers yet. You can call someone to the shrine below.</div>';
+    if(lastHtml.inbox!==h){ib.innerHTML=h;lastHtml.inbox=h}}
+  ib.style.display=G.convo?'none':'flex';
+  const sel=$('callSel');const opts=G.people.slice().sort((a,b)=>a.name.localeCompare(b.name));const sig=opts.map(p=>p.id).join(',')+'|'+(sel.dataset.sig||'');
+  if(sel.dataset.sig!==opts.map(p=>p.id).join(',')){const cur=sel.value;sel.innerHTML=opts.map(p=>`<option value="${p.id}">${esc(p.name)} (${ageY(p)})</option>`).join('');sel.dataset.sig=opts.map(p=>p.id).join(',');if(cur&&G.pmap.has(+cur))sel.value=cur}
+  $('callBtn').disabled=!G.shrineBuilt||!!ui.skip;
+  document.querySelector('.callrow').style.display=G.convo?'none':'flex';
+}
+$('inbox').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-ans]');if(!b)return;const m=G.inbox.find(x=>x.id===+b.dataset.ans);if(m)startConvo(m.pid)});
+$('callBtn').onclick=()=>{const v=+$('callSel').value;if(v)startConvo(v)};
+export function renderConvo(force){
+  const c=G.convo,box=$('convo');box.classList.toggle('show',!!c);if(!c){return}
+  const p=personById(c.pid);if(!p){endConvo(true);return}
+  $('cvHead').textContent=c.arrived?`${p.name} kneels at the shrine and listens.`:`${p.name} feels a pull toward the shrine and is walking there…`;
+  const log=$('cvLog');
+  const h=(c.arrived&&!c.hist.length?'<div class="b sys">Speak. They will tell you how they understood it.</div>':'')+c.hist.map(m=>`<div class="b ${m.who==='lord'?'lord':'p'}">${m.who==='lord'?'':'<b>'+esc(p.name)+':</b> '}${esc(m.text)}</div>`).join('')+(c.busy?'<div class="b sys">…</div>':'');
+  if(lastHtml.cv!==h){log.innerHTML=h;lastHtml.cv=h;log.scrollTop=log.scrollHeight}
+  $('cvIn').disabled=!c.arrived||c.busy;$('cvSend').disabled=!c.arrived||c.busy;
+}
+$('cvForm').onsubmit=e=>{e.preventDefault();const v=$('cvIn').value;if(!v.trim())return;$('cvIn').value='';sendToPerson(v)};
+$('cvEnd').onclick=()=>endConvo();
+export function uiTick(now){
+  if(now-lastUI<250&&!panel.force)return;lastUI=now;panel.force=false;
+  $('clk').textContent=`Year ${yearOf(G.T)} · ${SEASONS[seasonIdx(G.T)]} ${doyOf(G.T)%9+1}/9`;$('clk2').textContent=`${String(hourOf(G.T)).padStart(2,'0')}:${String(Math.floor(G.T%60)).padStart(2,'0')}`;$('pop').textContent=`Pop ${G.people.length} · ${Math.round(temperature(G.T))}°C`;
+  renderShrine();if(G.convo)renderConvo();
+  if(ui.tab==='vil')renderVillager();else if(ui.tab==='ppl')renderPeople();else if(ui.tab==='vg')renderVillage();else if(ui.tab==='chr')renderChron();
+}

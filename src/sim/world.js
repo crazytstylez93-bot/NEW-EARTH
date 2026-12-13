@@ -1,0 +1,97 @@
+// Creating, restoring and stepping the world. No drawing here.
+import { W, rnd, rr } from '../core/util.js';
+import { DAY, YEAR, fmtT, seasonIdx, temperature } from '../core/time.js';
+import { G, setG, DEFAULTSET, personById, chron, remember } from '../state.js';
+import { START_KNOWLEDGE } from '../data/knowledge.js';
+import { SAVE_VERSION } from '../persist/migrate.js';
+import { ter, walk, genTerrain, T_SAND } from '../world/terrain.js';
+import { byType, genObjects, resetIndex, rebuildIndex, findClear, spawnAnimal } from '../world/objects.js';
+import { mkPerson, isFertile, birth } from './people.js';
+import { genTasks } from './sites.js';
+import { updatePerson } from './behaviour.js';
+import { updateDevil } from './devil.js';
+
+export function createWorld(seed) {
+  setG({
+    v: SAVE_VERSION, seed: seed || 1337, T: 2 * DAY + 8 * 60, nextId: 1, people: [], dead: [], objs: [], animals: [], chron: [], inbox: [], names: {},
+    contacted: false, contactT: 0, shrineBuilt: false, firsts: {}, convo: null,
+    devil: { on: false, x: 0, y: 0, vis: 0, state: 'away', target: 0, until: 0, nextT: 0, hist: [], pend: false },
+    stats: { births: 0, deaths: 0 }, set: Object.assign({}, DEFAULTSET), pmap: new Map(), lastHour: 2 * 24 + 8, sites: [],
+  });
+  resetIndex();
+  genTerrain(); genObjects();
+  const spawn = (name, sex, dx) => {
+    const pos = findClear(G.shrinePos.x + dx, G.shrinePos.y + 5, 0);
+    const p = mkPerson({ name, sex, born: G.T - 22 * YEAR, x: pos[0] + .5, y: pos[1] + .5, know: START_KNOWLEDGE.slice() });
+    G.names[name.toLowerCase()] = 1; return p;
+  };
+  const a = spawn('Adam', 'm', -2), e = spawn('Eva', 'f', 2);
+  a.partner = e.id; e.partner = a.id; a.rel[e.id] = 70; e.rel[a.id] = 70;
+  for (const p of [a, e]) {
+    p.mem.push('I awoke in a green valley beside a river. I remember nothing before this.');
+    p.mem.push('A strong feeling in my chest tells me to raise stones in the clearing nearby, and I do not know why.');
+    p.plan = [{ a: 'raise' }];
+  }
+  a.mem.push(`${e.name} woke beside me. I feel close to her.`); e.mem.push(`${a.name} woke beside me. I feel close to him.`);
+  chron('Adam and Eva wake in a green valley.', 'f1');
+  rebuildIndex(); genTasks();
+  return G;
+}
+
+// Take a world loaded from a save (already migrated) and make it live.
+export function restoreWorld(g) {
+  setG(g);
+  G.pmap = new Map(); for (const p of G.people) G.pmap.set(p.id, p);
+  G.set = Object.assign({}, DEFAULTSET, G.set || {});
+  genTerrain(); rebuildIndex();
+  for (const p of G.people) { p.aiBusy = false; if (p.cur && p.cur.a === 'attend') p.cur = null; p.held = false; }
+  G.convo = null;
+  if (!G.devil.hist) G.devil.hist = [];
+  G.devil.pend = false; G.devil.asked = false;
+  return G;
+}
+
+export function stepSim(dt) {
+  G.T += dt; const T = G.T; G.tmp = temperature(T);
+  const h1 = Math.floor(T / 60);
+  while (G.lastHour < h1) { G.lastHour++; hourly(G.lastHour); }
+  for (const p of G.people.slice()) if (p.alive) updatePerson(p, dt);
+  updateAnimals(dt); updateDevil(dt);
+}
+
+function hourly(h) {
+  const hod = h % 24, T = h * 60;
+  if (hod === 0 || !G.ds) G.ds = fmtT(T).slice(0, -6);
+  const SM = [.8, 1.2, 1.5, .12][seasonIdx(T)], tmp = temperature(T); G.tmp = tmp;
+  for (const o of byType.fruit || []) if (o.fruit < 6 && rnd() < .028 * SM) o.fruit++;
+  for (const o of byType.bush || []) if (o.berries < 4 && rnd() < .04 * SM) o.berries++;
+  for (const o of byType.tree || []) { if (o.wood <= 0 && o.regrow && T >= o.regrow) { o.wood = 2; o.regrow = 0; } else if (o.wood > 0 && o.wood < 4 && rnd() < .014 * (SM > 1 ? 1 : .5)) o.wood++; }
+  for (const o of byType.rock || []) if (o.stone < 6 && rnd() < .0021) o.stone++;
+  for (const o of byType.fire || []) if (o.fuel > 0) o.fuel = Math.max(0, o.fuel - 1);
+  if (hod % 3 === 0) genTasks();
+  for (const o of byType.pinktree || []) if (o.fruit < 5 && (T - o.bornT) > 180 && rnd() < .04) o.fruit++;
+  for (const o of byType.field || []) if (o.state === 'planted') { if (tmp > 5) o.grow = (o.grow || 0) + 1; if (o.grow >= 216) o.state = 'ripe'; }
+  if (hod === 3 && G.animals.length < 26 && rnd() < .5) spawnAnimal();
+  if (hod === 4) {
+    for (const f of G.people) {
+      if (!isFertile(f) || f.preg || !f.partner) continue;
+      const m = personById(f.partner);
+      if (!m || !m.alive || Math.hypot(m.x - f.x, m.y - f.y) > 14) continue;
+      if (T - f.lastBirth < .6 * YEAR || f.needs.food < 35 || f.health < 45) continue;
+      if (rnd() < .03 * G.set.fert) { f.preg = { due: T + .75 * YEAR, father: m.id }; remember(f, 'I think I am carrying a child.'); f.urgent = true; }
+    }
+    for (const p of G.people) for (const k in p.rel) { p.rel[k] *= .995; if (!G.pmap.has(+k) && Math.abs(p.rel[k]) < 2) delete p.rel[k]; }
+  }
+  for (const f of G.people.slice()) if (f.alive && f.preg && T >= f.preg.due) birth(f);
+}
+
+function updateAnimals(dt) {
+  for (const an of G.animals) {
+    if (an.flee > G.T) { const L = Math.hypot(an.fx, an.fy) || 1; nudge(an, an.fx / L * .2 * dt, an.fy / L * .2 * dt); }
+    else if (rnd() < .2) { an.dir += rr(-.8, .8); nudge(an, Math.cos(an.dir) * .04 * dt, Math.sin(an.dir) * .04 * dt); }
+  }
+}
+function nudge(an, dx, dy) {
+  const nx = an.x + dx, ny = an.y + dy;
+  if (walk(Math.floor(nx), Math.floor(ny)) && ter[Math.floor(ny) * W + Math.floor(nx)] !== T_SAND) { an.x = nx; an.y = ny; } else an.dir += 2;
+}

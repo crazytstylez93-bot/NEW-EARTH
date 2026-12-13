@@ -1,0 +1,76 @@
+// One frame: terrain, season tint, water, objects/people/animals by depth, labels, weather, night lights.
+import { W, H, TS, clamp, hash2 } from '../core/util.js';
+import { DAY, seasonIdx, doyOf, nightAmt } from '../core/time.js';
+import { G, ui, age } from '../state.js';
+import { ter, seaDist, T_WATER, T_SEA } from '../world/terrain.js';
+import { byType } from '../world/objects.js';
+import { terrain } from './terrain.js';
+import { RS, LEAF, drawObj, drawPerson, drawAnimal, drawDevil, bubble } from './sprites.js';
+
+const mr = Math.random, mrr = (a, b) => a + mr() * (b - a);   // visual randomness only
+
+export const cv = document.getElementById('cv');
+const cx = cv.getContext('2d');
+export const view = { DPR: 1, CW: 0, CH: 0 };
+let DPR = 1, CW = 0, CH = 0;
+export const cam = { x: 0, y: 0, z: 1.5 };
+export const sideWidth = () => (CW > 900 ? 400 : 0);
+
+export function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1); CW = innerWidth; CH = innerHeight;
+  cv.width = CW * DPR; cv.height = CH * DPR;
+  Object.assign(view, { DPR, CW, CH });
+}
+addEventListener('resize', resize); resize();
+
+export function centerOnShrine() { cam.x = G.shrinePos.x * TS + TS / 2; cam.y = (G.shrinePos.y + 3) * TS; cam.z = 1.5; }
+
+const butterflies = Array.from({ length: 14 }, (_, i) => ({ x: hash2(i, 1) * W, y: hash2(i, 2) * H, a: hash2(i, 3) * 6, c: ['#ffd24a', '#ff8ac0', '#8ad0ff', '#ffffff'][i % 4] }));
+
+export function render(now){
+  const tm=now,z=cam.z;
+  cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle='#1b5f96';cx.fillRect(0,0,CW,CH);
+  {const sI=seasonIdx(G.T),pos=doyOf(G.T)%9;RS.SEAI=seasonIdx(G.T+DAY*.6);RS.LC=LEAF[RS.SEAI];G._sf=clamp((pos-6.5)/2.5,0,1);G._si=sI;RS.INHUT.clear();RS.WORKOBJ.clear();for(const q of G.people){if(q.inside)RS.INHUT.set(q.inside,1);const a=q.cur;if(a&&a.s==='work'&&a.oid&&a.a==='gather')RS.WORKOBJ.set(a.oid,1)}}
+  const sideW=sideWidth();
+  cx.save();cx.translate((CW-sideW)/2,CH/2);cx.scale(z,z);cx.translate(-cam.x,-cam.y);
+  const vx0=cam.x-(CW-sideW)/2/z-40,vx1=cam.x+(CW-sideW)/2/z+40,vy0=cam.y-CH/2/z-60,vy1=cam.y+CH/2/z+40;
+  cx.drawImage(terrain.canvas,0,0);
+  {const s0=G._si,s1=(s0+1)%4,f=G._sf;cx.globalAlpha=1-f;cx.drawImage(terrain.seasons[s0],0,0,W*TS,H*TS);if(f>0){cx.globalAlpha=f;cx.drawImage(terrain.seasons[s1],0,0,W*TS,H*TS)}cx.globalAlpha=1}
+  // water shimmer
+  cx.strokeStyle='rgba(255,255,255,.35)';cx.lineWidth=1.5;
+  const tx0=Math.max(0,Math.floor(vx0/TS)),tx1=Math.min(W-1,Math.floor(vx1/TS)),ty0=Math.max(0,Math.floor(vy0/TS)),ty1=Math.min(H-1,Math.floor(vy1/TS));
+  for(let y=ty0;y<=ty1;y++)for(let x=tx0;x<=tx1;x++){const tt=ter[y*W+x];if(tt!==T_WATER&&tt!==T_SEA)continue;const h=hash2(x,y);if(h>(tt===T_SEA?.25:.45)||(tt===T_SEA&&seaDist[y*W+x]>12))continue;if(RS.SEAI===3&&tt===T_WATER&&h>.1)continue;const ph=tm*.8+h*20,ox=Math.sin(ph)*5;cx.beginPath();cx.moveTo(x*TS+6+ox,y*TS+10+h*12);cx.quadraticCurveTo(x*TS+14+ox,y*TS+6+h*12,x*TS+22+ox,y*TS+10+h*12);cx.stroke()}
+  // drawables
+  const dr=[];
+  for(const o of G.objs){const px=o.x*TS,py=o.y*TS;if(px<vx0||px>vx1||py<vy0||py>vy1+60)continue;dr.push([o.type==='field'?o.y*TS-100:o.y*TS+TS,0,o])}
+  for(const p of G.people){if(p.inside)continue;const px=p.x*TS,py=p.y*TS;if(px<vx0||px>vx1||py<vy0||py>vy1)continue;dr.push([py,1,p])}
+  for(const a of G.animals){const px=a.x*TS,py=a.y*TS;if(px<vx0||px>vx1||py<vy0||py>vy1)continue;dr.push([py,2,a])}
+  dr.sort((a,b)=>a[0]-b[0]);
+  for(const[,k,e]of dr){if(k===0)drawObj(cx,e,tm);else if(k===1)drawPerson(cx,e,tm,e.id===ui.sel);else drawAnimal(cx,e,tm)}
+  // butterflies
+  for(const b of butterflies){b.a+=.02;b.x+=Math.cos(b.a)*.012;b.y+=Math.sin(b.a*1.3)*.012;const X=b.x*TS,Y=b.y*TS-20+Math.sin(tm*3+b.a)*3,w=Math.abs(Math.sin(tm*14+b.a))*5+1;cx.fillStyle=b.c;cx.beginPath();cx.ellipse(X-w/2,Y,w,3,0,0,7);cx.ellipse(X+w/2,Y,w,3,0,0,7);cx.fill()}
+  drawDevil(cx,G.devil,tm);
+  // labels and bubbles
+  if(z>=.9){for(const[,k,e]of dr){if(k!==1)continue;if(G.set.tags||e.id===ui.sel){cx.font=`${11/z}px system-ui,sans-serif`;const nm=e.name;const w=cx.measureText(nm).width;const yy=e.y*TS-(age(e)<16?40:48)*(age(e)<16?.7:1);cx.fillStyle='rgba(0,0,0,.45)';cx.beginPath();cx.roundRect(e.x*TS-w/2-4/z,yy-10/z,w+8/z,14/z,5/z);cx.fill();cx.fillStyle='#fff';cx.fillText(nm,e.x*TS-w/2,yy)}}
+    let nb=0;for(const[,k,e]of dr){if(k!==1||!e.bubble||nb>10)continue;nb++;bubble(cx,e.x*TS,e.y*TS-58*(age(e)<16?.7:1),e.bubble.text,z)}}
+  cx.restore();
+  weather(cx,tm,sideW);
+  // night
+  const na=G.set.night?nightAmt(G.T):0;
+  if(na>.02){const nc=nightCanvas(CW,CH);const n=nc.getContext('2d');n.globalCompositeOperation='source-over';n.clearRect(0,0,CW,CH);n.fillStyle=`rgba(10,16,52,${.62*na})`;n.fillRect(0,0,CW,CH);n.globalCompositeOperation='destination-out';
+    const light=(wx,wy,r,a)=>{const sx=(wx*TS-cam.x)*z+(CW-sideW)/2,sy=(wy*TS-cam.y)*z+CH/2;const g=n.createRadialGradient(sx,sy,0,sx,sy,r*z);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');n.fillStyle=g;n.beginPath();n.arc(sx,sy,r*z,0,7);n.fill()};
+    for(const o of byType.fire||[])if(o.fuel>0)light(o.x+.5,o.y+.3,130,.9);for(const o of byType.hut||[])if(INHUT.get(o.id))light(o.x+.5,o.y,60,.55);const sh=byType.shrine&&byType.shrine[0];if(sh&&sh.built)light(sh.x+.5,sh.y-.3,150,.85);
+    for(const o of byType.pinktree||[])light(o.x+.5,o.y-.6,60,.35);
+    cx.drawImage(nc,0,0,CW,CH)}
+}
+const PART=[];let lastW=0;
+function weather(c,tm,sideW){
+  const dt=Math.min(.05,Math.max(0,tm-lastW));lastW=tm;const si=RS.SEAI,vw=CW-sideW;
+  const want=si===3?160:si===2?26:si===0?30:0;
+  while(PART.length<want&&PART.length<260)PART.push({x:mr()*vw,y:-10-mr()*CH*.3,vx:mrr(-12,12),vy:si===3?mrr(30,60):mrr(18,34),r:mrr(.8,1.8)+(si===3?0:1.3),ph:mr()*6});
+  while(PART.length>want)PART.pop();
+  for(const q of PART){q.ph+=dt*2;q.x+=(q.vx+Math.sin(q.ph)*14)*dt;q.y+=q.vy*dt;if(q.y>CH+10||q.x<-20||q.x>vw+20){q.y=-10;q.x=mr()*vw}
+    if(si===3){c.fillStyle='rgba(255,255,255,.85)';c.beginPath();c.arc(q.x,q.y,q.r,0,7);c.fill()}
+    else{c.fillStyle=si===2?(q.ph%2>1?'#d9822e':'#c4562a'):'rgba(255,170,205,.9)';c.save();c.translate(q.x,q.y);c.rotate(q.ph);c.beginPath();c.ellipse(0,0,q.r*1.6,q.r*.9,0,0,7);c.fill();c.restore()}}
+}
+let _nc=null;function nightCanvas(w,h){if(!_nc||_nc.width!==w||_nc.height!==h){_nc=document.createElement('canvas');_nc.width=w;_nc.height=h}return _nc}

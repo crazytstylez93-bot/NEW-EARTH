@@ -1,0 +1,133 @@
+// What an AI mind is told about the world, and how its answer is checked.
+// Both come from the action registry and the person's knowledge, so a new action or building
+// shows up in prompts and validation without touching this file.
+import { clamp } from '../core/util.js';
+import { hourOf, isNight, seasonIdx, doyOf, yearOf, temperature, SEASONS } from '../core/time.js';
+import { G, ageY, personById } from '../state.js';
+import { BUILDINGS, RECIPES, costText } from '../data/registry.js';
+import { KNOWLEDGE, knows, knowsAll, knowSig } from '../data/knowledge.js';
+import { objById, byType, hasObj, litFires } from '../world/objects.js';
+import { inv, rel, nearbyPeople, homeOf } from '../sim/people.js';
+import { ACTIONS, ALIASES } from '../sim/actions.js';
+import { canBuild } from '../sim/sites.js';
+
+/* ---------- plan validation ---------- */
+const NONE = Symbol('none');
+const PARAM = {
+  enum(p, v, sp) { const vals = typeof sp.values === 'function' ? sp.values(p) : sp.values; if (vals.includes(v)) return v; return 'default' in sp ? sp.default : NONE; },
+  int(p, v, sp) { const n = +v; if (sp.optional) return n ? clamp(n, sp.min, sp.max) : NONE; return clamp(n || sp.default, sp.min, sp.max); },
+  text(p, v, sp) { return String(v || sp.default || '').slice(0, sp.max); },
+  person(p, v) { const id = +v; return id && id !== p.id && personById(id) ? id : NONE; },
+  site(p, v) { return v && objById.get(+v) ? +v : NONE; },
+};
+
+export function cleanStep(p, s) {
+  if (!s || typeof s !== 'object') return null;
+  if (ALIASES[s.a]) s = Object.assign({}, s, ALIASES[s.a]);
+  const def = ACTIONS[s.a];
+  if (!def || !def.ai || !knowsAll(p, def.requires)) return null;
+  const o = { a: s.a };
+  for (const [k, sp] of Object.entries(def.params)) {
+    const v = PARAM[sp.type](p, s[k], sp);
+    if (v === NONE) { if (sp.required) return null; continue; }
+    o[k] = v;
+  }
+  return o;
+}
+
+export function cleanPlan(p, plan) {
+  if (!Array.isArray(plan)) return [];
+  const out = [];
+  for (const s of plan.slice(0, 5)) { const o = cleanStep(p, s); if (o) out.push(o); }
+  return out;
+}
+
+/* ---------- world rules, generated per knowledge set ---------- */
+function actionDoc(p, def) {
+  if (!def.ai || !def.doc || !knowsAll(p, def.requires)) return null;
+  let missing = false;
+  const line = def.doc.replace(/<(\w+)>/g, (_, k) => {
+    const sp = def.params[k]; if (!sp) return k;
+    const vals = typeof sp.values === 'function' ? sp.values(p) : sp.values;
+    if (!vals.length) missing = true;
+    return vals.join('|');
+  });
+  return missing ? null : line;
+}
+
+function buildRules(p) {
+  const farming = knows(p, 'farming');
+  const builds = Object.keys(BUILDINGS).filter(k => canBuild(p, k));
+  const world = [
+    'WORLD: Eden: a small green island surrounded by salty sea (not drinkable, cannot be crossed, but fish can be caught from the shore). A river, lake and pond (drinkable).',
+    `The year has 36 days in four seasons of 9: winter is freezing (without a lit fire or a hut you lose health), food stops growing in winter${farming ? ', crops grow only in warm weather' : ''}.`,
+    knows(p, 'fire') && 'Fire pits burn out unless someone adds wood (tend_fire).',
+    knows(p, 'shelter') && 'Villagers sleep inside their home hut.',
+    builds.length && 'Building is cooperative: marked construction sites need materials and labour from anyone who joins (build with the site id).',
+    'Prayers to the shrine: never repeat an earlier prayer (see earlierPrayers); each prayer must say something new that moves forward from your situation, questions or answers you were given.',
+    'Also, fruit trees, berry bushes, trees (wood), rocks (stone), deer and rabbits. Day and night; people need food, water and sleep or they weaken and die. People age, fall in love, have children and die.',
+    'Nobody has any written knowledge: you only know what is in your own memories and skills. You do not know words like god, devil, religion or Eden unless someone taught you.',
+  ].filter(Boolean).join(' ');
+  const craft = [
+    ...Object.entries(RECIPES).filter(([, r]) => knowsAll(p, r.requires)).map(([, r]) => `${r.label} = ${costText(r.in)}.`),
+    ...builds.map(k => `${BUILDINGS[k].label.toLowerCase()} = ${costText(BUILDINGS[k].cost)} (${BUILDINGS[k].doc}).`),
+  ].join(' ');
+  const acts = Object.values(ACTIONS).map(d => actionDoc(p, d)).filter(Boolean);
+  const lines = []; for (let i = 0; i < acts.length; i += 8) lines.push(acts.slice(i, i + 8).join(' '));
+  return `${world}\n${craft ? 'CRAFT: ' + craft + '\n' : ''}ACTIONS (the "plan" is 1-5 of these, done in order):\n${lines.join('\n')}\nThe world rules decide whether an action works; you may try anything, including disagreeing, ignoring advice, lying, arguing, sharing or refusing.`;
+}
+
+const rulesCache = new Map();
+export function worldRules(p) {
+  const k = knowSig(p);
+  if (!rulesCache.has(k)) { if (rulesCache.size > 64) rulesCache.clear(); rulesCache.set(k, buildRules(p)); }
+  return rulesCache.get(k);
+}
+
+/* ---------- a person, as their mind sees themselves ---------- */
+const word = (v, lo, mid, hi) => v < .35 ? lo : v > .65 ? hi : mid;
+export function describe(p) {
+  const T = G.T, n = p.needs;
+  const near = nearbyPeople(p, 9).slice(0, 6).map(q => ({ id: q.id, name: q.name, age: ageY(q), sex: q.sex, feelsAboutThem: Math.round(rel(p, q)), asleep: q.asleep || undefined }));
+  const sees = [];
+  const pk = (byType.pinktree || [])[0];
+  if (pk && Math.hypot(pk.x - p.x, pk.y - p.y) < 16) sees.push(`a strange tree with pink blossoms and sweet-smelling pink fruit, ${Math.round(Math.hypot(pk.x - p.x, pk.y - p.y))} tiles away`);
+  const dv = G.devil;
+  if (dv.vis > .3 && Math.hypot(dv.x - p.x, dv.y - p.y) < 10) sees.push('a dark purple shadow with glowing violet eyes hovering nearby');
+  const sh = byType.shrine && byType.shrine[0];
+  if (sh && sh.built) sees.push('the stone shrine, ' + Math.round(Math.hypot(sh.x - p.x, sh.y - p.y)) + ' tiles away');
+  const st = [];
+  if (T < p.sickUntil) st.push('sick and weak');
+  if (T < p.angryUntil) st.push('burning with an anger you cannot explain');
+  if (T < p.dreadUntil) st.push('haunted by nightmares');
+  if (p.curse) st.push('feels a cold mark inside');
+  if (p.preg) st.push('pregnant');
+  const fm = p.kids.map(id => personById(id)).filter(Boolean).map(k => `${k.name}(${k.id},${ageY(k)})`);
+  const part = personById(p.partner);
+  const tmp = temperature(T);
+  return {
+    id: p.id, name: p.name, age: ageY(p), sex: p.sex,
+    time: `${String(hourOf(T)).padStart(2, '0')}:00, ${SEASONS[seasonIdx(T)]} day ${doyOf(T) % 9 + 1} of 9, year ${yearOf(T)}`,
+    season: SEASONS[seasonIdx(T)], outsideTemp: Math.round(tmp) + 'C' + (tmp < 3 ? ' (freezing; stay warm by a lit fire or inside a hut)' : ''), daylight: isNight(T) ? 'night' : 'day',
+    mood: p.mood < 30 ? 'low' : p.mood > 70 ? 'happy' : 'okay',
+    needs: { food: Math.round(n.food), water: Math.round(n.thirst), energy: Math.round(n.energy), company: Math.round(n.social), health: Math.round(p.health) },
+    carrying: Object.entries(p.inv).filter(([, v]) => v > 0).map(([k, v]) => k + ':' + v).join(' ') || 'nothing',
+    home: homeOf(p) ? 'has a hut' : 'no hut',
+    partner: part ? { id: part.id, name: part.name } : null, children: fm.join(', ') || 'none', status: st,
+    personality: {
+      kindness: word(p.traits.kind, 'cold', 'balanced', 'warm'), courage: word(p.traits.brave, 'timid', 'steady', 'bold'),
+      curiosity: word(p.traits.curious, 'cautious', 'balanced', 'curious'), sociability: word(p.traits.social, 'solitary', 'balanced', 'sociable'),
+      temper: word(p.traits.temper, 'calm', 'balanced', 'hot-tempered'), faith: word(p.faith, 'doubtful', 'open', 'devout'),
+    },
+    knowsHowTo: p.know.map(k => KNOWLEDGE[k] ? KNOWLEDGE[k].name.toLowerCase() : k),
+    nearby: near, sees, memories: p.mem.slice(-8), teachingsFromTheVoiceAtTheShrine: p.beliefs.slice(-3),
+    wantsToTellOthers: p.mission || undefined, lastThought: p.thought || undefined,
+    earlierPrayers: (p.prayed || []).slice(-4), insideHut: !!p.inside, feelingCold: !!p.cold,
+    openBuildSites: (byType.site || []).slice(0, 5).map(s => ({
+      id: s.id, kind: s.kind, progress: Math.round(s.prog * 100) + '%',
+      stillNeeds: Object.entries(s.need).map(([k, v]) => k + ':' + Math.max(0, v - (s.have[k] || 0))).filter(x => !x.endsWith(':0')).join(' ') || 'only labour',
+    })),
+    litFires: litFires().length,
+    existing: { fire: hasObj('fire'), huts: (byType.hut || []).length, fields: (byType.field || []).length, storage: (byType.storage || []).length, spear: !!inv(p, 'spear'), villagers: G.people.length },
+  };
+}

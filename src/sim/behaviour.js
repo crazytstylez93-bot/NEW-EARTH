@@ -1,0 +1,199 @@
+// The rule brain: what a villager does when no AI plan is queued, plus needs, health and mood each tick.
+import { rnd, pick, clamp } from '../core/util.js';
+import { DAY, isNight, seasonIdx } from '../core/time.js';
+import { G, age, personById, remember } from '../state.js';
+import { FOOD, FV } from '../data/registry.js';
+import { knows } from '../data/knowledge.js';
+import { byType, hasObj, litFires, nearFire } from '../world/objects.js';
+import { setPathTo, moveAlong } from '../world/path.js';
+import { inv, addInv, foodCount, rel, bumpRel, kinship, nearbyPeople, die, homeOf } from './people.js';
+import { pickSite, siteWorkPlan, gatherFor } from './sites.js';
+import { runAct } from './actions.js';
+import { endConvo } from '../ai/shrine.js';
+
+export function prayerText(p) {
+  const n = p.needs, T = G.T, c = [], say = (...t) => t.forEach(x => c.push(x)), N = p.prayN || 0;
+  const lastMsg = G.inbox.filter(m => m.pid === p.id).length;
+  if (n.thirst < 40) say('Voice, my throat is dry. Please guide us to water.', 'We thirst, Voice. Hear us.');
+  if (n.food < 40) say('Voice, we are hungry. Is there food you can show us?', 'I am hungry, Voice. Please do not forget us.');
+  if (p.cold) say('The cold bites us, Voice. How do we keep warm through this season?', 'Voice, my hands are numb. Will the cold ever leave?');
+  if (T < p.sickUntil) say('Voice, my belly burns and I feel weak. Can you heal me?', 'I am sick, Voice. Is it a punishment?');
+  if (T < p.angryUntil) say('An anger sits in me that I did not choose. Where does it come from, Voice?');
+  if (T < p.dreadUntil) say('Terrible dreams visit me each night, Voice. What do they mean?', 'I am afraid to sleep, Voice. Something dark whispers in my dreams.');
+  if (p.preg) say('A child grows in me, Voice. Will you watch over us?', 'I am to be a mother, Voice. Teach me what I should know.');
+  if (T - p.lastBirth < 4 * DAY) say('A new child has come into the world, Voice. What should we teach them about you?', 'Thank you for the child, Voice. She/he is so small.');
+  if (p.partner) {
+    const q = personById(p.partner);
+    if (q && p.mood > 60) say(`${q.name} and I are happy together, Voice. Thank you.`, `Is it you who brought ${q.name} to me, Voice?`);
+    if (q && p.mood < 35) say(`${q.name} and I are drifting apart. How should I mend it, Voice?`);
+  }
+  if (G.stats.deaths > 0) say('Some of us have died, Voice. Where do they go?', 'Why must the old ones leave us, Voice?');
+  if (p.mem.some(m => /pink/i.test(m))) say('What is the pink tree, Voice? Is its fruit meant for us?', 'Some say the pink fruit is forbidden. Is it true, Voice?');
+  if (p.mem.some(m => /shadow/i.test(m))) say('A dark shadow whispers to us, Voice. Is it your enemy?', 'The purple shadow told me you keep secrets. Is that so, Voice?');
+  if (p.mission) say(`You said something about "${p.mission.slice(0, 70)}". I told the others. Did I understand you rightly, Voice?`);
+  const se = seasonIdx(T);
+  say([
+    ['The flowers are opening, Voice. Is this your doing?', 'The new green makes my heart light, Voice.'],
+    ['The long warm days are good, Voice. Will they last?', 'The sun is high and generous, Voice. Thank you.'],
+    ['The leaves turn red and gold, Voice. Why do they die so beautifully?', 'Autumn is here. Should we store food before the cold comes, Voice?'],
+    ['Snow covers the island, Voice. How long will this last?', 'Winter is hard, Voice. Please let us see spring again.'],
+  ][se][N % 2]);
+  if (G.people.length >= 6) say('There are many of us now, Voice. How should we live together?', 'Some of us quarrel, Voice. Teach us to be kind.');
+  if (byType.hut && byType.hut.length) say('We built homes, Voice. Do you see them?');
+  if (lastMsg > 0 && G.inbox.filter(m => m.pid === p.id && m.answered).length === 0) say('I spoke to you before and you were silent. Are you still listening, Voice?');
+  const deep = ['Voice, are you there? We built this place for you.', 'What do you want from us, Voice?', 'Who made the island, Voice? What lies beyond the water?', 'Why do we have hunger and cold, Voice?', 'Are we alone in the world, Voice?', 'What is our purpose here, Voice?', 'Voice, show us how we should live.', 'Is there more than this island, Voice?'];
+  say(deep[Math.min(deep.length - 1, N + (p.id % 3)) % deep.length], pick(deep));
+  const rec = G.inbox.slice(-8).map(m => m.text);
+  const fresh = c.filter(x => !(p.prayed || []).includes(x) && !rec.includes(x));
+  return pick(fresh.length ? fresh : c);
+}
+
+export function fallbackPlan(p) {
+  const n = p.needs, a = age(p), ad = a >= 16, night = isNight(G.T);
+  if (a < 5) return [{ a: 'rest', d: 90 }];
+  if (n.thirst < 42) return [{ a: 'drink' }];
+  if (n.food < 48) {
+    if (foodCount(p) > 0) return [{ a: 'eat' }];
+    if (knows(p, 'storage')) {
+      const st = (byType.storage || []).find(s => FOOD.some(k => (s.inv[k] || 0) > 0));
+      if (st) return [{ a: 'withdraw', what: 'food' }, { a: 'eat' }];
+    }
+    const opts = [];
+    if (knows(p, 'foraging')) {
+      if (hasObj('fruit')) opts.push([{ a: 'gather', what: 'fruit', n: 5 }, { a: 'eat' }]);
+      if (hasObj('bush')) opts.push([{ a: 'gather', what: 'berries', n: 5 }, { a: 'eat' }]);
+    }
+    if (ad && inv(p, 'spear') && G.animals.length && knows(p, 'hunting')) opts.push(knows(p, 'cooking') ? [{ a: 'hunt' }, { a: 'cook' }, { a: 'eat' }] : [{ a: 'hunt' }, { a: 'eat' }]);
+    if (knows(p, 'fishing') && (p.sex === 'f' || rnd() < .5)) opts.push([{ a: 'fish' }, { a: 'eat' }]);
+    return pick(opts.length ? opts : [knows(p, 'fishing') ? [{ a: 'fish' }, { a: 'eat' }] : [{ a: 'wander' }]]);
+  }
+  if (n.energy < 28 || (night && n.energy < 80)) return [{ a: 'sleep' }];
+  if (night) { if (G.tmp < 5 && litFires().length && !nearFire(p, 4)) return [{ a: 'warm', d: 90 }]; return [{ a: 'rest', d: 60 }]; }
+  // spiritual
+  if (G.shrineBuilt && G.T - (p.lastPray || -1e9) > 1.5 * DAY && !G.inbox.some(m => m.pid === p.id && !m.answered) && G.inbox.filter(m => !m.answered).length < 6 && rnd() < .05 + p.faith * .12) return [{ a: 'pray' }];
+  if (a < 16) {
+    const c = personById(p.carer) || personById(p.parents[0]);
+    if (c && Math.hypot(c.x - p.x, c.y - p.y) > 6 && setPathTo(p, Math.floor(c.x), Math.floor(c.y), true)) return [{ a: 'wander' }];
+    return pick([[{ a: 'wander' }], [{ a: 'rest', d: 40 }], [{ a: 'gather', what: 'berries', n: 2 }], [{ a: 'gather', what: 'fruit', n: 2 }]]);
+  }
+  // missing materials from the last build attempt
+  if (p.missing) {
+    const sk = p.siteKind, sid = p.siteId, out = gatherFor(p.missing); p.missing = null;
+    if (out.length) { if (sk) out.push({ a: 'build', kind: sk, sid }); return out; }
+  }
+  // development
+  const sitePick = pickSite(p);
+  if (sitePick && rnd() < .8) return siteWorkPlan(p, sitePick);
+  const lf = litFires(), fireKeeper = knows(p, 'fire');
+  if (fireKeeper && inv(p, 'wood') > 0 && (byType.fire || []).some(f => (f.fuel || 0) < 12 && Math.hypot(f.x - p.x, f.y - p.y) < 25) && rnd() < .6) return [{ a: 'tend_fire' }];
+  if (fireKeeper && (byType.fire || []).some(f => (f.fuel || 0) < 10) && inv(p, 'wood') < 2 && rnd() < .3) return [{ a: 'gather', what: 'wood', n: 6 }, { a: 'tend_fire' }];
+  if (knows(p, 'spear') && !inv(p, 'spear') && inv(p, 'wood') >= 2 && inv(p, 'stone') >= 1 && rnd() < .6) return [{ a: 'craft', what: 'spear' }];
+  if (knows(p, 'cooking') && inv(p, 'meat') + inv(p, 'fish') > 0 && lf.length) return [{ a: 'cook' }];
+  if (knows(p, 'farming') && hasObj('field')) {
+    const f = byType.field;
+    if (f.some(z => z.state === 'ripe') && rnd() < .7) return [{ a: 'farm', task: 'harvest' }];
+    if (f.some(z => z.state === 'empty') && inv(p, 'seeds') > 0) return [{ a: 'farm', task: 'plant' }];
+  }
+  if (!homeOf(p) && inv(p, 'wood') < 6) return [{ a: 'gather', what: 'wood', n: 6 }];
+  if (G.tmp < 5 && !p.inside && !nearFire(p, 4) && lf.length && rnd() < .7) return [{ a: 'warm', d: 80 }];
+  if (knows(p, 'storage') && byType.storage && byType.storage.length && foodCount(p) > 6 && rnd() < .5) return [{ a: 'deposit' }];
+  if (foodCount(p) < 3) return pick([[{ a: 'gather', what: 'fruit', n: 4 }], [{ a: 'gather', what: 'berries', n: 5 }], knows(p, 'fishing') ? [{ a: 'fish' }] : [{ a: 'gather', what: 'fruit', n: 4 }]]);
+  if (inv(p, 'seeds') < 2 && rnd() < .15) return [{ a: 'gather', what: 'seeds', n: 3 }];
+  // social & partnership
+  if (ad && !p.partner) {
+    const c = G.people.filter(q => q !== p && age(q) >= 16 && q.sex !== p.sex && !q.partner && kinship(p, q) < 2 && (kinship(p, q) === 0 || G.set.kin))
+      .sort((x, y) => Math.hypot(x.x - p.x, x.y - p.y) - Math.hypot(y.x - p.x, y.y - p.y))[0];
+    if (c && rnd() < .5) return rel(p, c) >= 20 ? [{ a: 'court', to: c.id }] : [{ a: 'talk', to: c.id, say: pick(['Shall we gather fruit together?', 'Walk with me a while.', 'You are good company.']), tone: 'friendly' }];
+  }
+  const q = nearbyPeople(p, 12).filter(z => age(z) >= 5)[0];
+  if (q && rnd() < .35) return [{ a: 'talk', to: q.id, say: pick(['How was your day?', 'Have you eaten?', 'The valley is beautiful today.', 'Do you ever wonder where we came from?']), tone: 'friendly' }];
+  if (rnd() < .25 && p.home && hasObj('fire') && inv(p, 'wood') < 4) return [{ a: 'gather', what: 'wood', n: 4 }];
+  return pick([[{ a: 'wander' }], [{ a: 'rest', d: 45 }], [{ a: 'gather', what: 'fruit', n: 3 }], [{ a: 'gather', what: 'wood', n: 3 }], knows(p, 'fishing') ? [{ a: 'fish' }] : [{ a: 'wander' }]]);
+}
+
+function emergency(p) {
+  const n = p.needs;
+  if (n.thirst < 12) return { a: 'drink' };
+  if (n.food < 10 && foodCount(p) > 0) return { a: 'eat' };
+  if (n.energy < 6) return { a: 'sleep' };
+  return null;
+}
+
+function startNext(p) {
+  const em = emergency(p); if (em) { p.cur = em; return; }
+  if (!p.plan.length) { p.plan = fallbackPlan(p); p.src = 'rules'; }
+  p.cur = p.plan.shift() || { a: 'rest', d: 30 };
+}
+
+export function updatePerson(p, dt) {
+  const a = age(p), hrs = dt / 60, kid = a < 5, T = G.T;
+  p.needs.food = Math.max(0, p.needs.food - (kid ? .7 : 1.2) * hrs * (p.asleep ? .6 : 1));
+  p.needs.thirst = Math.max(0, p.needs.thirst - (kid ? 1.3 : 2.4) * hrs * (p.asleep ? .6 : 1));
+  if (!p.asleep && !kid) p.needs.energy = Math.max(0, p.needs.energy - 4 * hrs);
+  p.needs.social = Math.max(0, p.needs.social - .9 * hrs);
+  const sick = T < p.sickUntil;
+  const cold = G.tmp < 3 && !p.inside && !nearFire(p, 4); p.cold = cold;
+  if (cold) { p.health -= (G.tmp < -3 ? 1.2 : .5) * hrs; if (!p.asleep && !kid) p.needs.energy = Math.max(0, p.needs.energy - 1.2 * hrs); }
+  const maxH = 100 - (p.curse ? 20 : 0) - (p.frail ? 15 : 0);
+  if (p.needs.food <= 0) p.health -= 2 * hrs;
+  if (p.needs.thirst <= 0) p.health -= 4 * hrs;
+  if (sick) p.health -= 1.4 * hrs;
+  if (p.needs.food > 40 && p.needs.thirst > 40 && !sick) p.health = Math.min(maxH, p.health + .5 * hrs);
+  else if (p.health > maxH) p.health = maxH;
+  const tm = 60 - (p.needs.food < 30 ? 18 : 0) - (p.needs.thirst < 30 ? 18 : 0) - (p.needs.energy < 20 ? 14 : 0) - (sick ? 18 : 0) - (T < p.angryUntil ? 14 : 0) - (T < p.dreadUntil ? 14 : 0) - (p.needs.social < 20 ? 10 : 0) - (cold ? 10 : 0) + (p.partner ? 5 : 0) - (p.curse ? 5 : 0);
+  p.mood += (tm - p.mood) * Math.min(1, .06 * hrs); p.mood = clamp(p.mood, 0, 100);
+  if (p.health <= 0) {
+    const c = cold && p.needs.food > 0 && p.needs.thirst > 0 ? 'cold' : p.needs.thirst <= 0 ? 'thirst' : p.needs.food <= 0 ? 'starvation' : sick ? 'illness' : 'wounds';
+    return die(p, c);
+  }
+  if (a > p.life && rnd() < Math.min(1, .0006 * (a - p.life + 1) * hrs)) return die(p, 'old age');
+  if (T < p.angryUntil && rnd() < .1 * hrs) {
+    const q = nearbyPeople(p, 3).filter(z => z.alive && !z.asleep)[0];
+    if (q) {
+      bumpRel(q, p.id, -12); bumpRel(p, q.id, -4);
+      remember(q, `${p.name} snapped at me in anger.`); remember(p, `I snapped at ${q.name} in anger and regretted it.`);
+      q.urgent = true; p.bubble = { text: pick(['Leave me alone!', 'Not now!', 'What are you looking at?']), until: T + 60 };
+    }
+  }
+  if (p.bubble && p.bubble.until < T) p.bubble = null;
+  if (p.held) {
+    if (!G.convo || G.convo.pid !== p.id) { p.held = false; p.kneel = false; if (p.cur && p.cur.a === 'attend') p.cur = null; }
+    else if (T - G.convo.lastT > 720) endConvo();
+    return;
+  }
+  if (kid) {
+    const c = personById(p.carer);
+    if (c) {
+      p.asleep = c.asleep; p.inside = c.asleep ? c.inside : 0;
+      const d = Math.hypot(c.x - p.x, c.y - p.y);
+      if (!p.asleep && d > 2.5) { if (!p.path.length && T - (p.pT || 0) > 45) { p.pT = T; setPathTo(p, Math.floor(c.x), Math.floor(c.y), true); } moveAlong(p, dt); }
+      if (p.needs.food < 50 && foodCount(c) > 0 && d < 4) { const k = FOOD.find(k => inv(c, k) > 0); addInv(c, k, -1); p.needs.food = Math.min(100, p.needs.food + FV[k]); }
+      else if (p.needs.food < 50 && d < 4) {
+        const st = (byType.storage || []).find(s => FOOD.some(k => (s.inv[k] || 0) > 0) && Math.hypot(s.x - p.x, s.y - p.y) < 10);
+        if (st) { const k = FOOD.find(k => (st.inv[k] || 0) > 0); st.inv[k]--; p.needs.food = Math.min(100, p.needs.food + FV[k]); }
+      }
+      if (p.needs.thirst < 45 && c.needs.thirst > 80 && !c.asleep) p.needs.thirst = Math.min(100, p.needs.thirst + dt * .5);
+    } else {
+      p.carer = 0;
+      const o = G.people.find(q => q.alive && age(q) >= 16 && (p.parents.includes(q.id) || p.kids.includes(q.id) || q.parents.some(z => p.parents.includes(z))));
+      if (o) p.carer = o.id;
+    }
+    return;
+  }
+  if (p.asleep) {
+    const gain = (p.cur && p.cur.inhome ? 10 : 6) * (T < p.dreadUntil ? .55 : 1);
+    p.needs.energy = Math.min(100, p.needs.energy + gain * hrs); p.health = Math.min(maxH, p.health + .3 * hrs);
+    const crit = p.needs.thirst < 8 || p.needs.food < 6;
+    if (crit || p.needs.energy >= 96 || (p.needs.energy >= 60 && !isNight(T))) { p.asleep = false; p.cur = null; p.kneel = false; p.inside = 0; }
+    return;
+  }
+  if (!p.cur) startNext(p);
+  let done = false;
+  try { done = runAct(p, dt); } catch (e) { console.error(e); done = true; }
+  if (done) {
+    if (p.cur && p.cur.a === 'sleep' && p.asleep) return;
+    p.cur = null;
+    if (!p.plan.length && p.src === 'ai') p.src = 'rules';
+  }
+}
+

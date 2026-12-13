@@ -1,0 +1,51 @@
+// Save format and migrations. Pure functions: no storage, no DOM, so they are tested in Node.
+//
+// Envelope: { app: 'eden', version, savedAt, world }. Older saves (v2) are the bare world object.
+// Every change to the shape of the world bumps SAVE_VERSION and adds MIGRATIONS[oldVersion].
+import { START_KNOWLEDGE } from '../data/knowledge.js';
+
+export const SAVE_VERSION = 3;
+export const OLDEST_SUPPORTED = 2;
+
+// Fields that only exist while the game runs.
+const TRANSIENT_WORLD = ['pmap', '_sf', '_si'];
+const TRANSIENT_PERSON = ['aiBusy'];
+
+const renameVerb = a => (a && a.a === 'craft_spear' ? Object.assign({}, a, { a: 'craft', what: 'spear' }) : a);
+
+export const MIGRATIONS = {
+  // v2 → v3: knowledge per person, generic craft verb, world seed.
+  2(g) {
+    g.seed = g.seed || 1337;
+    for (const p of g.people || []) {
+      if (!Array.isArray(p.know)) p.know = START_KNOWLEDGE.slice();
+      p.plan = (p.plan || []).map(renameVerb);
+      p.cur = renameVerb(p.cur);
+    }
+    g.v = 3;
+    return g;
+  },
+};
+
+export function serialize(G) {
+  const world = {};
+  for (const k in G) if (!TRANSIENT_WORLD.includes(k)) world[k] = G[k];
+  const json = JSON.stringify({ app: 'eden', version: SAVE_VERSION, savedAt: Date.now(), world }, (k, v) => (TRANSIENT_PERSON.includes(k) ? undefined : v));
+  return json;
+}
+
+// Returns a world object at SAVE_VERSION, or throws with a readable message.
+export function deserialize(json) {
+  const data = typeof json === 'string' ? JSON.parse(json) : json;
+  const g = data && data.app === 'eden' ? data.world : data;
+  if (!g || !Array.isArray(g.people) || !Array.isArray(g.objs)) throw new Error('This is not an Eden save.');
+  let v = g.v || 1;
+  if (v < OLDEST_SUPPORTED) throw new Error(`Save version ${v} is too old to load.`);
+  if (v > SAVE_VERSION) throw new Error(`Save version ${v} is newer than this game (${SAVE_VERSION}).`);
+  while (v < SAVE_VERSION) {
+    const step = MIGRATIONS[v]; if (!step) throw new Error(`No migration from save version ${v}.`);
+    step(g); if (g.v <= v) throw new Error(`Migration from version ${v} did not advance.`);
+    v = g.v;
+  }
+  return g;
+}

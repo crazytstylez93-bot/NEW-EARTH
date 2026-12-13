@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Eden — a living world</title>
+<meta name="claude:search" content="A top-down cartoon world simulation and god game. Two people, Adam and Eva, begin in a lush valley and build a village on their own. Every villager has an AI mind, needs, friendships, children and a death. You are The Lord: read prayers at the shrine, speak to one person at a time, and speed time up or skip years. A pink tree and a dark purple shadow test their faith.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="top">
+  <div class="chip" id="clock"><b id="clk">Year 1 · Day 1</b><span id="clk2">06:00</span><span id="pop">Pop 2</span></div>
+  <div class="chip" id="speeds">
+    <button data-s="0" title="Pause (Space)">⏸</button>
+    <button data-s="1">×1</button><button data-s="2">×2</button><button data-s="4">×4</button><button data-s="8">×8</button><button data-s="16">×16</button>
+  </div>
+  <div class="chip" id="skipwrap">
+    <select id="skipSel">
+      <option value="1">1 day</option><option value="9">1 season</option><option value="36" selected>1 year</option><option value="180">5 years</option><option value="360">10 years</option><option value="1800">50 years</option>
+    </select>
+    <button id="skipBtn">Skip ⏩</button>
+  </div>
+  <div class="chip" id="ai"><i></i><span id="aiTxt">minds</span></div>
+</div>
+
+<aside id="side">
+  <section id="shrine">
+    <h2><span>🕯 The Shrine</span><small id="shrineState"></small></h2>
+    <div id="inbox"></div>
+    <div id="convo">
+      <div id="cvHead"></div>
+      <div id="cvLog"></div>
+      <form id="cvForm" autocomplete="off"><input id="cvIn" placeholder="Speak as The Lord…" maxlength="400"><button id="cvSend">Speak</button></form>
+      <button id="cvEnd">Let them go</button>
+    </div>
+    <div class="callrow"><select id="callSel"></select><button id="callBtn">Call to shrine</button></div>
+  </section>
+  <nav id="tabs">
+    <button data-t="vil" class="on">Villager</button><button data-t="ppl">People</button><button data-t="vg">Village</button><button data-t="chr">Chronicle</button><button data-t="opt">Options</button>
+  </nav>
+  <div id="tabBody"></div>
+</aside>
+
+<div id="toast"></div>
+<div id="skipbar"><div class="p"><div id="skipTxt">Skipping…</div><div class="pb"><i id="skipFill" style="width:0%"></i></div></div><button id="skipCancel">Stop</button></div>
+
+<div id="start"><div class="card">
+  <h1>EDEN</h1>
+  <p>Two people wake in a green valley. They have needs, memories and minds of their own. They will build a shrine, raise a family, and decide for themselves what to believe.</p>
+  <p>You are <b>The Lord</b>. You can watch, read their prayers, speak to one person at a time at the shrine, and move time forward.</p>
+  <div class="btns"><button class="main" id="newBtn">New world</button><button id="contBtn" style="display:none">Continue saved world</button></div>
+  <small>Drag to move · wheel to zoom · click a person · Space pauses · keys 1–5 set speed</small>
+</div></div>
+
+<script>
+/*APP*/
+</script>
+</body>
+</html>

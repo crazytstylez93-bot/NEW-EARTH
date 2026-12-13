@@ -1,0 +1,59 @@
+// AI minds: villagers think in batches of up to 4 that share the same knowledge (so they share one rule text).
+import { pick } from '../core/util.js';
+import { G, ui, age } from '../state.js';
+import { knowSig } from '../data/knowledge.js';
+import { ai, setAI, callAI, parseJ } from './client.js';
+import { cleanPlan, describe, worldRules } from './plan.js';
+import { WHISPERS } from '../sim/devil.js';
+import { personById } from '../state.js';
+
+export async function mindsTick() {
+  if (!ai.sample || !G || !G.set.ai || ai.busy || ui.skip || ui.paused || ui.speed === 0) return;
+  const now = performance.now();
+  if (now < ai.backoff || now - ai.last < 2200) return;
+  const T = G.T, cd = G.set.think * 60;
+  const c = G.people.filter(p => p.alive && age(p) >= 5 && !p.asleep && !p.held && !p.aiBusy && p.src === 'rules'
+    && (p.urgent && T - p.lastThink >= 30 || T - p.lastThink >= cd) && !(p.plan.length && p.plan[0].a === 'raise'));
+  if (!c.length) return;
+  c.sort((x, y) => (y.urgent ? 1e9 : 0) + (T - y.lastThink) - ((x.urgent ? 1e9 : 0) + (T - x.lastThink)));
+  const sig = knowSig(c[0]);
+  const batch = c.filter(p => knowSig(p) === sig).slice(0, 4);
+  ai.busy = true; ai.last = now; batch.forEach(p => p.aiBusy = true); setAI('busy', 'Minds thinking…');
+  try {
+    const prompt = `You are the inner minds of villagers in a living-world simulation. For EACH villager below, decide what that person does next, as that individual would, from their personality, needs, memories and beliefs. Be human: vary behaviour, hold opinions, make friends and enemies, take risks, be curious, gossip, share or hoard. Survival matters but is not everything. Keep each thought short and in the first person.\n\n${worldRules(batch[0])}\n\nOUTPUT: JSON only, an array with one object per villager: [{"id":ID,"thought":"short first-person thought","say":"optional words said aloud right now (may be empty)","plan":[ ...actions... ]}]\n\nVILLAGERS:\n${JSON.stringify(batch.map(describe))}`;
+    const txt = await callAI(prompt, 'quick');
+    let arr = parseJ(txt);
+    if (arr && !Array.isArray(arr)) arr = arr.villagers || arr.minds || [arr];
+    if (Array.isArray(arr)) for (const r of arr) {
+      const p = personById(+(r && r.id));
+      if (!p || !p.alive || !batch.includes(p)) continue;
+      const plan = cleanPlan(p, r.plan); if (!plan.length) continue;
+      if (r.say && String(r.say).trim()) plan.unshift({ a: 'say', text: String(r.say).slice(0, 160), tone: 'neutral' });
+      p.thought = String(r.thought || '').slice(0, 160); p.plan = plan; p.src = 'ai'; p.lastThink = T; p.urgent = false;
+      if (p.cur && p.cur.a === 'rest' && !p.cur.s && p.cur.t > 0) p.cur = null;
+    }
+    batch.forEach(p => { if (p.src !== 'ai') p.lastThink = T - cd * .6; });
+    setAI('on', 'Minds: Claude');
+  } catch (e) {
+    if (e && e.code === 'rate_limited') { ai.backoff = performance.now() + 20000; setAI('on', 'Minds: Claude (waiting for rate limit)'); }
+    else if (e && e.code === 'not_granted') { ai.sample = null; setAI('off', 'Minds: rules (permission not granted)'); }
+    else { ai.backoff = performance.now() + 6000; setAI('on', 'Minds: Claude (retrying)'); }
+    batch.forEach(p => p.lastThink = T - cd * .5);
+  }
+  batch.forEach(p => p.aiBusy = false); ai.busy = false;
+}
+
+export async function whisperRequest(t) {
+  const d = G.devil;
+  if (!ai.sample || !G.set.ai) { d.whisper = pick(WHISPERS); return; }
+  d.pend = true;
+  try {
+    const prompt = `You are a cunning, malevolent trickster spirit of darkness in a living-world simulation. You appear to villagers as a dark purple shadow with glowing eyes. You cannot touch anyone. You only whisper. Your aim is to sow doubt, envy, pride and distrust, to turn villagers against the mysterious Voice at the shrine and against one another, and to tempt them to eat the pink fruit of the strange pink tree. Be subtle, personal and specific to this villager's situation: use their lonely moments, hurts and desires. Lie plausibly. One or two sentences, in simple words. Do not encourage anyone to harm or kill themselves or others; keep it psychological, not violent.\n\nVICTIM:\n${JSON.stringify(describe(t))}\nYOUR RECENT WHISPERS: ${JSON.stringify(d.hist.slice(-3))}\n\nOUTPUT JSON only: {"whisper":"..."}`;
+    const r = parseJ(await callAI(prompt, 'default'));
+    d.whisper = String((r && r.whisper) || pick(WHISPERS)).slice(0, 220);
+  } catch (e) {
+    d.whisper = pick(WHISPERS);
+    if (e && e.code === 'rate_limited') { ai.dBack = true; setTimeout(() => ai.dBack = false, 20000); }
+  }
+  d.pend = false;
+}
