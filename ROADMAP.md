@@ -51,7 +51,7 @@ The 100-year runs (`npm run sim -- --seeds 1,2,3`) show the population booming t
 - **One hut for everyone:** grown children keep their parents' hut, so 1–2 huts serve 100 people.
 - **Speed:** 100 years with ~100 people takes 1–5 minutes headless; skipping decades in the browser is slow.
 
-The old v2 build shows the same building and housing problems (37 storage sheds and 1 hut for 76 people at year 51).
+The old v2 build has the same problems, so they are not caused by the Phase 0 refactor: at year 61 it had 180 fields, 120 storage sheds, 32 fire pits, 1 hut for 94 people, and starvation deaths starting.
 
 ### 1.1 ★ Housing: a hut holds 1–8 people (your rule) ⬜
 - A hut belongs to a **household** and never holds more than **8**.
