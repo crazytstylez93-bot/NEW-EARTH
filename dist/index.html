@@ -117,7 +117,7 @@ button:disabled{opacity:.4;cursor:default}
     <div class="callrow"><select id="callSel"></select><button id="callBtn">Call to shrine</button></div>
   </section>
   <nav id="tabs">
-    <button data-t="vil" class="on">Villager</button><button data-t="ppl">People</button><button data-t="vg">Village</button><button data-t="tree">Knowledge</button><button data-t="chr">Chronicle</button><button data-t="opt">Options</button>
+    <button data-t="vil" class="on">Villager</button><button data-t="ppl">People</button><button data-t="vg">Village</button><button data-t="soc">Society</button><button data-t="tree">Knowledge</button><button data-t="chr">Chronicle</button><button data-t="opt">Options</button>
   </nav>
   <div id="tabBody"></div>
 </aside>
@@ -253,8 +253,9 @@ button:disabled{opacity:.4;cursor:default}
     nets: { name: "Nets and hooks", era: 1, prereq: ["fishing", "rope"], desc: "Catch many fish at once with nets, and big ones with bone hooks.", shownBy: ["fish"], by: [["fish", 3e-3]], fx: { yield: { fish: 0.5 } }, words: ["net", "hook"] },
     clothing: { name: "Hide clothing", era: 1, prereq: ["hunting"], desc: "Scrape and sew hides into warm clothes for winter.", shownBy: ["hunt"], by: [["hunt", 0.02]], observe: ["cold", 3e-3], fx: { warm: 0.45 }, words: ["cloth", "hide", "skin", "fur", "warm", "wear", "coat"] },
     baskets: { name: "Baskets", era: 1, prereq: ["rope"], desc: "Weave baskets to carry and keep more.", shownBy: ["gather:fruit", "gather:berries"], by: [["gather:fruit", 1e-3], ["gather:berries", 8e-4]], fx: { speed: { forage: 0.25 }, spoil: 0.05 }, words: ["basket", "carry", "weave"] },
-    art: { name: "Cave art", era: 1, prereq: ["fire"], desc: "Paint animals and people with ash and ochre.", observe: ["evening", 15e-4], later: "culture and myths (Phase 3)", words: ["paint", "draw", "picture", "art", "colour", "color"] },
-    counting: { name: "Counting", era: 1, prereq: ["language"], desc: "Count things on fingers, knots and notches.", shownBy: ["deposit"], by: [["deposit", 8e-4], ["withdraw", 4e-4]], observe: ["night", 8e-4], later: "trade and records (Phase 3)", words: ["count", "number", "how many", "tally"] },
+    art: { name: "Cave art", era: 1, prereq: ["fire"], desc: "Paint animals and people with ash and ochre.", observe: ["evening", 15e-4], later: "does: paint pictures on rocks", words: ["paint", "draw", "picture", "art", "colour", "color"] },
+    music: { name: "Music", era: 1, prereq: ["language"], desc: "Drums, flutes of bone and songs that everyone knows.", observe: ["evening", 12e-4], by: [["tell", 2e-3]], fx: { preach: 0.1 }, later: "festivals", words: ["music", "song", "sing", "drum", "flute", "dance"] },
+    counting: { name: "Counting", era: 1, prereq: ["language"], desc: "Count things on fingers, knots and notches.", shownBy: ["deposit"], by: [["deposit", 8e-4], ["withdraw", 4e-4]], observe: ["night", 8e-4], later: "does: judge trades better, notice cheating", words: ["count", "number", "how many", "tally"] },
     // ---- Neolithic ----
     farming: { name: "Farming", era: 2, prereq: ["foraging"], desc: "Plant seeds in a field and harvest crops.", shownBy: ["farm"], words: ["farm", "plant", "sow", "field", "crop", "grain"] },
     pottery: { name: "Pottery", era: 2, prereq: ["fire"], desc: "Shape clay into jars and fire them; food in jars keeps longer.", shownBy: ["craft:jar", "gather:clay"], by: [["tend_fire", 4e-4]], fx: { life: 2 }, words: ["clay", "pot", "jar", "vessel", "mud"] },
@@ -281,9 +282,9 @@ button:disabled{opacity:.4;cursor:default}
     pictograms: { name: "Picture signs", era: 3, prereq: ["art", "counting"], desc: "Mark pictures on clay to remember what is stored and owed.", shownBy: ["deposit"], by: [["deposit", 5e-4], ["craft:jar", 1e-3]], later: "records (Phase 3)", words: ["sign", "mark", "symbol", "picture"] },
     writing: { name: "Writing", era: 3, prereq: ["pictograms", "language"], desc: "Signs for words: what is written is not lost when people die.", shownBy: ["teach"], by: [["deposit", 4e-4], ["teach", 2e-3]], fx: { written: 1 }, words: ["write", "writing", "tablet", "read"] },
     mathematics: { name: "Mathematics", era: 3, prereq: ["writing", "counting"], desc: "Reckon sums, areas and shares on tablets.", shownBy: ["teach"], by: [["build", 4e-4], ["teach", 1e-3]], fx: { speed: { build: 0.15 } }, words: ["sum", "math", "reckon", "measure"] },
-    law: { name: "Written law", era: 3, prereq: ["writing"], desc: "Rules written down for all to follow.", observe: ["quarrel", 2e-3], later: "laws and judges (Phase 3)", words: ["law", "rule", "judge"] },
-    markets: { name: "Markets", era: 3, prereq: ["counting", "storage"], desc: "A place and a day to exchange goods.", by: [["give", 2e-3]], later: "trade (Phase 3)", words: ["market", "trade", "exchange", "barter"] },
-    measures: { name: "Weights and measures", era: 3, prereq: ["markets", "counting"], desc: "Agreed weights and lengths so trade is fair.", by: [["give", 1e-3]], later: "fair trade (Phase 3)", words: ["weight", "scale", "balance"] },
+    law: { name: "Written law", era: 3, prereq: ["writing"], desc: "Rules written down for all to follow.", observe: ["quarrel", 2e-3], later: "does: customs are written as laws and never fade", words: ["law", "rule", "judge"] },
+    markets: { name: "Markets", era: 3, prereq: ["counting", "storage"], desc: "A place and a day to exchange goods.", by: [["give", 2e-3]], later: "does: a market day every season", words: ["market", "trade", "exchange", "barter"] },
+    measures: { name: "Weights and measures", era: 3, prereq: ["markets", "counting"], desc: "Agreed weights and lengths so trade is fair.", by: [["give", 1e-3]], later: "does: fair trades, no cheating", words: ["weight", "scale", "balance"] },
     walls: { name: "Town walls", era: 3, prereq: ["mudbrick", "mathematics"], desc: "Walls of brick and stone around the village.", by: [["build", 4e-4]], later: "defence (Phase 3)", words: ["town wall", "defen", "fortif"] },
     // ---- Classical (the cap) ----
     iron: { name: "Iron", era: 4, prereq: ["bronze", "kiln"], needs: "iron ore", desc: "Smelt and forge iron, harder and commoner than bronze.", later: "iron tools (Phase 5)", words: ["iron", "forge", "smith"] },
@@ -294,7 +295,7 @@ button:disabled{opacity:.4;cursor:default}
     philosophy: { name: "Philosophy", era: 4, prereq: ["alphabet"], desc: "Asking why, and arguing about it.", observe: ["evening", 4e-4], later: "new beliefs and doubt (Phase 4)", words: ["why", "wisdom", "think", "truth", "philosoph"] },
     temples: { name: "Stone temples", era: 4, prereq: ["megaliths", "geometry"], desc: "Great houses of stone for the Voice.", by: [["build", 4e-4], ["preach", 1e-3]], fx: { preach: 0.5 }, later: "temples (Phase 4)", words: ["temple", "house for you", "holy house"] },
     theatre: { name: "Theatre", era: 4, prereq: ["alphabet", "art"], desc: "Stories played out for all to see.", observe: ["evening", 3e-4], later: "festivals (Phase 3)", words: ["theatre", "theater", "play", "stage"] },
-    councils: { name: "Councils", era: 4, prereq: ["law"], desc: "Elders meet and decide together.", observe: ["quarrel", 1e-3], later: "councils (Phase 3)", words: ["council", "assembly", "vote", "decide together"] },
+    councils: { name: "Councils", era: 4, prereq: ["law"], desc: "Elders meet and decide together.", observe: ["quarrel", 1e-3], later: "does: the whole village chooses the council", words: ["council", "assembly", "vote", "decide together"] },
     schools: { name: "Schools", era: 4, prereq: ["alphabet"], desc: "A place where the young are taught to read and reckon.", shownBy: ["teach"], by: [["teach", 2e-3]], fx: { teach: 0.5 }, words: ["school", "teach the young", "lesson"] },
     maps: { name: "Maps", era: 4, prereq: ["mathematics", "art"], desc: "Draw the land so others can find their way.", later: "exploration (Phase 5)", words: ["map", "chart"] },
     roads: { name: "Roads", era: 4, prereq: ["wheel", "mathematics"], desc: "Paved ways between places.", by: [["build", 2e-4]], later: "roads (Phase 5)", words: ["road", "path", "pave"] },
@@ -450,7 +451,7 @@ button:disabled{opacity:.4;cursor:default}
   }
 
   // src/persist/migrate.js
-  var SAVE_VERSION = 6;
+  var SAVE_VERSION = 7;
   var OLDEST_SUPPORTED = 2;
   var TRANSIENT_WORLD = ["pmap", "_sf", "_si"];
   var TRANSIENT_PERSON = ["aiBusy"];
@@ -473,11 +474,11 @@ button:disabled{opacity:.4;cursor:default}
       const yr = 36 * 1440, age2 = (p) => (g.T - p.born) / yr;
       for (const h of g.objs) {
         if (h.type !== "hut" || Array.isArray(h.owners)) continue;
-        const adults = g.people.filter((p) => p.home === h.id && age2(p) >= 16).sort((a, b) => a.born - b.born);
+        const adults2 = g.people.filter((p) => p.home === h.id && age2(p) >= 16).sort((a, b) => a.born - b.born);
         h.owners = [];
-        if (adults[0]) {
-          h.owners.push(adults[0].id);
-          const q = adults.find((p) => p.id === adults[0].partner);
+        if (adults2[0]) {
+          h.owners.push(adults2[0].id);
+          const q = adults2.find((p) => p.id === adults2[0].partner);
           if (q) h.owners.push(q.id);
         }
       }
@@ -506,6 +507,16 @@ button:disabled{opacity:.4;cursor:default}
       }
       if (!Array.isArray(g.myths)) g.myths = [];
       g.v = 6;
+      return g;
+    },
+    // v6 → v7: society (Phase 3). Houses, leaders, customs and culture start from nothing and are set up when the
+    // world runs (sim/world.js restoreWorld, then once a day): the adults found houses, the elders choose a chief.
+    6(g) {
+      for (const p of g.people || []) {
+        if (p.rep === void 0) p.rep = 50;
+        if (!Array.isArray(p.stories)) p.stories = [];
+      }
+      g.v = 7;
       return g;
     }
   };
@@ -736,9 +747,9 @@ button:disabled{opacity:.4;cursor:default}
   function genObjects() {
     const R = mulberry32(G.seed || 1337), rx = (a, b) => a + R() * (b - a);
     const rp = riverPt(0.5);
-    const S = findClear(rp.x - 9, rp.y + 1, 3);
-    G.shrinePos = { x: S[0], y: S[1] };
-    const near = (x, y) => Math.hypot(x - S[0], y - S[1]) < 6.5;
+    const S2 = findClear(rp.x - 9, rp.y + 1, 3);
+    G.shrinePos = { x: S2[0], y: S2[1] };
+    const near = (x, y) => Math.hypot(x - S2[0], y - S2[1]) < 6.5;
     const tryPlace = (type, extra, pred) => {
       for (let k = 0; k < 40; k++) {
         const x = Math.floor(rx(6, W - 6)), y = Math.floor(rx(6, H - 6));
@@ -760,15 +771,15 @@ button:disabled{opacity:.4;cursor:default}
     for (let i = 0; i < 46; i++) tryPlace("rock", () => ({ stone: ri(3, 6) }));
     const place = (type, extra, list, minD) => {
       for (const [dx, dy] of list) {
-        const p = findClear(S[0] + dx, S[1] + dy, 0);
-        if (free(p[0], p[1]) && (!minD || Math.hypot(p[0] - S[0], p[1] - S[1]) > minD)) addObj(type, p[0], p[1], extra);
+        const p = findClear(S2[0] + dx, S2[1] + dy, 0);
+        if (free(p[0], p[1]) && (!minD || Math.hypot(p[0] - S2[0], p[1] - S2[1]) > minD)) addObj(type, p[0], p[1], extra);
       }
     };
     place("fruit", { fruit: 5 }, [[-7, 5], [-5, -7], [6, 7], [8, -2]], 3.5);
     place("bush", { berries: 4 }, [[-6, 2], [7, 4], [2, -8]]);
     place("rock", { stone: 6 }, [[9, 9], [-9, -3]]);
     place("tree", { wood: 4 }, [[-10, 6], [11, -1], [4, 10], [12, 3], [-3, 12]]);
-    addObj("shrine", S[0], S[1], { built: false, prog: 0 });
+    addObj("shrine", S2[0], S2[1], { built: false, prog: 0 });
     for (let i = 0; i < 20; i++) spawnAnimal();
   }
   function spawnAnimal() {
@@ -975,16 +986,16 @@ button:disabled{opacity:.4;cursor:default}
   function moveAlong(p, dt) {
     let d = 0.15 * dt * spd(p);
     while (d > 0 && p.path.length) {
-      const n = p.path[0], nx = n[0] + 0.5, ny = n[1] + 0.5, dx = nx - p.x, dy = ny - p.y, L = Math.hypot(dx, dy);
+      const n = p.path[0], nx = n[0] + 0.5, ny = n[1] + 0.5, dx = nx - p.x, dy = ny - p.y, L2 = Math.hypot(dx, dy);
       if (dx) p.face = dx < 0 ? -1 : 1;
-      if (L <= d) {
+      if (L2 <= d) {
         p.x = nx;
         p.y = ny;
-        d -= L;
+        d -= L2;
         p.path.shift();
       } else {
-        p.x += dx / L * d;
-        p.y += dy / L * d;
+        p.x += dx / L2 * d;
+        p.y += dy / L2 * d;
         d = 0;
       }
     }
@@ -1135,8 +1146,8 @@ button:disabled{opacity:.4;cursor:default}
         return o && o.home === h.id;
       });
       if (!h.owners.length) {
-        const adults = residents(h).filter((p) => age(p) >= ADULT).sort((a, b) => age(b) - age(a));
-        if (adults.length) h.owners = [adults[0].id];
+        const adults2 = residents(h).filter((p) => age(p) >= ADULT).sort((a, b) => age(b) - age(a));
+        if (adults2.length) h.owners = [adults2[0].id];
       }
       for (const id of h.owners.slice()) {
         const q = personById(personById(id).partner);
@@ -1388,6 +1399,7 @@ button:disabled{opacity:.4;cursor:default}
   // src/sim/work.js
   var afterWork = [];
   var actTag = (a) => !a ? "" : a.a + (a.what ? ":" + a.what : a.how ? ":" + a.how : "");
+  var rulePlans = { society: null, strike: null };
 
   // src/sim/health.js
   var ILLNESSES = {
@@ -1558,6 +1570,54 @@ button:disabled{opacity:.4;cursor:default}
     return Math.min(byStock, byBalance);
   }
 
+  // src/data/society.js
+  var NORMS = {
+    steal: { text: "Do not take what belongs to another.", offence: "theft" },
+    violence: { text: "Do not strike another in anger.", offence: "violence" },
+    cheat: { text: "Trade fairly: give what you promised.", offence: "cheating" },
+    share: { text: "In hard times, share food with those who have none.", offence: null },
+    heed: { text: "Heed the elders and the chief.", offence: null },
+    dead: { text: "Lay the dead in the earth and remember them.", offence: null }
+  };
+  var PUNISH = {
+    none: { label: "set free", rep: 0 },
+    warn: { label: "warned before all", rep: -4 },
+    restitution: { label: "made to give back twice what was taken", rep: -6 },
+    labour: { label: "made to work for the village for three days", rep: -8 },
+    shame: { label: "shamed before the village", rep: -18 },
+    exile: { label: "driven out of the village", rep: -40 }
+  };
+  var PUNISH_ORDER = ["none", "warn", "restitution", "labour", "shame", "exile"];
+  var PROJECTS = {
+    food: { label: "more food", text: "More hands to the fields, the shore and the hunt.", jobs: { farmer: 1.4, fisher: 1.3, hunter: 1.3, forager: 1.2 } },
+    winter: { label: "ready for winter", text: "Dry, smoke and salt food and stack wood before the cold.", jobs: { keeper: 1.6, woodcutter: 1.4 } },
+    housing: { label: "homes for all", text: "Finish the huts so every family has a roof.", jobs: { builder: 1.6 } },
+    forest: { label: "spare the forest", text: "Cut less, and let the trees grow back.", jobs: { woodcutter: 0.6 } },
+    faith: { label: "honour the Voice", text: "Pray, keep the shrine and tell of the Voice.", jobs: { priest: 2 }, pray: 2 },
+    learning: { label: "teach the young", text: "Teach what we know and try new ways.", teach: 3, experiment: 2 },
+    crafts: { label: "crafts and trade", text: "Make jars and tools and trade what we have to spare.", jobs: { crafter: 1.6 }, barter: 3 },
+    feast: { label: "a feast", text: "Hold a feast together, to mend quarrels and give thanks.", feast: true }
+  };
+  var FESTIVALS = {
+    harvest: { season: 2, day: 6, what: "harvest festival", why: "to give thanks for the harvest" },
+    midwinter: { season: 3, day: 4, what: "midwinter fire", why: "to call back the sun in the darkest days" },
+    sowing: { season: 0, day: 2, what: "sowing feast", why: "to bless the seed in the ground" },
+    remembrance: { season: 1, day: 7, what: "day of the ancestors", why: "to remember the dead" }
+  };
+  var STORY_KINDS = {
+    founding: { title: "How it began", base: "{who} woke in {place} and remembered nothing before.", grand: ["the first two", "the first mother and father", "the Two who were made by the Voice"] },
+    death: { title: "The first death", base: "{who} was the first to die, and was laid in the earth.", grand: ["the first who died", "the one who went first into the dark"] },
+    flood: { title: "The flood", base: "The water rose over {place} and took {n} days of food.", grand: ["the great flood", "the water that covered the world"] },
+    drought: { title: "The dry years", base: "No rain fell for many days and the fields cracked.", grand: ["the years without rain", "when the sky forgot to weep"] },
+    fire: { title: "The burning", base: "A fire ran through the trees near {place}.", grand: ["the great fire", "when the forest burned to the sky"] },
+    winter: { title: "The long winter", base: "A cruel winter came and {n} died of cold.", grand: ["the white death", "the winter that would not end"] },
+    famine: { title: "The hunger", base: "Food ran out and {n} starved.", grand: ["the great hunger", "when the earth gave nothing"] },
+    discovery: { title: "The gift of {thing}", base: "{who} found out how to make {thing}.", grand: ["a wise ancestor", "one taught by the Voice"] },
+    chief: { title: "The first chief", base: "The elders chose {who} to lead the village.", grand: ["the first chief", "the great chief of old"] },
+    exile: { title: "The one driven out", base: "{who} broke the custom again and again and was driven out.", grand: ["the wicked one", "the one cursed by all"] },
+    voice: { title: "A word of the Voice", base: "{who} heard the Voice speak of {thing}.", grand: ["a seer of old", "the one who spoke with the Voice"] }
+  };
+
   // src/sim/planner.js
   var ADULT2 = 16;
   var OLD = 65;
@@ -1660,6 +1720,11 @@ button:disabled{opacity:.4;cursor:default}
     q.keeper = Math.min(able("keeper"), raw > pop * 2 || fs.short ? Math.max(1, Math.ceil(W2 * (fs.short ? 0.15 : 0.08))) : 0);
     if (raw > pop * 2 && able("keeper")) needs.push("raw food kept before it spoils");
     const notFood = ["woodcutter", "builder", "firekeeper", "crafter", "priest", "healer", "keeper"];
+    const proj = G.society && G.society.project && PROJECTS[G.society.project.k];
+    if (proj) {
+      for (const k of notFood) if (proj.jobs && proj.jobs[k]) q[k] = Math.min(able(k), Math.round(Math.max(q[k], proj.jobs[k] > 1 ? 1 : 0) * proj.jobs[k]));
+      if (G.society.project.k === "food") for (const k of ["woodcutter", "builder", "crafter", "priest", "keeper"]) q[k] = Math.floor(q[k] * 0.7);
+    }
     let over = notFood.reduce((t, k) => t + q[k], 0) - (W2 - Math.ceil(W2 * 0.5));
     for (const k of ["crafter", "woodcutter", "builder", "priest", "keeper", "healer", "firekeeper"]) {
       if (over <= 0) break;
@@ -1693,8 +1758,9 @@ button:disabled{opacity:.4;cursor:default}
     return { daysToWinter, need, have, short: daysToWinter <= 12 && have < need };
   }
   function planJobs(v) {
-    const workers = G.people.filter((p) => age(p) >= ADULT2 && age(p) < OLD);
-    for (const p of G.people) if (age(p) < ADULT2 || age(p) >= OLD) p.job = "";
+    for (const p of G.people) if (p.duty > G.T && p.dutyJob) p.job = p.dutyJob;
+    const workers = G.people.filter((p) => age(p) >= ADULT2 && age(p) < OLD && !(p.duty > G.T));
+    for (const p of G.people) if ((age(p) < ADULT2 || age(p) >= OLD) && !(p.duty > G.T)) p.job = "";
     const { q, needs, wood, foresight } = jobQuotas(workers);
     const left = { ...q }, free2 = [];
     const score = (p, job) => !JOBS[job] ? 0 : (JOBS[job].skill ? p.skill[JOBS[job].skill] || 0 : 0) + (TRAIT[job] ? 0.3 * (p.traits[TRAIT[job]] || 0) : 0) + (job === "priest" ? 0.5 * p.faith : 0);
@@ -1859,6 +1925,15 @@ button:disabled{opacity:.4;cursor:default}
     return jobs.length ? jobs[Math.floor(rnd() * jobs.length)] : "forage";
   }
 
+  // src/sim/life.js
+  var L = {};
+  function on(kind, f) {
+    (L[kind] || (L[kind] = [])).push(f);
+  }
+  function emit(kind, ...args) {
+    for (const f of L[kind] || []) f(...args);
+  }
+
   // src/sim/disasters.js
   var DISASTERS = {
     drought: { name: "drought", text: "No rain has fallen for days. The fields are dry and the streams are thin.", prayer: ["Voice, the rain has not come. Will you send rain?", "The fields are dying of thirst, Voice. What have we done?"] },
@@ -1882,6 +1957,7 @@ button:disabled{opacity:.4;cursor:default}
       remember(p, d.text);
       p.urgent = true;
     }
+    emit("disaster", kind, e);
     return e;
   }
   var nearRiver = (x, y, r) => {
@@ -2025,7 +2101,10 @@ button:disabled{opacity:.4;cursor:default}
       return [{ a: "rest", d: 60 }];
     }
     const troubled = activeEvents().length ? 3 : 1;
-    if (G.shrineBuilt && G.T - (p.lastPray || -1e9) > 1.5 * DAY / troubled && !G.inbox.some((m) => m.pid === p.id && !m.answered) && G.inbox.filter((m) => !m.answered).length < 6 && rnd() < (0.05 + p.faith * 0.12) * troubled) return [{ a: "pray" }];
+    const proj = G.society && G.society.project && PROJECTS[G.society.project.k] || {};
+    const sp = rulePlans.society && rulePlans.society(p);
+    if (sp) return sp;
+    if (G.shrineBuilt && G.T - (p.lastPray || -1e9) > 1.5 * DAY / troubled && !G.inbox.some((m) => m.pid === p.id && !m.answered) && G.inbox.filter((m) => !m.answered).length < 6 && rnd() < (0.05 + p.faith * 0.12) * troubled * (proj.pray || 1)) return [{ a: "pray" }];
     if (a < 16) {
       const c = personById(p.carer) || personById(p.parents[0]);
       if (c && Math.hypot(c.x - p.x, c.y - p.y) > 6 && setPathTo(p, Math.floor(c.x), Math.floor(c.y), true)) return [{ a: "wander" }];
@@ -2061,11 +2140,11 @@ button:disabled{opacity:.4;cursor:default}
     if (knows(p, "storage") && byType.storage && byType.storage.length && foodCount(p) > 6 && rnd() < 0.5) return [{ a: "deposit" }];
     if (foodCount(p) < 3) return pick([[{ a: "gather", what: "fruit", n: 4 }], [{ a: "gather", what: "berries", n: 5 }], knows(p, "fishing") ? [{ a: "fish" }] : [{ a: "gather", what: "fruit", n: 4 }]]);
     if (inv(p, "seeds") < 2 && rnd() < 0.15) return [{ a: "gather", what: "seeds", n: 3 }];
-    if (ad && rnd() < 0.05) {
+    if (ad && rnd() < 0.05 * (proj.teach || 1)) {
       const q2 = nearbyPeople(p, 8).find((z) => z.alive && !z.asleep && age(z) >= 4 && p.know.some((k) => withinReach(z, k)));
       if (q2) return [{ a: "teach", to: q2.id }];
     }
-    if (a >= 14 && rnd() < (p.hints && Object.keys(p.hints).length ? 0.2 : 2e-3 * (p.traits.curious || 0.5))) return [{ a: "experiment" }];
+    if (a >= 14 && rnd() < (p.hints && Object.keys(p.hints).length ? 0.2 : 2e-3 * (p.traits.curious || 0.5)) * (proj.experiment || 1)) return [{ a: "experiment" }];
     if (ad && !p.partner) {
       const c = G.people.filter((q2) => q2 !== p && age(q2) >= 16 && q2.sex !== p.sex && !q2.partner && kinship(p, q2) < 2 && (kinship(p, q2) === 0 || G.set.kin)).sort((x, y) => Math.hypot(x.x - p.x, x.y - p.y) - Math.hypot(y.x - p.x, y.y - p.y))[0];
       if (c && rnd() < 0.5) return rel(p, c) >= 20 ? [{ a: "court", to: c.id }] : [{ a: "talk", to: c.id, say: pick(["Shall we gather fruit together?", "Walk with me a while.", "You are good company."]), tone: "friendly" }];
@@ -2135,7 +2214,8 @@ button:disabled{opacity:.4;cursor:default}
     if (a > p.life && rnd() < Math.min(1, 6e-4 * (a - p.life + 1) * hrs)) return die(p, "old age");
     if (T < p.angryUntil && rnd() < 0.1 * hrs) {
       const q = nearbyPeople(p, 3).filter((z) => z.alive && !z.asleep)[0];
-      if (q) {
+      if (q && (p.traits.temper || 0.5) > 0.55 && age(p) >= 14 && rnd() < 0.25 && rulePlans.strike) rulePlans.strike(p, q);
+      else if (q) {
         bumpRel(q, p.id, -12);
         bumpRel(p, q.id, -4);
         remember(q, `${p.name} snapped at me in anger.`);
@@ -2815,9 +2895,9 @@ button:disabled{opacity:.4;cursor:default}
           addInv(p, k, -mv);
         }
       }
-      const KEEP = { wood: 4, stone: 4, seeds: 2, herbs: 3, salt: 2, clay: 0 };
-      for (const k in KEEP) {
-        const n = inv(p, k) - KEEP[k];
+      const KEEP2 = { wood: 4, stone: 4, seeds: 2, herbs: 3, salt: 2, clay: 0 };
+      for (const k in KEEP2) {
+        const n = inv(p, k) - KEEP2[k];
         if (n > 0) {
           s.inv[k] = (s.inv[k] || 0) + n;
           addInv(p, k, -n);
@@ -3154,6 +3234,792 @@ button:disabled{opacity:.4;cursor:default}
     }
   });
 
+  // src/sim/clans.js
+  var CLAN_SPLIT = 30;
+  var ADULT3 = 16;
+  var COLORS = ["#e07a5f", "#3d85c6", "#81b29a", "#f2cc8f", "#b07cc6", "#e6739f", "#5fb3b3", "#c9a227", "#8d99ae", "#d4a373", "#6a994e", "#bc4749"];
+  function initClans() {
+    G.clans = {};
+    G.nextClan = 1;
+    G.clanRel = {};
+  }
+  var clanName = (id) => G.clans && G.clans[id] ? G.clans[id].name : "";
+  function anyone(id) {
+    return personById(id) || (G.dead || []).find((d) => d.id === id) || (G.gone || []).find((d) => d.id === id) || null;
+  }
+  function generation(p) {
+    const ps = (p.parents || []).map(anyone).filter(Boolean);
+    return ps.length ? Math.max(...ps.map((q) => q.gen || 0)) + 1 : p.parents && p.parents.length ? 1 : 0;
+  }
+  function found(p, parent) {
+    const id = G.nextClan++;
+    const c = G.clans[id] = { id, name: `House of ${p.name}`, founder: p.id, founderName: p.name, founded: G.T, color: COLORS[(id - 1) % COLORS.length], parent: parent || 0 };
+    return c;
+  }
+  function foundHouse(p, from) {
+    const c = found(p, from || 0);
+    const old = p.clan || 0;
+    p.clan = c.id;
+    for (const q of livingDescendants(p)) if ((q.clan || 0) === old) q.clan = c.id;
+    remember(p, from ? `I have founded the ${c.name}, a branch of the ${clanName(from)}.` : `I am the head of a house of my own now: the ${c.name}.`);
+    chron(from ? `The ${clanName(from)} has grown large: ${p.name} founds the ${c.name} with their descendants.` : `${p.name} comes of age and founds the ${c.name}.`, "b1");
+    return c;
+  }
+  function livingDescendants(p) {
+    const out = [], seen = /* @__PURE__ */ new Set([p.id]), q = [...p.kids];
+    while (q.length) {
+      const id = q.shift();
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const k = personById(id);
+      if (k) {
+        out.push(k);
+        q.push(...k.kids);
+      }
+    }
+    return out;
+  }
+  function members(id) {
+    return G.people.filter((p) => p.clan === id);
+  }
+  function clanHead(id) {
+    return members(id).filter((p) => age(p) >= ADULT3).sort((a, b) => a.born - b.born)[0] || null;
+  }
+  function clanList() {
+    const n = {};
+    for (const p of G.people) if (p.clan) n[p.clan] = (n[p.clan] || 0) + 1;
+    return Object.values(G.clans || {}).filter((c) => n[c.id]).map((c) => ({ ...c, n: n[c.id], head: clanHead(c.id) })).sort((a, b) => b.n - a.n);
+  }
+  var relKey = (a, b) => a < b ? `${a}|${b}` : `${b}|${a}`;
+  function clanRel(a, b) {
+    if (!a || !b || a === b) return 0;
+    return G.clanRel && G.clanRel[relKey(a, b)] || 0;
+  }
+  function bumpClanRel(a, b, d) {
+    if (!a || !b || a === b) return;
+    const k = relKey(a, b), v = clamp(((G.clanRel || (G.clanRel = {}))[k] || 0) + d, -100, 100);
+    if (v <= -50 && (G.clanRel[k] || 0) > -50) chron(`Bad blood: the ${clanName(a)} and the ${clanName(b)} are feuding.`, "d1");
+    G.clanRel[k] = v;
+  }
+  function feuds() {
+    return Object.entries(G.clanRel || {}).filter(([, v]) => v <= -30).map(([k, v]) => {
+      const [a, b] = k.split("|").map(Number);
+      return { a, b, v };
+    }).filter((f) => G.clans[f.a] && G.clans[f.b] && members(f.a).length && members(f.b).length);
+  }
+  function dailyClans() {
+    if (!G.clans) initClans();
+    for (const p of G.people) {
+      if (p.gen === void 0) p.gen = generation(p);
+      if (!p.clan && p.gen >= 1 && age(p) >= ADULT3) foundHouse(p);
+    }
+    for (const c of clanList()) {
+      if (c.n <= CLAN_SPLIT) continue;
+      const head = c.head;
+      let best = null, bn = 7;
+      for (const p of members(c.id)) {
+        if (p === head || age(p) < 35) continue;
+        const n = livingDescendants(p).filter((q) => q.clan === c.id).length;
+        if (n > bn) {
+          bn = n;
+          best = p;
+        }
+      }
+      if (best) {
+        foundHouse(best, c.id);
+        bumpClanRel(c.id, best.clan, 30);
+        break;
+      }
+    }
+    for (const c of Object.values(G.clans)) if (!c.gone && G.T - c.founded > 1440 && !G.people.some((p) => p.clan === c.id)) {
+      c.gone = G.T;
+      chron(`The last of the ${c.name} has died. The house is no more.`, "d1");
+    }
+    for (const k in G.clanRel) {
+      G.clanRel[k] *= 0.995;
+      if (Math.abs(G.clanRel[k]) < 0.5) delete G.clanRel[k];
+    }
+  }
+  on("birth", (kid) => {
+    const [m, f] = [personById(kid.parents[0]), personById(kid.parents[1])];
+    kid.gen = generation(kid);
+    kid.clan = f && f.clan || m && m.clan || 0;
+    if (m && f && m.clan && f.clan && m.clan !== f.clan && rnd() < 0.5) bumpClanRel(m.clan, f.clan, 3);
+  });
+  function heirOf(p) {
+    const alive = (q) => q && q.alive && q !== p;
+    const part = personById(p.partner);
+    if (alive(part) && age(part) >= ADULT3) return part;
+    const kids = p.kids.map(personById).filter((q) => alive(q) && age(q) >= ADULT3).sort((a, b) => a.born - b.born);
+    if (kids.length) return kids[0];
+    const sibs = G.people.filter((q) => q !== p && age(q) >= ADULT3 && q.parents.some((x) => p.parents.includes(x))).sort((a, b) => a.born - b.born);
+    return sibs[0] || null;
+  }
+  on("death", (p) => {
+    const heir = heirOf(p);
+    const things = Object.entries(p.inv).filter(([, n]) => n > 0);
+    if (heir && things.length) {
+      for (const [k, n] of things) addInv(heir, k, n);
+      remember(heir, `${p.name} left me what they had: ${things.map(([k, n]) => `${n} ${k}`).join(", ")}.`);
+    } else if (things.length) {
+      const st = (byType.storage || []).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+      if (st) for (const [k, n] of things) st.inv[k] = (st.inv[k] || 0) + n;
+    }
+    p.inv = {};
+    const h = objById.get(p.home);
+    if (h && h.type === "hut" && (h.owners || []).includes(p.id)) {
+      const others = (h.owners || []).filter((id) => id !== p.id && personById(id));
+      const adultsLeft = G.people.some((q) => q !== p && q.home === h.id && age(q) >= ADULT3);
+      if (!others.length && !adultsLeft && heir && !(objById.get(heir.home) && objById.get(heir.home).type === "hut" && (objById.get(heir.home).owners || []).includes(heir.id))) {
+        h.owners = [heir.id];
+        heir.home = h.id;
+        const part = personById(heir.partner);
+        if (part && part.alive) {
+          part.home = h.id;
+          h.owners.push(part.id);
+        }
+        remember(heir, `I have inherited the hut of ${p.name}.`);
+        chron(`${heir.name} inherits the hut of ${p.name}.`, "");
+      }
+    }
+  });
+
+  // src/sim/society.js
+  var ADULT4 = 16;
+  var CHIEF_AT = 12;
+  var COUNCIL_AT = 30;
+  function initSociety() {
+    G.society = { stage: 0, chief: 0, since: 0, elders: [], council: [], chiefs: [], project: null, norms: {}, cases: [], decided: -1, speech: "", nextCase: 1 };
+  }
+  var S = () => G.society || (initSociety(), G.society);
+  var adults = () => G.people.filter((p) => age(p) >= ADULT4);
+  var repOf = (p) => p.rep === void 0 ? 50 : p.rep;
+  function bumpRep(p, d) {
+    if (p) {
+      const r = repOf(p);
+      p.rep = clamp(r + (d > 0 ? d * (100 - r) / 50 : d), 0, 100);
+    }
+  }
+  var repWord = (p) => {
+    const r = repOf(p);
+    return r < 25 ? "distrusted" : r < 42 ? "doubted" : r < 60 ? "ordinary" : r < 78 ? "respected" : "honoured";
+  };
+  var DEED = { teach: 0.5, heal: 0.8, give: 0.5, preach: 0.15, build: 0.1, deposit: 0.05, tend_fire: 0.05, experiment: 0.1 };
+  afterWork.push((p, a) => {
+    const d = DEED[a.a];
+    if (d) bumpRep(p, d);
+  });
+  on("discovery", (p, k, first) => bumpRep(p, first ? 8 : 2));
+  function standing(p) {
+    const a = age(p);
+    let friends = 0;
+    for (const q of G.people) if (q !== p && rel(q, p) > 30) friends++;
+    const sk = Object.values(p.skill || {}).reduce((s, v) => s + v, 0);
+    const house = p.clan ? members(p.clan).length : 0;
+    return repOf(p) + Math.min(a, 60) * 0.6 - Math.max(0, a - 70) * 2 + sk * 6 + Math.min(friends, 20) * 1.2 + Math.min(house, 30) * 0.4 + (p.traits.brave || 0.5) * 8;
+  }
+  function leaders() {
+    const s = S();
+    const ids = s.stage === 2 ? s.council : s.stage === 1 ? [s.chief, ...s.elders.filter((id) => id !== s.chief).slice(0, 2)] : s.elders;
+    return ids.map(personById).filter((p) => p && p.alive);
+  }
+  var roleOf = (p) => {
+    const s = S();
+    if (!p) return "";
+    if (s.chief === p.id) return "chief";
+    if (s.stage === 2 && s.council.includes(p.id)) return "council";
+    if (s.elders.includes(p.id)) return "elder";
+    return "";
+  };
+  function chooseChief(why) {
+    const s = S(), prev = personById(s.chief) || (s.chiefs.length ? { id: s.chiefs[s.chiefs.length - 1].id } : null);
+    const cands = adults().filter((p) => age(p) >= 22 && age(p) < 72 && repOf(p) >= 30);
+    if (!cands.length) return;
+    const lineage = Math.min(30, s.chiefs.length * 6);
+    const score = (p) => standing(p) + (prev && p.parents.includes(prev.id) ? lineage : 0) + rr(0, 8);
+    const c = cands.sort((a, b) => score(b) - score(a))[0];
+    const first = !s.chiefs.length;
+    if (s.chiefs.length) s.chiefs[s.chiefs.length - 1].end = G.T;
+    s.chief = c.id;
+    s.since = G.T;
+    s.chiefs.push({ id: c.id, name: c.name, t: G.T, why });
+    if (s.chiefs.length > 60) s.chiefs.shift();
+    if (s.stage < 1) s.stage = 1;
+    bumpRep(c, 5);
+    remember(c, `The village has chosen me as chief.`);
+    c.urgent = true;
+    for (const p of G.people) if (p !== c && age(p) >= 8) remember(p, `${c.name} is our chief now.`);
+    chron(first ? `The elders gather and choose ${c.name} as the first chief of the village.` : `${why} ${c.name}${prev && c.parents.includes(prev.id) ? ", child of the old chief," : ""} is chosen as chief.`, "f1");
+    hooks.societyEvent && hooks.societyEvent("chief", c);
+    emitStory("chief", { who: c.name, first });
+  }
+  var emitStory = () => {
+  };
+  function setStoryHook(f) {
+    emitStory = f;
+  }
+  function updateLeaders() {
+    const s = S(), ad = adults();
+    const old = ad.filter((p) => repOf(p) >= 30).sort((a, b) => a.born - b.born);
+    s.elders = (old.filter((p) => age(p) >= 40).length >= 2 ? old.filter((p) => age(p) >= 40) : old).slice(0, 3).map((p) => p.id);
+    const c = personById(s.chief);
+    if (ad.length >= CHIEF_AT || s.stage >= 1) {
+      if (!c) chooseChief(s.chief ? "The chief is gone." : "");
+      else if (repOf(c) < 22) {
+        remember(c, "The village no longer follows me.");
+        bumpRep(c, -5);
+        chooseChief(`The village has lost faith in ${c.name}.`);
+      } else if (age(c) >= 75 && rnd() < 0.05) {
+        remember(c, "I am too old to lead. Someone younger must.");
+        chooseChief(`${c.name} is too old to lead and steps aside.`);
+      }
+    }
+    const houses = clanList().map((h) => ({ ...h, ad: members(h.id).filter((p) => age(p) >= ADULT4) })).filter((h) => h.ad.length >= 3);
+    if (s.stage >= 1 && houses.length >= 3 && ad.length >= COUNCIL_AT) {
+      const seats = villageKnows("councils") ? ad.slice().sort((a, b) => standing(b) - standing(a)).slice(0, 7) : houses.slice(0, 7).map((h) => h.ad.sort((a, b) => standing(b) - standing(a))[0]);
+      const ids = [.../* @__PURE__ */ new Set([s.chief, ...seats.map((p) => p.id)])].filter(Boolean);
+      if (s.stage < 2) {
+        s.stage = 2;
+        chron(`The heads of the houses now sit in council with chief ${personById(s.chief) ? personById(s.chief).name : ""}: ${seats.map((p) => p.name).join(", ")}.`, "f1");
+      }
+      s.council = ids;
+    } else if (s.stage === 2 && houses.length < 2) {
+      s.stage = 1;
+      s.council = [];
+    }
+  }
+  var normW = (k) => {
+    const n = S().norms[k];
+    return n ? n.w : 0;
+  };
+  function adoptNorm(k, src, why) {
+    const s = S();
+    if (!NORMS[k]) return false;
+    if (s.norms[k]) {
+      s.norms[k].w = Math.min(1, s.norms[k].w + 0.15);
+      return false;
+    }
+    s.norms[k] = { w: 0.35, t: G.T, src: src || "custom", why: why || "" };
+    chron(`A new custom: \u201C${NORMS[k].text}\u201D${why ? ` (${why})` : ""}`, "f1");
+    for (const p of G.people) if (age(p) >= 8) remember(p, `It is our custom now: ${NORMS[k].text}`);
+    return true;
+  }
+  function upkeepNorms() {
+    const s = S(), law = villageKnows("law");
+    for (const [k, n] of Object.entries(s.norms)) {
+      if (law && !n.written) {
+        n.written = G.T;
+        n.w = Math.max(n.w, 0.7);
+        chron(`The custom \u201C${NORMS[k].text}\u201D is written down as law.`, "f1");
+      }
+      if (!n.written) n.w = Math.max(0.2, n.w - 5e-4);
+    }
+  }
+  function openCase(kind, a, b, extra) {
+    const s = S();
+    const c = Object.assign({ id: s.nextCase++, t: G.T, kind, a: a.id, an: a.name, b: b ? b.id : 0, bn: b ? b.name : "", wit: [], proven: false, open: true }, extra || {});
+    s.cases.push(c);
+    if (s.cases.length > 80) s.cases.shift();
+    if (b && a.clan && b.clan && a.clan !== b.clan) bumpClanRel(a.clan, b.clan, kind === "violence" ? -25 : -15);
+    return c;
+  }
+  var openCases = () => S().cases.filter((c) => c.open);
+  var priorOffences = (id) => S().cases.filter((c) => c.a === id && !c.open && c.verdict && c.verdict !== "none").length;
+  function witnesses(p, q, r) {
+    return nearbyPeople(p, r || 7).filter((w) => w !== q && w.alive && !w.asleep && age(w) >= 6 && rnd() < 0.55 - Math.hypot(w.x - p.x, w.y - p.y) * 0.05);
+  }
+  function stealFrom(p, q, item, n) {
+    n = Math.min(n, inv(q, item));
+    if (n <= 0) return null;
+    addInv(q, item, -n);
+    addInv(p, item, n);
+    const sees = !q.asleep && rnd() < 0.45, wit = witnesses(p, q);
+    if (!sees && !wit.length) {
+      remember(q, `Some of my ${item} are gone. Someone has taken them.`);
+      remember(p, `I took ${n} ${item} from ${q.name} and nobody saw.`);
+      S().hidden = (S().hidden || 0) + 1;
+      return { seen: false };
+    }
+    const c = openCase("theft", p, q, { item, n, wit: wit.map((w) => w.id), proven: true, seenBy: sees ? q.name : wit[0].name });
+    bumpRel(q, p.id, -30);
+    bumpRep(p, -10);
+    for (const w of wit) {
+      bumpRel(w, p.id, -10);
+      remember(w, `I saw ${p.name} steal ${item} from ${q.name}.`);
+    }
+    remember(q, `${p.name} stole ${n} ${item} from me${sees ? "" : ". " + wit[0].name + " saw it"}!`);
+    q.urgent = true;
+    remember(p, `I took ${item} from ${q.name} and was seen.`);
+    q.bubble = { text: pick(["Thief!", "Give that back!", "Stop! That is mine!"]), until: G.T + 60 };
+    return { seen: true, c };
+  }
+  function strike(p, q) {
+    q.health = Math.max(1, q.health - rr(4, 12));
+    bumpRel(q, p.id, -25);
+    bumpRel(p, q.id, -5);
+    bumpRep(p, -6);
+    const wit = witnesses(p, q, 6);
+    remember(q, `${p.name} struck me in anger!`);
+    remember(p, `I struck ${q.name} in anger.`);
+    q.bubble = { text: pick(["Ow!", "Why did you hit me?", "Help!"]), until: G.T + 60 };
+    q.urgent = true;
+    for (const w of wit) {
+      bumpRel(w, p.id, -6);
+      remember(w, `I saw ${p.name} strike ${q.name}.`);
+    }
+    if (age(q) >= 10 || wit.length) openCase("violence", p, q, { wit: wit.map((w) => w.id), proven: wit.length > 0 || (p.traits.kind || 0.5) > 0.6 });
+  }
+  function accuse(p, q, about) {
+    const s = S();
+    const real = s.cases.find((c2) => c2.a === q.id && c2.b === p.id && !c2.proven && c2.open);
+    if (real) {
+      real.proven = true;
+      real.wit.push(p.id);
+      remember(p, `I told the elders what ${q.name} did.`);
+      return real;
+    }
+    const c = openCase("complaint", q, p, { about: String(about || "").slice(0, 120), proven: false, accuser: p.id });
+    remember(p, `I accused ${q.name} before the elders: ${c.about || "of wronging me"}.`);
+    remember(q, `${p.name} accused me before the elders.`);
+    bumpRel(q, p.id, -15);
+    return c;
+  }
+  function rulesDecision() {
+    const s = S(), L2 = leaders();
+    const avg = (t) => L2.length ? L2.reduce((x, p) => x + (p.traits[t] || 0.5), 0) / L2.length : 0.5;
+    const kind = avg("kind"), temper = avg("temper");
+    const rulings = openCases().map((c) => ({ case: c.id, verdict: rulingFor(c, kind, temper, s.stage) }));
+    const sc = projectScores(L2);
+    let best = Object.entries(sc).sort((a, b) => b[1] - a[1])[0];
+    const cur = s.project && s.project.k;
+    if (cur && sc[cur] !== void 0 && G.T - s.project.t < 9 * DAY && sc[cur] * 1.3 >= best[1]) best = [cur, sc[cur]];
+    const project = best && best[1] > 0.5 ? best[0] : null;
+    let norm = null;
+    for (const c of openCases()) {
+      const k = { theft: "steal", violence: "violence", cheating: "cheat" }[c.kind];
+      if (k && !s.norms[k] && c.proven) {
+        norm = k;
+        break;
+      }
+    }
+    if (!norm && !s.norms.share && foodYears() < 0.4 && G.people.length >= 6) norm = "share";
+    if (!norm && !s.norms.heed && s.stage >= 1 && G.T - s.since > 9 * DAY) norm = "heed";
+    if (!norm && !s.norms.dead && villageKnows("burial") && (G.dead || []).length >= 3) norm = "dead";
+    let festival = null;
+    const fests = G.culture && G.culture.festivals || [];
+    if (G.people.length >= 15 && (villageKnows("calendar") || s.stage >= 1) && fests.length < 4 && !fests.some((f) => G.T - f.since < 36 * DAY)) {
+      const k = ["harvest", "midwinter", "sowing", "remembrance"].find((x) => !fests.some((f) => f.kind === x));
+      if (k && (k !== "remembrance" || villageKnows("burial"))) festival = { kind: k };
+    }
+    const chief = personById(s.chief);
+    const speech = project ? `${chief ? chief.name : "The elders"}: ${PROJECTS[project].text}` : "";
+    return { project, rulings, norm, festival, speech, by: "rules" };
+  }
+  function rulingFor(c, kind, temper, stage) {
+    if (!c.proven) {
+      if (c.kind !== "complaint") return "none";
+      const a = personById(c.a), b = personById(c.b);
+      return a && b && standing(b) > standing(a) + 25 ? "warn" : "none";
+    }
+    const prior = priorOffences(c.a), nw = normW({ theft: "steal", violence: "violence", cheating: "cheat", complaint: "heed" }[c.kind] || "");
+    let i = 1 + prior + (nw > 0.6 ? 1 : 0) + (temper > 0.6 ? 1 : 0) - (kind > 0.65 ? 1 : 0) + (c.kind === "theft" || c.kind === "cheating" ? 1 : 0);
+    i = clamp(i, 1, prior >= 3 && stage >= 1 ? 5 : 4);
+    let v = PUNISH_ORDER[i];
+    if (v === "restitution" && !(c.kind === "theft" || c.kind === "cheating")) v = "labour";
+    return v;
+  }
+  function projectScores(L2) {
+    const s = S(), y = foodYears(), b = foodBalance(), season = seasonIdx(G.T);
+    const homeless = G.people.filter((p) => age(p) >= ADULT4 && !p.home).length;
+    const lean = (t) => L2.length ? L2.reduce((x, p) => x + (p.traits[t] || 0.5), 0) / L2.length : 0.5;
+    const faith = L2.length ? L2.reduce((x, p) => x + p.faith, 0) / L2.length : 0.4;
+    const sc = {
+      food: (y < 1 ? 3 : y < 3 ? 1.2 : 0.3) + (b !== null && b < 1 ? 1 : 0),
+      winter: (G.village && G.village.foresight && G.village.foresight.short ? 3 : 0) + (season === 2 ? 0.8 : 0),
+      housing: homeless / 3,
+      forest: forestThin() ? 2.2 : 0,
+      faith: G.shrineBuilt ? 0.4 + faith * 1.2 + ((G.events || []).some((e) => e.until > G.T) ? 1 : 0) : 0,
+      learning: 0.4 + lean("curious") * 0.8,
+      crafts: villageKnows("pottery") ? 0.3 + (villageKnows("markets") ? 0.8 : 0) : 0,
+      feast: (feuds().length ? 2 : 0) + (G.people.length >= 10 && season === 2 && y > 1.5 ? 0.7 : 0) + (avgMood() < 40 ? 1 : 0)
+    };
+    if (s.project && s.project.k === "feast" && G.T - s.project.t < 2 * DAY) sc.feast = 0;
+    return sc;
+  }
+  var avgMood = () => G.people.length ? G.people.reduce((x, p) => x + p.mood, 0) / G.people.length : 60;
+  function applyDecision(d, fallback) {
+    const s = S(), out = { rulings: [] };
+    d = d || {};
+    for (const r of Array.isArray(d.rulings) ? d.rulings : []) {
+      const c = s.cases.find((x) => x.id === +r.case && x.open);
+      if (!c || !PUNISH[r.verdict]) continue;
+      let v = r.verdict;
+      if (v === "exile" && (s.stage < 1 || priorOffences(c.a) < 2 || !c.proven)) v = "shame";
+      judge(c, v, r.why);
+      out.rulings.push([c.id, v]);
+    }
+    if (fallback) for (const r of fallback.rulings || []) {
+      const c = s.cases.find((x) => x.id === r.case && x.open);
+      if (c) {
+        judge(c, r.verdict);
+        out.rulings.push([c.id, r.verdict]);
+      }
+    }
+    if (d.project && PROJECTS[d.project] && (!s.project || s.project.k !== d.project)) {
+      s.project = { k: d.project, t: G.T, why: String(d.why || "").slice(0, 160), by: d.by || "rules" };
+      chron(`The ${s.stage === 2 ? "council" : s.stage === 1 ? "chief" : "elders"} ask everyone to put first: ${PROJECTS[d.project].label}.${d.speech ? " " + String(d.speech).slice(0, 160) : ""}`, "");
+      for (const p of G.people) if (age(p) >= 12) remember(p, `The ${s.stage === 2 ? "council" : s.stage === 1 ? "chief" : "elders"} asked us: ${PROJECTS[d.project].text}`);
+      out.project = d.project;
+      if (d.project === "feast" && hooks.callFeast) hooks.callFeast();
+    }
+    if (d.norm && NORMS[d.norm] && adoptNorm(d.norm, s.stage === 2 ? "council" : s.stage === 1 ? "chief" : "custom", d.normWhy)) out.norm = d.norm;
+    if (d.festival && FESTIVALS[d.festival.kind] && hooks.foundFestival) out.festival = hooks.foundFestival(d.festival.kind, d.festival.name);
+    if (d.speech) s.speech = String(d.speech).slice(0, 200);
+    if (d.mediate) mediate();
+    s.lastBy = d.by || "rules";
+    return out;
+  }
+  function judge(c, v, why) {
+    const s = S(), a = personById(c.a), b = personById(c.b);
+    c.open = false;
+    c.verdict = v;
+    c.why = why ? String(why).slice(0, 160) : "";
+    c.jt = G.T;
+    c.by = s.stage === 2 ? "council" : s.stage === 1 ? "chief" : "elders";
+    if (!a) return;
+    const P = PUNISH[v];
+    bumpRep(a, P.rep);
+    if (c.proven && v !== "none") {
+      const nk = { theft: "steal", violence: "violence", cheating: "cheat" }[c.kind];
+      if (nk && s.norms[nk]) s.norms[nk].w = Math.min(1, s.norms[nk].w + 0.08);
+    }
+    if (v === "none") {
+      if (c.kind === "complaint" && b) {
+        bumpRep(b, -3);
+        remember(b, `The ${c.by} did not believe me about ${a.name}.`);
+      }
+      remember(a, `The ${c.by} set me free.`);
+      return;
+    }
+    if (v === "restitution" && b) {
+      const n = Math.min(inv(a, c.item) || 0, (c.n || 1) * 2);
+      if (n > 0) {
+        addInv(a, c.item, -n);
+        addInv(b, c.item, n);
+      } else {
+        a.duty = G.T + 2 * DAY;
+        a.dutyJob = "woodcutter";
+      }
+    }
+    if (v === "labour") {
+      a.duty = G.T + 3 * DAY;
+      a.dutyJob = pick(["woodcutter", "builder"]);
+    }
+    if (v === "shame") {
+      for (const q of G.people) if (q !== a && age(q) >= 8) bumpRel(q, a.id, -6);
+      a.mood -= 25;
+    }
+    if (b) {
+      bumpRel(b, a.id, 5);
+      if (a.clan && b.clan && a.clan !== b.clan) bumpClanRel(a.clan, b.clan, 8);
+    }
+    remember(a, `The ${c.by} judged me for ${c.kind}: I was ${P.label}.`);
+    a.urgent = true;
+    if (b) remember(b, `The ${c.by} judged ${a.name} for what they did to me: ${P.label}.`);
+    const what = c.kind === "theft" ? `stealing ${c.item} from ${c.bn}` : c.kind === "violence" ? `striking ${c.bn}` : c.kind === "cheating" ? `cheating ${c.bn}` : `what ${c.bn} accused them of`;
+    if (v === "exile") {
+      chron(`${a.name} is driven out of the village for ${what}, after ${priorOffences(a.id)} earlier offences.`, "d1");
+      emitStory("exile", { who: a.name });
+      leaveVillage(a, "driven out of the village");
+    } else if (v !== "warn" || s.cases.filter((x) => !x.open).length <= 3) chron(`${a.name} is ${P.label} for ${what}.`, "");
+  }
+  function mediate() {
+    const f = feuds().sort((a, b) => a.v - b.v)[0];
+    if (!f) return false;
+    bumpClanRel(f.a, f.b, 35);
+    chron(`The ${S().stage === 2 ? "council" : "chief"} brings the ${clanName(f.a)} and the ${clanName(f.b)} together to make peace.`, "b1");
+    return true;
+  }
+  function dailySociety() {
+    const s = S();
+    for (const p of G.people) if (p.rep !== void 0) p.rep += (50 - p.rep) * 0.015;
+    for (const p of G.people) if (p.duty && p.duty < G.T) {
+      p.duty = 0;
+      p.dutyJob = "";
+      remember(p, "My punishment is over.");
+    }
+    updateLeaders();
+    upkeepNorms();
+    const day = Math.floor(G.T / DAY);
+    if (s.decided === day || !G.people.length) return;
+    s.decided = day;
+    const d = rulesDecision();
+    if (hooks.councilDecide && hooks.councilDecide(d)) return;
+    applyDecision(d);
+  }
+
+  // src/sim/culture.js
+  var ON = ["b", "d", "f", "g", "h", "k", "l", "m", "n", "r", "s", "t", "v", "z", "br", "kr", "th", "sh", "ch", "tr", "gl", "w", "y", "p"];
+  var VO = ["a", "e", "i", "o", "u", "ia", "ea", "ou", "ai", "aa", "ei"];
+  var EN = ["", "n", "l", "r", "s", "k", "m", "th", "na", "ra", "la", "el", "en", "or", "ash", "im"];
+  var sub = (a, n) => {
+    const c = a.slice();
+    const out = [];
+    while (out.length < n && c.length) out.push(c.splice(Math.floor(rnd() * c.length), 1)[0]);
+    return out;
+  };
+  function initCulture() {
+    G.culture = { lang: { on: sub(ON, 10), vo: sub(VO, 5), en: sub(EN, 6) }, village: "", places: [], stories: [], festivals: [], art: [], nextStory: 1, feast: 0 };
+    landmarks();
+  }
+  var C = () => G.culture || (initCulture(), G.culture);
+  function word(syl) {
+    const L2 = C().lang;
+    let w = "";
+    for (let i = 0; i < (syl || (rnd() < 0.6 ? 2 : 1)); i++) w += pick(L2.on) + pick(L2.vo);
+    w += pick(L2.en);
+    w = w[0].toUpperCase() + w.slice(1);
+    return w.length < 3 ? w + pick(L2.vo) : w.slice(0, 10);
+  }
+  var KINDS = {
+    river: "River",
+    lake: "Lake",
+    pond: "Pond",
+    spring: "Spring",
+    ford: "Ford",
+    shore: "Shore",
+    wood: "Wood",
+    shrine: "Holy Stones",
+    pink: "Tree",
+    graves: "Field of the Dead",
+    fields: "Fields"
+  };
+  function landmarks() {
+    const P = C().places;
+    const add = (k, kind, x, y) => P.push({ k, kind, x: Math.round(x), y: Math.round(y), name: "", by: "", t: 0 });
+    const r = riverPt(0.45);
+    add("river", "river", r.x, r.y);
+    add("lake", "lake", 56, 50);
+    add("pond", "pond", 24, 52);
+    const s = riverPt(0);
+    add("spring", "spring", s.x, s.y);
+    [0.3, 0.55, 0.74].forEach((u, i) => {
+      const f = riverPt(u);
+      add("ford" + i, "ford", f.x, f.y);
+    });
+    add("shoreN", "shore", 40, 11);
+    add("shoreS", "shore", 40, 69);
+    add("shoreW", "shore", 11, 40);
+    add("shoreE", "shore", 69, 34);
+  }
+  function newLandmarks() {
+    const P = C().places, has = (k) => P.some((p) => p.k === k);
+    const sh = (byType.shrine || [])[0];
+    if (sh && sh.built && !has("shrine")) P.push({ k: "shrine", kind: "shrine", x: sh.x, y: sh.y, name: "", by: "", t: 0 });
+    const pk = (byType.pinktree || [])[0];
+    if (pk && !has("pink")) P.push({ k: "pink", kind: "pink", x: pk.x, y: pk.y, name: "", by: "", t: 0 });
+    const gr = byType.grave || [];
+    if (gr.length >= 3 && !has("graves")) P.push({ k: "graves", kind: "graves", x: gr[0].x, y: gr[0].y, name: "", by: "", t: 0 });
+    const fl = byType.field || [];
+    if (fl.length >= 6 && !has("fields")) P.push({ k: "fields", kind: "fields", x: fl[0].x, y: fl[0].y, name: "", by: "", t: 0 });
+    const tr = byType.tree || [];
+    if (tr.length > 20 && !has("wood")) {
+      let best = null, bn = 0;
+      for (const t of tr.filter((_, i) => i % 5 === 0)) {
+        const n = tr.filter((o) => Math.abs(o.x - t.x) < 5 && Math.abs(o.y - t.y) < 5).length;
+        if (n > bn) {
+          bn = n;
+          best = t;
+        }
+      }
+      if (best && bn >= 8) P.push({ k: "wood", kind: "wood", x: best.x, y: best.y, name: "", by: "", t: 0 });
+    }
+  }
+  function placeName(pl2) {
+    return !pl2.name ? "" : pl2.kind === "shrine" || pl2.kind === "graves" ? `${pl2.name}, the ${KINDS[pl2.kind].toLowerCase()}` : `${pl2.name} ${KINDS[pl2.kind]}`;
+  }
+  var namedPlaces = () => C().places.filter((p) => p.name);
+  function placeNear(x, y, r) {
+    let best = null, bd = r || 12;
+    for (const p of namedPlaces()) {
+      const d = Math.hypot(p.x - x, p.y - y);
+      if (d < bd) {
+        bd = d;
+        best = p;
+      }
+    }
+    return best ? placeName(best) : "";
+  }
+  function nameSomething() {
+    for (const pl2 of C().places) {
+      if (pl2.name) continue;
+      const by = G.people.find((p) => age(p) >= 12 && p.know.includes("language") && !p.asleep && Math.hypot(p.x - pl2.x, p.y - pl2.y) < 9);
+      if (!by || rnd() > 0.03) continue;
+      const after = rnd() < 0.3 ? pick([by, ...G.people.filter((q) => age(q) >= 30)]) : null;
+      pl2.name = after && pl2.kind !== "shrine" ? `${after.name}'s` : word();
+      pl2.by = by.name;
+      pl2.t = G.T;
+      chron(`${by.name} gives a name to the ${pl2.kind === "pink" ? "pink tree" : pl2.kind === "graves" ? "place of the graves" : pl2.kind}: ${placeName(pl2)}.`, "");
+      remember(by, `I named the ${pl2.kind === "pink" ? "pink tree" : pl2.kind}: ${placeName(pl2)}.`);
+      return;
+    }
+  }
+  function addStory(kind, f) {
+    const c = C();
+    const d = STORY_KINDS[kind];
+    if (!d) return null;
+    const s = { id: c.nextStory++, kind, t: G.T, f: { ...f }, f0: { ...f }, drift: 0, told: 0, changed: 0, written: false, lost: 0 };
+    c.stories.push(s);
+    if (c.stories.length > 60) {
+      const i = c.stories.findIndex((x) => x.lost || x.kind !== "founding");
+      c.stories.splice(i >= 0 ? i : 0, 1);
+    }
+    for (const p of G.people) if (age(p) >= 4) (p.stories || (p.stories = [])).push(s.id);
+    return s;
+  }
+  function storyText(s, original) {
+    const d = STORY_KINDS[s.kind], f = original ? s.f0 : s.f, dr = original ? 0 : s.drift;
+    let t = d.base;
+    const who = dr > 0 && d.grand.length ? d.grand[Math.min(d.grand.length, dr) - 1] : f.who || "someone";
+    t = t.replace("{who}", who).replace("{place}", f.place || "a far place").replace("{n}", f.n || "many").replace("{thing}", f.thing || "something new");
+    t = t[0].toUpperCase() + t.slice(1);
+    if (!original && G.T - s.t > 30 * YD * DAY) t = "Long ago, " + t[0].toLowerCase() + t.slice(1);
+    return t;
+  }
+  var storyTitle = (s) => STORY_KINDS[s.kind].title.replace("{thing}", s.f.thing || "something");
+  function retell(s) {
+    s.told++;
+    if (s.written || rnd() > 0.07) return false;
+    const r = rnd(), d = STORY_KINDS[s.kind];
+    if (r < 0.45 && s.drift < d.grand.length) s.drift++;
+    else if (r < 0.75 && s.f.n && /^\d+$/.test(String(s.f.n))) s.f.n = String(Math.round(+s.f.n * rr(1.4, 2.2)) + 1);
+    else if (r < 0.9 && s.f.place) s.f.place = rnd() < 0.5 ? "the land beyond the sea" : "the beginning of the world";
+    else if (s.drift < d.grand.length) s.drift++;
+    s.changed++;
+    return true;
+  }
+  function tellStory(p, listeners) {
+    const c = C();
+    const known = (p.stories || []).map((id) => c.stories.find((s2) => s2.id === id)).filter((s2) => s2 && !s2.lost);
+    if (!known.length) return null;
+    const s = pick(known);
+    retell(s);
+    for (const q of listeners) {
+      if (!(q.stories || (q.stories = [])).includes(s.id)) q.stories.push(s.id);
+      bumpRel(q, p.id, 2);
+      q.needs.social = Math.min(100, q.needs.social + 10);
+      if (age(q) >= 6) remember(q, `${p.name} told the story of ${storyTitle(s).toLowerCase()}: ${storyText(s)}`);
+    }
+    p.bubble = { text: storyText(s).slice(0, 120), until: G.T + 90 };
+    return s;
+  }
+  var storyFor = (s) => C().stories.find((x) => x.id === s);
+  var storiesOf = (p) => (p.stories || []).map(storyFor).filter((s) => s && !s.lost);
+  on("death", (p, cause) => {
+    if (!C().stories.some((s) => s.kind === "death")) addStory("death", { who: p.name });
+  });
+  on("disaster", (kind, e) => {
+    const k = { flood: "flood", drought: "drought", wildfire: "fire", harsh_winter: "winter", famine: "famine" }[kind];
+    if (!k) return;
+    const recent = C().stories.some((s) => s.kind === k && G.T - s.t < 10 * YD * DAY);
+    if (!recent) addStory(k, { place: placeNear(e.x || 40, e.y || 40, 30) || "the valley", n: String(Math.max(2, Math.round(rr(2, 6)))) });
+  });
+  on("discovery", (p, k, first) => {
+    if (!first) return;
+    const d = KNOWLEDGE[k], firstOfEra = !Object.entries(G.tech || {}).some(([x, r]) => x !== k && r.t && !r.start && KNOWLEDGE[x].era === d.era);
+    if (firstOfEra || k === "writing" || k === "alphabet" || rnd() < 0.15) addStory("discovery", { who: p.name, thing: d.name.toLowerCase() });
+  });
+  on("myth", (p, k) => {
+    if (!C().stories.some((s) => s.kind === "voice" && s.f.thing === KNOWLEDGE[k].name.toLowerCase())) addStory("voice", { who: p.name, thing: KNOWLEDGE[k].name.toLowerCase() });
+  });
+  setStoryHook((kind, f) => {
+    if (kind === "chief" && f.first) {
+      addStory("chief", { who: f.who });
+      const c = C();
+      if (!c.village) {
+        c.village = word(2);
+        chron(`The people call their village ${c.village}.`, "f1");
+      }
+    }
+    if (kind === "exile") addStory("exile", { who: f.who });
+  });
+  function foundFestival(kind, name) {
+    const c = C(), F = FESTIVALS[kind];
+    if (!F || c.festivals.some((f2) => f2.kind === kind)) return null;
+    const f = { id: c.festivals.length + 1, kind, name: String(name || `${word()} (${F.what})`).slice(0, 40), season: F.season, day: F.day, since: G.T, held: 0, last: 0 };
+    c.festivals.push(f);
+    chron(`The village will hold ${f.name} every ${SEASONS[f.season].toLowerCase()}, ${F.why}.`, "f1");
+    for (const p of G.people) if (age(p) >= 8) remember(p, `Every ${SEASONS[f.season].toLowerCase()} we will hold ${f.name}, ${F.why}.`);
+    return f.name;
+  }
+  hooks.foundFestival = foundFestival;
+  hooks.callFeast = () => callFeast();
+  function festivalToday() {
+    const c = C(), s = seasonIdx(G.T), d = doyOf(G.T) % 9;
+    const f = c.festivals.find((x) => x.season === s && x.day === d);
+    if (f) return f;
+    if (c.feast && Math.floor(c.feast / DAY) === Math.floor(G.T / DAY)) return { kind: "feast", name: "the feast" };
+    return null;
+  }
+  var celebrating = () => {
+    const h = hourOf(G.T);
+    return h >= 16 && h < 22 && !!festivalToday();
+  };
+  function gatheringPlace() {
+    const sh = (byType.shrine || [])[0];
+    if (sh && sh.built) return { x: sh.x, y: sh.y + 2 };
+    const f = (byType.fire || [])[0];
+    if (f) return { x: f.x, y: f.y + 1 };
+    return { x: G.shrinePos.x, y: G.shrinePos.y + 3 };
+  }
+  function song(p) {
+    const s = storiesOf(p);
+    return "\u266A " + (s.length && rnd() < 0.6 ? storyTitle(pick(s)) : `${word(1)} ${word(1).toLowerCase()}, ${word(2).toLowerCase()}`) + " \u266A";
+  }
+  function makeArt(p) {
+    const subjects = [
+      ...storiesOf(p).map((s) => storyTitle(s).toLowerCase()),
+      "deer running",
+      "the hunt",
+      "the river",
+      "the stars",
+      "a family by the fire",
+      "the Voice at the shrine",
+      "the pink tree"
+    ];
+    const sub2 = pick(subjects);
+    const a = { t: G.T, by: p.name, text: `a painting of ${sub2}` };
+    const c = C();
+    c.art.push(a);
+    if (c.art.length > 40) c.art.shift();
+    if (c.art.length === 1) chron(`${p.name} paints ${sub2} on a rock: the first painting in the village.`, "f1");
+    return a;
+  }
+  function dailyCulture() {
+    const c = C();
+    newLandmarks();
+    nameSomething();
+    const writes = villageKnows("writing") || villageKnows("alphabet");
+    const known = /* @__PURE__ */ new Set();
+    for (const p of G.people) for (const id of p.stories || []) known.add(id);
+    for (const s of c.stories) {
+      if (writes && !s.written && !s.lost) s.written = G.T;
+      if (!s.lost && !s.written && !known.has(s.id) && G.people.length) {
+        s.lost = G.T;
+      }
+    }
+    const f = festivalToday();
+    if (f && f.id && f.last !== Math.floor(G.T / DAY)) {
+      f.last = Math.floor(G.T / DAY);
+      f.held++;
+      if (f.held === 1 || f.held % 10 === 0) chron(`The village gathers for ${f.name}${f.held > 1 ? ` for the ${f.held}th time` : " for the first time"}.`, "b1");
+    }
+    if (!c.stories.length && G.people.length) addStory("founding", { who: "Adam and Eva", place: placeNear(G.shrinePos.x, G.shrinePos.y, 40) || "a green valley" });
+  }
+  function callFeast() {
+    C().feast = (Math.floor(G.T / DAY) + 1) * DAY + 17 * 60;
+  }
+
   // src/ai/plan.js
   var NONE = Symbol("none");
   var PARAM = {
@@ -3227,7 +4093,8 @@ button:disabled{opacity:.4;cursor:default}
       "Prayers to the shrine: never repeat an earlier prayer (see earlierPrayers); each prayer must say something new that moves forward from your situation, questions or answers you were given.",
       "Also, fruit trees, berry bushes, trees (wood), rocks (stone), deer and rabbits. Day and night; people need food, water and sleep or they weaken and die. People age, fall in love, have children and die.",
       "Nobody has any written knowledge: you only know what is in your own memories and skills. You do not know words like god, devil, religion or Eden unless someone taught you.",
-      "Knowledge lives in people: teach what you know (teach) or it dies with you. New things are found by doing work, watching the world, trying out ideas (experiment) and listening to the Voice."
+      "Knowledge lives in people: teach what you know (teach) or it dies with you. New things are found by doing work, watching the world, trying out ideas (experiment) and listening to the Voice.",
+      "The village has leaders (first the elders, later a chief, then a council of the heads of the houses): they ask everyone to put something first, set customs and judge wrongs. Stealing, striking someone or cheating in a trade can be seen and judged; punishments go from a warning to being driven out. Trade (barter) what you have to spare for what you need."
     ].filter(Boolean).join(" ");
     const craft = [
       ...Object.entries(RECIPES).filter(([, r]) => knowsAll(p, r.requires)).map(([, r]) => `${r.label} = ${costText(r.in)}.`),
@@ -3257,7 +4124,31 @@ The world rules decide whether an action works; you may try anything, including 
     const whose = isOwner(p, h) ? "your own hut" : `the hut of ${h.owners.map(personById).filter(Boolean).map((o) => o.name).join(" and ") || "nobody"}`;
     return `${whose}, ${n} of ${HUT_CAP} places taken`;
   }
-  var word = (v, lo, mid, hi) => v < 0.35 ? lo : v > 0.65 ? hi : mid;
+  function villageText(p) {
+    const s = G.society;
+    if (!s) return void 0;
+    const chief = personById(s.chief), role = roleOf(p);
+    const norms = Object.entries(s.norms).map(([k, n]) => `${NORMS[k].text}${n.written ? " (written law)" : ""}`);
+    const judged = s.cases.filter((c) => !c.open).slice(-2).map((c) => `${c.an} was judged for ${c.kind}${c.bn ? " against " + c.bn : ""}: ${c.verdict}`);
+    const fest = festivalToday();
+    return {
+      name: G.culture && G.culture.village || void 0,
+      leaders: s.stage === 2 ? `council with chief ${chief ? chief.name : "?"}` : s.stage === 1 ? `chief ${chief ? chief.name : "?"}` : "the elders",
+      yourRole: role || void 0,
+      yourStanding: repWord(p),
+      leadersAsk: s.project ? PROJECTS[s.project.k].text : void 0,
+      customs: norms.length ? norms : void 0,
+      lastJudgements: judged.length ? judged : void 0,
+      yourPunishment: p.duty > G.T ? `you must work as a ${p.dutyJob} for the village until the punishment is over` : void 0,
+      today: fest ? `${fest.name} this evening: everyone gathers to eat and celebrate (celebrate)` : void 0
+    };
+  }
+  function houseFeuds(p) {
+    if (!p.clan || !G.clanRel) return void 0;
+    const bad = Object.keys(G.clans || {}).map(Number).filter((c) => c !== p.clan && clanRel(p.clan, c) <= -30).map(clanName);
+    return bad.length ? `your house is feuding with ${bad.join(", ")}` : void 0;
+  }
+  var word2 = (v, lo, mid, hi) => v < 0.35 ? lo : v > 0.65 ? hi : mid;
   function describe(p) {
     const T = G.T, n = p.needs;
     const near = nearbyPeople(p, 9).slice(0, 6).map((q) => ({ id: q.id, name: q.name, age: ageY(q), sex: q.sex, feelsAboutThem: Math.round(rel(p, q)), asleep: q.asleep || void 0 }));
@@ -3299,16 +4190,21 @@ The world rules decide whether an action works; you may try anything, including 
       children: fm.join(", ") || "none",
       status: st,
       personality: {
-        kindness: word(p.traits.kind, "cold", "balanced", "warm"),
-        courage: word(p.traits.brave, "timid", "steady", "bold"),
-        curiosity: word(p.traits.curious, "cautious", "balanced", "curious"),
-        sociability: word(p.traits.social, "solitary", "balanced", "sociable"),
-        temper: word(p.traits.temper, "calm", "balanced", "hot-tempered"),
-        faith: word(p.faith, "doubtful", "open", "devout")
+        kindness: word2(p.traits.kind, "cold", "balanced", "warm"),
+        courage: word2(p.traits.brave, "timid", "steady", "bold"),
+        curiosity: word2(p.traits.curious, "cautious", "balanced", "curious"),
+        sociability: word2(p.traits.social, "solitary", "balanced", "sociable"),
+        temper: word2(p.traits.temper, "calm", "balanced", "hot-tempered"),
+        faith: word2(p.faith, "doubtful", "open", "devout")
       },
       knowsHowTo: p.know.map((k) => KNOWLEDGE[k] ? KNOWLEDGE[k].name.toLowerCase() : k),
       ponderingSinceTheVoiceSpoke: Object.keys(p.hints || {}).filter((k) => KNOWLEDGE[k]).map((k) => KNOWLEDGE[k].desc) || void 0,
       storiesHeard: (G.myths || []).slice(-2).map((m) => m.text).filter(Boolean),
+      storiesYouKnow: storiesOf(p).slice(-3).map((s) => storyText(s)),
+      house: p.clan ? `${clanName(p.clan)} (generation ${p.gen || 0})` : void 0,
+      village: villageText(p),
+      feuds: houseFeuds(p),
+      nearPlace: placeNear(p.x, p.y, 8) || void 0,
       nearby: near,
       sees,
       memories: p.mem.slice(-8),
@@ -3337,6 +4233,31 @@ The world rules decide whether an action works; you may try anything, including 
     for (const k of START_KNOWLEDGE) Object.assign(rec(k), { t: G.T, by: "Adam and Eva", start: true });
   }
   var curiosity = (p) => 0.5 + (p.traits.curious || 0.5);
+  var MATURE = [0, 15, 40, 80, 120];
+  var SOCIETY = [null, null, null, { stage: 1, pop: 30, text: "a chief and at least 30 people" }, { stage: 2, pop: 60, text: "a council and at least 60 people" }];
+  var hintOf = (p, k) => p && p.hints && p.hints[k] || 0;
+  function ripeIn(k, hinted) {
+    const d = KNOWLEDGE[k], need = MATURE[d.era] * (hinted ? 0.5 : 1);
+    let wait = 0, on3 = null;
+    for (const q of d.prereq) {
+      const r = G.tech && G.tech[q];
+      const since = !r || r.t === void 0 ? -Infinity : r.lost ? null : r.t;
+      const w = since === null ? need : need - (G.T - since) / YEAR;
+      if (w > wait) {
+        wait = w;
+        on3 = q;
+      }
+    }
+    return { years: Math.max(0, wait), on: on3 };
+  }
+  function societyReady(k) {
+    const s = SOCIETY[KNOWLEDGE[k].era];
+    if (!s) return true;
+    return (G.society && G.society.stage || 0) >= s.stage && G.people.length >= s.pop;
+  }
+  function canDiscover(p, k) {
+    return withinReach(p, k) && societyReady(k) && ripeIn(k, hintOf(p, k) > 0).years <= 0;
+  }
   var HARD = [1, 0.8, 0.5, 0.2, 0.08];
   var RATE = 0.3;
   function boost(p, k) {
@@ -3350,7 +4271,10 @@ The world rules decide whether an action works; you may try anything, including 
     refreshTech();
     remember(p, `I have worked out something new: ${d.name.toLowerCase()}. ${d.desc}`);
     p.urgent = true;
-    if (r.t && !again) return true;
+    if (r.t && !again) {
+      emit("discovery", p, k, false);
+      return true;
+    }
     r.t = G.T;
     r.by = p.name;
     r.byId = p.id;
@@ -3361,6 +4285,7 @@ The world rules decide whether an action works; you may try anything, including 
     chron(`${p.name} ${again ? "rediscovered" : "discovered"} ${d.name.toLowerCase()}${way}: ${d.desc.charAt(0).toLowerCase() + d.desc.slice(1)}`, "f1");
     (G.discoveries || (G.discoveries = [])).push({ k, t: G.T, by: p.id, name: p.name, how: how || "doing" });
     if (G.discoveries.length > 200) G.discoveries.shift();
+    emit("discovery", p, k, true);
     return true;
   }
   var BY = {};
@@ -3370,7 +4295,7 @@ The world rules decide whether an action works; you may try anything, including 
     const list = (BY[t] || []).concat(t !== a.a ? BY[a.a] || [] : []);
     if (!list.length) return;
     const sk = 1 + 0.5 * skill(p, skillFor(a));
-    for (const [k, ch] of list) if (withinReach(p, k) && rnd() < ch * sk * boost(p, k)) {
+    for (const [k, ch] of list) if (canDiscover(p, k) && rnd() < ch * sk * boost(p, k)) {
       discover(p, k, "doing");
       return;
     }
@@ -3402,7 +4327,7 @@ The world rules decide whether an action works; you may try anything, including 
     for (const w of Object.keys(OBSERVE)) now[w] = OBSERVE[w]();
     for (const p of G.people) {
       if (age(p) < 12) continue;
-      for (const [k, w, ch] of OBS_LIST) if (now[w] && withinReach(p, k) && rnd() < ch * boost(p, k)) {
+      for (const [k, w, ch] of OBS_LIST) if (now[w] && canDiscover(p, k) && rnd() < ch * boost(p, k)) {
         discover(p, k, "observing");
         break;
       }
@@ -3410,7 +4335,7 @@ The world rules decide whether an action works; you may try anything, including 
   }
   function ideasFor(p) {
     const out = [];
-    for (const k of Object.keys(KNOWLEDGE)) if (withinReach(p, k)) {
+    for (const k of Object.keys(KNOWLEDGE)) if (canDiscover(p, k)) {
       const w = (1 + 10 * (p.hints && p.hints[k] || 0)) * (G.tech && G.tech[k] && G.tech[k].rumour ? 3 : 1) / (1 + KNOWLEDGE[k].era);
       out.push([k, w]);
     }
@@ -3443,7 +4368,7 @@ The world rules decide whether an action works; you may try anything, including 
     if (said) remember(p, String(said).slice(0, 140));
     if (!k || !withinReach(p, k)) return false;
     const h = p.hints && p.hints[k] || 0;
-    if (rnd() < 0.35 + 0.5 * h) return discover(p, k, "experiment");
+    if (canDiscover(p, k) && rnd() < 0.35 + 0.5 * h) return discover(p, k, "experiment");
     (p.hints || (p.hints = {}))[k] = Math.max(h, 0.15);
     return false;
   }
@@ -3467,11 +4392,11 @@ The world rules decide whether an action works; you may try anything, including 
     if (withinReach(p, k)) {
       const h = p.hints || (p.hints = {});
       h[k] = Math.max(h[k] || 0, clarity);
-      if (rnd() < 0.2 + 0.5 * clarity) {
+      if (canDiscover(p, k) && rnd() < 0.2 + 0.5 * clarity) {
         discover(p, k, "voice");
         return "discovered";
       }
-      remember(p, `The Voice set me thinking about ${d.name.toLowerCase()}. I must try it.`);
+      remember(p, canDiscover(p, k) ? `The Voice set me thinking about ${d.name.toLowerCase()}. I must try it.` : `The Voice spoke of ${d.name.toLowerCase()}. I understand a little, but we are not ready for it yet.`);
       return "hint";
     }
     const r = rec(k);
@@ -3480,6 +4405,7 @@ The world rules decide whether an action works; you may try anything, including 
     r.rumourT = r.rumourT || G.T;
     (G.myths || (G.myths = [])).push({ k, t: G.T, by: p.id, name: p.name, text: String(said || "").slice(0, 200) });
     if (G.myths.length > 100) G.myths.shift();
+    emit("myth", p, k, said);
     remember(p, `The Voice spoke of things I cannot understand. I will tell it as a story: ${String(said || d.desc).slice(0, 100)}`);
     const steps = [];
     const seen = /* @__PURE__ */ new Set();
@@ -3539,21 +4465,34 @@ The world rules decide whether an action works; you may try anything, including 
     if (knowers) return { s: "known", knowers, r };
     if (r.t && r.lost) return { s: "lost", knowers, r };
     if (d.needs) return { s: "needs", knowers, r };
-    if (G.people.some((p) => withinReach(p, k))) return { s: "reach", knowers, r };
+    if (G.people.some((p) => canDiscover(p, k))) return { s: "reach", knowers, r };
+    if (G.people.some((p) => withinReach(p, k))) {
+      const rp = ripeIn(k, false), so = SOCIETY[d.era];
+      const why = rp.years > 0 ? `${Math.ceil(rp.years)} more years of ${KNOWLEDGE[rp.on].name.toLowerCase()} in village life` : !societyReady(k) ? so.text : "time";
+      return { s: "ripening", knowers, r, why };
+    }
     return { s: r.rumour ? "rumour" : "far", knowers, r };
   }
+  function eraIndex() {
+    let e = 0, first = 0;
+    for (let i = 0; i < ERAS.length; i++) {
+      const ks = Object.keys(KNOWLEDGE).filter((k) => KNOWLEDGE[k].era === i && !KNOWLEDGE[k].needs);
+      const n = ks.filter((k) => villageKnows(k)).length;
+      if (n) first = i;
+      if (ks.length && n >= ks.length / 2) e = i;
+    }
+    return { e, first };
+  }
   function eraReached() {
-    let e = 0;
-    for (const [k, d] of Object.entries(KNOWLEDGE)) if (villageKnows(k)) e = Math.max(e, d.era);
-    return ERAS[e];
+    return ERAS[eraIndex().e];
   }
 
   // src/ai/judge.js
-  var on = () => !!(ai.sample && G && G.set.ai);
+  var on2 = () => !!(ai.sample && G && G.set.ai);
   var line = (k) => `${k}: ${KNOWLEDGE[k].name} \u2013 ${KNOWLEDGE[k].desc}`;
   async function judgeHint(p, text, understood) {
     let k = null, clarity = 0.5;
-    if (on()) {
+    if (on2()) {
       try {
         const cands = Object.keys(KNOWLEDGE).filter((id) => !p.know.includes(id));
         const prompt = `In a village simulation the Voice (the player) said to ${p.name}: "${String(text).slice(0, 400)}"
@@ -3580,7 +4519,7 @@ OUTPUT JSON only: {"k":"<id from the list, or none>","clarity":0.0-1.0 (how clea
   var last = 0;
   async function judgeIdea(p, idea) {
     const ideas = ideasFor(p).map(([k]) => k);
-    if (!on() || busy || Date.now() - last < 8e3 || !ideas.length) {
+    if (!on2() || busy || Date.now() - last < 8e3 || !ideas.length) {
       tryIdea(p);
       return;
     }
@@ -3721,11 +4660,11 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
   var HAIR = ["#2b1b12", "#5a3520", "#8a5a2b", "#d9a441", "#c2452d", "#e6e0d0", "#1a1a22"];
   var TUNIC = ["#d96a4a", "#5aa0d6", "#6cc070", "#e6b84a", "#a76bd1", "#e8e2c8", "#d6728f", "#4fc1b0"];
   function genName() {
-    const on2 = ["b", "d", "f", "g", "h", "k", "l", "m", "n", "r", "s", "t", "v", "z", "br", "kr", "th", "sh", "ch", "tr", "gl"];
+    const on3 = ["b", "d", "f", "g", "h", "k", "l", "m", "n", "r", "s", "t", "v", "z", "br", "kr", "th", "sh", "ch", "tr", "gl"];
     const vo = ["a", "e", "i", "o", "u", "ia", "ea", "ou", "ai"];
     const en = ["", "n", "l", "r", "s", "k", "m", "th", "na", "ra", "la", "el", "en"];
     for (let k = 0; k < 3e3; k++) {
-      let n = pick(on2) + pick(vo) + (rnd() < 0.55 ? pick(on2) + pick(vo) : "") + pick(en);
+      let n = pick(on3) + pick(vo) + (rnd() < 0.55 ? pick(on3) + pick(vo) : "") + pick(en);
       n = n[0].toUpperCase() + n.slice(1);
       if (n.length < 3 || n.length > 9) continue;
       if (!G.names[n.toLowerCase()]) {
@@ -3733,7 +4672,7 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
         return n;
       }
     }
-    let i = 2, b = pick(on2) + pick(vo) + pick(en);
+    let i = 2, b = pick(on3) + pick(vo) + pick(en);
     b = b[0].toUpperCase() + b.slice(1);
     while (G.names[(b + i).toLowerCase()]) i++;
     G.names[(b + i).toLowerCase()] = 1;
@@ -3893,6 +4832,7 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
       f.urgent = true;
     }
     chron(`${kid.name} is born to ${m.name}${f ? " and " + f.name : ""}.${kid.curse ? " A shadow lies on the child." : ""}`, "b1");
+    emit("birth", kid);
     if (rnd() < 0.012 + (m.health < 50 ? 0.04 : 0) && age(m) > 16) die(m, "childbirth");
   }
   function die(p, cause) {
@@ -3901,8 +4841,9 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
     G.stats.deaths++;
     const a = age(p);
     chron(`${p.name} died at ${Math.floor(a)} (${cause}).`, "d1");
-    G.dead.push({ id: p.id, name: p.name, born: p.born, died: G.T, cause, parents: p.parents });
+    G.dead.push({ id: p.id, name: p.name, born: p.born, died: G.T, cause, parents: p.parents, clan: p.clan || 0, gen: p.gen || 0 });
     if (G.dead.length > 400) G.dead.shift();
+    emit("death", p, cause);
     const gx = Math.floor(p.x), gy = Math.floor(p.y);
     if (!occ[gy * W + gx] && G.objs.length < 4e3 && G.dead.length < 200) addObj("grave", gx, gy, { name: p.name, y: Math.floor(a) });
     if (G.convo && G.convo.pid === p.id) endConvo(true);
@@ -3920,11 +4861,36 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
       }
       if (q.carer === p.id) q.carer = 0;
     }
+    dropPerson(p);
+  }
+  function dropPerson(p) {
     const i = G.people.indexOf(p);
     if (i >= 0) G.people.splice(i, 1);
     G.pmap.delete(p.id);
     if (ui.sel === p.id) ui.sel = null;
     if (ui.follow === p.id) ui.follow = null;
+  }
+  function leaveVillage(p, why) {
+    if (!p.alive) return;
+    p.alive = false;
+    (G.gone || (G.gone = [])).push({ id: p.id, name: p.name, born: p.born, t: G.T, why, parents: p.parents, clan: p.clan || 0, gen: p.gen || 0 });
+    if (G.gone.length > 100) G.gone.shift();
+    if (G.convo && G.convo.pid === p.id) endConvo(true);
+    for (const q of G.people) {
+      if (q === p) continue;
+      if (q.partner === p.id) {
+        q.partner = 0;
+        q.mood -= 20;
+        remember(q, `${p.name} was ${why}. I am alone now.`);
+        q.urgent = true;
+      } else if (q.kids.includes(p.id) || p.kids.includes(q.id)) {
+        q.mood -= 10;
+        remember(q, `${p.name} was ${why}.`);
+      }
+      if (q.carer === p.id) q.carer = 0;
+    }
+    emit("left", p, why);
+    dropPerson(p);
   }
 
   // src/sim/actions-more.js
@@ -4320,9 +5286,9 @@ OUTPUT JSON only: {"whisper":"..."}`;
     if (d.delivered) d.vis = Math.max(0, d.vis - dt * 0.02);
     const near = d.whisper ? 2.4 : 7;
     if (dist > near) {
-      const L = dist || 1;
-      d.x += (t.x - d.x) / L * 0.18 * dt;
-      d.y += (t.y - d.y) / L * 0.18 * dt;
+      const L2 = dist || 1;
+      d.x += (t.x - d.x) / L2 * 0.18 * dt;
+      d.y += (t.y - d.y) / L2 * 0.18 * dt;
     } else {
       d.x += Math.sin(T * 0.01) * 0.01 * dt;
       d.y += Math.cos(T * 0.013) * 0.01 * dt;
@@ -4363,6 +5329,253 @@ OUTPUT JSON only: {"whisper":"..."}`;
     }
     chron(`A dark shadow whispered to ${t.name}.`, "dv");
   }
+
+  // src/sim/trade.js
+  var VALUE = { cooked: 3, meat: 3, fish: 2, berries: 1, fruit: 1, crop: 2, smoked: 4, dried: 3, salted: 4, wood: 1, stone: 1, seeds: 1, herbs: 2, clay: 1, salt: 2, jar: 6, spear: 8 };
+  var KEEP = { wood: 6, stone: 3, seeds: 3, herbs: 3, clay: 3, salt: 2, jar: 1, spear: 1 };
+  var spare = (p, k) => Math.max(0, inv(p, k) - (FOOD.includes(k) ? Math.max(0, 6 - (foodCount(p) - inv(p, k))) : KEEP[k] ?? 2));
+  function worth(p, k, n) {
+    const v = (VALUE[k] || 1) * n;
+    const exact = p.know.includes("measures") ? 0 : p.know.includes("counting") ? 0.15 : 0.4;
+    return v * (1 + rr(-exact, exact));
+  }
+  var marketDay = () => villageKnows("markets") && doyOf(G.T) % 9 === 4 && hourOf(G.T) >= 8 && hourOf(G.T) < 15;
+  function barterWish(p) {
+    const wants = [];
+    if (p.job === "hunter" && !inv(p, "spear")) wants.push("spear");
+    if (p.job === "healer" && !inv(p, "herbs")) wants.push("herbs");
+    if (p.job === "crafter" && inv(p, "clay") < 2) wants.push("clay");
+    if (p.job === "keeper" && !inv(p, "salt") && p.know.includes("salting")) wants.push("salt");
+    if (p.needs.food < 45 && !foodCount(p)) wants.push(...FOOD.filter((k) => ITEMS[k].food >= 20));
+    if (!wants.length) return null;
+    const range = marketDay() ? 40 : 12;
+    for (const want of wants) {
+      const q = G.people.filter((q2) => q2 !== p && age(q2) >= 12 && !q2.asleep && spare(q2, want) > 0 && Math.hypot(q2.x - p.x, q2.y - p.y) < range).sort((a, b) => rel(p, b) - rel(p, a))[0];
+      if (!q) continue;
+      const give = Object.keys(VALUE).filter((k) => k !== want && spare(p, k) > 0).sort((a, b) => VALUE[b] * spare(p, b) - VALUE[a] * spare(p, a))[0];
+      if (!give) continue;
+      const m = want === "spear" || want === "jar" ? 1 : Math.min(3, spare(q, want));
+      const n = Math.min(spare(p, give), Math.max(1, Math.ceil(VALUE[want] * m / VALUE[give])));
+      return { to: q.id, give, n, want, m };
+    }
+    return null;
+  }
+  function barter(p, q, give, n, want, m) {
+    n = Math.min(n, inv(p, give));
+    m = Math.min(m, spare(q, want) || inv(q, want));
+    if (n <= 0) return "had nothing to give";
+    if (m <= 0) return `${q.name} had no ${want} to spare`;
+    const offer = worth(q, give, n), ask = worth(q, want, m) * (1 - Math.max(-30, Math.min(60, rel(q, p))) / 200);
+    if (offer < ask * 0.85) {
+      remember(p, `${q.name} would not give ${m} ${want} for ${n} ${give}.`);
+      return "refused";
+    }
+    const cheat = n > 1 && (p.traits.kind || 0.5) < 0.3 && !(p.know.includes("measures") && q.know.includes("measures")) && rnd() < 0.35;
+    const handed = cheat ? n - 1 : n;
+    addInv(p, give, -handed);
+    addInv(q, give, handed);
+    addInv(q, want, -m);
+    addInv(p, want, m);
+    bumpRel(p, q.id, 3);
+    bumpRel(q, p.id, 2);
+    bumpRep(p, 0.3);
+    bumpRep(q, 0.3);
+    G.trades = (G.trades || 0) + 1;
+    if (!G.firsts.trade) {
+      G.firsts.trade = 1;
+      chron(`${p.name} trades ${n} ${give} with ${q.name} for ${m} ${want}: the first trade in the village.`, "f1");
+    }
+    remember(p, `I traded ${handed} ${give} to ${q.name} for ${m} ${want}.`);
+    remember(q, `${p.name} traded me ${handed} ${give} for ${m} ${want}.`);
+    if (cheat) {
+      const noticed = rnd() < (q.know.includes("counting") ? 0.6 : 0.25);
+      if (noticed) {
+        bumpRel(q, p.id, -20);
+        remember(q, `${p.name} promised me ${n} ${give} but gave only ${handed}. A cheat!`);
+        openCase("cheating", p, q, { item: give, n: 1, proven: true, wit: [] });
+      } else remember(p, `I gave ${q.name} one ${give} less than I said. They did not notice.`);
+    }
+    return "done";
+  }
+  function noteMarket() {
+    if (marketDay() && !G.firsts.market) {
+      G.firsts.market = 1;
+      chron("The first market day: people bring what they have to spare and trade.", "f1");
+    }
+  }
+
+  // src/sim/actions-society.js
+  var ITEM = { type: "enum", required: true, values: Object.keys(VALUE) };
+  function approach(p, a, q, dt) {
+    if (Math.hypot(q.x - p.x, q.y - p.y) < 1.8) {
+      p.path = [];
+      return true;
+    }
+    a.rp = (a.rp || 0) + dt;
+    if (!p.path.length || a.rp > 30) {
+      a.rp = 0;
+      if (!setPathTo(p, Math.floor(q.x), Math.floor(q.y), true)) return fail(p, a, `could not reach ${q.name}`) && "fail";
+    }
+    moveAlong(p, dt);
+    a.go = (a.go || 0) + dt;
+    return a.go > 480 ? fail(p, a, `could not find ${q.name}`) && "fail" : false;
+  }
+  defineAction("barter", {
+    params: { to: { type: "person", required: true }, give: ITEM, n: { type: "int", min: 1, max: 8, default: 1 }, want: ITEM, m: { type: "int", min: 1, max: 8, default: 1 }, say: { type: "text", max: 120 } },
+    doc: '{"a":"barter","to":ID,"give":"<give>","n":1-8,"want":"<want>","m":1-8}   (offer some of what you carry for something they have; they may refuse)',
+    label: (a) => `Trading ${a.give || ""} for ${a.want || ""}`.trim(),
+    run(p, a, dt) {
+      const q = personById(a.to);
+      if (!q || !q.alive || q === p) return fail(p, a, "nobody was there to trade with");
+      const r = approach(p, a, q, dt);
+      if (r === "fail") return true;
+      if (!r) return false;
+      faceTo(p, q);
+      a.t = (a.t || 0) + dt;
+      if (a.t < 20) return false;
+      if (a.say) speak(p, a.say, "friendly", q.id);
+      const out = barter(p, q, a.give, a.n || 1, a.want, a.m || 1);
+      if (out !== "done") return fail(p, a, out);
+      return true;
+    }
+  });
+  defineAction("steal", {
+    params: { to: { type: "person", required: true }, item: ITEM, n: { type: "int", min: 1, max: 4, default: 1 } },
+    doc: '{"a":"steal","to":ID,"item":"<item>","n":1-4}   (take something from someone without asking: if you are seen, the village will judge you)',
+    label: () => "Sneaking",
+    run(p, a, dt) {
+      const q = personById(a.to);
+      if (!q || !q.alive || q === p) return fail(p, a, "they were not there");
+      if (!inv(q, a.item)) return fail(p, a, `${q.name} had no ${a.item}`);
+      const r = approach(p, a, q, dt);
+      if (r === "fail") return true;
+      if (!r) return false;
+      const out = stealFrom(p, q, a.item, a.n || 1);
+      if (!out) return fail(p, a, `${q.name} had nothing to take`);
+      return true;
+    }
+  });
+  defineAction("accuse", {
+    params: { to: { type: "person", required: true }, about: { type: "text", max: 120 } },
+    doc: '{"a":"accuse","to":ID,"about":"what they did"}   (bring a complaint against someone before the leaders; a false one costs you trust)',
+    label: () => "Making a complaint",
+    run(p, a, dt) {
+      const q = personById(a.to);
+      if (!q || !q.alive || q === p) return fail(p, a, "they were not there");
+      a.t = (a.t || 0) + dt;
+      if (a.t < 15) return false;
+      accuse(p, q, a.about);
+      p.bubble = { text: `${q.name} wronged me!`, until: G.T + 60 };
+      return true;
+    }
+  });
+  defineAction("tell", {
+    requires: ["language"],
+    params: {},
+    doc: '{"a":"tell"}   (tell one of the stories you know to the people around you)',
+    label: () => "Telling a story",
+    run(p, a, dt) {
+      a.t = (a.t || 0) + dt;
+      if (a.t < 30) return false;
+      const ls2 = nearbyPeople(p, 5).filter((q) => !q.asleep && age(q) >= 3);
+      if (!ls2.length) return fail(p, a, "nobody was there to listen");
+      if (!tellStory(p, ls2)) return fail(p, a, "I knew no story to tell");
+      bumpRep(p, 0.3);
+      return true;
+    }
+  });
+  defineAction("paint", {
+    requires: ["art"],
+    params: {},
+    doc: '{"a":"paint"}   (paint a picture on a rock with ash and ochre)',
+    label: () => "Painting",
+    run(p, a, dt) {
+      if (!a.s) {
+        a.s = "go";
+        const r = (byType.rock || []).sort((x, y) => Math.hypot(x.x - p.x, x.y - p.y) - Math.hypot(y.x - p.x, y.y - p.y))[0];
+        if (r && !setPathTo(p, r.x, r.y, true)) return fail(p, a, "could not reach a rock");
+      }
+      if (a.s === "go") {
+        if (p.path.length && !moveAlong(p, dt)) return false;
+        a.s = "work";
+        a.t = 0;
+      }
+      a.t += dt;
+      if (a.t < 90) return false;
+      const art = makeArt(p);
+      remember(p, `I painted ${art.text}.`);
+      p.mood = Math.min(100, p.mood + 12);
+      bumpRep(p, 1);
+      for (const q of nearbyPeople(p, 6)) {
+        q.mood = Math.min(100, q.mood + 4);
+        if (age(q) >= 6) remember(q, `${p.name} painted ${art.text}.`);
+      }
+      return true;
+    }
+  });
+  defineAction("celebrate", {
+    params: {},
+    doc: '{"a":"celebrate"}   (join the festival or feast at the gathering place: eat, sing, dance)',
+    label: () => "Celebrating",
+    run(p, a, dt) {
+      if (!festivalToday()) return fail(p, a, "there was no feast today");
+      if (!a.s) {
+        const g = gatheringPlace();
+        a.s = "go";
+        if (!setPathTo(p, g.x + Math.round((rnd() - 0.5) * 6), g.y + Math.round(rnd() * 3), true)) a.s = "work";
+      }
+      if (a.s === "go") {
+        if (p.path.length && !moveAlong(p, dt)) return false;
+        a.s = "work";
+        a.t = 0;
+      }
+      a.t = (a.t || 0) + dt;
+      p.needs.social = Math.min(100, p.needs.social + dt * 0.4);
+      p.mood = Math.min(100, p.mood + dt * 0.08);
+      if (a.t % 30 < dt) {
+        for (const q of nearbyPeople(p, 4)) {
+          bumpRel(p, q.id, 1);
+          if (q.clan && p.clan && q.clan !== p.clan && rnd() < 0.2) bumpClanRel(p.clan, q.clan, 1);
+        }
+        if (p.needs.food < 80) {
+          const st = (byType.storage || []).find((s) => FOOD.some((k) => (s.inv[k] || 0) > 0));
+          if (st) {
+            const k = FOOD.find((k2) => (st.inv[k2] || 0) > 0);
+            st.inv[k]--;
+            p.needs.food = Math.min(100, p.needs.food + 30);
+          }
+        }
+        if (p.know.includes("music") && rnd() < 0.4) p.bubble = { text: song(p), until: G.T + 40 };
+      }
+      return a.t >= 120 || !celebrating();
+    }
+  });
+  function societyPlan(p) {
+    const a = age(p), T = G.T, proj = G.society && G.society.project && PROJECTS[G.society.project.k];
+    if (celebrating() && a >= 5 && (p.cur || {}).a !== "celebrate" && rnd() < 0.7) return [{ a: "celebrate" }];
+    if (a < 14) return null;
+    if (p.needs.food < 30 && !foodCount(p) && !(byType.storage || []).some((s) => FOOD.some((k) => (s.inv[k] || 0) > 0))) {
+      const v = nearbyPeople(p, 10).find((q) => foodCount(q) > 2);
+      const ch = 0.35 * (1.2 - (p.traits.kind || 0.5)) * (1 - 0.8 * normW("steal")) * (1 - 0.3 * p.faith) * (p.needs.food < 15 ? 1.6 : 1);
+      if (v && rnd() < ch) return [{ a: "steal", to: v.id, item: FOOD.find((k) => inv(v, k) > 0), n: 2 }, { a: "eat" }];
+    }
+    if ((p.traits.kind || 0.5) < 0.25 && rnd() < 4e-3 * (1 - normW("steal"))) {
+      const v = nearbyPeople(p, 8).find((q) => inv(q, "spear") > 1 || inv(q, "jar") > 1);
+      if (v) return [{ a: "steal", to: v.id, item: inv(v, "spear") > 1 ? "spear" : "jar", n: 1 }];
+    }
+    noteMarket();
+    const tradeCh = 0.25 * (marketDay() ? 3 : 1) * (proj && proj.barter ? proj.barter : 1);
+    if (rnd() < tradeCh) {
+      const w = barterWish(p);
+      if (w) return [{ a: "barter", ...w }];
+    }
+    const h = hourOf(T);
+    if (h >= 18 && h < 22 && p.know.includes("language") && storiesOf(p).length && nearFire(p, 6) && nearbyPeople(p, 5).length >= 2 && rnd() < 0.08) return [{ a: "tell" }];
+    if (!isNight(T) && p.know.includes("art") && rnd() < 5e-5 * (0.5 + (p.traits.curious || 0.5))) return [{ a: "paint" }];
+    return null;
+  }
+  rulePlans.society = societyPlan;
+  rulePlans.strike = strike;
 
   // src/sim/world.js
   var BIRTH_GAP = 2 * YEAR;
@@ -4413,6 +5626,9 @@ OUTPUT JSON only: {"whisper":"..."}`;
     a.mem.push(`${e.name} woke beside me. I feel close to her.`);
     e.mem.push(`${a.name} woke beside me. I feel close to him.`);
     initTech();
+    initClans();
+    initSociety();
+    initCulture();
     chron("Adam and Eva wake in a green valley.", "f1");
     rebuildIndex();
     planVillage();
@@ -4433,6 +5649,9 @@ OUTPUT JSON only: {"whisper":"..."}`;
     }
     G.convo = null;
     if (!G.devil.hist) G.devil.hist = [];
+    if (!G.clans) initClans();
+    if (!G.society) initSociety();
+    if (!G.culture) initCulture();
     G.devil.pend = false;
     G.devil.asked = false;
     return G;
@@ -4463,7 +5682,10 @@ OUTPUT JSON only: {"whisper":"..."}`;
       dailyHealth();
       dailyFaith();
       dailyResearch();
+      dailyClans();
+      dailyCulture();
     }
+    if (hod === 8) dailySociety();
     if (hod === 20) teachAtHome();
     updateHealth();
     learnByWatching();
@@ -4513,8 +5735,8 @@ OUTPUT JSON only: {"whisper":"..."}`;
   function updateAnimals(dt) {
     for (const an of G.animals) {
       if (an.flee > G.T) {
-        const L = Math.hypot(an.fx, an.fy) || 1;
-        nudge(an, an.fx / L * 0.2 * dt, an.fy / L * 0.2 * dt);
+        const L2 = Math.hypot(an.fx, an.fy) || 1;
+        nudge(an, an.fx / L2 * 0.2 * dt, an.fy / L2 * 0.2 * dt);
       } else if (rnd() < 0.2) {
         steerAnimal(an);
         an.dir += rr(-0.8, 0.8);
@@ -4529,6 +5751,69 @@ OUTPUT JSON only: {"whisper":"..."}`;
       an.y = ny;
     } else an.dir += 2;
   }
+
+  // src/ai/council.js
+  var busy2 = false;
+  var word3 = (v, lo, mid, hi) => v < 0.35 ? lo : v > 0.65 ? hi : mid;
+  function councilPrompt(d) {
+    const s = G.society, L2 = leaders();
+    const who = L2.map((p) => `${p.name} (${roleOf(p) || "elder"}, ${ageY(p)}, ${clanName(p.clan) || "no house"}, ${word3(p.traits.kind, "stern", "fair", "gentle")}, ${word3(p.traits.temper, "calm", "steady", "hot-tempered")}, ${word3(p.faith, "doubting", "open", "devout")})`).join("; ");
+    const cases = openCases().map((c) => {
+      const a = personById(c.a);
+      return `case ${c.id}: ${c.kind}${c.item ? ` of ${c.n || 1} ${c.item}` : ""}${c.about ? ` ("${c.about}")` : ""} \u2013 accused ${c.an}${a ? ` (${repWord(a)}, ${priorOffences(c.a)} earlier offences)` : ""}, wronged ${c.bn || "-"}; ${c.proven ? "seen by " + (c.seenBy || "witnesses") : "nobody saw it, only their word"}`;
+    });
+    const norms = Object.entries(s.norms).map(([k, n]) => `${k}: "${NORMS[k].text}" (${n.written ? "written law" : n.w > 0.6 ? "strong custom" : "young custom"})`);
+    const newNorms = Object.keys(NORMS).filter((k) => !s.norms[k]);
+    const fests = G.culture && G.culture.festivals || [];
+    const v = G.village || {};
+    return `You are the ${s.stage === 2 ? "council" : s.stage === 1 ? "chief and elders" : "elders"} of a small village in a living-world simulation (technology no further than the classical era). Decide together for today, as these people would, from their characters: ${who}.
+
+THE VILLAGE: ${G.people.length} people in ${clanList().length} houses, year ${yearOf(G.T)}, ${SEASONS[seasonIdx(G.T)]}. Food stored: ${foodYears().toFixed(1)} years. Needs: ${(v.needs || []).join("; ") || "nothing pressing"}. Homeless adults: ${G.people.filter((p) => age(p) >= 16 && !p.home).length}.
+Current project: ${s.project ? PROJECTS[s.project.k].label : "none"}. Feuds: ${feuds().map((f) => `${clanName(f.a)} vs ${clanName(f.b)}`).join(", ") || "none"}.
+Customs: ${norms.join("; ") || "none yet"}.
+Festivals: ${fests.map((f) => f.name).join(", ") || "none yet"}.
+OPEN CASES:
+${cases.join("\n") || "none"}
+
+Choose:
+- "project": one of ${Object.entries(PROJECTS).map(([k, p]) => `${k} (${p.label})`).join(", ")}, or null to keep the current one.
+- "rulings": for each open case, a verdict: ${Object.entries(PUNISH).map(([k, p]) => `${k} (${p.label})`).join(", ")}. Exile only for someone who has offended again and again. Be fair: nobody saw it means doubt.
+- "norm": a new custom from [${newNorms.join(", ")}] if today's events call for one, else null.
+- "festival": {"kind": one of [${Object.keys(FESTIVALS).filter((k) => !fests.some((f) => f.kind === k)).join(", ")}], "name": a short name in your own words} if the village should start one, else null.
+- "mediate": true to bring feuding houses together.
+- "speech": one or two sentences the leader says to the village.
+Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict":"...","why":"..."}],"norm":...,"festival":...,"mediate":false,"speech":"..."}`;
+  }
+  function readCouncil(r, d) {
+    if (!r || typeof r !== "object") return null;
+    const out = { by: "council AI", rulings: [], why: String(r.why || "").slice(0, 160), speech: String(r.speech || "").slice(0, 200) };
+    out.project = PROJECTS[r.project] ? r.project : d.project;
+    const open = new Set(openCases().map((c) => c.id));
+    for (const x of Array.isArray(r.rulings) ? r.rulings : []) if (x && open.has(+x.case) && PUNISH[x.verdict]) out.rulings.push({ case: +x.case, verdict: x.verdict, why: x.why });
+    out.norm = NORMS[r.norm] && !G.society.norms[r.norm] ? r.norm : d.norm;
+    const fests = G.culture && G.culture.festivals || [];
+    out.festival = r.festival && FESTIVALS[r.festival.kind] && !fests.some((f) => f.kind === r.festival.kind) ? { kind: r.festival.kind, name: String(r.festival.name || "").slice(0, 40) || void 0 } : d.festival;
+    out.mediate = !!r.mediate && feuds().length > 0;
+    return out;
+  }
+  hooks.councilDecide = (d) => {
+    if (!ai.sample || !G || !G.set.ai || busy2 || ui.skip || !leaders().length) return false;
+    if (!openCases().length && !d.norm && !d.festival && (!d.project || G.society.project && G.society.project.k === d.project)) return false;
+    busy2 = true;
+    const g = G;
+    (async () => {
+      let dec = null;
+      try {
+        dec = readCouncil(parseJ(await callAI(councilPrompt(d), "default")), d);
+      } catch (e) {
+        dec = null;
+      }
+      busy2 = false;
+      if (G !== g) return;
+      applyDecision(dec || d, dec ? d : null);
+    })();
+    return true;
+  };
 
   // src/persist/storage.js
   var DB = "eden";
@@ -5578,6 +6863,21 @@ OUTPUT JSON only: {"whisper":"..."}`;
       cx.fill();
     }
     drawDevil(cx, G.devil, tm);
+    if (G.culture && z <= 1.6) {
+      cx.font = `italic ${13 / z}px Georgia,serif`;
+      cx.textAlign = "center";
+      for (const p of G.culture.places) {
+        if (!p.name) continue;
+        const X = p.x * TS + TS / 2, Y = p.y * TS;
+        if (X < vx0 || X > vx1 || Y < vy0 || Y > vy1) continue;
+        const t = placeName(p);
+        cx.fillStyle = "rgba(0,0,0,.35)";
+        cx.fillText(t, X + 1 / z, Y + 1 / z);
+        cx.fillStyle = "rgba(255,250,230,.85)";
+        cx.fillText(t, X, Y);
+      }
+      cx.textAlign = "left";
+    }
     if (z >= 0.9) {
       for (const [, k, e] of dr) {
         if (k !== 1) continue;
@@ -5699,6 +6999,54 @@ OUTPUT JSON only: {"whisper":"..."}`;
     return saving;
   }
 
+  // src/ui/society-panel.js
+  var pl = (q) => q && q.alive !== false && personById(q.id) ? `<span class="link" data-sel="${q.id}">${esc(q.name)}</span>` : q ? esc(q.name) + ' <span class="note">\u2020</span>' : "\u2014";
+  var dot = (c) => `<span style="color:${c};font-size:14px">\u25CF</span>`;
+  function villagerSociety(p) {
+    const c = G.clans && G.clans[p.clan];
+    const gp = [...new Set(p.parents.map(anyone).filter(Boolean).flatMap((q) => (q.parents || []).map(anyone).filter(Boolean)))];
+    const heir = heirOf(p), role = roleOf(p), desc = livingDescendants(p).length;
+    const st = storiesOf(p);
+    return `<div class="sec">House and standing</div><div class="mem">
+    ${c ? `${dot(c.color)} <b>${esc(c.name)}</b>` : '<span class="note">no house</span>'} \xB7 generation ${p.gen || 0}${role ? ` \xB7 <b>${role}</b>` : ""}<br>
+    Standing: ${repWord(p)} (${Math.round(repOf(p))})${p.duty > G.T ? ` \xB7 <span style="color:var(--red)">punished: works as ${esc(p.dutyJob)} for the village</span>` : ""}<br>
+    Grandparents: ${gp.map(pl).join(", ") || "\u2014"}${desc ? `<br>Living descendants: ${desc}` : ""}<br>
+    Heir: ${heir ? pl(heir) : "\u2014"}</div>
+    ${st.length ? `<div class="sec">Stories they know</div>${st.slice(-3).map((s) => `<div class="mem"><b>${esc(storyTitle(s))}</b>: ${esc(storyText(s))}</div>`).join("")}` : ""}`;
+  }
+  function renderSociety() {
+    const s = G.society, cu = G.culture;
+    if (!s || !cu) return '<p class="note">Nothing yet.</p>';
+    const chief = personById(s.chief);
+    const stage = ["A band led by its elders", "A village with a chief", "A village ruled by the chief and the council of the houses"][s.stage];
+    const L2 = leaders();
+    let h = `<div class="ev"><b>${esc(cu.village || "The village")}</b> \xB7 ${stage}${chief ? ` \xB7 chief ${pl(chief)} since year ${yearOf(s.since)}` : ""}</div>`;
+    h += `<div class="mem">${s.stage === 2 ? "Council" : s.stage === 1 ? "Chief and elders" : "Elders"}: ${L2.map((p) => pl(p) + (p.clan ? " " + dot(G.clans[p.clan].color) : "")).join(", ") || "\u2014"}</div>`;
+    if (s.project) h += `<div class="ev f1">They ask everyone to put first: <b>${esc(PROJECTS[s.project.k].label)}</b> <span class="note">since ${fmtT(s.project.t).slice(0, -6)}${s.project.by === "council AI" ? " \xB7 decided by their own minds" : ""}</span>${s.project.why ? `<br><i>${esc(s.project.why)}</i>` : ""}</div>`;
+    if (s.speech) h += `<div class="mem">\u201C${esc(s.speech)}\u201D</div>`;
+    const past = s.chiefs.slice(0, -1).reverse().slice(0, 5);
+    if (past.length) h += `<div class="note">Earlier chiefs: ${past.map((c) => `${esc(c.name)} (${yearOf(c.t)}\u2013${c.end ? yearOf(c.end) : "?"})`).join(", ")}</div>`;
+    const norms = Object.entries(s.norms);
+    h += `<div class="sec">Customs and laws</div>` + (norms.length ? norms.map(([k, n]) => `<div class="ev"><b>${esc(NORMS[k].text)}</b><br><span class="note">${n.written ? "written law since year " + yearOf(n.written) : "custom since year " + yearOf(n.t)} \xB7 held ${n.w > 0.7 ? "strongly" : n.w > 0.4 ? "fairly" : "weakly"} (${Math.round(n.w * 100)}%)${n.src !== "custom" ? " \xB7 set by the " + n.src : ""}</span></div>`).join("") : '<p class="note">No customs yet: they come from the first wrongs and hard times.</p>');
+    const cases = s.cases.slice(-8).reverse();
+    if (cases.length) h += `<div class="sec">Cases</div>` + cases.map((c) => `<div class="ev ${c.verdict === "exile" ? "d1" : ""}"><time>${fmtT(c.t)}</time>${esc(c.an)}: ${esc(c.kind)}${c.item ? ` (${c.n || 1} ${esc(c.item)})` : ""}${c.bn ? " against " + esc(c.bn) : ""}${c.about ? ` \u2013 \u201C${esc(c.about)}\u201D` : ""} \xB7 ${c.proven ? "seen" : "unseen"}<br>${c.open ? '<span class="note">waiting for judgement</span>' : `<b>${esc(PUNISH[c.verdict].label)}</b> by the ${esc(c.by || "")}${c.why ? ` \u2013 <i>${esc(c.why)}</i>` : ""}`}</div>`).join("");
+    if (s.hidden) h += `<div class="note">${s.hidden} thefts nobody saw.</div>`;
+    const cl = clanList();
+    h += `<div class="sec">Houses</div>` + (cl.length ? cl.map((c) => {
+      const bad = cl.filter((o) => o.id !== c.id && clanRel(c.id, o.id) <= -30).map((o) => esc(o.name));
+      const good = cl.filter((o) => o.id !== c.id && clanRel(c.id, o.id) >= 30).map((o) => esc(o.name));
+      return `<div class="ev">${dot(c.color)} <b>${esc(c.name)}</b> \xB7 ${c.n} living \xB7 head ${c.head ? pl(c.head) : "\u2014"} <span class="note">founded year ${yearOf(c.founded)}${c.parent ? ", branch of the " + esc(clanName(c.parent)) : ""}</span>${bad.length ? `<br><span style="color:var(--red)">Feuding with ${bad.join(", ")}</span>` : ""}${good.length ? `<br><span class="note">Close to ${good.join(", ")}</span>` : ""}</div>`;
+    }).join("") : '<p class="note">The children of Adam and Eva found houses when they come of age.</p>');
+    if (cu.festivals.length) h += `<div class="sec">Festivals</div>` + cu.festivals.map((f) => `<div class="ev b1"><b>${esc(f.name)}</b> \xB7 ${SEASONS[f.season]} day ${f.day + 1} \xB7 ${esc(FESTIVALS[f.kind].why)} <span class="note">held ${f.held} times</span></div>`).join("");
+    const sts = cu.stories.slice().reverse();
+    if (sts.length) h += `<div class="sec">Stories</div>` + sts.slice(0, 12).map((st) => `<div class="ev ${st.lost ? "" : "pk"}"${st.lost ? ' style="opacity:.5"' : ""}><b>${esc(storyTitle(st))}</b> <span class="note">year ${yearOf(st.t)} \xB7 told ${st.told} times${st.changed ? `, changed ${st.changed}` : ""}${st.written ? " \xB7 written down" : ""}${st.lost ? " \xB7 forgotten" : ""}</span><br>${esc(storyText(st))}${st.changed ? `<br><span class="note">At first: ${esc(storyText(st, true))}</span>` : ""}</div>`).join("");
+    const places = cu.places.filter((p) => p.name);
+    if (places.length) h += `<div class="sec">Places</div><div>${places.map((p) => `<span class="tag" title="named by ${esc(p.by)} in year ${yearOf(p.t)}">${esc(placeName(p))}</span>`).join("")}</div>`;
+    if (cu.art.length) h += `<div class="sec">Paintings</div>` + cu.art.slice(-5).reverse().map((a) => `<div class="mem">${esc(a.by)}: ${esc(a.text)} <span class="note">year ${yearOf(a.t)}</span></div>`).join("");
+    if (G.trades) h += `<div class="note" style="margin-top:8px">${G.trades} trades so far.</div>`;
+    return h;
+  }
+
   // src/ui/panels.js
   function foodText() {
     const y = foodYears();
@@ -5747,7 +7095,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     const a = ageY(p), n = p.needs, T = G.T;
     const part = personById(p.partner);
     const fr = Object.entries(p.rel).map(([k, v]) => [personById(+k), v]).filter(([q]) => q).sort((x, y) => y[1] - x[1]);
-    const pl = (q) => `<span class="link" data-sel="${q.id}">${esc(q.name)}</span>`;
+    const pl2 = (q) => `<span class="link" data-sel="${q.id}">${esc(q.name)}</span>`;
     const st = [];
     if (p.ill) st.push("ill with " + ILLNESSES[p.ill.kind].name);
     else if (T < p.sickUntil) st.push("sick");
@@ -5767,14 +7115,15 @@ OUTPUT JSON only: {"whisper":"..."}`;
   <div class="lbl"><span>Company</span><span>${Math.round(n.social)}</span></div>${bar(n.social, "#e87aa8")}
   <div class="lbl"><span>Health</span><span>${Math.round(p.health)}</span></div>${bar(p.health, "#6fcf7a")}
   <div class="lbl"><span>Mood</span><span>${Math.round(p.mood)}</span></div>${bar(p.mood, "#f2b84b")}
-  <div class="sec">Family</div><div class="mem">Partner: ${part ? pl(part) : "none"}<br>Children: ${p.kids.map(personById).filter(Boolean).map(pl).join(", ") || "none"}<br>Parents: ${p.parents.map(personById).filter(Boolean).map(pl).join(", ") || "\u2014"}</div>
+  <div class="sec">Family</div><div class="mem">Partner: ${part ? pl2(part) : "none"}<br>Children: ${p.kids.map(personById).filter(Boolean).map(pl2).join(", ") || "none"}<br>Parents: ${p.parents.map(personById).filter(Boolean).map(pl2).join(", ") || "\u2014"}</div>
+  ${villagerSociety(p)}
   <div class="sec">Carrying</div><div>${Object.entries(p.inv).map(([k, v]) => `<span class="tag">${esc(k)} ${v}</span>`).join("") || '<span class="note">nothing</span>'}</div>
   <div class="sec">Character</div><div>${Object.entries(p.traits).map(([k, v]) => `<span class="tag">${k} ${Math.round(v * 100)}</span>`).join("")}<span class="tag">faith ${Math.round(p.faith * 100)}</span></div>
   <div class="sec">Work</div><div class="mem">${p.job && JOBS[p.job] ? "<b>" + esc(JOBS[p.job].label) + "</b> \xB7 " + esc(JOBS[p.job].why) : age(p) < 16 ? "too young to work" : age(p) >= 65 ? "too old to be given work" : "no job yet"}</div>
   <div class="sec">Skills</div><div>${topSkills(p, 4).map((s) => `<span class="tag">${esc(s.name)} \xB7 ${s.word}</span>`).join("") || '<span class="note">still learning everything</span>'}</div>
   ${Object.keys(p.hints || {}).length ? `<div class="sec">Pondering</div><div>${Object.keys(p.hints).filter((k) => KNOWLEDGE[k]).map((k) => `<span class="tag" data-tech="${k}" style="border:1px solid var(--acc)">${esc(KNOWLEDGE[k].name)}</span>`).join("")}</div>` : ""}
   <div class="sec">Knows how to</div><div>${p.know.map((k) => `<span class="tag" data-tech="${k}" style="cursor:pointer">${esc(KNOWLEDGE[k] ? KNOWLEDGE[k].name : k)}</span>`).join("") || '<span class="note">nothing yet</span>'}</div>
-  <div class="sec">Friends and rivals</div><div class="mem">${fr.slice(0, 3).filter((x) => x[1] > 5).map(([q, v]) => pl(q) + " (" + Math.round(v) + ")").join(", ") || "\u2014"}${fr.length && fr[fr.length - 1][1] < -5 ? "<br>Dislikes: " + fr.slice(-2).filter((x) => x[1] < -5).map(([q, v]) => pl(q) + " (" + Math.round(v) + ")").join(", ") : ""}</div>
+  <div class="sec">Friends and rivals</div><div class="mem">${fr.slice(0, 3).filter((x) => x[1] > 5).map(([q, v]) => pl2(q) + " (" + Math.round(v) + ")").join(", ") || "\u2014"}${fr.length && fr[fr.length - 1][1] < -5 ? "<br>Dislikes: " + fr.slice(-2).filter((x) => x[1] < -5).map(([q, v]) => pl2(q) + " (" + Math.round(v) + ")").join(", ") : ""}</div>
   ${p.beliefs.length ? `<div class="sec">What they believe about the Voice</div>${p.beliefs.slice(-3).map((b) => `<div class="mem">${esc(b)}</div>`).join("")}` : ""}
   <div class="sec">Memories</div>${p.mem.slice(-7).reverse().map((m) => `<div class="mem">${esc(m)}</div>`).join("") || '<div class="note">\u2014</div>'}`;
     if (lastHtml.vil !== h) {
@@ -5801,9 +7150,9 @@ OUTPUT JSON only: {"whisper":"..."}`;
     const tot = list.length;
     list = list.slice(0, 150);
     const h = list.map((p) => `<div class="pr" data-sel="${p.id}"><span>${esc(p.name)} <small>${p.sex === "f" ? "\u2640" : "\u2642"} ${ageY(p)}</small></span><small>${esc(actText(p))}</small></div>`).join("") + (tot > 150 ? `<div class="note">\u2026and ${tot - 150} more. Use search.</div>` : "");
-    const pl = $("pl");
-    if (pl && lastHtml.ppl !== h) {
-      pl.innerHTML = h;
+    const pl2 = $("pl");
+    if (pl2 && lastHtml.ppl !== h) {
+      pl2.innerHTML = h;
       lastHtml.ppl = h;
     }
   }
@@ -5854,16 +7203,16 @@ OUTPUT JSON only: {"whisper":"..."}`;
     return `<div class="ev">${jobs}<br>${needs}${ahead}${wood}</div>`;
   }
   function huts() {
-    const pl = (q) => `<span class="link" data-sel="${q.id}">${esc(q.name)}</span>`;
+    const pl2 = (q) => `<span class="link" data-sel="${q.id}">${esc(q.name)}</span>`;
     const rows = (byType.hut || []).map((h) => {
       const rs = residents(h).sort((a, b) => age(b) - age(a));
       const own = new Set(h.owners || []);
-      return `<div class="ev"><b>${rs.length}/${HUT_CAP}</b> ${rs.length ? rs.map((q) => (own.has(q.id) ? "<b>" : "") + pl(q) + (own.has(q.id) ? "</b>" : "") + ` <span class="note">${ageY(q)}</span>`).join(", ") : '<span class="note">empty</span>'}</div>`;
+      return `<div class="ev"><b>${rs.length}/${HUT_CAP}</b> ${rs.length ? rs.map((q) => (own.has(q.id) ? "<b>" : "") + pl2(q) + (own.has(q.id) ? "</b>" : "") + ` <span class="note">${ageY(q)}</span>`).join(", ") : '<span class="note">empty</span>'}</div>`;
     }).join("");
     const out = G.people.filter((p) => age(p) >= 16 && !homeOf(p));
-    return (rows || '<p class="note">No huts yet.</p>') + (out.length ? `<div class="ev d1">Without a home: ${out.map(pl).join(", ")}</div>` : "") + '<p class="note">Owners in bold. A hut holds at most 8 people.</p>';
+    return (rows || '<p class="note">No huts yet.</p>') + (out.length ? `<div class="ev d1">Without a home: ${out.map(pl2).join(", ")}</div>` : "") + '<p class="note">Owners in bold. A hut holds at most 8 people.</p>';
   }
-  var TS2 = { known: ["known", "#6fcf7a"], reach: ["within reach", "#f2b84b"], rumour: ["rumoured", "#ff7ab8"], lost: ["lost", "#ff6b5b"], needs: ["needs what the island lacks", "#7d8a80"], far: ["not yet", "#56655b"] };
+  var TS2 = { known: ["known", "#6fcf7a"], reach: ["within reach", "#f2b84b"], ripening: ["not ready yet", "#b59b5e"], rumour: ["rumoured", "#ff7ab8"], lost: ["lost", "#ff6b5b"], needs: ["needs what the island lacks", "#7d8a80"], far: ["not yet", "#56655b"] };
   function techDetail(k) {
     const d = KNOWLEDGE[k], st = techStatus(k), r = st.r, who = G.people.filter((p) => p.know.includes(k));
     const lines = [];
@@ -5874,10 +7223,11 @@ OUTPUT JSON only: {"whisper":"..."}`;
     else if (r.written) lines.push("Written down on clay tablets.");
     if (r.rumour && !st.knowers) lines.push('<span style="color:var(--pink)">Rumoured: the Voice once spoke of it, and the story is still told.</span>');
     if (d.needs) lines.push(`Needs ${esc(d.needs)}, which is not found on this island.`);
+    if (st.s === "ripening") lines.push(`<span style="color:#b59b5e">Some know what it builds on, but it needs ${esc(st.why)}.</span>`);
     const fx = fxText(k);
     return `<div class="ev" style="border-left:3px solid ${TS2[st.s][1]};padding-left:8px"><b>${esc(d.name)}</b> <span class="note">${ERAS[d.era]} \xB7 ${TS2[st.s][0]}</span><br>${esc(d.desc)}
   ${d.prereq.length ? `<br><span class="note">Builds on: ${d.prereq.map((q) => esc(KNOWLEDGE[q].name)).join(", ")}</span>` : ""}
-  ${fx.length ? `<br>Effect: ${esc(fx.join("; "))}` : ""}${d.later ? `<br><span class="note">Later: ${esc(d.later)}</span>` : ""}
+  ${fx.length ? `<br>Effect: ${esc(fx.join("; "))}` : ""}${d.later ? d.later.startsWith("does: ") ? `<br>Effect: ${esc(d.later.slice(6))}` : `<br><span class="note">Later: ${esc(d.later)}</span>` : ""}
   ${lines.length ? "<br>" + lines.join("<br>") : ""}
   ${who.length ? `<br>Known by ${who.length}: ${who.slice(0, 12).map((p) => `<span class="tag" data-sel="${p.id}">${esc(p.name)}</span>`).join("")}${who.length > 12 ? " \u2026" : ""}` : ""}</div>`;
   }
@@ -5885,7 +7235,8 @@ OUTPUT JSON only: {"whisper":"..."}`;
     const e = $("tabBody");
     const all = Object.keys(KNOWLEDGE).map((k) => [k, techStatus(k)]);
     const n = (s) => all.filter(([, t]) => t.s === s).length;
-    const head = `<div class="ev">Era reached: <b>${eraReached()}</b> \xB7 known <b>${n("known")}</b> of ${all.length} \xB7 within reach ${n("reach")} \xB7 lost ${n("lost")} \xB7 rumoured ${n("rumour")}</div>
+    const ei = eraIndex();
+    const head = `<div class="ev">Era reached: <b>${eraReached()}</b>${ei.first > ei.e ? ` <span class="note">(first steps into the ${ERAS[ei.first]})</span>` : ""} \xB7 known <b>${n("known")}</b> of ${all.length} \xB7 within reach ${n("reach")} \xB7 lost ${n("lost")} \xB7 rumoured ${n("rumour")}</div>
   <div class="note">${Object.values(TS2).map(([w, c]) => `<span style="color:${c}">\u25CF</span> ${w}`).join(" &nbsp;")}. Tap one for details.</div>`;
     const det = ui.tech && KNOWLEDGE[ui.tech] ? techDetail(ui.tech) : "";
     const eras = ERAS.map((name, i) => {
@@ -6047,6 +7398,13 @@ OUTPUT JSON only: {"whisper":"..."}`;
     else if (ui.tab === "vg") renderVillage();
     else if (ui.tab === "chr") renderChron();
     else if (ui.tab === "tree") renderTree();
+    else if (ui.tab === "soc") {
+      const h = renderSociety();
+      if (lastHtml.soc !== h) {
+        $("tabBody").innerHTML = h;
+        lastHtml.soc = h;
+      }
+    }
   }
 
   // src/ui/input.js

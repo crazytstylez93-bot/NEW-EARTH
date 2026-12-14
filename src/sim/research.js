@@ -11,7 +11,7 @@
 // - Writing: once someone knows how to write, what the village knows is written down; written knowledge whose
 //   last knower died can be read again by those who can read.
 import { rnd } from '../core/util.js';
-import { DAY, seasonIdx } from '../core/time.js';
+import { DAY, YEAR, seasonIdx } from '../core/time.js';
 import { G, age, remember, chron } from '../state.js';
 import { KNOWLEDGE, ERAS, START_KNOWLEDGE, learn, withinReach } from '../data/knowledge.js';
 import { byType } from '../world/objects.js';
@@ -19,6 +19,7 @@ import { afterWork, actTag } from './work.js';
 import { skill, skillFor } from './skills.js';
 import { refreshTech, villageKnows } from './tech.js';
 import { droughtNow, active } from './disasters.js';
+import { emit } from './life.js';
 
 export const rec = k => (G.tech || (G.tech = {}))[k] || (G.tech[k] = {});
 
@@ -29,6 +30,36 @@ export function initTech() {
 }
 
 const curiosity = p => .5 + (p.traits.curious || .5);
+
+// ---- the pace of history ----
+// Ideas take time to settle: before anyone can work out something of era e, each thing it builds on must have
+// been part of village life for MATURE[e] years (half that for someone the Voice has set thinking about it).
+// Later eras also need an organised society (sim/society.js): specialists, a chief, a council. Together these
+// spread the tree over centuries: the Stone Age over the first ~100 years, the Neolithic after that, the
+// Bronze Age only after several generations, the Classical era after centuries (or sooner with the Voice).
+export const MATURE = [0, 15, 40, 80, 120];
+export const SOCIETY = [null, null, null, { stage: 1, pop: 30, text: 'a chief and at least 30 people' }, { stage: 2, pop: 60, text: 'a council and at least 60 people' }];
+const hintOf = (p, k) => (p && p.hints && p.hints[k]) || 0;
+// Years still to wait before k can be worked out (0 = ready), and what it waits for.
+export function ripeIn(k, hinted) {
+  const d = KNOWLEDGE[k], need = MATURE[d.era] * (hinted ? .5 : 1);
+  let wait = 0, on = null;
+  for (const q of d.prereq) {
+    // No record: known from before records were kept (old saves, tests): long settled.
+    const r = G.tech && G.tech[q]; const since = !r || r.t === undefined ? -Infinity : r.lost ? null : r.t;
+    const w = since === null ? need : need - (G.T - since) / YEAR;
+    if (w > wait) { wait = w; on = q; }
+  }
+  return { years: Math.max(0, wait), on };
+}
+export function societyReady(k) {
+  const s = SOCIETY[KNOWLEDGE[k].era]; if (!s) return true;
+  return ((G.society && G.society.stage) || 0) >= s.stage && G.people.length >= s.pop;
+}
+// Can p work this out now (by doing, watching, trying or with a hint)?
+export function canDiscover(p, k) {
+  return withinReach(p, k) && societyReady(k) && ripeIn(k, hintOf(p, k) > 0).years <= 0;
+}
 // Later eras are harder to work out; RATE scales all discovery by doing and observing (tuned with the
 // 100-year runs: the Neolithic fills in over the first century, writing comes late, the Classical era needs
 // generations or the help of the Voice).
@@ -46,13 +77,14 @@ export function discover(p, k, how) {
   refreshTech();
   remember(p, `I have worked out something new: ${d.name.toLowerCase()}. ${d.desc}`);
   p.urgent = true;
-  if (r.t && !again) return true;   // others already knew it: worked out again, quietly
+  if (r.t && !again) { emit('discovery', p, k, false); return true; }   // others already knew it: worked out again, quietly
   r.t = G.T; r.by = p.name; r.byId = p.id; r.how = how || 'doing';
   r.lost = 0; if (again) r.re = (r.re || 0) + 1;
   const way = { doing: '', observing: ' by watching the world', experiment: ' by trying things out', voice: ' after the words of the Voice', reading: ' by reading old tablets' }[how || 'doing'] || '';
   chron(`${p.name} ${again ? 'rediscovered' : 'discovered'} ${d.name.toLowerCase()}${way}: ${d.desc.charAt(0).toLowerCase() + d.desc.slice(1)}`, 'f1');
   (G.discoveries || (G.discoveries = [])).push({ k, t: G.T, by: p.id, name: p.name, how: how || 'doing' });
   if (G.discoveries.length > 200) G.discoveries.shift();
+  emit('discovery', p, k, true);
   return true;
 }
 
@@ -64,7 +96,7 @@ afterWork.push((p, a) => {
   const list = (BY[t] || []).concat(t !== a.a ? BY[a.a] || [] : []);
   if (!list.length) return;
   const sk = 1 + .5 * skill(p, skillFor(a));
-  for (const [k, ch] of list) if (withinReach(p, k) && rnd() < ch * sk * boost(p, k)) { discover(p, k, 'doing'); return; }
+  for (const [k, ch] of list) if (canDiscover(p, k) && rnd() < ch * sk * boost(p, k)) { discover(p, k, 'doing'); return; }
 });
 
 // ---- discovery by observation (once a day) ----
@@ -88,7 +120,7 @@ function observeDaily() {
   const now = {}; for (const w of Object.keys(OBSERVE)) now[w] = OBSERVE[w]();
   for (const p of G.people) {
     if (age(p) < 12) continue;
-    for (const [k, w, ch] of OBS_LIST) if (now[w] && withinReach(p, k) && rnd() < ch * boost(p, k)) { discover(p, k, 'observing'); break; }
+    for (const [k, w, ch] of OBS_LIST) if (now[w] && canDiscover(p, k) && rnd() < ch * boost(p, k)) { discover(p, k, 'observing'); break; }
   }
 }
 
@@ -96,7 +128,7 @@ function observeDaily() {
 // What a person could work out now, with how strongly each draws them (hints, rumours, earlier eras first).
 export function ideasFor(p) {
   const out = [];
-  for (const k of Object.keys(KNOWLEDGE)) if (withinReach(p, k)) {
+  for (const k of Object.keys(KNOWLEDGE)) if (canDiscover(p, k)) {
     const w = (1 + 10 * ((p.hints && p.hints[k]) || 0)) * (G.tech && G.tech[k] && G.tech[k].rumour ? 3 : 1) / (1 + KNOWLEDGE[k].era);
     out.push([k, w]);
   }
@@ -120,7 +152,7 @@ export function judgedIdea(p, k, said) {
   if (said) remember(p, String(said).slice(0, 140));
   if (!k || !withinReach(p, k)) return false;
   const h = (p.hints && p.hints[k]) || 0;
-  if (rnd() < .35 + .5 * h) return discover(p, k, 'experiment');
+  if (canDiscover(p, k) && rnd() < .35 + .5 * h) return discover(p, k, 'experiment');
   (p.hints || (p.hints = {}))[k] = Math.max(h, .15);   // on the right track
   return false;
 }
@@ -145,8 +177,9 @@ export function hearHint(p, k, clarity, said) {
   if (withinReach(p, k)) {
     const h = p.hints || (p.hints = {});
     h[k] = Math.max(h[k] || 0, clarity);
-    if (rnd() < .2 + .5 * clarity) { discover(p, k, 'voice'); return 'discovered'; }
-    remember(p, `The Voice set me thinking about ${d.name.toLowerCase()}. I must try it.`);
+    if (canDiscover(p, k) && rnd() < .2 + .5 * clarity) { discover(p, k, 'voice'); return 'discovered'; }
+    remember(p, canDiscover(p, k) ? `The Voice set me thinking about ${d.name.toLowerCase()}. I must try it.`
+      : `The Voice spoke of ${d.name.toLowerCase()}. I understand a little, but we are not ready for it yet.`);
     return 'hint';
   }
   // Too far: a myth. Any step on the way that is within reach gets a little of the hint.
@@ -155,6 +188,7 @@ export function hearHint(p, k, clarity, said) {
   r.rumour = true; r.rumourT = r.rumourT || G.T;
   (G.myths || (G.myths = [])).push({ k, t: G.T, by: p.id, name: p.name, text: String(said || '').slice(0, 200) });
   if (G.myths.length > 100) G.myths.shift();
+  emit('myth', p, k, said);
   remember(p, `The Voice spoke of things I cannot understand. I will tell it as a story: ${String(said || d.desc).slice(0, 100)}`);
   const steps = []; const seen = new Set();
   const walk = id => { if (seen.has(id)) return; seen.add(id); for (const q of KNOWLEDGE[id].prereq) { if (withinReach(p, q)) steps.push(q); else if (!p.know.includes(q)) walk(q); } };
@@ -190,17 +224,33 @@ export function dailyResearch() {
 }
 
 // ---- for the Knowledge tab ----
-// known · lost · reach (someone alive could work it out) · rumour · needs (not on this island) · far.
+// known · lost · reach (someone alive could work it out now) · ripening (they know what it builds on, but the
+// time or the society is not ready) · rumour · needs (not on this island) · far.
 export function techStatus(k) {
   const d = KNOWLEDGE[k], r = (G.tech && G.tech[k]) || {};
   let knowers = 0; for (const p of G.people) if (p.know.includes(k)) knowers++;
   if (knowers) return { s: 'known', knowers, r };
   if (r.t && r.lost) return { s: 'lost', knowers, r };
   if (d.needs) return { s: 'needs', knowers, r };
-  if (G.people.some(p => withinReach(p, k))) return { s: 'reach', knowers, r };
+  if (G.people.some(p => canDiscover(p, k))) return { s: 'reach', knowers, r };
+  if (G.people.some(p => withinReach(p, k))) {
+    const rp = ripeIn(k, false), so = SOCIETY[d.era];
+    const why = rp.years > 0 ? `${Math.ceil(rp.years)} more years of ${KNOWLEDGE[rp.on].name.toLowerCase()} in village life`
+      : !societyReady(k) ? so.text : 'time';
+    return { s: 'ripening', knowers, r, why };
+  }
   return { s: r.rumour ? 'rumour' : 'far', knowers, r };
 }
-export function eraReached() {
-  let e = 0; for (const [k, d] of Object.entries(KNOWLEDGE)) if (villageKnows(k)) e = Math.max(e, d.era);
-  return ERAS[e];
+// The era the village lives in: the latest one of which it knows at least half (what this island can have).
+// `first` is the latest era it has set foot in at all.
+export function eraIndex() {
+  let e = 0, first = 0;
+  for (let i = 0; i < ERAS.length; i++) {
+    const ks = Object.keys(KNOWLEDGE).filter(k => KNOWLEDGE[k].era === i && !KNOWLEDGE[k].needs);
+    const n = ks.filter(k => villageKnows(k)).length;
+    if (n) first = i;
+    if (ks.length && n >= ks.length / 2) e = i;
+  }
+  return { e, first };
 }
+export function eraReached() { return ERAS[eraIndex().e]; }

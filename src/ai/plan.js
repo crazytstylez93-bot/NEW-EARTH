@@ -15,6 +15,10 @@ import { jobText } from '../sim/planner.js';
 import { topSkills } from '../sim/skills.js';
 import { ILLNESSES } from '../sim/health.js';
 import { activeEvents, DISASTERS } from '../sim/disasters.js';
+import { NORMS, PROJECTS } from '../data/society.js';
+import { roleOf, repWord } from '../sim/society.js';
+import { clanName, clanRel } from '../sim/clans.js';
+import { storiesOf, storyText, festivalToday, placeNear } from '../sim/culture.js';
 
 /* ---------- plan validation ---------- */
 const NONE = Symbol('none');
@@ -73,6 +77,7 @@ function buildRules(p) {
     'Also, fruit trees, berry bushes, trees (wood), rocks (stone), deer and rabbits. Day and night; people need food, water and sleep or they weaken and die. People age, fall in love, have children and die.',
     'Nobody has any written knowledge: you only know what is in your own memories and skills. You do not know words like god, devil, religion or Eden unless someone taught you.',
     'Knowledge lives in people: teach what you know (teach) or it dies with you. New things are found by doing work, watching the world, trying out ideas (experiment) and listening to the Voice.',
+    'The village has leaders (first the elders, later a chief, then a council of the heads of the houses): they ask everyone to put something first, set customs and judge wrongs. Stealing, striking someone or cheating in a trade can be seen and judged; punishments go from a warning to being driven out. Trade (barter) what you have to spare for what you need.',
   ].filter(Boolean).join(' ');
   const craft = [
     ...Object.entries(RECIPES).filter(([, r]) => knowsAll(p, r.requires)).map(([, r]) => `${r.label} = ${costText(r.in)}.`),
@@ -96,6 +101,27 @@ function homeText(p) {
   const n = residents(h).length;
   const whose = isOwner(p, h) ? 'your own hut' : `the hut of ${h.owners.map(personById).filter(Boolean).map(o => o.name).join(' and ') || 'nobody'}`;
   return `${whose}, ${n} of ${HUT_CAP} places taken`;
+}
+function villageText(p) {
+  const s = G.society; if (!s) return undefined;
+  const chief = personById(s.chief), role = roleOf(p);
+  const norms = Object.entries(s.norms).map(([k, n]) => `${NORMS[k].text}${n.written ? ' (written law)' : ''}`);
+  const judged = s.cases.filter(c => !c.open).slice(-2).map(c => `${c.an} was judged for ${c.kind}${c.bn ? ' against ' + c.bn : ''}: ${c.verdict}`);
+  const fest = festivalToday();
+  return {
+    name: (G.culture && G.culture.village) || undefined,
+    leaders: s.stage === 2 ? `council with chief ${chief ? chief.name : '?'}` : s.stage === 1 ? `chief ${chief ? chief.name : '?'}` : 'the elders',
+    yourRole: role || undefined, yourStanding: repWord(p),
+    leadersAsk: s.project ? PROJECTS[s.project.k].text : undefined,
+    customs: norms.length ? norms : undefined, lastJudgements: judged.length ? judged : undefined,
+    yourPunishment: p.duty > G.T ? `you must work as a ${p.dutyJob} for the village until the punishment is over` : undefined,
+    today: fest ? `${fest.name} this evening: everyone gathers to eat and celebrate (celebrate)` : undefined,
+  };
+}
+function houseFeuds(p) {
+  if (!p.clan || !G.clanRel) return undefined;
+  const bad = Object.keys(G.clans || {}).map(Number).filter(c => c !== p.clan && clanRel(p.clan, c) <= -30).map(clanName);
+  return bad.length ? `your house is feuding with ${bad.join(', ')}` : undefined;
 }
 const word = (v, lo, mid, hi) => v < .35 ? lo : v > .65 ? hi : mid;
 export function describe(p) {
@@ -139,6 +165,11 @@ export function describe(p) {
     knowsHowTo: p.know.map(k => KNOWLEDGE[k] ? KNOWLEDGE[k].name.toLowerCase() : k),
     ponderingSinceTheVoiceSpoke: Object.keys(p.hints || {}).filter(k => KNOWLEDGE[k]).map(k => KNOWLEDGE[k].desc) || undefined,
     storiesHeard: (G.myths || []).slice(-2).map(m => m.text).filter(Boolean),
+    storiesYouKnow: storiesOf(p).slice(-3).map(s => storyText(s)),
+    house: p.clan ? `${clanName(p.clan)} (generation ${p.gen || 0})` : undefined,
+    village: villageText(p),
+    feuds: houseFeuds(p),
+    nearPlace: placeNear(p.x, p.y, 8) || undefined,
     nearby: near, sees, memories: p.mem.slice(-8), teachingsFromTheVoiceAtTheShrine: p.beliefs.slice(-3),
     wantsToTellOthers: p.mission || undefined, lastThought: p.thought || undefined,
     earlierPrayers: (p.prayed || []).slice(-4), insideHut: !!p.inside, feelingCold: !!p.cold,

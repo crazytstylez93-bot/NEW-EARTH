@@ -40,8 +40,9 @@ export const KNOWLEDGE = {
   nets: { name: 'Nets and hooks', era: 1, prereq: ['fishing', 'rope'], desc: 'Catch many fish at once with nets, and big ones with bone hooks.', shownBy: ['fish'], by: [['fish', .003]], fx: { yield: { fish: .5 } }, words: ['net', 'hook'] },
   clothing: { name: 'Hide clothing', era: 1, prereq: ['hunting'], desc: 'Scrape and sew hides into warm clothes for winter.', shownBy: ['hunt'], by: [['hunt', .02]], observe: ['cold', .003], fx: { warm: .45 }, words: ['cloth', 'hide', 'skin', 'fur', 'warm', 'wear', 'coat'] },
   baskets: { name: 'Baskets', era: 1, prereq: ['rope'], desc: 'Weave baskets to carry and keep more.', shownBy: ['gather:fruit', 'gather:berries'], by: [['gather:fruit', .001], ['gather:berries', .0008]], fx: { speed: { forage: .25 }, spoil: .05 }, words: ['basket', 'carry', 'weave'] },
-  art: { name: 'Cave art', era: 1, prereq: ['fire'], desc: 'Paint animals and people with ash and ochre.', observe: ['evening', .0015], later: 'culture and myths (Phase 3)', words: ['paint', 'draw', 'picture', 'art', 'colour', 'color'] },
-  counting: { name: 'Counting', era: 1, prereq: ['language'], desc: 'Count things on fingers, knots and notches.', shownBy: ['deposit'], by: [['deposit', .0008], ['withdraw', .0004]], observe: ['night', .0008], later: 'trade and records (Phase 3)', words: ['count', 'number', 'how many', 'tally'] },
+  art: { name: 'Cave art', era: 1, prereq: ['fire'], desc: 'Paint animals and people with ash and ochre.', observe: ['evening', .0015], later: 'does: paint pictures on rocks', words: ['paint', 'draw', 'picture', 'art', 'colour', 'color'] },
+  music: { name: 'Music', era: 1, prereq: ['language'], desc: 'Drums, flutes of bone and songs that everyone knows.', observe: ['evening', .0012], by: [['tell', .002]], fx: { preach: .1 }, later: 'festivals', words: ['music', 'song', 'sing', 'drum', 'flute', 'dance'] },
+  counting: { name: 'Counting', era: 1, prereq: ['language'], desc: 'Count things on fingers, knots and notches.', shownBy: ['deposit'], by: [['deposit', .0008], ['withdraw', .0004]], observe: ['night', .0008], later: 'does: judge trades better, notice cheating', words: ['count', 'number', 'how many', 'tally'] },
 
   // ---- Neolithic ----
   farming: { name: 'Farming', era: 2, prereq: ['foraging'], desc: 'Plant seeds in a field and harvest crops.', shownBy: ['farm'], words: ['farm', 'plant', 'sow', 'field', 'crop', 'grain'] },
@@ -70,9 +71,9 @@ export const KNOWLEDGE = {
   pictograms: { name: 'Picture signs', era: 3, prereq: ['art', 'counting'], desc: 'Mark pictures on clay to remember what is stored and owed.', shownBy: ['deposit'], by: [['deposit', .0005], ['craft:jar', .001]], later: 'records (Phase 3)', words: ['sign', 'mark', 'symbol', 'picture'] },
   writing: { name: 'Writing', era: 3, prereq: ['pictograms', 'language'], desc: 'Signs for words: what is written is not lost when people die.', shownBy: ['teach'], by: [['deposit', .0004], ['teach', .002]], fx: { written: 1 }, words: ['write', 'writing', 'tablet', 'read'] },
   mathematics: { name: 'Mathematics', era: 3, prereq: ['writing', 'counting'], desc: 'Reckon sums, areas and shares on tablets.', shownBy: ['teach'], by: [['build', .0004], ['teach', .001]], fx: { speed: { build: .15 } }, words: ['sum', 'math', 'reckon', 'measure'] },
-  law: { name: 'Written law', era: 3, prereq: ['writing'], desc: 'Rules written down for all to follow.', observe: ['quarrel', .002], later: 'laws and judges (Phase 3)', words: ['law', 'rule', 'judge'] },
-  markets: { name: 'Markets', era: 3, prereq: ['counting', 'storage'], desc: 'A place and a day to exchange goods.', by: [['give', .002]], later: 'trade (Phase 3)', words: ['market', 'trade', 'exchange', 'barter'] },
-  measures: { name: 'Weights and measures', era: 3, prereq: ['markets', 'counting'], desc: 'Agreed weights and lengths so trade is fair.', by: [['give', .001]], later: 'fair trade (Phase 3)', words: ['weight', 'scale', 'balance'] },
+  law: { name: 'Written law', era: 3, prereq: ['writing'], desc: 'Rules written down for all to follow.', observe: ['quarrel', .002], later: 'does: customs are written as laws and never fade', words: ['law', 'rule', 'judge'] },
+  markets: { name: 'Markets', era: 3, prereq: ['counting', 'storage'], desc: 'A place and a day to exchange goods.', by: [['give', .002]], later: 'does: a market day every season', words: ['market', 'trade', 'exchange', 'barter'] },
+  measures: { name: 'Weights and measures', era: 3, prereq: ['markets', 'counting'], desc: 'Agreed weights and lengths so trade is fair.', by: [['give', .001]], later: 'does: fair trades, no cheating', words: ['weight', 'scale', 'balance'] },
   walls: { name: 'Town walls', era: 3, prereq: ['mudbrick', 'mathematics'], desc: 'Walls of brick and stone around the village.', by: [['build', .0004]], later: 'defence (Phase 3)', words: ['town wall', 'defen', 'fortif'] },
 
   // ---- Classical (the cap) ----
@@ -84,7 +85,7 @@ export const KNOWLEDGE = {
   philosophy: { name: 'Philosophy', era: 4, prereq: ['alphabet'], desc: 'Asking why, and arguing about it.', observe: ['evening', .0004], later: 'new beliefs and doubt (Phase 4)', words: ['why', 'wisdom', 'think', 'truth', 'philosoph'] },
   temples: { name: 'Stone temples', era: 4, prereq: ['megaliths', 'geometry'], desc: 'Great houses of stone for the Voice.', by: [['build', .0004], ['preach', .001]], fx: { preach: .5 }, later: 'temples (Phase 4)', words: ['temple', 'house for you', 'holy house'] },
   theatre: { name: 'Theatre', era: 4, prereq: ['alphabet', 'art'], desc: 'Stories played out for all to see.', observe: ['evening', .0003], later: 'festivals (Phase 3)', words: ['theatre', 'theater', 'play', 'stage'] },
-  councils: { name: 'Councils', era: 4, prereq: ['law'], desc: 'Elders meet and decide together.', observe: ['quarrel', .001], later: 'councils (Phase 3)', words: ['council', 'assembly', 'vote', 'decide together'] },
+  councils: { name: 'Councils', era: 4, prereq: ['law'], desc: 'Elders meet and decide together.', observe: ['quarrel', .001], later: 'does: the whole village chooses the council', words: ['council', 'assembly', 'vote', 'decide together'] },
   schools: { name: 'Schools', era: 4, prereq: ['alphabet'], desc: 'A place where the young are taught to read and reckon.', shownBy: ['teach'], by: [['teach', .002]], fx: { teach: .5 }, words: ['school', 'teach the young', 'lesson'] },
   maps: { name: 'Maps', era: 4, prereq: ['mathematics', 'art'], desc: 'Draw the land so others can find their way.', later: 'exploration (Phase 5)', words: ['map', 'chart'] },
   roads: { name: 'Roads', era: 4, prereq: ['wheel', 'mathematics'], desc: 'Paved ways between places.', by: [['build', .0002]], later: 'roads (Phase 5)', words: ['road', 'path', 'pave'] },

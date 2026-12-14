@@ -5,6 +5,7 @@ import { fallbackPlan } from './sim/behaviour.js';
 import { ACTIONS } from './sim/actions.js';
 import { ai, initAI } from './ai/client.js';
 import { mindsTick } from './ai/minds.js';
+import './ai/council.js';
 import { describe, worldRules, cleanPlan } from './ai/plan.js';
 import { startConvo, sendToPerson } from './ai/shrine.js';
 import { hasSave, readSave, deleteSave, storage } from './persist/storage.js';

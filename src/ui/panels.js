@@ -1,10 +1,10 @@
-// The side panel: shrine inbox and conversation, and the Villager / People / Village / Chronicle / Options tabs.
+// The side panel: shrine inbox and conversation, and the Villager / People / Village / Society / Knowledge / Chronicle / Options tabs.
 import { clamp, esc } from '../core/util.js';
 import { SEASONS, fmtT, yearOf, seasonIdx, doyOf, hourOf, isNight, sunrise, sunset, temperature } from '../core/time.js';
 import { G, ui, age, ageY, personById } from '../state.js';
 import { BUILDINGS } from '../data/registry.js';
 import { KNOWLEDGE, ERAS } from '../data/knowledge.js';
-import { techStatus, eraReached } from '../sim/research.js';
+import { techStatus, eraReached, eraIndex } from '../sim/research.js';
 import { fxText } from '../sim/tech.js';
 import { byType } from '../world/objects.js';
 import { homeOf } from '../sim/people.js';
@@ -21,6 +21,7 @@ import { startConvo, endConvo, sendToPerson } from '../ai/shrine.js';
 import { storage, deleteSave } from '../persist/storage.js';
 import { $, toast } from './dom.js';
 import { saveWorld } from './save.js';
+import { renderSociety, villagerSociety } from './society-panel.js';
 
 // How long the village could eat from what it has put by. Fewer children are born below three years.
 function foodText() {
@@ -55,6 +56,7 @@ function renderVillager(){
   <div class="lbl"><span>Health</span><span>${Math.round(p.health)}</span></div>${bar(p.health,'#6fcf7a')}
   <div class="lbl"><span>Mood</span><span>${Math.round(p.mood)}</span></div>${bar(p.mood,'#f2b84b')}
   <div class="sec">Family</div><div class="mem">Partner: ${part?pl(part):'none'}<br>Children: ${p.kids.map(personById).filter(Boolean).map(pl).join(', ')||'none'}<br>Parents: ${p.parents.map(personById).filter(Boolean).map(pl).join(', ')||'—'}</div>
+  ${villagerSociety(p)}
   <div class="sec">Carrying</div><div>${Object.entries(p.inv).map(([k,v])=>`<span class="tag">${esc(k)} ${v}</span>`).join('')||'<span class="note">nothing</span>'}</div>
   <div class="sec">Character</div><div>${Object.entries(p.traits).map(([k,v])=>`<span class="tag">${k} ${Math.round(v*100)}</span>`).join('')}<span class="tag">faith ${Math.round(p.faith*100)}</span></div>
   <div class="sec">Work</div><div class="mem">${p.job&&JOBS[p.job]?'<b>'+esc(JOBS[p.job].label)+'</b> · '+esc(JOBS[p.job].why):age(p)<16?'too young to work':age(p)>=65?'too old to be given work':'no job yet'}</div>
@@ -122,7 +124,7 @@ function huts(){
   return (rows||'<p class="note">No huts yet.</p>')+(out.length?`<div class="ev d1">Without a home: ${out.map(pl).join(', ')}</div>`:'')+'<p class="note">Owners in bold. A hut holds at most 8 people.</p>';
 }
 // The research tree (Phase 2, step 16): every piece of knowledge by era, with what happened to it.
-const TS={known:['known','#6fcf7a'],reach:['within reach','#f2b84b'],rumour:['rumoured','#ff7ab8'],lost:['lost','#ff6b5b'],needs:['needs what the island lacks','#7d8a80'],far:['not yet','#56655b']};
+const TS={known:['known','#6fcf7a'],reach:['within reach','#f2b84b'],ripening:['not ready yet','#b59b5e'],rumour:['rumoured','#ff7ab8'],lost:['lost','#ff6b5b'],needs:['needs what the island lacks','#7d8a80'],far:['not yet','#56655b']};
 function techDetail(k){
   const d=KNOWLEDGE[k],st=techStatus(k),r=st.r,who=G.people.filter(p=>p.know.includes(k));
   const lines=[];
@@ -133,10 +135,11 @@ function techDetail(k){
   else if(r.written)lines.push('Written down on clay tablets.');
   if(r.rumour&&!st.knowers)lines.push('<span style="color:var(--pink)">Rumoured: the Voice once spoke of it, and the story is still told.</span>');
   if(d.needs)lines.push(`Needs ${esc(d.needs)}, which is not found on this island.`);
+  if(st.s==='ripening')lines.push(`<span style="color:#b59b5e">Some know what it builds on, but it needs ${esc(st.why)}.</span>`);
   const fx=fxText(k);
   return `<div class="ev" style="border-left:3px solid ${TS[st.s][1]};padding-left:8px"><b>${esc(d.name)}</b> <span class="note">${ERAS[d.era]} · ${TS[st.s][0]}</span><br>${esc(d.desc)}
   ${d.prereq.length?`<br><span class="note">Builds on: ${d.prereq.map(q=>esc(KNOWLEDGE[q].name)).join(', ')}</span>`:''}
-  ${fx.length?`<br>Effect: ${esc(fx.join('; '))}`:''}${d.later?`<br><span class="note">Later: ${esc(d.later)}</span>`:''}
+  ${fx.length?`<br>Effect: ${esc(fx.join('; '))}`:''}${d.later?(d.later.startsWith('does: ')?`<br>Effect: ${esc(d.later.slice(6))}`:`<br><span class="note">Later: ${esc(d.later)}</span>`):''}
   ${lines.length?'<br>'+lines.join('<br>'):''}
   ${who.length?`<br>Known by ${who.length}: ${who.slice(0,12).map(p=>`<span class="tag" data-sel="${p.id}">${esc(p.name)}</span>`).join('')}${who.length>12?' …':''}`:''}</div>`;
 }
@@ -144,7 +147,8 @@ function renderTree(){
   const e=$('tabBody');
   const all=Object.keys(KNOWLEDGE).map(k=>[k,techStatus(k)]);
   const n=s=>all.filter(([,t])=>t.s===s).length;
-  const head=`<div class="ev">Era reached: <b>${eraReached()}</b> · known <b>${n('known')}</b> of ${all.length} · within reach ${n('reach')} · lost ${n('lost')} · rumoured ${n('rumour')}</div>
+  const ei=eraIndex();
+  const head=`<div class="ev">Era reached: <b>${eraReached()}</b>${ei.first>ei.e?` <span class="note">(first steps into the ${ERAS[ei.first]})</span>`:''} · known <b>${n('known')}</b> of ${all.length} · within reach ${n('reach')} · lost ${n('lost')} · rumoured ${n('rumour')}</div>
   <div class="note">${Object.values(TS).map(([w,c])=>`<span style="color:${c}">●</span> ${w}`).join(' &nbsp;')}. Tap one for details.</div>`;
   const det=ui.tech&&KNOWLEDGE[ui.tech]?techDetail(ui.tech):'';
   const eras=ERAS.map((name,i)=>{
@@ -211,5 +215,5 @@ export function uiTick(now){
   if(now-lastUI<250&&!panel.force)return;lastUI=now;panel.force=false;
   $('clk').textContent=`Year ${yearOf(G.T)} · ${SEASONS[seasonIdx(G.T)]} ${doyOf(G.T)%9+1}/9`;$('clk2').textContent=`${String(hourOf(G.T)).padStart(2,'0')}:${String(Math.floor(G.T%60)).padStart(2,'0')}`;$('pop').textContent=`Pop ${G.people.length} · ${Math.round(temperature(G.T))}°C`;
   renderShrine();if(G.convo)renderConvo();
-  if(ui.tab==='vil')renderVillager();else if(ui.tab==='ppl')renderPeople();else if(ui.tab==='vg')renderVillage();else if(ui.tab==='chr')renderChron();else if(ui.tab==='tree')renderTree();
+  if(ui.tab==='vil')renderVillager();else if(ui.tab==='ppl')renderPeople();else if(ui.tab==='vg')renderVillage();else if(ui.tab==='chr')renderChron();else if(ui.tab==='tree')renderTree();else if(ui.tab==='soc'){const h=renderSociety();if(lastHtml.soc!==h){$('tabBody').innerHTML=h;lastHtml.soc=h}}
 }

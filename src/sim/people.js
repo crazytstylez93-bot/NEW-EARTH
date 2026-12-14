@@ -8,6 +8,7 @@ import { setPathTo } from '../world/path.js';
 import { endConvo } from '../ai/shrine.js';
 import { lifeBonus } from './health.js';
 import { fillSkills } from './skills.js';
+import { emit } from './life.js';
 
 export const SKIN = ['#f6d3b3', '#e8b48a', '#c98c5e', '#a56a3f', '#7a4a2a'];
 export const HAIR = ['#2b1b12', '#5a3520', '#8a5a2b', '#d9a441', '#c2452d', '#e6e0d0', '#1a1a22'];
@@ -110,6 +111,7 @@ export function birth(m) {
   remember(m, `I gave birth to ${kid.name}.`); m.mood += 15; m.urgent = true;
   if (f) { remember(f, `${m.name} gave birth to our child ${kid.name}.`); f.mood += 12; f.urgent = true; }
   chron(`${kid.name} is born to ${m.name}${f ? ' and ' + f.name : ''}.${kid.curse ? ' A shadow lies on the child.' : ''}`, 'b1');
+  emit('birth', kid);
   if (rnd() < .012 + (m.health < 50 ? .04 : 0) && age(m) > 16) die(m, 'childbirth');
 }
 
@@ -118,8 +120,9 @@ export function die(p, cause) {
   p.alive = false; G.stats.deaths++;
   const a = age(p);
   chron(`${p.name} died at ${Math.floor(a)} (${cause}).`, 'd1');
-  G.dead.push({ id: p.id, name: p.name, born: p.born, died: G.T, cause, parents: p.parents });
+  G.dead.push({ id: p.id, name: p.name, born: p.born, died: G.T, cause, parents: p.parents, clan: p.clan || 0, gen: p.gen || 0 });
   if (G.dead.length > 400) G.dead.shift();
+  emit('death', p, cause);
   const gx = Math.floor(p.x), gy = Math.floor(p.y);
   if (!occ[gy * W + gx] && G.objs.length < 4000 && G.dead.length < 200) addObj('grave', gx, gy, { name: p.name, y: Math.floor(a) });
   if (G.convo && G.convo.pid === p.id) endConvo(true);
@@ -132,9 +135,29 @@ export function die(p, cause) {
     }
     if (q.carer === p.id) q.carer = 0;
   }
+  dropPerson(p);
+}
+function dropPerson(p) {
   const i = G.people.indexOf(p); if (i >= 0) G.people.splice(i, 1);
   G.pmap.delete(p.id);
   if (ui.sel === p.id) ui.sel = null;
   if (ui.follow === p.id) ui.follow = null;
+}
+
+// Someone leaves the village for good without dying (driven out). Their family stays and grieves.
+export function leaveVillage(p, why) {
+  if (!p.alive) return;
+  p.alive = false;
+  (G.gone || (G.gone = [])).push({ id: p.id, name: p.name, born: p.born, t: G.T, why, parents: p.parents, clan: p.clan || 0, gen: p.gen || 0 });
+  if (G.gone.length > 100) G.gone.shift();
+  if (G.convo && G.convo.pid === p.id) endConvo(true);
+  for (const q of G.people) {
+    if (q === p) continue;
+    if (q.partner === p.id) { q.partner = 0; q.mood -= 20; remember(q, `${p.name} was ${why}. I am alone now.`); q.urgent = true; }
+    else if (q.kids.includes(p.id) || p.kids.includes(q.id)) { q.mood -= 10; remember(q, `${p.name} was ${why}.`); }
+    if (q.carer === p.id) q.carer = 0;
+  }
+  emit('left', p, why);
+  dropPerson(p);
 }
 

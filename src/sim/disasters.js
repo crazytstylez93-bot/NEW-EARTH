@@ -6,6 +6,7 @@
 //   wildfire      during a drought: a forest burns, and huts in its way may burn with it
 //   famine        when the stores are empty and people starve (recorded, so people pray about it)
 // Active disasters are in G.events. Everyone remembers the start; the chronicle records it; prayers mention it.
+import { emit } from './life.js';
 import { rnd, ri, pick } from '../core/util.js';
 import { DAY, YEAR, seasonIdx, doyOf } from '../core/time.js';
 import { FOOD } from '../data/registry.js';
@@ -35,6 +36,7 @@ function start(kind, days, extra) {
   const d = DISASTERS[kind];
   chron(d.text, 'd1');
   for (const p of G.people) if (age(p) >= 5) { remember(p, d.text); p.urgent = true; }
+  emit('disaster', kind, e);
   return e;
 }
 

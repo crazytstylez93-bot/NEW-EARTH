@@ -6,7 +6,7 @@ Technology stops at the classical (ancient) era: no gunpowder, printing or engin
 
 **Status:** ✅ done · 🔨 in progress · ⬜ not started · ★ essential
 
-**Now working on:** Phase 3 (society), all of it as one piece
+**Now working on:** Phase 4 (faith as a system), all of it as one piece
 
 **How we work:** one full phase at a time, not step by step. Each phase ends with tests, 100-year runs, both builds
 and a log entry, and every report says what is still left (phases and steps).
@@ -18,8 +18,8 @@ and a log entry, and every report says what is still left (phases and steps).
 | 0 | Foundation (code structure, saves, tests) | ✅ |
 | 1 | Survival without help | ✅ |
 | 2 | Knowledge and research tree | ✅ |
-| 3 | Society | 🔨 next |
-| 4 | Faith as a system | ⬜ |
+| 3 | Society | ✅ |
+| 4 | Faith as a system | 🔨 next |
 | 5 | A vast world and exploration | ⬜ |
 | 6 | AI architecture at scale | ⬜ |
 | 7 | Following along (history, faith panel) | ⬜ |
@@ -206,14 +206,72 @@ What was built:
 
 **Done when:** you can watch the tree fill in on its own, and knowledge can be lost when its last knower dies.
 
-## Phase 3 – Society ⬜
-- ⬜ 17. ★ Households, clans, lineage, inheritance.
-- ⬜ 18. ★ Emerging leadership: elders → chief → council; group decisions.
-- ⬜ 19. ★ Group AI minds (settlement council decides projects once a day).
-- ⬜ 20. Norms and laws, disputes, theft, punishment, reputation.
-- ⬜ 21. Trade: barter → between settlements → coinage.
-- ⬜ 22. Culture: myths, festivals, art, music, place names, stories that drift.
-- ⬜ 23. Conflict between settlements (optional, keep it tame).
+### The pace of history (after Phase 2, from your feedback)
+The first build went from the Stone Age to the Classical era in four generations. Now:
+- **Ideas take time to settle.** Before anyone can work out something of an era, everything it builds on must have
+  been part of village life for a while: 15 years (Stone Age), 40 (Neolithic), 80 (Bronze Age), 120 (Classical).
+  Someone the Voice has set thinking about it waits half as long: your hints are how you speed history up.
+- **Later eras need a society.** Bronze Age ideas need a chief and at least 30 people; Classical ones a council
+  and at least 60.
+- The Knowledge tab shows these as *not ready yet*, with what they wait for ("12 more years of cordage in village
+  life", "a chief and at least 30 people"). "Era reached" now means the village knows at least half of that era.
+- Without your help the Neolithic is reached after about 75 years, the Bronze Age takes several generations more
+  and the Classical era centuries.
+
+## Phase 3 – Society ✅
+- ✅ 17. ★ Households, clans, lineage, inheritance.
+- ✅ 18. ★ Emerging leadership: elders → chief → council; group decisions.
+- ✅ 19. ★ Group AI minds (settlement council decides projects once a day).
+- ✅ 20. Norms and laws, disputes, theft, punishment, reputation.
+- ✅ 21. Trade: barter and market days. (Trade *between settlements* and coinage moved to Phase 5: there is one
+  village until colonies exist, and coins need metal from ore found by exploring.)
+- ✅ 22. Culture: myths, festivals, art, music, place names, stories that drift.
+- ✅ 23. Conflict, kept tame: feuds between houses within the village. (Conflict *between settlements* moved to
+  Phase 5, step 38.)
+
+What was built:
+- **Houses and lineage** (`sim/clans.js`). The children of Adam and Eva each found a house when they come of age;
+  children belong to their father's house. A house of more than 30 living people splits: the elder with the most
+  descendants founds a branch. Each house has a head (its eldest adult), a colour, a founder and a history.
+  Everyone has a generation; grandparents are remembered after they die.
+- **Inheritance.** What someone carried goes to their heir (partner, eldest child, eldest sibling); a hut with
+  nobody left to own it goes to the heir. Shown on the Villager tab.
+- **Reputation.** Teaching, healing, giving, building and discoveries raise it; theft, violence and punishments
+  lower it. It decides who leads.
+- **Leaders** (`sim/society.js`). A band is led by its eldest; at 12 adults the elders choose a chief (by
+  standing: reputation, years, skill, friends, house); a new chief when the old one dies, grows too old or loses
+  trust, and the old chief's children are favoured more as chiefs follow chiefs. With three houses of three adults
+  and 30 adults, the heads of the houses sit in council (with the *councils* knowledge, the whole village chooses).
+- **Group decisions, once a day.** Rulings on open cases, the village project (more food, ready for winter,
+  homes for all, spare the forest, honour the Voice, teach the young, crafts and trade, a feast), a new custom, a
+  festival, peace between feuding houses. The project shifts workers between jobs and changes what idle people do.
+- **The council's own mind** (`ai/council.js`). With AI on, one call speaks for the leaders as those people would
+  decide; the answer is checked (exile only for someone who offended again and again), and the rules fill in
+  whatever it leaves out.
+- **Customs and laws.** Customs come from the first wrong of a kind (do not steal, do not strike, trade fairly), from
+  hunger (share), from having a chief (heed the elders) and from burial (remember the dead). Upheld, they grow
+  stronger; ignored, they fade over decades; with *written law* they are written down and never fade. A strong
+  custom makes people less likely to break it.
+- **Crimes and judgement.** Hungry people with nothing to eat may steal food; the cold-hearted sometimes take tools;
+  hot tempers may strike someone; cold traders may cheat. Witnesses and victims bring cases; unseen thefts stay
+  hidden. Punishments go from a warning, giving back twice, three days' work for the village and public shame to
+  being driven out (only after repeated offences).
+- **Trade** (`sim/trade.js`). People who need something (a hunter without a spear, a healer without herbs, a
+  hungry person) offer what they have to spare. Values are guessed roughly until people can count; with weights
+  and measures they are exact and nobody can cheat. With *markets*, the fifth day of each season is market day.
+- **Culture** (`sim/culture.js`). Each village has its own sounds for words. People who tell stories name the
+  river, lake, pond, spring, fords, shores, the wood, the shrine, the fields and the graves (shown on the map),
+  and the village gets its name when the first chief is chosen. Stories are made from what happens (how it began,
+  the first death, floods, droughts, discoveries, the first chief, the driven out, words of the Voice), told by the
+  fire in the evening, and they change as they are retold (names become "the first mother and father", numbers grow,
+  places are forgotten) until they are written down; a story nobody alive knows is lost. Festivals (harvest,
+  midwinter, sowing, the ancestors) are founded by the leaders and held every year: people gather, feast, sing
+  (with the new *music* knowledge) and grudges between houses soften. People with *cave art* paint.
+- **Society tab**: leaders and earlier chiefs, the project, customs and laws, cases and verdicts, houses and feuds,
+  festivals, stories (now and as first told), places, paintings. The Villager tab shows house, generation,
+  standing, role, grandparents, heir and the stories someone knows. AI minds are told all of this and can barter,
+  steal, accuse, tell stories, paint and celebrate.
+- Saves move to version 7.
 
 ## Phase 4 – Faith as a system ⬜
 - ⬜ 24. ★ Typed questions to The Lord (discovery, dispute, grief, decision). Hints within reach speed up
@@ -234,7 +292,7 @@ What was built:
 - ⬜ 35. ★ Hierarchical pathfinding.
 - ⬜ 36. ★ Fog of war as knowledge; maps as technology.
 - ⬜ 37. ★ Sea travel gated by tech: raft → canoe → sail → ship.
-- ⬜ 38. ★ Expeditions and colonies.
+- ⬜ 38. ★ Expeditions and colonies; trade and (tame) conflict between settlements; coinage once metal is found.
 - ⬜ 39. Roads from foot traffic.
 
 ## Phase 6 – AI architecture ⬜

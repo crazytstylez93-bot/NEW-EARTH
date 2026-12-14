@@ -15,6 +15,8 @@ import { activeEvents, disasterPrayers, droughtNow } from './disasters.js';
 import { runAct } from './actions.js';
 import { endConvo } from '../ai/shrine.js';
 import { cut } from './tech.js';
+import { rulePlans } from './work.js';
+import { PROJECTS } from '../data/society.js';
 
 export function prayerText(p) {
   const n = p.needs, T = G.T, c = [], say = (...t) => t.forEach(x => c.push(x)), N = p.prayN || 0;
@@ -84,7 +86,9 @@ export function fallbackPlan(p) {
   if (night) { if (G.tmp < 5 && litFires().length && !nearFire(p, 4)) return [{ a: 'warm', d: 90 }]; return [{ a: 'rest', d: 60 }]; }
   // spiritual
   const troubled = activeEvents().length ? 3 : 1;   // people pray more in hard times
-  if (G.shrineBuilt && G.T - (p.lastPray || -1e9) > 1.5 * DAY / troubled && !G.inbox.some(m => m.pid === p.id && !m.answered) && G.inbox.filter(m => !m.answered).length < 6 && rnd() < (.05 + p.faith * .12) * troubled) return [{ a: 'pray' }];
+  const proj = (G.society && G.society.project && PROJECTS[G.society.project.k]) || {};
+  const sp = rulePlans.society && rulePlans.society(p); if (sp) return sp;
+  if (G.shrineBuilt && G.T - (p.lastPray || -1e9) > 1.5 * DAY / troubled && !G.inbox.some(m => m.pid === p.id && !m.answered) && G.inbox.filter(m => !m.answered).length < 6 && rnd() < (.05 + p.faith * .12) * troubled * (proj.pray || 1)) return [{ a: 'pray' }];
   if (a < 16) {
     const c = personById(p.carer) || personById(p.parents[0]);
     if (c && Math.hypot(c.x - p.x, c.y - p.y) > 6 && setPathTo(p, Math.floor(c.x), Math.floor(c.y), true)) return [{ a: 'wander' }];
@@ -118,11 +122,11 @@ export function fallbackPlan(p) {
   if (foodCount(p) < 3) return pick([[{ a: 'gather', what: 'fruit', n: 4 }], [{ a: 'gather', what: 'berries', n: 5 }], knows(p, 'fishing') ? [{ a: 'fish' }] : [{ a: 'gather', what: 'fruit', n: 4 }]]);
   if (inv(p, 'seeds') < 2 && rnd() < .15) return [{ a: 'gather', what: 'seeds', n: 3 }];
   // Passing on what you know, and trying out new ideas (sim/research.js).
-  if (ad && rnd() < .05) {
+  if (ad && rnd() < .05 * (proj.teach || 1)) {
     const q = nearbyPeople(p, 8).find(z => z.alive && !z.asleep && age(z) >= 4 && p.know.some(k => withinReach(z, k)));
     if (q) return [{ a: 'teach', to: q.id }];
   }
-  if (a >= 14 && rnd() < (p.hints && Object.keys(p.hints).length ? .2 : .002 * (p.traits.curious || .5))) return [{ a: 'experiment' }];
+  if (a >= 14 && rnd() < (p.hints && Object.keys(p.hints).length ? .2 : .002 * (p.traits.curious || .5)) * (proj.experiment || 1)) return [{ a: 'experiment' }];
   // social & partnership
   if (ad && !p.partner) {
     const c = G.people.filter(q => q !== p && age(q) >= 16 && q.sex !== p.sex && !q.partner && kinship(p, q) < 2 && (kinship(p, q) === 0 || G.set.kin))
@@ -187,7 +191,8 @@ export function updatePerson(p, dt) {
   if (a > p.life && rnd() < Math.min(1, .0006 * (a - p.life + 1) * hrs)) return die(p, 'old age');
   if (T < p.angryUntil && rnd() < .1 * hrs) {
     const q = nearbyPeople(p, 3).filter(z => z.alive && !z.asleep)[0];
-    if (q) {
+    if (q && (p.traits.temper || .5) > .55 && age(p) >= 14 && rnd() < .25 && rulePlans.strike) rulePlans.strike(p, q);
+    else if (q) {
       bumpRel(q, p.id, -12); bumpRel(p, q.id, -4);
       remember(q, `${p.name} snapped at me in anger.`); remember(p, `I snapped at ${q.name} in anger and regretted it.`);
       q.urgent = true; p.bubble = { text: pick(['Leave me alone!', 'Not now!', 'What are you looking at?']), until: T + 60 };

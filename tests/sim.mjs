@@ -37,11 +37,17 @@ function snapshot() {
     hutSites: G.objs.filter(o => o.type === 'site' && o.kind === 'hut').length,
     known: Object.values(knowers).filter(n => n > 0).length, era: eraReached().slice(0, 9),
     lost: Object.values(G.tech || {}).filter(r => r.lost).length,
+    rule: ['elders', 'chief', 'council'][(G.society && G.society.stage) || 0],
+    houses: new Set(ppl.map(p => p.clan).filter(Boolean)).size,
+    cases: (G.society ? G.society.cases.length : 0) + '/' + ((G.society && G.society.hidden) || 0),
+    norms: G.society ? Object.keys(G.society.norms).length : 0,
+    trades: G.trades || 0,
+    culture: G.culture ? `${G.culture.places.filter(p => p.name).length}p ${G.culture.stories.filter(s => !s.lost).length}s ${G.culture.festivals.length}f ${G.culture.art.length}a` : '-',
   };
 }
 
 const causes = () => G.dead.reduce((m, d) => (m[d.cause] = (m[d.cause] || 0) + 1, m), {});
-const cols = ['year', 'pop', 'adults', 'births', 'deaths', 'huts', 'maxInHut', 'homeless', 'hutSites', 'fields', 'storage', 'fires', 'litFires', 'storedFood', 'foodYears', 'wood', 'health', 'faith', 'known', 'era', 'lost'];
+const cols = ['year', 'pop', 'adults', 'births', 'deaths', 'huts', 'maxInHut', 'homeless', 'fields', 'storedFood', 'foodYears', 'wood', 'health', 'faith', 'known', 'era', 'lost', 'rule', 'houses', 'cases', 'norms', 'trades', 'culture'];
 const pad = (v, w) => String(v).padStart(w);
 
 let failed = false;

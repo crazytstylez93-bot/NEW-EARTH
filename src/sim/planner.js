@@ -18,6 +18,7 @@ import { inv, foodCount } from './people.js';
 import { householdsNeedingHuts } from './housing.js';
 import { canBuild, createSite, pickSite, siteWorkPlan } from './sites.js';
 import { foodYears, foodBalance } from './food.js';
+import { PROJECTS } from '../data/society.js';
 
 const ADULT = 16, OLD = 65;
 const WOOD_PER_FIRE_WINTER = 30;   // a fire burns about 3 wood a day; winter lasts 9 days
@@ -136,6 +137,12 @@ export function jobQuotas(workers) {
   // Everyone else gets food: fields first (two farmers for every three fields), then hunting, fishing, foraging.
   // Food always gets at least half the workers.
   const notFood = ['woodcutter', 'builder', 'firekeeper', 'crafter', 'priest', 'healer', 'keeper'];
+  // The leaders' project (sim/society.js) shifts hands between jobs.
+  const proj = G.society && G.society.project && PROJECTS[G.society.project.k];
+  if (proj) {
+    for (const k of notFood) if (proj.jobs && proj.jobs[k]) q[k] = Math.min(able(k), Math.round(Math.max(q[k], proj.jobs[k] > 1 ? 1 : 0) * proj.jobs[k]));
+    if (G.society.project.k === 'food') for (const k of ['woodcutter', 'builder', 'crafter', 'priest', 'keeper']) q[k] = Math.floor(q[k] * .7);
+  }
   let over = notFood.reduce((t, k) => t + q[k], 0) - (W - Math.ceil(W * .5));
   for (const k of ['crafter', 'woodcutter', 'builder', 'priest', 'keeper', 'healer', 'firekeeper']) {
     if (over <= 0) break;
@@ -167,8 +174,10 @@ export function winterForesight() {
 }
 
 function planJobs(v) {
-  const workers = G.people.filter(p => age(p) >= ADULT && age(p) < OLD);
-  for (const p of G.people) if (age(p) < ADULT || age(p) >= OLD) p.job = '';
+  // Someone punished with work for the village does that work until the punishment is over.
+  for (const p of G.people) if (p.duty > G.T && p.dutyJob) p.job = p.dutyJob;
+  const workers = G.people.filter(p => age(p) >= ADULT && age(p) < OLD && !(p.duty > G.T));
+  for (const p of G.people) if ((age(p) < ADULT || age(p) >= OLD) && !(p.duty > G.T)) p.job = '';
   const { q, needs, wood, foresight } = jobQuotas(workers);
   // Keep people in jobs that are still wanted (most skilled stay), free the rest.
   const left = { ...q }, free = [];

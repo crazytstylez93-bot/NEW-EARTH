@@ -40,10 +40,10 @@ npm run e2e            # builds, then drives the real page in headless Chromium 
 |---|---|
 | `core/` | constants, seedable random numbers, the calendar (36-day year, 4 seasons) |
 | `state.js` | the world `G`, shared UI state, `hooks` (the only way the simulation talks to the UI) |
-| `data/` | **knowledge** (`knowledge.js`) and **items, buildings, recipes** (`registry.js`) as plain data |
+| `data/` | **knowledge** (`knowledge.js`), **items, buildings, recipes** (`registry.js`) and **society**: customs, punishments, projects, festivals, story shapes (`society.js`) as plain data |
 | `world/` | terrain, objects and their indexes, pathfinding |
-| `sim/` | people, housing (who lives in which hut, at most 8), the village planner (jobs, foresight, what to build), food (reserves, births), spoilage, skills, health (illness, wounds, herbs), learning (watching, teaching at home), the research tree in motion (`research.js`: discovery, loss, writing, the Voice's hints and myths) and what knowledge does (`tech.js`), ecology (herds, soil, forest), disasters, construction sites, **actions** (`defineAction`, more in `actions-more.js`), rule brain, world step, the devil |
-| `ai/` | Claude access, plan validation + per-person world rules (`plan.js`), minds, the shrine conversation, the world judge (`judge.js`: what the Lord's words and villagers' experiments mean for the research tree) |
+| `sim/` | people, housing (who lives in which hut, at most 8), the village planner (jobs, foresight, what to build), food (reserves, births), spoilage, skills, health (illness, wounds, herbs), learning (watching, teaching at home), the research tree in motion (`research.js`: discovery, loss, writing, the Voice's hints and myths, the pace of history) and what knowledge does (`tech.js`), houses, lineage and inheritance (`clans.js`), leaders, customs, crimes and judgement (`society.js`), trade (`trade.js`), culture: language, place names, stories, festivals, art (`culture.js`), life events other systems listen to (`life.js`), ecology (herds, soil, forest), disasters, construction sites, **actions** (`defineAction`, more in `actions-more.js` and `actions-society.js`), rule brain, world step, the devil |
+| `ai/` | Claude access, plan validation + per-person world rules (`plan.js`), minds, the shrine conversation, the world judge (`judge.js`: what the Lord's words and villagers' experiments mean for the research tree), the council's mind (`council.js`) |
 | `persist/` | save format and migrations (`migrate.js`), IndexedDB/localStorage (`storage.js`) |
 | `render/`, `ui/` | canvas drawing; panels, input, time controls |
 | `main.js` | start-up and the frame loop |
@@ -62,6 +62,8 @@ The simulation (`core`, `data`, `world`, `sim`, `ai`, `persist/migrate.js`) neve
   and always by experiment or a hint from the Voice; `shownBy` says which work lets others learn it by watching;
   `fx` says what it changes (see the header of that file), `later` what it will do in a later phase; `words` let
   the Lord's words be matched without the AI.
+- **A custom, punishment, village project, festival or kind of story:** add it to `src/data/society.js`. The
+  leaders' rules (`sim/society.js`), the council's AI prompt and the Society tab pick it up.
 - **A change to the save shape:** bump `SAVE_VERSION` in `src/persist/migrate.js` and add `MIGRATIONS[oldVersion]`,
   plus a test in `tests/unit/save.test.mjs`.
 

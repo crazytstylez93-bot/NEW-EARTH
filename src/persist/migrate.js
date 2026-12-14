@@ -5,7 +5,7 @@
 import { START_KNOWLEDGE } from '../data/knowledge.js';
 import { fillSkills } from '../sim/skills.js';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 export const OLDEST_SUPPORTED = 2;
 
 // Fields that only exist while the game runs.
@@ -57,6 +57,13 @@ export const MIGRATIONS = {
     }
     if (!Array.isArray(g.myths)) g.myths = [];
     g.v = 6;
+    return g;
+  },
+  // v6 → v7: society (Phase 3). Houses, leaders, customs and culture start from nothing and are set up when the
+  // world runs (sim/world.js restoreWorld, then once a day): the adults found houses, the elders choose a chief.
+  6(g) {
+    for (const p of g.people || []) { if (p.rep === undefined) p.rep = 50; if (!Array.isArray(p.stories)) p.stories = []; }
+    g.v = 7;
     return g;
   },
 };

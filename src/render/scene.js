@@ -1,4 +1,5 @@
 // One frame: terrain, season tint, water, objects/people/animals by depth, labels, weather, night lights.
+import { placeName } from '../sim/culture.js';
 import { W, H, TS, clamp, hash2 } from '../core/util.js';
 import { DAY, seasonIdx, doyOf, nightAmt } from '../core/time.js';
 import { G, ui, age } from '../state.js';
@@ -50,6 +51,8 @@ export function render(now){
   // butterflies
   for(const b of butterflies){b.a+=.02;b.x+=Math.cos(b.a)*.012;b.y+=Math.sin(b.a*1.3)*.012;const X=b.x*TS,Y=b.y*TS-20+Math.sin(tm*3+b.a)*3,w=Math.abs(Math.sin(tm*14+b.a))*5+1;cx.fillStyle=b.c;cx.beginPath();cx.ellipse(X-w/2,Y,w,3,0,0,7);cx.ellipse(X+w/2,Y,w,3,0,0,7);cx.fill()}
   drawDevil(cx,G.devil,tm);
+  // place names the villagers gave (Phase 3, culture)
+  if(G.culture&&z<=1.6){cx.font=`italic ${13/z}px Georgia,serif`;cx.textAlign='center';for(const p of G.culture.places){if(!p.name)continue;const X=p.x*TS+TS/2,Y=p.y*TS;if(X<vx0||X>vx1||Y<vy0||Y>vy1)continue;const t=placeName(p);cx.fillStyle='rgba(0,0,0,.35)';cx.fillText(t,X+1/z,Y+1/z);cx.fillStyle='rgba(255,250,230,.85)';cx.fillText(t,X,Y)}cx.textAlign='left'}
   // labels and bubbles
   if(z>=.9){for(const[,k,e]of dr){if(k!==1)continue;if(G.set.tags||e.id===ui.sel){cx.font=`${11/z}px system-ui,sans-serif`;const nm=e.name;const w=cx.measureText(nm).width;const yy=e.y*TS-(age(e)<16?40:48)*(age(e)<16?.7:1);cx.fillStyle='rgba(0,0,0,.45)';cx.beginPath();cx.roundRect(e.x*TS-w/2-4/z,yy-10/z,w+8/z,14/z,5/z);cx.fill();cx.fillStyle='#fff';cx.fillText(nm,e.x*TS-w/2,yy)}}
     let nb=0;for(const[,k,e]of dr){if(k!==1||!e.bubble||nb>10)continue;nb++;bubble(cx,e.x*TS,e.y*TS-58*(age(e)<16?.7:1),e.bubble.text,z)}}

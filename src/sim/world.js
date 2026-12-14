@@ -20,6 +20,10 @@ import { updatePerson } from './behaviour.js';
 import { updateDevil } from './devil.js';
 import { villageFx } from './tech.js';
 import { dailyResearch, initTech } from './research.js';
+import { initClans, dailyClans } from './clans.js';
+import { initSociety, dailySociety } from './society.js';
+import { initCulture, dailyCulture } from './culture.js';
+import './actions-society.js';
 
 const BIRTH_GAP = 2 * YEAR;
 
@@ -45,7 +49,7 @@ export function createWorld(seed) {
     p.plan = [{ a: 'raise' }];
   }
   a.mem.push(`${e.name} woke beside me. I feel close to her.`); e.mem.push(`${a.name} woke beside me. I feel close to him.`);
-  initTech();
+  initTech(); initClans(); initSociety(); initCulture();
   chron('Adam and Eva wake in a green valley.', 'f1');
   rebuildIndex(); planVillage();
   return G;
@@ -60,6 +64,9 @@ export function restoreWorld(g) {
   for (const p of G.people) { p.aiBusy = false; if (p.cur && p.cur.a === 'attend') p.cur = null; p.held = false; }
   G.convo = null;
   if (!G.devil.hist) G.devil.hist = [];
+  if (!G.clans) initClans();
+  if (!G.society) initSociety();
+  if (!G.culture) initCulture();
   G.devil.pend = false; G.devil.asked = false;
   return G;
 }
@@ -77,7 +84,8 @@ function hourly(h) {
   if (hod === 0 || !G.ds) G.ds = fmtT(T).slice(0, -6);
   const dry = droughtNow();
   const SM = [.8, 1.2, 1.5, .12][seasonIdx(T)] * (dry ? .4 : 1), tmp = temperature(T) + tempMod(); G.tmp = tmp;
-  if (hod === 1) { spoilDaily(); dailyEcology(); dailyDisasters(); dailyHealth(); dailyFaith(); dailyResearch(); }
+  if (hod === 1) { spoilDaily(); dailyEcology(); dailyDisasters(); dailyHealth(); dailyFaith(); dailyResearch(); dailyClans(); dailyCulture(); }
+  if (hod === 8) dailySociety();
   if (hod === 20) teachAtHome();
   updateHealth(); learnByWatching();
   for (const o of byType.fruit || []) if (o.fruit < 6 && rnd() < .028 * SM) o.fruit++;
