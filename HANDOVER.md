@@ -312,7 +312,7 @@ Phases 0–13 are done ✅. Nothing further is planned yet.
 ## Results at the end (2026-12-14, after Phase 15)
 
 - **Tests:** 168 unit tests and 18 browser checks pass on both builds.
-- **Phase 15 runs:** RUNS_H
+- **Phase 15 runs:** all five survive with 68–201 people at year 101, no deaths from hunger or thirst, 2 from cold (seed 4). With powers (seeds 1 and 2): 131 and 153 people, no deaths from hunger, thirst or cold. No brownouts: the tenders keep the reactor fed.
 
 - **Phase 14 runs** (five seeds, 100 years): all five colonies survive with 65–122 people at year 101. Seed 1 had
   11 deaths from hunger, the other seeds none (Phase 13: none). See the open threads. With powers (`--powers 2`,
@@ -345,8 +345,6 @@ Phases 0–13 are done ✅. Nothing further is planned yet.
 - **Mud brick comes late.** In the five 100-year runs no village learns mud brick before year 100, so the new
   homes, wells and walls show in the second century (or sooner if the Lord teaches it). `--teach` in
   `tests/sim.mjs` tries them earlier.
-- **One browser check failed once** on the dist build in Phase 15 and passed on four reruns; a timing flake, not
-  pinned down. Watch for it.
 - **Next: Phase 16 (the alien world).** Many species (grazers, predators, swarms, plants that help or harm),
   untested food, the colony's encyclopedia, art and sound. Then Phases 17–19 (see the colony plan in `ROADMAP.md`).
 - The live page runs the Phase 14 build, titled "Eden - A New World" (published 2026-12-14 with the owner's yes).

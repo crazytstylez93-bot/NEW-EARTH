@@ -130,7 +130,7 @@ body.nopanel #top{right:12px}
 /* news cards */
 #news{position:fixed;left:12px;bottom:14px;display:flex;flex-direction:column;gap:8px;z-index:6;max-width:min(430px,calc(100% - 24px));pointer-events:none;transition:bottom .4s}
 #news .card{pointer-events:auto;cursor:pointer;display:flex;gap:10px;align-items:center;background:var(--panel);backdrop-filter:blur(6px);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:14px;padding:8px 12px 10px 8px;box-shadow:0 8px 22px rgba(0,0,0,.35);position:relative;overflow:hidden;animation:cardIn .55s var(--spring) both}
-#news .card.out{animation:cardOut .38s ease forwards}
+#news .card.out{animation:cardOut .38s ease forwards;pointer-events:none}
 #news .ic{font-style:normal;font-size:20px;width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);animation:pop .6s .15s var(--spring) both}
 #news .tx{font-size:13px}
 #news .tm{position:absolute;left:0;bottom:0;height:3px;width:100%;background:currentColor;opacity:.35;transform-origin:left;animation:tm var(--life) linear forwards}

@@ -851,19 +851,21 @@ What was built:
   in colonies are now named old age, hunger or illness correctly, and the run report keeps them apart
   ("colony: …"). Eden's own stores stayed full throughout.
 - **Fixed on the way:** the dark terminal turns people away; the AI minds are told about the reactor and see a
-  dark terminal in a brownout.
+  dark terminal in a brownout. A news card fading out still caught clicks meant for the world (it made
+  a browser check fail now and then); now it lets them through. The run report shows fuel fed, brownouts and
+  sleepers woken.
 - Saves are version 16: older Phase 14 saves gain a reactor with 40 fuel and six sleepers.
 - Tests: 15 new unit tests (`tests/unit/phase15.test.mjs`); the grace test now checks that faith no longer gives
   energy. 168 unit tests pass, and 18 browser checks on both builds.
-- **100-year runs** (five seeds, `--lord 4`): RUNS_A
-- **With the stand-in ORA using its powers** (`--lord 4 --powers 2`, seeds 1 and 2): RUNS_B
+- **100-year runs** (five seeds, `--lord 4`): every colony survives, with 68, 85, 134, 201 and 82 people at year 101 (Phase 14: 117, 97, 122, 65, 94; 570 in all against 495). Nobody died of hunger or thirst (Phase 14: 11 "hunger" deaths in seed 1, see step 78); 2 died of cold in seed 4, the biggest colony. The reactor was kept fed without help: a 40-year check of seed 4 had 4,656 fuel fed in and no brownout.
+- **With the stand-in ORA using its powers** (`--lord 4 --powers 2`, seeds 1 and 2): both survive, with 131 and 153 people at year 101 (Phase 14: 78 and 118), and nobody died of hunger, thirst or cold. The stand-in woke 4 and 6 sleepers, fabricated 9–10 sets of tools and flew 10 drones; it gives the storm warning whenever it can (356 times), which is more than a player would. No brownouts (40-year check of seed 1: none). The run report now shows fuel fed, brownouts and sleepers woken.
 
 ## Log
 - **2026-12-14** – Phase 15 done (steps 74–78 as one piece): Power. ORA runs on a bioreactor fed with biomass
   from the alien grass; energy comes from the reactor instead of faith; brownouts darken the terminal until it is
   fed again; reactor tenders; electric light near the wreck; seven new powers (scan, analyse, storm warning,
   fabricate tools, survey drone, defence field, wake a sleeper) and six sleepers in the cryo pod; biofuel; seven
-  deeds. The Phase 14 hunger deaths were in a far colony (now reported apart). Saves are version 16. RUNS_LOG
+  deeds. The Phase 14 hunger deaths were in a far colony (now reported apart). Saves are version 16. Five 100-year runs all survive (68–201 people, no deaths from hunger or thirst; with powers 131 and 153) and no brownouts.
   Tests: 168 unit tests and 18 browser checks pass on both builds. Not published yet: waiting for the owner's yes.
 - **2026-12-14** – Phase 14 done (steps 69–73 as one piece): Landfall. Eden is now an alien planet. The land is
   four times as large and drawn in pieces; five crew of the Asterion walk out of the wreck; the player is ORA, the

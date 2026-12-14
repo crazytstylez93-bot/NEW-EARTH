@@ -307,7 +307,7 @@ const years = (pg, n) => pg.evaluate(n => { const E = __eden, G = E.G, end = G.T
     assert.ok(await pg.evaluate(() => __eden.G.lord.used.sign === 1), 'the rainbow was worked');
     await pg.click('#powers [data-pw=bolt]');
     assert.equal(await pg.evaluate(() => document.body.classList.contains('aiming')), true, 'lightning waits for a place');
-    await pg.mouse.click(300, 400);
+    await pg.mouse.click(700, 400);   // right of the news cards, which take clicks of their own
     assert.ok(await pg.evaluate(() => __eden.G.lord.used.bolt === 1), 'and strikes where clicked');
     assert.equal(await pg.evaluate(() => document.body.classList.contains('aiming')), false);
     await pg.keyboard.press('b');

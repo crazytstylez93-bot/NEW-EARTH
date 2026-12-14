@@ -131,7 +131,7 @@ for (const seed of SEEDS) {
   }
   const ms = Date.now() - t0, yearsRun = (G.T - start) / YEAR;
   const result = { seed, years: +yearsRun.toFixed(1), survived: G.people.length > 0, ms, final: snapshot(), deathCauses: causes(), firsts: G.firsts, rows };
-  console.log(`${result.survived ? 'survived' : 'DIED OUT after ' + yearsRun.toFixed(1) + ' years'} · ${(ms / 1000).toFixed(1)} s · deaths by cause ${JSON.stringify(result.deathCauses)}${POWERS ? ' · miracles ' + JSON.stringify(G.lord.used) : ''}${G.market && G.market.total ? ' · imports ' + JSON.stringify(Object.fromEntries(Object.entries(G.market.imports).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).map(([g, n]) => [g, Math.round(n)]))]))) + ' · camps ' + liveCamps().map(c => `${c.good}×${c.trips}`).join(' ') : ''}`);
+  console.log(`${result.survived ? 'survived' : 'DIED OUT after ' + yearsRun.toFixed(1) + ' years'} · ${(ms / 1000).toFixed(1)} s · deaths by cause ${JSON.stringify(result.deathCauses)}${G.power ? ` · reactor fed ${Math.round(G.power.fed)}, brownouts ${G.power.brownouts}, woken ${G.power.woken}` : ''}${POWERS ? ' · miracles ' + JSON.stringify(G.lord.used) : ''}${G.market && G.market.total ? ' · imports ' + JSON.stringify(Object.fromEntries(Object.entries(G.market.imports).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).map(([g, n]) => [g, Math.round(n)]))]))) + ' · camps ' + liveCamps().map(c => `${c.good}×${c.trips}`).join(' ') : ''}`);
   fs.writeFileSync(new URL(`./out/sim-seed${seed}.json`, import.meta.url), JSON.stringify(result, null, 1));
   if (!result.survived) failed = true;
 }
