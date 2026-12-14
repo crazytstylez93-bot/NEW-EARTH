@@ -403,6 +403,16 @@ What was built:
 ---
 
 ## Log
+- **2026-12-14** – Phase 5 done (steps 33–39 as one piece): a world of 81 × 81 regions around Eden made from the
+  seed, boats from raft to galley, voyages that explore, fetch ore, trade and found colonies, two-level
+  pathfinding with sea roads, knowledge of far lands that dies with those who saw it unless charted on maps, ore
+  that unlocks metal, coins, colonies run as numbers once a day (with altars, prayers from afar, quarrels, raids and
+  independence), sects leaving to found their own, roads worn by feet, a world map (M) and a World tab. Tests: 96
+  unit tests and 11 browser checks pass on both builds. 100-year runs, five seeds, stand-in Lord every 4 days: all
+  survive with 196–274 people, health 85–97, 30–33 of 63 known; every village learns the raft (two the canoe) and
+  makes 2–10 voyages, knowing 45–126 regions; seed 3 founds a small colony by canoe. Sail and galleys are late
+  (era 3–4), so the full sea age comes after the first century: a test run that hands the village sail at year 35
+  reaches 868 regions, 17 voyages, 10 finds (tin, amber), a colony and trade with it by year 106. Next: Phase 6.
 - **2026-12-14** – Phase 4 done (steps 24–32 as one piece): typed prayers, religions from the Lord's words as
   understood, teachings that drift until written, sects and false prophets, commandments kept by faith, practice
   (worship, offerings, mourning, pilgrimage, blessings, rest days), signs, altars, standing stones and temples, a
