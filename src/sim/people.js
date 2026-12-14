@@ -118,16 +118,16 @@ export function birth(m) {
   if (rnd() < .012 + (m.health < 50 ? .04 : 0) && age(m) > 16) die(m, 'childbirth');
 }
 
-export function die(p, cause) {
+export function die(p, cause, away) {   // away: died beyond the sea (no grave here)
   if (!p.alive) return;
   p.alive = false; G.stats.deaths++;
   const a = age(p);
-  chron(`${p.name} died at ${Math.floor(a)} (${cause}).`, 'd1');
+  chron(`${p.name} died at ${Math.floor(a)} (${cause})${away ? ' beyond the sea' : ''}.`, 'd1');
   G.dead.push({ id: p.id, name: p.name, born: p.born, died: G.T, cause, parents: p.parents, clan: p.clan || 0, gen: p.gen || 0 });
   if (G.dead.length > 400) G.dead.shift();
   emit('death', p, cause);
   const gx = Math.floor(p.x), gy = Math.floor(p.y);
-  if (!occ[gy * W + gx] && G.objs.length < 4000 && G.dead.length < 200) addObj('grave', gx, gy, { name: p.name, y: Math.floor(a) });
+  if (!away && !occ[gy * W + gx] && G.objs.length < 4000 && G.dead.length < 200) addObj('grave', gx, gy, { name: p.name, y: Math.floor(a) });
   if (G.convo && G.convo.pid === p.id) endConvo(true);
   for (const q of G.people) {
     if (q === p || !q.alive) continue;

@@ -23,6 +23,7 @@ import { $, toast } from './dom.js';
 import { saveWorld } from './save.js';
 import { renderSociety, villagerSociety } from './society-panel.js';
 import { renderFaith, villagerFaith } from './faith-panel.js';
+import { renderWorld, drawMini, drawBig, openMap } from './world-panel.js';
 import { QUESTIONS } from '../data/faith.js';
 
 // How long the village could eat from what it has put by. Fewer children are born below three years.
@@ -184,7 +185,7 @@ export function renderOptions(){
 }
 $('tabBody').addEventListener('pointerdown',e=>{
   const s=e.target.closest('[data-sel]');if(s){selectP(+s.dataset.sel);return}
-  const t=e.target.closest('[data-tech]');if(t){if(ui.tab!=='tree'){ui.tech=t.dataset.tech;setTab('tree')}else ui.tech=ui.tech===t.dataset.tech?null:t.dataset.tech;panel.force=true;lastHtml={};return}
+  if(e.target.id==='wmini'){openMap();return}const t=e.target.closest('[data-tech]');if(t){if(ui.tab!=='tree'){ui.tech=t.dataset.tech;setTab('tree')}else ui.tech=ui.tech===t.dataset.tech?null:t.dataset.tech;panel.force=true;lastHtml={};return}
   const b=e.target.closest('[data-act]');if(!b)return;const p=personById(ui.sel);if(!p)return;
   if(b.dataset.act==='follow')ui.follow=ui.follow===p.id?null:p.id;if(b.dataset.act==='call')startConvo(p.id);
 });
@@ -193,7 +194,7 @@ function renderShrine(){
   const ss=$('shrineState');ss.textContent=!G.shrineBuilt?'being raised…':G.contacted?'The Lord is known':'silent';
   const ib=$('inbox');
   if(!G.shrineBuilt){ib.innerHTML='<div class="note">Adam and Eva are raising a shrine of stones. When it is done, you may speak to them here.</div>'}
-  else{const list=G.inbox.slice(-20).reverse();const h=list.map(m=>`<div class="msg ${m.answered?'done':''}"><span class="who">${m.kind&&QUESTIONS[m.kind]&&m.kind!=='other'?`<span title="${QUESTIONS[m.kind].label}">${QUESTIONS[m.kind].icon}</span> `:''}${esc(m.name)}${m.at?` <span class="note">at ${esc(m.at)}</span>`:''}</span><span class="when">${fmtT(m.t)}</span><div>“${esc(m.text)}”</div>${!m.answered&&personById(m.pid)?`<div class="row"><button data-ans="${m.id}">Answer</button></div>`:''}</div>`).join('')||'<div class="note">No prayers yet. You can call someone to the shrine below.</div>';
+  else{const list=G.inbox.slice(-20).reverse();const h=list.map(m=>`<div class="msg ${m.answered?'done':''}"><span class="who">${m.kind&&QUESTIONS[m.kind]&&m.kind!=='other'?`<span title="${QUESTIONS[m.kind].label}">${QUESTIONS[m.kind].icon}</span> `:''}${esc(m.name)}${m.at?` <span class="note">at ${esc(m.at)}</span>`:''}</span><span class="when">${fmtT(m.t)}</span><div>“${esc(m.text)}”</div>${!m.answered&&(personById(m.pid)||m.remote)?`<div class="row"><button data-ans="${m.id}">Answer</button></div>`:''}</div>`).join('')||'<div class="note">No prayers yet. You can call someone to the shrine below.</div>';
     if(lastHtml.inbox!==h){ib.innerHTML=h;lastHtml.inbox=h}}
   ib.style.display=G.convo?'none':'flex';
   const sel=$('callSel');const opts=G.people.slice().sort((a,b)=>a.name.localeCompare(b.name));const sig=opts.map(p=>p.id).join(',')+'|'+(sel.dataset.sig||'');
@@ -201,7 +202,7 @@ function renderShrine(){
   $('callBtn').disabled=!G.shrineBuilt||!!ui.skip;
   document.querySelector('.callrow').style.display=G.convo?'none':'flex';
 }
-$('inbox').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-ans]');if(!b)return;const m=G.inbox.find(x=>x.id===+b.dataset.ans);if(m)startConvo(m.pid)});
+$('inbox').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-ans]');if(!b)return;const m=G.inbox.find(x=>x.id===+b.dataset.ans);if(m)startConvo(m.pid,m.remote)});
 $('callBtn').onclick=()=>{const v=+$('callSel').value;if(v)startConvo(v)};
 export function renderConvo(force){
   const c=G.convo,box=$('convo');box.classList.toggle('show',!!c);if(!c){return}
@@ -218,5 +219,6 @@ export function uiTick(now){
   if(now-lastUI<250&&!panel.force)return;lastUI=now;panel.force=false;
   $('clk').textContent=`Year ${yearOf(G.T)} · ${SEASONS[seasonIdx(G.T)]} ${doyOf(G.T)%9+1}/9`;$('clk2').textContent=`${String(hourOf(G.T)).padStart(2,'0')}:${String(Math.floor(G.T%60)).padStart(2,'0')}`;$('pop').textContent=`Pop ${G.people.length} · ${Math.round(temperature(G.T))}°C`;
   renderShrine();if(G.convo)renderConvo();
-  if(ui.tab==='vil')renderVillager();else if(ui.tab==='ppl')renderPeople();else if(ui.tab==='vg')renderVillage();else if(ui.tab==='chr')renderChron();else if(ui.tab==='tree')renderTree();else if(ui.tab==='soc'){const h=renderSociety();if(lastHtml.soc!==h){$('tabBody').innerHTML=h;lastHtml.soc=h}}else if(ui.tab==='fth'){const h=renderFaith();if(lastHtml.fth!==h){$('tabBody').innerHTML=h;lastHtml.fth=h}}
+  if(ui.tab==='vil')renderVillager();else if(ui.tab==='ppl')renderPeople();else if(ui.tab==='vg')renderVillage();else if(ui.tab==='chr')renderChron();else if(ui.tab==='tree')renderTree();else if(ui.tab==='soc'){const h=renderSociety();if(lastHtml.soc!==h){$('tabBody').innerHTML=h;lastHtml.soc=h}}else if(ui.tab==='fth'){const h=renderFaith();if(lastHtml.fth!==h){$('tabBody').innerHTML=h;lastHtml.fth=h}}else if(ui.tab==='wld'){const h=renderWorld();if(lastHtml.wld!==h){$('tabBody').innerHTML=h;lastHtml.wld=h}drawMini()}
+  drawBig();
 }

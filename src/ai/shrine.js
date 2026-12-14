@@ -10,15 +10,22 @@ import { KNOWLEDGE } from '../data/knowledge.js';
 import { QUESTIONS } from '../data/faith.js';
 import { faithFromWords } from './faith-judge.js';
 import { the, religionOf } from '../sim/faith.js';
+import { remoteSpeaker, remoteDone } from '../sim/explore.js';
 
-export function startConvo(pid) {
+// remote: the id of a colony far away; its people pray at their own altar and are heard at once (sim/explore.js).
+export function startConvo(pid, remote) {
   if (!G.shrineBuilt) { hooks.toast('The shrine is not finished yet.'); return; }
   if (ui.skip) { hooks.toast('Stop skipping first.'); return; }
+  if (remote && !personById(pid)) {
+    if (G.convo) { hooks.toast('You can only speak to one person at a time. Let them go first.'); return; }
+    const r = remoteSpeaker(remote, pid); if (!r) { hooks.toast('No one by that name lives there any more.'); return; }
+    G.pmap.set(r.id, r);
+  }
   const p = personById(pid); if (!p) return;
   if (G.convo && G.convo.pid !== pid) { hooks.toast('You can only speak to one person at a time. Let them go first.'); return; }
   // The latest thing they asked, if it was a particular question (sim/faith.js typedPrayer).
   const asked = G.inbox.filter(m => m.pid === pid && !m.answered).pop();
-  if (!G.convo) G.convo = { pid, hist: [], busy: false, arrived: false, lastT: G.T, q: asked && asked.kind && asked.kind !== 'other' ? { kind: asked.kind, ref: asked.ref, text: asked.text } : null };
+  if (!G.convo) G.convo = { pid, remote: p.remote || 0, hist: [], busy: false, arrived: !!p.remote, lastT: G.T, q: asked && asked.kind && asked.kind !== 'other' ? { kind: asked.kind, ref: asked.ref, text: asked.text } : null };
   p.asleep = false; p.held = false; p.kneel = false; p.path = []; p.cur = { a: 'attend' };
   for (const m of G.inbox) if (m.pid === pid) m.answered = true;
   hooks.convoChanged(true);
@@ -29,7 +36,8 @@ export function convoArrived() { if (!G.convo) return; G.convo.arrived = true; G
 export function endConvo(silent) {
   const c = G.convo; if (!c) return;
   const p = personById(c.pid); G.convo = null;
-  if (p) { p.held = false; p.kneel = false; if (p.cur && p.cur.a === 'attend') p.cur = null; p.urgent = true; }
+  if (p && c.remote) { remoteDone(p); G.pmap.delete(p.id); }
+  else if (p) { p.held = false; p.kneel = false; if (p.cur && p.cur.a === 'attend') p.cur = null; p.urgent = true; }
   hooks.convoChanged();
   if (!silent) hooks.toast('You let them go.');
 }
@@ -50,7 +58,7 @@ export async function sendToPerson(text) {
   if (ai.sample && G.set.ai) {
     try {
       const lines = c.hist.slice(0, -1).slice(-8).map(h => h.who === 'lord' ? `The voice said: "${h.text}"` : `${p.name} said: "${h.text}"`).join('\n');
-      const prompt = `You play ${p.name}, a villager in a living-world simulation, kneeling at the stone shrine they built. A mysterious voice that calls itself "The Lord" now speaks to ${p.name}. ${religionOf(p) ? `${p.name} follows ${the(religionOf(p))}, who believe the voice is the Voice that made the valley; they hear it through that faith.` : `${p.name} knows nothing of gods or religion.`} They interpret the voice as they would given their own personality, mood, needs and memories. They may misunderstand, add their own meaning, doubt, fear, revere, bargain or even disagree. They do not repeat the words perfectly: they say what THEY understood.\n\nPERSON:\n${JSON.stringify(describe(p))}\n\n${c.q && c.hist.length <= 1 ? `${p.name} HAD COME TO ASK (${QUESTIONS[c.q.kind].label}): "${c.q.text}"\n` : ''}CONVERSATION SO FAR:\n${lines || '(this is the first thing the voice has ever said)'}\nThe Lord says now: "${text}"\n\nOUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person, at most 60 words, beginning with how they understood the Lord's words in their own terms, and ending with a NEW question or request of their own that has not been asked before","will_tell":"what ${p.name} intends to tell the other villagers about this, in their own version, at most 30 words","feeling":"one or two words","trust":-10 to 10}`;
+      const prompt = `You play ${p.name}, a villager in a living-world simulation, ${p.remote ? 'kneeling at the altar of their own small settlement far beyond the sea from Eden' : 'kneeling at the stone shrine they built'}. A mysterious voice that calls itself "The Lord" now speaks to ${p.name}. ${religionOf(p) ? `${p.name} follows ${the(religionOf(p))}, who believe the voice is the Voice that made the valley; they hear it through that faith.` : `${p.name} knows nothing of gods or religion.`} They interpret the voice as they would given their own personality, mood, needs and memories. They may misunderstand, add their own meaning, doubt, fear, revere, bargain or even disagree. They do not repeat the words perfectly: they say what THEY understood.\n\nPERSON:\n${JSON.stringify(describe(p))}\n\n${c.q && c.hist.length <= 1 ? `${p.name} HAD COME TO ASK (${QUESTIONS[c.q.kind].label}): "${c.q.text}"\n` : ''}CONVERSATION SO FAR:\n${lines || '(this is the first thing the voice has ever said)'}\nThe Lord says now: "${text}"\n\nOUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person, at most 60 words, beginning with how they understood the Lord's words in their own terms, and ending with a NEW question or request of their own that has not been asked before","will_tell":"what ${p.name} intends to tell the other villagers about this, in their own version, at most 30 words","feeling":"one or two words","trust":-10 to 10}`;
       res = parseJ(await callAI(prompt, 'default'));
     } catch (e) { res = null; }
   }

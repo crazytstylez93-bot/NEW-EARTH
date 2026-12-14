@@ -45,6 +45,7 @@ export const PROJECTS = {
   learning: { label: 'teach the young', text: 'Teach what we know and try new ways.', teach: 3, experiment: 2 },
   crafts: { label: 'crafts and trade', text: 'Make jars and tools and trade what we have to spare.', jobs: { crafter: 1.6 }, barter: 3 },
   feast: { label: 'a feast', text: 'Hold a feast together, to mend quarrels and give thanks.', feast: true },
+  explore: { label: 'beyond the sea', text: 'Build boats and send people out to find new land, ore and trade.', jobs: { builder: 1.3, woodcutter: 1.2 }, explore: 3 },
 };
 
 // Festivals: their kinds, when they fall and what reasons the village gives for them.
@@ -68,5 +69,7 @@ export const STORY_KINDS = {
   discovery: { title: 'The gift of {thing}', base: '{who} found out how to make {thing}.', grand: ['a wise ancestor', 'one taught by the Voice'] },
   chief: { title: 'The first chief', base: 'The elders chose {who} to lead the village.', grand: ['the first chief', 'the great chief of old'] },
   exile: { title: 'The one driven out', base: '{who} broke the custom again and again and was driven out.', grand: ['the wicked one', 'the one cursed by all'] },
+  voyage: { title: 'The voyage to {thing}', base: '{who} crossed the water for {n} days and came to {thing}.', grand: ['the first sailor', 'the one who crossed the great water'] },
+  colony: { title: 'The founding of {thing}', base: '{who} led {n} people over the water to found {thing}.', grand: ['the founder of the far people', 'the mother and father of {thing}'] },
   voice: { title: 'A word of the Voice', base: '{who} heard the Voice speak of {thing}.', grand: ['a seer of old', 'the one who spoke with the Voice'] },
 };

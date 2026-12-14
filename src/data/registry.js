@@ -25,6 +25,15 @@ export const ITEMS = {
   salt: { label: 'sea salt' },
   jar: { label: 'clay jar' },
   spear: { label: 'spear', tool: true, giveable: false },
+  // From beyond the sea (Phase 5)
+  copper_ore: { label: 'copper ore' },
+  tin: { label: 'tin' },
+  iron_ore: { label: 'iron ore' },
+  gold: { label: 'gold' },
+  obsidian: { label: 'obsidian' },
+  amber: { label: 'amber' },
+  furs: { label: 'furs' },
+  coin: { label: 'coins', cap: 40 },
 };
 // How food is preserved: which raw foods, the result, the knowledge, and what else it needs.
 export const PRESERVE = {
@@ -64,6 +73,10 @@ export const BUILDINGS = {
   stones: {
     label: 'Standing stones', article: 'a ring of standing stones', cost: { stone: 14 }, time: 420, requires: ['megaliths'], holy: true,
     doc: 'great stones that mark the turning of the year; preaching there moves hearts', init: () => ({}),
+  },
+  boat: {
+    label: 'Boat', article: 'a boat', cost: { wood: 8 }, time: 240, requires: ['raft'],
+    doc: 'a boat on the beach, for voyages beyond the sea (the village decides who goes)', init: () => ({ boat: 'raft' }),
   },
   temple: {
     label: 'Temple', article: 'a stone temple', cost: { stone: 30, wood: 10 }, time: 900, requires: ['temples'], holy: true,

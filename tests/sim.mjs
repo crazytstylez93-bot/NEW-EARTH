@@ -20,6 +20,8 @@ import { foodYears } from '../src/sim/food.js';
 import { DAY } from '../src/core/time.js';
 import { addObj, findClear } from '../src/world/objects.js';
 import { hearLord, answerTyped, matchTenets, liveReligions, followers } from '../src/sim/faith.js';
+import { worldStats, bestBoat } from '../src/sim/explore.js';
+import { roadInfo } from '../src/sim/roads.js';
 const jobsText = () => { const c = {}; for (const p of G.people) if (p.job) c[p.job] = (c[p.job] || 0) + 1; return Object.entries(c).map(([k, v]) => k[0] + k[1] + v).join(' '); };
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : def; };
@@ -59,13 +61,15 @@ function snapshot() {
     cases: (G.society ? G.society.cases.length : 0) + '/' + ((G.society && G.society.hidden) || 0),
     norms: G.society ? Object.keys(G.society.norms).length : 0,
     trades: G.trades || 0,
+    world: (() => { const w = worldStats(); return `${bestBoat() || '-'} ${w.known}k ${w.voyages}v ${w.found}f ${w.settlements}s/${w.colonists}c`; })(),
+    roads: `${roadInfo.trails}/${roadInfo.roads}`,
     faiths: G.faith ? `${liveReligions().length}r ${liveReligions().filter(r => r.parent).length}s ${G.people.filter(p => p.religion).length}f ${G.faith.signN || 0}g` : '-',
     culture: G.culture ? `${G.culture.places.filter(p => p.name).length}p ${G.culture.stories.filter(s => !s.lost).length}s ${G.culture.festivals.length}f ${G.culture.art.length}a` : '-',
   };
 }
 
 const causes = () => G.dead.reduce((m, d) => (m[d.cause] = (m[d.cause] || 0) + 1, m), {});
-const cols = ['year', 'pop', 'adults', 'births', 'deaths', 'huts', 'maxInHut', 'homeless', 'fields', 'storedFood', 'foodYears', 'wood', 'health', 'faith', 'known', 'era', 'lost', 'rule', 'houses', 'cases', 'norms', 'trades', 'culture', 'faiths'];
+const cols = ['year', 'pop', 'adults', 'births', 'deaths', 'huts', 'maxInHut', 'homeless', 'fields', 'storedFood', 'foodYears', 'wood', 'health', 'faith', 'known', 'era', 'lost', 'rule', 'houses', 'cases', 'norms', 'trades', 'culture', 'faiths', 'world', 'roads'];
 const pad = (v, w) => String(v).padStart(w);
 
 let failed = false;

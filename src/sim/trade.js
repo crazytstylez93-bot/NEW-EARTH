@@ -15,9 +15,10 @@ import { villageKnows } from './tech.js';
 import { openCase, bumpRep } from './society.js';
 
 // What things are worth, in a day's handful of berries.
-export const VALUE = { cooked: 3, meat: 3, fish: 2, berries: 1, fruit: 1, crop: 2, smoked: 4, dried: 3, salted: 4, wood: 1, stone: 1, seeds: 1, herbs: 2, clay: 1, salt: 2, jar: 6, spear: 8 };
+export const VALUE = { cooked: 3, meat: 3, fish: 2, berries: 1, fruit: 1, crop: 2, smoked: 4, dried: 3, salted: 4, wood: 1, stone: 1, seeds: 1, herbs: 2, clay: 1, salt: 2, jar: 6, spear: 8,
+  copper_ore: 4, tin: 5, iron_ore: 4, gold: 12, obsidian: 3, amber: 6, furs: 4, coin: 1 };   // from beyond the sea (Phase 5)
 // What someone keeps for themselves before they will trade it away.
-const KEEP = { wood: 6, stone: 3, seeds: 3, herbs: 3, clay: 3, salt: 2, jar: 1, spear: 1 };
+const KEEP = { coin: 0, wood: 6, stone: 3, seeds: 3, herbs: 3, clay: 3, salt: 2, jar: 1, spear: 1 };
 export const spare = (p, k) => Math.max(0, inv(p, k) - (FOOD.includes(k) ? Math.max(0, 6 - (foodCount(p) - inv(p, k))) : KEEP[k] ?? 2));
 
 // How much p thinks n of k is worth: guesses are rough until people can count and measure.

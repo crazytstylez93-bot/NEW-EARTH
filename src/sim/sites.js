@@ -6,7 +6,8 @@ import { knowsAll } from '../data/knowledge.js';
 import { byType, addObj, delObj, findSite } from '../world/objects.js';
 import { inv } from './people.js';
 import { settleNewHut } from './housing.js';
-import { villageFx } from './tech.js';
+import { villageFx, villageKnows } from './tech.js';
+import { BOATS, BOAT_ORDER } from '../data/world.js';
 
 export const canBuild = (p, kind) => !!BUILDINGS[kind] && knowsAll(p, BUILDINGS[kind].requires);
 
@@ -24,6 +25,8 @@ export function completeSite(s, p) {
   const kind = s.kind, b = BUILDINGS[kind];
   delObj(s);
   const o = addObj(kind, s.x, s.y, b.init());
+  if (s.extra) Object.assign(o, s.extra);
+  else if (kind === 'boat') for (const k of BOAT_ORDER) if (villageKnows(BOATS[k].know)) o.boat = k;   // the best boat they know how to make
   if (kind === 'hut') settleNewHut(o, s.forIds);
   if (p) { remember(p, `I helped build a ${kind}.`); p.mood += 6; }
   if (!G.firsts[kind]) { G.firsts[kind] = 1; chron(`${p ? p.name : 'The villagers'} finished the first ${(b.label || kind).toLowerCase()}.`, b.holy ? 'pk' : 'f1'); }

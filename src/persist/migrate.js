@@ -5,7 +5,7 @@
 import { START_KNOWLEDGE } from '../data/knowledge.js';
 import { fillSkills } from '../sim/skills.js';
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 export const OLDEST_SUPPORTED = 2;
 
 // Fields that only exist while the game runs.
@@ -76,6 +76,13 @@ export const MIGRATIONS = {
       if (p.heard === undefined) p.heard = 0;
     }
     g.v = 8;
+    return g;
+  },
+  // v8 → v9: the wide world (Phase 5). The world beyond the sea, voyages, colonies and roads start from nothing
+  // when the world runs (sim/world.js restoreWorld): the village knows only Eden until someone sails out.
+  8(g) {
+    for (const p of g.people || []) { if (p.voyage === undefined) p.voyage = 0; p.aboard = false; }
+    g.v = 9;
     return g;
   },
 };

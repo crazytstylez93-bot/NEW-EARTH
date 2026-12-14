@@ -16,6 +16,8 @@ import { $, toast } from './ui/dom.js';
 import { setTab, renderConvo, uiTick, resetPanels, lastHtml } from './ui/panels.js';
 import { setSpeed, syncSpeeds, updateCamera, doSkip } from './ui/input.js';
 import { saveWorld } from './ui/save.js';
+import { _t as explore, nameLand } from './sim/explore.js';
+import { reachable, regionK } from './world/macro.js';
 
 hooks.toast = toast;
 hooks.aiStatus = (st, txt) => { const e = $('ai'); e.className = 'chip ' + st; $('aiTxt').textContent = txt; };
@@ -60,6 +62,6 @@ hasSave().then(h => { if (h) $('contBtn').style.display = ''; });
 window.__eden = {
   get G() { return G; }, step: stepSim, ui, ai, cam, storage, ACTIONS,
   begin, newWorld: () => { createWorld(); }, startConvo, sendToPerson, mindsTick, describe, worldRules, cleanPlan, fallbackPlan,
-  saveWorld, readSave, serialize,
+  saveWorld, readSave, serialize, explore, nameLand, reachable, regionK,
 };
 requestAnimationFrame(frame);

@@ -54,7 +54,8 @@ export const KNOWLEDGE = {
   granary: { name: 'Granary', era: 2, prereq: ['storage', 'pottery'], desc: 'Keep grain dry and safe from mice in raised, sealed stores.', shownBy: ['deposit'], by: [['deposit', .0006]], fx: { spoil: .4 }, words: ['granary', 'grain store', 'mice', 'dry store'] },
   baking: { name: 'Quern and bread', era: 2, prereq: ['farming', 'fire'], desc: 'Grind grain into flour and bake bread: the harvest feeds more.', shownBy: ['farm', 'cook'], by: [['farm', .0008], ['cook', .0003]], fx: { yield: { farm: .2 } }, words: ['bread', 'flour', 'grind', 'bake', 'quern'] },
   fermentation: { name: 'Fermenting', era: 2, prereq: ['pottery', 'farming'], desc: 'Let grain and fruit ferment in jars into drink that keeps.', shownBy: ['craft:jar'], by: [['craft:jar', .003]], fx: { spoil: .05 }, later: 'feasts and festivals (Phase 3)', words: ['ferment', 'beer', 'wine', 'brew'] },
-  canoe: { name: 'Dugout canoe', era: 2, prereq: ['knapping', 'fishing'], desc: 'Hollow a log into a boat to fish further out.', shownBy: ['fish'], by: [['fish', .0006]], observe: ['river', .0005], fx: { yield: { fish: .3 } }, later: 'crossing water (Phase 5)', words: ['boat', 'canoe', 'float', 'log', 'paddle'] },
+  raft: { name: 'Raft', era: 1, prereq: ['rope', 'fishing'], desc: 'Lash logs together with cord to float on the sea.', shownBy: ['fish'], by: [['fish', .0008], ['gather:wood', .0002]], observe: ['river', .0003], later: 'the first boats: short trips to the nearest land', words: ['raft', 'float', 'logs', 'sea'] },
+  canoe: { name: 'Dugout canoe', era: 2, prereq: ['knapping', 'raft'], desc: 'Hollow a log into a boat to fish further out.', shownBy: ['fish'], by: [['fish', .0006]], observe: ['river', .0005], fx: { yield: { fish: .3 } }, later: 'a boat for six that reaches the near lands', words: ['boat', 'canoe', 'float', 'log', 'paddle'] },
   calendar: { name: 'Calendar', era: 2, prereq: ['counting', 'farming'], desc: 'Count the days and moons to know when to sow.', observe: ['night', .002], by: [['farm', .0003]], fx: { yield: { farm: .15 } }, words: ['moon', 'star', 'calendar', 'season', 'days'] },
   megaliths: { name: 'Standing stones', era: 2, prereq: ['shelter', 'counting'], desc: 'Raise great stones to mark holy places and the turning of the year.', shownBy: ['build', 'preach'], by: [['build', .0006], ['preach', .002]], fx: { preach: .5 }, later: 'does: a village of 25 raises a ring of standing stones near the shrine', words: ['standing stone', 'great stone', 'circle', 'monument'] },
   forestry: { name: 'Tending the forest', era: 2, prereq: ['farming'], desc: 'Plant saplings and cut trees so they grow again.', shownBy: ['gather:wood'], observe: ['thinForest', .01], by: [['gather:wood', .0002]], fx: { forest: 1 }, words: ['sapling', 'plant tree', 'forest', 'grow tree', 'woodland'] },
@@ -62,12 +63,12 @@ export const KNOWLEDGE = {
 
   // ---- Bronze Age ----
   kiln: { name: 'Kiln', era: 3, prereq: ['pottery', 'mudbrick'], desc: 'Fire pots hot in a closed kiln: stronger jars, quicker.', shownBy: ['craft:jar'], by: [['craft:jar', .004]], fx: { speed: { craft: .5 }, spoil: .1 }, words: ['kiln', 'oven', 'furnace'] },
-  copper: { name: 'Copper smelting', era: 3, prereq: ['kiln'], needs: 'copper ore', desc: 'Melt green stone in a hot kiln into copper.', later: 'metal tools (Phase 5 finds ore)', words: ['copper', 'metal', 'smelt', 'ore'] },
-  bronze: { name: 'Bronze', era: 3, prereq: ['copper'], needs: 'tin', desc: 'Mix copper with tin for hard bronze.', later: 'tools and weapons (Phase 5)', words: ['bronze', 'tin', 'alloy'] },
-  wheel: { name: 'The wheel', era: 3, prereq: ['kiln'], desc: 'A turning wheel for pots, then for carts.', shownBy: ['craft:jar', 'build'], by: [['craft:jar', .002]], fx: { speed: { build: .25, craft: .2 } }, later: 'carts and roads (Phase 5)', words: ['wheel', 'roll', 'round', 'cart'] },
+  copper: { name: 'Copper smelting', era: 3, prereq: ['kiln'], needs: 'copper ore', desc: 'Melt green stone in a hot kiln into copper.', later: 'needs copper ore from beyond the sea', words: ['copper', 'metal', 'smelt', 'ore'] },
+  bronze: { name: 'Bronze', era: 3, prereq: ['copper'], needs: 'tin', desc: 'Mix copper with tin for hard bronze.', later: 'needs tin from far away', words: ['bronze', 'tin', 'alloy'] },
+  wheel: { name: 'The wheel', era: 3, prereq: ['kiln'], desc: 'A turning wheel for pots, then for carts.', shownBy: ['craft:jar', 'build'], by: [['craft:jar', .002]], fx: { speed: { build: .25, craft: .2 } }, later: 'carts, and roads later', words: ['wheel', 'roll', 'round', 'cart'] },
   plough: { name: 'Plough', era: 3, prereq: ['farming', 'domestication', 'knapping'], desc: 'Let tame animals pull a blade through the soil.', shownBy: ['farm'], by: [['farm', .0008]], fx: { yield: { farm: .4 } }, words: ['plough', 'plow', 'furrow', 'pull'] },
   irrigation: { name: 'Irrigation', era: 3, prereq: ['farming', 'calendar'], desc: 'Dig ditches from the river so fields drink in dry times.', shownBy: ['farm'], observe: ['drought', .01], by: [['farm', .0002]], fx: { irrigation: 1, yield: { farm: .1 } }, words: ['ditch', 'canal', 'irrigat', 'channel', 'water the field'] },
-  sail: { name: 'Sail', era: 3, prereq: ['canoe', 'weaving'], desc: 'Let the wind push a boat with a sheet of cloth.', shownBy: ['fish'], by: [['fish', .0004]], later: 'sea travel (Phase 5)', words: ['sail', 'wind'] },
+  sail: { name: 'Sail', era: 3, prereq: ['canoe', 'weaving'], desc: 'Let the wind push a boat with a sheet of cloth.', shownBy: ['fish'], by: [['fish', .0004]], later: 'boats for twelve that cross deep water', words: ['sail', 'wind'] },
   pictograms: { name: 'Picture signs', era: 3, prereq: ['art', 'counting'], desc: 'Mark pictures on clay to remember what is stored and owed.', shownBy: ['deposit'], by: [['deposit', .0005], ['craft:jar', .001]], later: 'records (Phase 3)', words: ['sign', 'mark', 'symbol', 'picture'] },
   writing: { name: 'Writing', era: 3, prereq: ['pictograms', 'language'], desc: 'Signs for words: what is written is not lost when people die.', shownBy: ['teach'], by: [['deposit', .0004], ['teach', .002]], fx: { written: 1 }, words: ['write', 'writing', 'tablet', 'read'] },
   mathematics: { name: 'Mathematics', era: 3, prereq: ['writing', 'counting'], desc: 'Reckon sums, areas and shares on tablets.', shownBy: ['teach'], by: [['build', .0004], ['teach', .001]], fx: { speed: { build: .15 } }, words: ['sum', 'math', 'reckon', 'measure'] },
@@ -77,8 +78,8 @@ export const KNOWLEDGE = {
   walls: { name: 'Town walls', era: 3, prereq: ['mudbrick', 'mathematics'], desc: 'Walls of brick and stone around the village.', by: [['build', .0004]], later: 'defence (Phase 3)', words: ['town wall', 'defen', 'fortif'] },
 
   // ---- Classical (the cap) ----
-  iron: { name: 'Iron', era: 4, prereq: ['bronze', 'kiln'], needs: 'iron ore', desc: 'Smelt and forge iron, harder and commoner than bronze.', later: 'iron tools (Phase 5)', words: ['iron', 'forge', 'smith'] },
-  coinage: { name: 'Coinage', era: 4, prereq: ['markets', 'bronze'], desc: 'Stamped pieces of metal everyone accepts.', later: 'money (Phase 3)', words: ['coin', 'money'] },
+  iron: { name: 'Iron', era: 4, prereq: ['bronze', 'kiln'], needs: 'iron ore', desc: 'Smelt and forge iron, harder and commoner than bronze.', later: 'needs iron ore from far away', words: ['iron', 'forge', 'smith'] },
+  coinage: { name: 'Coinage', era: 4, prereq: ['markets', 'bronze'], desc: 'Stamped pieces of metal everyone accepts.', later: 'coins struck from copper, paid for work and taken in trade', words: ['coin', 'money'] },
   alphabet: { name: 'Alphabet', era: 4, prereq: ['writing'], desc: 'A few letters for all sounds: anyone can learn to read.', shownBy: ['teach'], by: [['teach', .002]], fx: { teach: .3, written: 1 }, words: ['letter', 'alphabet', 'sound'] },
   geometry: { name: 'Geometry', era: 4, prereq: ['mathematics'], desc: 'Lines, angles and circles for building and land.', by: [['build', .0004]], fx: { speed: { build: .2 } }, words: ['geometr', 'angle', 'triangle', 'circle'] },
   medicine: { name: 'Medicine', era: 4, prereq: ['herbalism', 'writing'], desc: 'Written knowledge of illness, cures and clean water.', shownBy: ['heal'], by: [['heal', .004]], fx: { illness: .4, life: 5 }, words: ['medicine', 'cure', 'doctor', 'clean water', 'illness'] },
@@ -87,9 +88,9 @@ export const KNOWLEDGE = {
   theatre: { name: 'Theatre', era: 4, prereq: ['alphabet', 'art'], desc: 'Stories played out for all to see.', observe: ['evening', .0003], later: 'festivals (Phase 3)', words: ['theatre', 'theater', 'play', 'stage'] },
   councils: { name: 'Councils', era: 4, prereq: ['law'], desc: 'Elders meet and decide together.', observe: ['quarrel', .001], later: 'does: the whole village chooses the council', words: ['council', 'assembly', 'vote', 'decide together'] },
   schools: { name: 'Schools', era: 4, prereq: ['alphabet'], desc: 'A place where the young are taught to read and reckon.', shownBy: ['teach'], by: [['teach', .002]], fx: { teach: .5 }, words: ['school', 'teach the young', 'lesson'] },
-  maps: { name: 'Maps', era: 4, prereq: ['mathematics', 'art'], desc: 'Draw the land so others can find their way.', later: 'exploration (Phase 5)', words: ['map', 'chart'] },
-  roads: { name: 'Roads', era: 4, prereq: ['wheel', 'mathematics'], desc: 'Paved ways between places.', by: [['build', .0002]], later: 'roads (Phase 5)', words: ['road', 'path', 'pave'] },
-  galleys: { name: 'Galleys', era: 4, prereq: ['sail', 'bronze'], desc: 'Long ships with oars and sail.', later: 'sea travel (Phase 5)', words: ['galley', 'ship', 'oar'] },
+  maps: { name: 'Maps', era: 4, prereq: ['mathematics', 'art'], desc: 'Draw the land so others can find their way.', later: 'what explorers saw is drawn and never forgotten', words: ['map', 'chart'] },
+  roads: { name: 'Roads', era: 4, prereq: ['wheel', 'mathematics'], desc: 'Paved ways between places.', by: [['build', .0002]], later: 'well-worn trails become paved roads', words: ['road', 'path', 'pave'] },
+  galleys: { name: 'Galleys', era: 4, prereq: ['sail', 'bronze'], desc: 'Long ships with oars and sail.', later: 'ships for thirty that sail far', words: ['galley', 'ship', 'oar'] },
 };
 
 // Adam and Eva know the old v2 skills. Everything else is learned by watching others or discovered.
@@ -101,4 +102,6 @@ export function learn(p, id) { if (KNOWLEDGE[id] && !p.know.includes(id)) { p.kn
 // A stable key for "this person knows exactly these things", used to batch minds with identical rules.
 export function knowSig(p) { return p.know.slice().sort().join(','); }
 // Can this person learn or work out k: they know all it builds on, and nothing the island lacks is needed.
-export const withinReach = (p, k) => !!KNOWLEDGE[k] && !p.know.includes(k) && !KNOWLEDGE[k].needs && knowsAll(p, KNOWLEDGE[k].prereq);
+// Knowledge that needs a material (copper ore, tin…) is in reach once the village has some (sim/explore.js sets `has`).
+export const resources = { has: () => false };
+export const withinReach = (p, k) => !!KNOWLEDGE[k] && !p.know.includes(k) && (!KNOWLEDGE[k].needs || resources.has(KNOWLEDGE[k].needs)) && knowsAll(p, KNOWLEDGE[k].prereq);

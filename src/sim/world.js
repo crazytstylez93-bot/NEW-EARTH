@@ -26,6 +26,8 @@ import { initCulture, dailyCulture } from './culture.js';
 import './actions-society.js';
 import { initFaith, dailyFaithSystem } from './faith.js';
 import { holyBuildings } from './actions-faith.js';
+import { initWorld, restoreWorldState, updateParties, dailyWorld } from './explore.js';
+import { initRoads, restoreRoads, dailyRoads } from './roads.js';
 
 const BIRTH_GAP = 2 * YEAR;
 
@@ -51,7 +53,7 @@ export function createWorld(seed) {
     p.plan = [{ a: 'raise' }];
   }
   a.mem.push(`${e.name} woke beside me. I feel close to her.`); e.mem.push(`${a.name} woke beside me. I feel close to him.`);
-  initTech(); initClans(); initSociety(); initCulture(); initFaith();
+  initTech(); initClans(); initSociety(); initCulture(); initFaith(); initWorld(); initRoads();
   chron('Adam and Eva wake in a green valley.', 'f1');
   rebuildIndex(); planVillage();
   return G;
@@ -70,6 +72,7 @@ export function restoreWorld(g) {
   if (!G.society) initSociety();
   if (!G.culture) initCulture();
   if (!G.faith) initFaith();
+  restoreWorldState(); restoreRoads();
   G.devil.pend = false; G.devil.asked = false;
   return G;
 }
@@ -90,6 +93,8 @@ function hourly(h) {
   if (hod === 1) { spoilDaily(); dailyEcology(); dailyDisasters(); dailyHealth(); dailyFaith(); dailyResearch(); dailyClans(); dailyCulture(); }
   if (hod === 6) { dailyFaithSystem(); if (Math.floor(h / 24) % 6 === 0) holyBuildings(); }
   if (hod === 8) dailySociety();
+  if (hod === 9) { dailyWorld(); dailyRoads(); }
+  updateParties();
   if (hod === 20) teachAtHome();
   updateHealth(); learnByWatching();
   for (const o of byType.fruit || []) if (o.fruit < 6 && rnd() < .028 * SM) o.fruit++;

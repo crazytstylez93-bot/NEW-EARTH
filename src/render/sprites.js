@@ -46,6 +46,7 @@ export function drawObj(c,o,tm){
   case'stones':{ell(c,X,Y,34,12,'rgba(0,0,0,.18)');for(let i=0;i<8;i++){const a=i*.785,px=X+Math.cos(a)*26,py=Y+Math.sin(a)*9;c.fillStyle=i%2?'#8b9196':'#a3aaae';c.fillRect(px-4,py-22,8,22);c.fillStyle='#c3c9cc';c.fillRect(px-4,py-22,8,3)}c.fillStyle='#8b9196';c.fillRect(X-16,Y-30,32,5);return}
   case'temple':{ell(c,X,Y,40,10,'rgba(0,0,0,.22)');c.fillStyle='#d8d2c2';c.fillRect(X-34,Y-6,68,6);for(let i=0;i<6;i++){c.fillStyle='#ece6d6';c.fillRect(X-30+i*11.5,Y-40,6,34)}c.fillStyle='#e4ddcb';c.fillRect(X-36,Y-46,72,6);c.fillStyle='#cfc7b2';c.beginPath();c.moveTo(X-38,Y-46);c.lineTo(X,Y-66);c.lineTo(X+38,Y-46);c.closePath();c.fill();c.fillStyle=`rgba(255,235,150,${.2+.1*Math.sin(tm*2)})`;c.beginPath();c.arc(X,Y-26,14,0,7);c.fill();return}
   case'storage':{ell(c,X,Y,22,7,'rgba(0,0,0,.22)');c.fillStyle='#b78548';c.fillRect(X-18,Y-24,36,24);c.fillStyle='#8a6232';c.fillRect(X-18,Y-24,36,5);c.fillStyle='#d4a05f';c.fillRect(X-14,Y-17,12,12);c.fillRect(X+2,Y-17,12,12);c.strokeStyle='#8a6232';c.strokeRect(X-14,Y-17,12,12);c.strokeRect(X+2,Y-17,12,12);return}
+  case'boat':{drawBoat(c,X,Y,o.boat,tm,!!o.party);return}
   case'grave':{ell(c,X,Y-2,10,4,'#6b5a3a');c.fillStyle='#b9bfc2';c.beginPath();c.roundRect(X-5,Y-17,10,16,4);c.fill();c.fillStyle='#8c9396';c.fillRect(X-1,Y-14,2,9);c.fillRect(X-3,Y-12,6,2);return}
   }
 }
@@ -110,4 +111,16 @@ export function bubble(c,x,y,text,z){
   const bw=Math.max(...lines.map(l=>c.measureText(l).width))+12/z,bh=lines.length*fs*1.25+8/z;
   const bx=x-bw/2,by=y-bh-6/z;c.fillStyle='rgba(255,255,255,.95)';c.beginPath();c.roundRect(bx,by,bw,bh,7/z);c.fill();c.beginPath();c.moveTo(x-4/z,by+bh);c.lineTo(x,by+bh+6/z);c.lineTo(x+4/z,by+bh);c.fill();
   c.fillStyle='#222';c.textBaseline='top';lines.forEach((l,i)=>c.fillText(l,bx+6/z,by+4/z+i*fs*1.25));c.textBaseline='alphabetic';
+}
+
+// A boat on the shore or at sea (Phase 5): raft, dugout canoe, sailing boat, galley.
+export function drawBoat(c,X,Y,kind,tm,ready){
+  const bob=Math.sin(tm*2+X)*1.2;Y+=bob;
+  ell(c,X,Y+2,20,5,'rgba(0,0,0,.18)');
+  if(kind==='raft'){c.fillStyle='#9c6b3c';for(let i=0;i<5;i++)c.fillRect(X-15+i*6,Y-8,5,9);c.fillStyle='#d8b27a';c.fillRect(X-16,Y-5,32,2)}
+  else if(kind==='canoe'){c.fillStyle='#7a4e2b';c.beginPath();c.moveTo(X-20,Y-8);c.quadraticCurveTo(X,Y+6,X+20,Y-8);c.lineTo(X+16,Y-5);c.lineTo(X-16,Y-5);c.closePath();c.fill();c.fillStyle='#3e2a17';c.fillRect(X-14,Y-8,28,3)}
+  else{const big=kind==='galley',L=big?30:22;c.fillStyle=big?'#6b3f22':'#8a5a33';c.beginPath();c.moveTo(X-L,Y-10);c.quadraticCurveTo(X,Y+8,X+L,Y-10);c.lineTo(X-L,Y-10);c.fill();
+    c.fillStyle='#4a2e18';c.fillRect(X-1.5,Y-(big?44:36),3,big?36:28);c.fillStyle='#f3ead6';c.beginPath();c.moveTo(X+2,Y-(big?42:34));c.quadraticCurveTo(X+(big?20:15),Y-(big?28:22),X+2,Y-12);c.fill();
+    if(big){c.strokeStyle='#4a2e18';c.lineWidth=1.5;for(let i=-3;i<=3;i++){c.beginPath();c.moveTo(X+i*7,Y-4);c.lineTo(X+i*7-4,Y+6);c.stroke()}}}
+  if(ready){c.fillStyle='#ffe36b';c.beginPath();c.arc(X,Y-(kind==='raft'?14:kind==='canoe'?14:48),2.5,0,7);c.fill()}
 }

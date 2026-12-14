@@ -92,6 +92,27 @@ const years = (pg, n) => pg.evaluate(n => { const E = __eden, G = E.G, end = G.T
     await pg.click('#tabs button[data-t=vil]'); await pg.waitForTimeout(150);
     assert.deepEqual(pg.errors, []);
   });
+  await check('the world beyond the sea shows in the World tab and on the map (M)', async () => {
+    await pg.evaluate(() => {
+      const E = __eden, G = E.G;
+      const lands = [...E.reachable('0,0', 'galley', 20).keys()].filter(k => k !== '0,0' && E.regionK(k).land);
+      for (const k of lands.slice(0, 30)) E.explore.see(k, [G.people[0].id], 1);
+      E.nameLand(lands[0]); G.world.found[lands[1]] = ['copper_ore']; E.nameLand(lands[1]);
+      const crew = G.people.slice(-2).map(p => ({ ...p, id: p.id + 100000, kids: [], parents: [], know: p.know.slice() }));
+      E.explore.foundSettlement({ crew, target: lands[3], boat: 'sail', state: 'away' });
+    });
+    await pg.click('#tabs button[data-t=wld]'); await pg.waitForTimeout(500);
+    const body = await pg.textContent('#tabBody');
+    assert.match(body, /Beyond the sea/); assert.match(body, /Settlements/); assert.match(body, /copper ore in/);
+    await pg.keyboard.press('m'); await pg.waitForTimeout(400);
+    assert.ok(await pg.isVisible('#wmCanvas'));
+    assert.match(await pg.textContent('#wmInfo'), /regions known/);
+    await pg.screenshot({ path: shot('e2e-world.png') });
+    await pg.keyboard.press('m'); await pg.waitForTimeout(200);
+    assert.ok(!(await pg.isVisible('#wmCanvas')));
+    await pg.click('#tabs button[data-t=vil]'); await pg.waitForTimeout(150);
+    assert.deepEqual(pg.errors, []);
+  });
   await check('save goes to IndexedDB', async () => {
     saved = await pg.evaluate(async () => { const ok = await __eden.saveWorld(); return { ok, backend: __eden.storage.backend, T: __eden.G.T, pop: __eden.G.people.length }; });
     assert.equal(saved.ok, true);

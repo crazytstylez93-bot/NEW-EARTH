@@ -20,6 +20,7 @@ import { roleOf, repWord } from '../sim/society.js';
 import { clanName, clanRel } from '../sim/clans.js';
 import { storiesOf, storyText, festivalToday, placeNear } from '../sim/culture.js';
 import { the, religionOf, holySite } from '../sim/faith.js';
+import { worldText } from '../sim/explore.js';
 
 /* ---------- plan validation ---------- */
 const NONE = Symbol('none');
@@ -183,6 +184,7 @@ export function describe(p) {
     village: villageText(p),
     feuds: houseFeuds(p),
     faith: faithText(p),
+    beyondTheSea: worldText(p),
     nearPlace: placeNear(p.x, p.y, 8) || undefined,
     nearby: near, sees, memories: p.mem.slice(-8), teachingsFromTheVoiceAtTheShrine: p.beliefs.slice(-3),
     wantsToTellOthers: p.mission || undefined, lastThought: p.thought || undefined,

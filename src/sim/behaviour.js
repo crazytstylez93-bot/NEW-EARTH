@@ -210,6 +210,7 @@ export function updatePerson(p, dt) {
     else if (T - G.convo.lastT > 720) endConvo();
     return;
   }
+  if (p.voyage && rulePlans.voyage && rulePlans.voyage(p, dt)) return;   // going to sea (sim/explore.js)
   if (kid) {
     const c = personById(p.carer);
     if (c) {

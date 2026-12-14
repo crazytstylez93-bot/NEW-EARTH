@@ -2,6 +2,7 @@
 import { W, H } from '../core/util.js';
 import { G, age } from '../state.js';
 import { walk } from './terrain.js';
+import { roadLvl, wear, ROAD_SPEED, ROAD_COST } from '../sim/roads.js';
 
 const GS = new Float32Array(W * H), ST = new Uint32Array(W * H), FR = new Int32Array(W * H), CL = new Uint32Array(W * H);
 let AST = 0;
@@ -43,7 +44,7 @@ export function astar(sx, sy, goal, hx, hy) {
       if (!walk(nx, ny)) continue;
       if (dx && dy && (!walk(x + dx, y) || !walk(x, y + dy))) continue;
       const j = ny * W + nx; if (CL[j] === AST) continue;
-      const g = GS[i] + (dx && dy ? 1.414 : 1);
+      const g = GS[i] + (dx && dy ? 1.414 : 1) * ROAD_COST[roadLvl[j]];
       if (ST[j] !== AST || g < GS[j]) { ST[j] = AST; GS[j] = g; FR[j] = i; hpush(g + 2.2 * Math.hypot(nx - hx, ny - hy), j); }
     }
   }
@@ -62,11 +63,11 @@ export function setPathTo(p, tx, ty, adj) {
 export function spd(p) { const a = age(p); let s = a < 16 ? .6 + .4 * a / 16 : a > 60 ? .8 : 1; if (G.T < p.sickUntil) s *= .6; if (p.injury) s *= .7; return s; }
 
 export function moveAlong(p, dt) {
-  let d = .15 * dt * spd(p);
+  let d = .15 * dt * spd(p) * ROAD_SPEED[roadLvl[Math.floor(p.y) * W + Math.floor(p.x)] || 0];
   while (d > 0 && p.path.length) {
     const n = p.path[0], nx = n[0] + .5, ny = n[1] + .5, dx = nx - p.x, dy = ny - p.y, L = Math.hypot(dx, dy);
     if (dx) p.face = dx < 0 ? -1 : 1;
-    if (L <= d) { p.x = nx; p.y = ny; d -= L; p.path.shift(); } else { p.x += dx / L * d; p.y += dy / L * d; d = 0; }
+    if (L <= d) { p.x = nx; p.y = ny; d -= L; p.path.shift(); if (G.roads) wear(n[1] * W + n[0]); } else { p.x += dx / L * d; p.y += dy / L * d; d = 0; }
   }
   return p.path.length === 0;
 }

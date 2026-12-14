@@ -94,7 +94,7 @@ function nameSomething() {
 }
 
 // ---- stories ----
-function addStory(kind, f) {
+export function addStory(kind, f) {
   const c = C(); const d = STORY_KINDS[kind]; if (!d) return null;
   const s = { id: c.nextStory++, kind, t: G.T, f: { ...f }, f0: { ...f }, drift: 0, told: 0, changed: 0, written: false, lost: 0 };
   c.stories.push(s);

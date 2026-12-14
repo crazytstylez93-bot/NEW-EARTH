@@ -7,6 +7,7 @@ import { cv, cam, view, sideWidth } from '../render/scene.js';
 import { $, toast } from './dom.js';
 import { selectP } from './panels.js';
 import { saveWorld } from './save.js';
+import { toggleMap, closeMap } from './world-panel.js';
 
 let drag = null;
 cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false }; });
@@ -39,7 +40,8 @@ addEventListener('keydown', e => {
   if (!G || ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
   if (e.code === 'Space') { e.preventDefault(); ui.paused ? setSpeed(ui.speed || 1) : setSpeed(0); }
   else if ('12345'.includes(e.key) && e.key.length === 1) setSpeed([1, 2, 4, 8, 16][+e.key - 1]);
-  else if (e.key === 'Escape') { ui.sel = null; ui.follow = null; }
+  else if (e.key === 'm' || e.key === 'M') toggleMap();
+  else if (e.key === 'Escape') { if (ui.map) closeMap(); ui.sel = null; ui.follow = null; }
   else if (e.key === 'f' && ui.sel) ui.follow = ui.follow ? null : ui.sel;
   const m = 14 / cam.z;
   if (e.key === 'ArrowLeft' || e.key === 'a') { cam.x -= m; ui.follow = null; }
@@ -76,3 +78,7 @@ function endSkip() {
 }
 $('skipBtn').onclick = () => startSkip(+$('skipSel').value);
 $('skipCancel').onclick = endSkip;
+
+document.getElementById('mapBtn').onclick = () => toggleMap();
+document.getElementById('wmClose').onclick = () => closeMap();
+document.getElementById('worldmap').addEventListener('pointerdown', e => { if (e.target.id === 'worldmap') closeMap(); });

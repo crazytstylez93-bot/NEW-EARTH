@@ -68,7 +68,7 @@ test('knowledge dies with its last knower, unless it was written down', () => {
   assert.ok(rec('canoe').written);
   die(c, 'old age'); refreshTech(); dailyResearch();
   assert.ok(rec('canoe').lost && rec('canoe').written);
-  scribe.know.push('knapping');
+  scribe.know.push('knapping', 'raft');
   for (let d = 0; d < 400 && !scribe.know.includes('canoe'); d++) { G.T += DAY; dailyResearch(); }
   assert.ok(scribe.know.includes('canoe'), 'read it on the tablets');
 });

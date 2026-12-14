@@ -75,3 +75,9 @@ button:disabled{opacity:.4;cursor:default}
 #start small{display:block;margin-top:18px;color:var(--mut)}
 @media (max-width:900px){#side{top:auto;height:48%;width:100%;border-left:0;border-top:1px solid var(--line)}#top{right:12px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* the world map (Phase 5) */
+#worldmap{position:fixed;inset:0;background:rgba(5,10,16,.92);z-index:8;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+#worldmap.show{display:flex}
+#worldmap .wmHead{display:flex;gap:14px;align-items:center;color:#e8f0e8}
+#worldmap canvas{border-radius:10px;box-shadow:0 8px 40px rgba(0,0,0,.6)}

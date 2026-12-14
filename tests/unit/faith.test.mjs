@@ -208,5 +208,5 @@ test('skin tones are light; a version 7 save moves to the new tones and gains fa
   const old = JSON.parse(serialize(G)); old.version = 7; old.world.v = 7; delete old.world.faith;
   old.world.people[0].skin = '#7a4a2a'; delete old.world.people[0].religion;
   const m = deserialize(JSON.stringify(old));
-  assert.equal(m.v, 8); assert.equal(m.people[0].skin, '#ecbf9a'); assert.equal(m.people[0].religion, 0);
+  assert.equal(m.v, SAVE_VERSION); assert.equal(m.people[0].skin, '#ecbf9a'); assert.equal(m.people[0].religion, 0);
 });

@@ -13,7 +13,7 @@
 import { rnd } from '../core/util.js';
 import { DAY, YEAR, seasonIdx } from '../core/time.js';
 import { G, age, remember, chron } from '../state.js';
-import { KNOWLEDGE, ERAS, START_KNOWLEDGE, learn, withinReach } from '../data/knowledge.js';
+import { KNOWLEDGE, ERAS, START_KNOWLEDGE, learn, withinReach, resources } from '../data/knowledge.js';
 import { byType } from '../world/objects.js';
 import { afterWork, actTag } from './work.js';
 import { skill, skillFor } from './skills.js';
@@ -231,7 +231,7 @@ export function techStatus(k) {
   let knowers = 0; for (const p of G.people) if (p.know.includes(k)) knowers++;
   if (knowers) return { s: 'known', knowers, r };
   if (r.t && r.lost) return { s: 'lost', knowers, r };
-  if (d.needs) return { s: 'needs', knowers, r };
+  if (d.needs && !resources.has(d.needs)) return { s: 'needs', knowers, r };
   if (G.people.some(p => canDiscover(p, k))) return { s: 'reach', knowers, r };
   if (G.people.some(p => withinReach(p, k))) {
     const rp = ripeIn(k, false), so = SOCIETY[d.era];

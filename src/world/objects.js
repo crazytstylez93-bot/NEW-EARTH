@@ -1,9 +1,9 @@
 // World objects (trees, rocks, huts, sites…) and the indexes over them.
 import { W, H, rnd, ri, pick, mulberry32 } from '../core/util.js';
 import { G } from '../state.js';
-import { ter, occ, free, walk, riverPt, T_GRASS } from './terrain.js';
+import { ter, occ, free, walk, riverPt, T_GRASS, seaShore } from './terrain.js';
 
-export const SOLID = new Set(['tree', 'fruit', 'bush', 'rock', 'pinktree', 'shrine', 'hut', 'storage', 'fire', 'site', 'altar', 'stones', 'temple']);
+export const SOLID = new Set(['tree', 'fruit', 'bush', 'rock', 'pinktree', 'shrine', 'hut', 'storage', 'fire', 'site', 'altar', 'stones', 'temple', 'boat']);
 
 // Indexes are mutated in place (never reassigned) so every module sees the same objects.
 export const objById = new Map();
@@ -53,6 +53,14 @@ export function findClear(cx, cy, r) {
 // A free tile for a new building: fields keep off the shrine, others keep a gap from other buildings.
 // Fields do not block walking, so `free` does not see them: nothing may be built on a field either.
 export function findSite(kind, ax, ay) {
+  if (kind === 'boat') {
+    // Boats are built on the shore by the sea, apart from each other.
+    const boats = (byType.boat || []).concat((byType.site || []).filter(s => s.kind === 'boat'));
+    const ok = ([x, y]) => walk(x, y) && !occ[y * W + x] && !boats.some(b => Math.abs(b.x - x) + Math.abs(b.y - y) < 4)
+      && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => walk(x + i, y + j) && !occ[(y + j) * W + x + i]);
+    const c = seaShore.filter(ok).sort((a, b) => Math.hypot(a[0] - ax, a[1] - ay) - Math.hypot(b[0] - ax, b[1] - ay));
+    return c[0] || null;
+  }
   const fields = new Set((byType.field || []).map(f => f.y * W + f.x));
   const nearSolid = (x, y) => {
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {

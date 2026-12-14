@@ -24,6 +24,7 @@
     </select>
     <button id="skipBtn">Skip ⏩</button>
   </div>
+  <div class="chip" id="mapwrap"><button id="mapBtn" title="The world beyond the sea (M)">🗺 World</button></div>
   <div class="chip" id="ai"><i></i><span id="aiTxt">minds</span></div>
 </div>
 
@@ -40,11 +41,12 @@
     <div class="callrow"><select id="callSel"></select><button id="callBtn">Call to shrine</button></div>
   </section>
   <nav id="tabs">
-    <button data-t="vil" class="on">Villager</button><button data-t="ppl">People</button><button data-t="vg">Village</button><button data-t="soc">Society</button><button data-t="fth">Faith</button><button data-t="tree">Knowledge</button><button data-t="chr">Chronicle</button><button data-t="opt">Options</button>
+    <button data-t="vil" class="on">Villager</button><button data-t="ppl">People</button><button data-t="vg">Village</button><button data-t="soc">Society</button><button data-t="fth">Faith</button><button data-t="wld">World</button><button data-t="tree">Knowledge</button><button data-t="chr">Chronicle</button><button data-t="opt">Options</button>
   </nav>
   <div id="tabBody"></div>
 </aside>
 
+<div id="worldmap"><div class="wmHead"><b>The world as Eden knows it</b><span id="wmInfo" class="note"></span><button id="wmClose">Close (M)</button></div><canvas id="wmCanvas"></canvas></div>
 <div id="toast"></div>
 <div id="skipbar"><div class="p"><div id="skipTxt">Skipping…</div><div class="pb"><i id="skipFill" style="width:0%"></i></div></div><button id="skipCancel">Stop</button></div>
 
