@@ -251,6 +251,12 @@ What was built:
 ---
 
 ## Log
+- **2026-12-14** – Phase 2 done (steps 13–16 as one piece): knowledge belongs to people and is taught, lost and
+  written down; discovery by doing, observation, experiment and the Lord's hints (too advanced → myth); 61-item tree
+  from Wild to Classical with real effects; Knowledge tab. 63 unit tests, 9 browser checks on both builds.
+  100-year runs, rules only: all five seeds survive (43–333 people); Neolithic in the first ~60 years, Bronze Age by
+  year ~75, a first Classical item in 3 of 5 seeds by year 100 (32–41 of 61 known), nothing lost yet. Wood still runs
+  short in the biggest villages. Next: Phase 3.
 - **2026-12-14** – Phase 1 done (steps 7–12 as one piece): food spoils and is dried, smoked and salted and kept in jars;
   skills grow with practice and new jobs (food keeper, healer, priest, crafter); illness spreads, injuries heal,
   herbs help; animals breed and migrate, forests and fields wear out and recover; floods, droughts, wildfires,
