@@ -77,8 +77,10 @@ export function nearestObj(p, type, ok, n) {
 // cost a full path search every tick (runtime only: not saved).
 const NO_PATH_WAIT = 360;
 const noPath = new Map();
+let noPathWorld = null;   // the cache belongs to one world: ids start again at 1 in a new or loaded world
 export function pathToNearest(p, type, ok, adj) {
-  const reachable = o => !(noPath.get(o.id) > G.T) && (!ok || ok(o));
+  if (noPathWorld !== G) { noPath.clear(); noPathWorld = G; }
+  const reachable = o => { const t = noPath.get(o.id); return !(t > G.T && t <= G.T + NO_PATH_WAIT) && (!ok || ok(o)); };
   for (const o of nearestObj(p, type, reachable, 3)) {
     if (setPathTo(p, o.x, o.y, adj !== false)) return o;
     noPath.set(o.id, G.T + NO_PATH_WAIT);

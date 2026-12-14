@@ -6,7 +6,7 @@ Technology stops at the classical (ancient) era: no gunpowder, printing or engin
 
 **Status:** ✅ done · 🔨 in progress · ⬜ not started · ★ essential
 
-**Now working on:** Phase 2 (knowledge and research tree), all of it as one piece
+**Now working on:** Phase 3 (society), all of it as one piece
 
 **How we work:** one full phase at a time, not step by step. Each phase ends with tests, 100-year runs, both builds
 and a log entry, and every report says what is still left (phases and steps).
@@ -17,8 +17,8 @@ and a log entry, and every report says what is still left (phases and steps).
 |---|---|---|
 | 0 | Foundation (code structure, saves, tests) | ✅ |
 | 1 | Survival without help | ✅ |
-| 2 | Knowledge and research tree | 🔨 next |
-| 3 | Society | ⬜ |
+| 2 | Knowledge and research tree | ✅ |
+| 3 | Society | 🔨 next |
 | 4 | Faith as a system | ⬜ |
 | 5 | A vast world and exploration | ⬜ |
 | 6 | AI architecture at scale | ⬜ |
@@ -166,10 +166,10 @@ better farming (Phase 2) and moving out to new land (Phase 5).
 
 **Done when:** rules-only, the population survives 100 years in every test seed without a starvation crash, nobody lives in a hut with more than 8 people, and the number of buildings stays sensible.
 
-## Phase 2 – Knowledge and research tree ⬜
-- ⬜ 13. ★ Knowledge belongs to individuals. It spreads by teaching and is lost if all knowers die (until writing).
-- ⬜ 14. ★ Discovery by doing, by observation, by experiment (world-judge AI on `other` actions), by asking The Lord.
-- ⬜ 15. ★ Tech tree data table:
+## Phase 2 – Knowledge and research tree ✅
+- ✅ 13. ★ Knowledge belongs to individuals. It spreads by teaching and is lost if all knowers die (until writing).
+- ✅ 14. ★ Discovery by doing, by observation, by experiment (world-judge AI on `other` actions), by asking The Lord.
+- ✅ 15. ★ Tech tree data table:
   - Wild: foraging, fire-keeping, stone knapping, shelter, language/storytelling, burial.
   - Stone Age: spear, net/hook fishing, hide clothing, rope/fibre, baskets, cooking, herbal lore, cave art, counting.
   - Neolithic: agriculture, domestication, pottery, weaving, preservation, mud brick, granary, quern/bread,
@@ -178,7 +178,31 @@ better farming (Phase 2) and moving out to new land (Phase 5).
     pictograms → writing, mathematics, written law, markets, weights and measures, walls.
   - Classical (cap): iron, coinage, alphabet, geometry, medicine, philosophy, stone temples, theatre,
     councils, schools/libraries, maps, roads, galleys.
-- ⬜ 16. ★ Research tree panel: discovered / rumoured / lost, discoverer and date, number of knowers, what is close.
+- ✅ 16. ★ Research tree panel: discovered / rumoured / lost, discoverer and date, number of knowers, what is close.
+
+What was built:
+- **Knowledge lives in people.** 61 items in five eras (`src/data/knowledge.js`), each with prerequisites, how it is
+  found (by which work, by seeing what in the world) and what it changes (`fx`). The village only has a technique
+  while someone alive knows it. When the last knower dies the item is marked lost in the chronicle and the tree.
+- **Teaching.** A new `teach` action (AI minds can choose it, routines use it too), parents teach at home, children
+  watch. Knowing *language*, *schools* and the like makes teaching faster.
+- **Discovery** four ways: by doing (work with a related tag), by observation (seeing fire after lightning, seeds
+  sprouting, ore in rock…), by experiment (`experiment` action and free-form `other` actions, judged by an AI that may
+  only grant something within reach) and by the Lord's words at the shrine. Later eras are much harder.
+- **The Lord's hints.** After a shrine talk an AI reads what the villager understood. A hint within reach makes them
+  ponder it (much faster discovery, sometimes at once). A hint too far ahead becomes a myth: a story the village keeps,
+  which gives the first steps towards it a small push.
+- **Writing keeps knowledge.** Once someone knows *writing* (or the *alphabet*), what is known gets written down; lost
+  written knowledge can be read again by people who can read.
+- **What knowledge does.** Cooking, herbalism, pottery and medicine add years of life; clothing cuts winter cold;
+  granaries slow spoilage; the plough adds yield; irrigation keeps fields growing in droughts; forestry and crop
+  rotation make forests and soil recover; mud brick makes huts cheaper; knowing a craft makes that work faster.
+- **Knowledge tab** in the panel: the tree by era with known, written, lost, within reach, rumoured and far items,
+  discoverer and date, number of knowers, myths, and a detail view. The Villager tab shows what someone is pondering.
+- Saves move to version 6 (old saves rebuild the tree from what people know).
+- Fixed along the way: a pathfinding memory and a cache that leaked from one world into the next (only visible when
+  several worlds run in one process, like the test harness or "new game" without reloading); fertility in a very small
+  band now follows the mother's own hunger, not the village average.
 
 **Done when:** you can watch the tree fill in on its own, and knowledge can be lost when its last knower dies.
 

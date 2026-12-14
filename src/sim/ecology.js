@@ -11,6 +11,7 @@ import { YEAR, seasonIdx, doyOf } from '../core/time.js';
 import { G } from '../state.js';
 import { ter, walk, free, T_GRASS } from '../world/terrain.js';
 import { byType, addObj } from '../world/objects.js';
+import { villageFx } from './tech.js';
 
 export const CARRY = { deer: 16, rabbit: 22 };          // how many the island can feed
 const BREED = { deer: .03, rabbit: .06 };               // chance per pair per day in the breeding seasons
@@ -38,7 +39,7 @@ export function dailyEcology() {
   for (const kind of Object.keys(CARRY)) {
     const herd = G.animals.filter(a => a.kind === kind), n = herd.length;
     if (s <= 1 && n >= 2) {
-      const pairs = Math.floor(n / 2), room = Math.max(0, 1 - n / CARRY[kind]);
+      const pairs = Math.floor(n / 2), room = Math.max(0, 1 - n / (CARRY[kind] * (1 + villageFx('herds'))));
       for (let i = 0; i < pairs; i++) if (rnd() < BREED[kind] * room) {
         const m = herd[Math.floor(rnd() * n)], spot = grassNear(m.x, m.y, 2);
         if (spot) addAnimal(kind, spot[0], spot[1]);
@@ -53,15 +54,15 @@ export function dailyEcology() {
   }
   // Fields left fallow recover (worn land never drops below 30%).
   // In winter nothing grows, so every field that is not ripe rests a little (the winter fallow).
-  for (const f of byType.field || []) if ((f.state === 'empty' || (s === 3 && f.state !== 'ripe')) && (f.fert ?? 1) < 1) f.fert = Math.min(1, (f.fert ?? 1) + (f.state === 'empty' ? .03 : .02));
+  for (const f of byType.field || []) if ((f.state === 'empty' || (s === 3 && f.state !== 'ripe')) && (f.fert ?? 1) < 1) f.fert = Math.min(1, (f.fert ?? 1) + (f.state === 'empty' ? .03 : .02) * (1 + villageFx('soil')));
   // Once a year: forests spread a little, and old cuts are forgotten.
   if (doyOf(T) === 5) {
-    const trees = byType.tree || [], cap = G.treeCap || (G.treeCap = Math.round(trees.length * 1.6));
+    const trees = byType.tree || [], forest = villageFx('forest'), cap = (G.treeCap || (G.treeCap = Math.round(trees.length * 1.6))) * (1 + .3 * forest);
     for (const t of trees) if (t.cuts) t.cuts = Math.max(0, t.cuts - 1);
     let grown = 0;
     for (const t of trees.slice()) {
       if (trees.length >= cap) break;
-      if (rnd() < .06) {
+      if (rnd() < .06 * (1 + 2 * forest)) {   // tended forests are replanted
         for (let k = 0; k < 8; k++) {
           const x = t.x + ri(-3, 3), y = t.y + ri(-3, 3);
           if (free(x, y) && Math.hypot(x - G.shrinePos.x, y - G.shrinePos.y) > 5 && !(byType.field || []).some(f => f.x === x && f.y === y)) {

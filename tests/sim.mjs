@@ -9,6 +9,7 @@ import fs from 'fs';
 import { seedRandom } from '../src/core/util.js';
 import { YEAR, yearOf } from '../src/core/time.js';
 import { G, age } from '../src/state.js';
+import { eraReached } from '../src/sim/research.js';
 import { createWorld, restoreWorld, stepSim } from '../src/sim/world.js';
 import { deserialize } from '../src/persist/migrate.js';
 import { FOOD } from '../src/data/registry.js';
@@ -34,11 +35,13 @@ function snapshot() {
     homeless: ppl.filter(p => age(p) >= 16 && !homeOf(p)).length, knowers,
     maxInHut: Math.max(0, ...G.objs.filter(o => o.type === 'hut').map(h => ppl.filter(p => p.home === h.id).length)),
     hutSites: G.objs.filter(o => o.type === 'site' && o.kind === 'hut').length,
+    known: Object.values(knowers).filter(n => n > 0).length, era: eraReached().slice(0, 9),
+    lost: Object.values(G.tech || {}).filter(r => r.lost).length,
   };
 }
 
 const causes = () => G.dead.reduce((m, d) => (m[d.cause] = (m[d.cause] || 0) + 1, m), {});
-const cols = ['year', 'pop', 'adults', 'births', 'deaths', 'huts', 'maxInHut', 'homeless', 'hutSites', 'fields', 'storage', 'fires', 'litFires', 'storedFood', 'foodYears', 'wood', 'health', 'faith'];
+const cols = ['year', 'pop', 'adults', 'births', 'deaths', 'huts', 'maxInHut', 'homeless', 'hutSites', 'fields', 'storage', 'fires', 'litFires', 'storedFood', 'foodYears', 'wood', 'health', 'faith', 'known', 'era', 'lost'];
 const pad = (v, w) => String(v).padStart(w);
 
 let failed = false;

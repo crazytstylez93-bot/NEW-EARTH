@@ -18,6 +18,8 @@ import { updateHousing, roomForBaby } from './housing.js';
 import { fertilityFactor, recordFood } from './food.js';
 import { updatePerson } from './behaviour.js';
 import { updateDevil } from './devil.js';
+import { villageFx } from './tech.js';
+import { dailyResearch, initTech } from './research.js';
 
 const BIRTH_GAP = 2 * YEAR;
 
@@ -43,6 +45,7 @@ export function createWorld(seed) {
     p.plan = [{ a: 'raise' }];
   }
   a.mem.push(`${e.name} woke beside me. I feel close to her.`); e.mem.push(`${a.name} woke beside me. I feel close to him.`);
+  initTech();
   chron('Adam and Eva wake in a green valley.', 'f1');
   rebuildIndex(); planVillage();
   return G;
@@ -74,7 +77,7 @@ function hourly(h) {
   if (hod === 0 || !G.ds) G.ds = fmtT(T).slice(0, -6);
   const dry = droughtNow();
   const SM = [.8, 1.2, 1.5, .12][seasonIdx(T)] * (dry ? .4 : 1), tmp = temperature(T) + tempMod(); G.tmp = tmp;
-  if (hod === 1) { spoilDaily(); dailyEcology(); dailyDisasters(); dailyHealth(); dailyFaith(); }
+  if (hod === 1) { spoilDaily(); dailyEcology(); dailyDisasters(); dailyHealth(); dailyFaith(); dailyResearch(); }
   if (hod === 20) teachAtHome();
   updateHealth(); learnByWatching();
   for (const o of byType.fruit || []) if (o.fruit < 6 && rnd() < .028 * SM) o.fruit++;
@@ -85,7 +88,8 @@ function hourly(h) {
   for (const o of byType.fire || []) if (o.fuel > 0) o.fuel = Math.max(0, o.fuel - burn);
   if (hod % 3 === 0) { updateHousing(); planVillage(); }
   for (const o of byType.pinktree || []) if (o.fruit < 5 && (T - o.bornT) > 180 && rnd() < .04) o.fruit++;
-  for (const o of byType.field || []) if (o.state === 'planted') { if (tmp > 5 && (!dry || rnd() < .4)) o.grow = (o.grow || 0) + 1; if (o.grow >= 216) o.state = 'ripe'; }
+  const irrigated = villageFx('irrigation') > 0;
+  for (const o of byType.field || []) if (o.state === 'planted') { if (tmp > 5 && (!dry || irrigated || rnd() < .4)) o.grow = (o.grow || 0) + 1; if (o.grow >= 216) o.state = 'ripe'; }
   recordFood();
   if (hod === 4) {
     // Mothers nurse for about two years before the next child, and a hungry village has fewer children.

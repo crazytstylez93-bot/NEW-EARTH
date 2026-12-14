@@ -57,6 +57,10 @@ const years = (pg, n) => pg.evaluate(n => { const E = __eden, G = E.G, end = G.T
     await pg.click('#newBtn');
     await pg.waitForFunction(() => __eden.G);
     await years(pg, 1);
+    await pg.click('#tabs button[data-t=tree]'); await pg.waitForTimeout(300);
+    assert.match(await pg.textContent('#tabBody'), /Era reached/);
+    await pg.click('[data-tech="foraging"]'); await pg.waitForTimeout(300);
+    assert.match(await pg.textContent('#tabBody'), /Known since Adam and Eva/);
     for (const t of ['ppl', 'vg', 'chr', 'opt', 'vil']) { await pg.click(`#tabs button[data-t=${t}]`); await pg.waitForTimeout(150); }
     await pg.evaluate(() => { __eden.ui.sel = __eden.G.people[0].id; });
     await pg.waitForTimeout(400);

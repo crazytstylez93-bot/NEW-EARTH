@@ -72,6 +72,7 @@ function buildRules(p) {
     'Prayers to the shrine: never repeat an earlier prayer (see earlierPrayers); each prayer must say something new that moves forward from your situation, questions or answers you were given.',
     'Also, fruit trees, berry bushes, trees (wood), rocks (stone), deer and rabbits. Day and night; people need food, water and sleep or they weaken and die. People age, fall in love, have children and die.',
     'Nobody has any written knowledge: you only know what is in your own memories and skills. You do not know words like god, devil, religion or Eden unless someone taught you.',
+    'Knowledge lives in people: teach what you know (teach) or it dies with you. New things are found by doing work, watching the world, trying out ideas (experiment) and listening to the Voice.',
   ].filter(Boolean).join(' ');
   const craft = [
     ...Object.entries(RECIPES).filter(([, r]) => knowsAll(p, r.requires)).map(([, r]) => `${r.label} = ${costText(r.in)}.`),
@@ -136,6 +137,8 @@ export function describe(p) {
       temper: word(p.traits.temper, 'calm', 'balanced', 'hot-tempered'), faith: word(p.faith, 'doubtful', 'open', 'devout'),
     },
     knowsHowTo: p.know.map(k => KNOWLEDGE[k] ? KNOWLEDGE[k].name.toLowerCase() : k),
+    ponderingSinceTheVoiceSpoke: Object.keys(p.hints || {}).filter(k => KNOWLEDGE[k]).map(k => KNOWLEDGE[k].desc) || undefined,
+    storiesHeard: (G.myths || []).slice(-2).map(m => m.text).filter(Boolean),
     nearby: near, sees, memories: p.mem.slice(-8), teachingsFromTheVoiceAtTheShrine: p.beliefs.slice(-3),
     wantsToTellOthers: p.mission || undefined, lastThought: p.thought || undefined,
     earlierPrayers: (p.prayed || []).slice(-4), insideHut: !!p.inside, feelingCold: !!p.cold,

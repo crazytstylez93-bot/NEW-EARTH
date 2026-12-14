@@ -7,6 +7,7 @@ import { G } from '../../src/state.js';
 import { createWorld, stepSim } from '../../src/sim/world.js';
 import { addObj, byType, findClear } from '../../src/world/objects.js';
 import { foodYears, fertilityFactor } from '../../src/sim/food.js';
+import { mkPerson } from '../../src/sim/people.js';
 
 function villageWithSheds() {
   seedRandom(6); createWorld();
@@ -45,7 +46,11 @@ test('fewer children when the food put by runs low', () => {
   far.inv.crop = 100000;
   assert.ok(foodYears() > 3); assert.equal(fertilityFactor(f), 1);
   far.inv.crop = 0; for (const p of G.people) p.inv = {};
-  assert.equal(foodYears(), 0); assert.ok(Math.abs(fertilityFactor(f) - .02) < 1e-9);
+  f.needs.food = 90;
+  assert.equal(foodYears(), 0);
+  assert.equal(fertilityFactor(f), 1, 'a small band goes by how well fed the mother is');
+  for (let i = 0; i < 12; i++) mkPerson({ name: 'V' + i, sex: 'm', born: G.T - 30 * YEAR, x: f.x, y: f.y });
+  assert.ok(Math.abs(fertilityFactor(f) - .02) < 1e-9, 'a village goes by its stores');
 });
 
 test('rules alone for 60 years: nobody starves while the sheds hold food', () => {

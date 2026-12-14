@@ -5,7 +5,7 @@
 import { START_KNOWLEDGE } from '../data/knowledge.js';
 import { fillSkills } from '../sim/skills.js';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 export const OLDEST_SUPPORTED = 2;
 
 // Fields that only exist while the game runs.
@@ -45,6 +45,18 @@ export const MIGRATIONS = {
     for (const o of g.objs || []) if (o.type === 'field' && typeof o.fert !== 'number') o.fert = 1;
     if (!Array.isArray(g.events)) g.events = [];
     g.v = 5;
+    return g;
+  },
+  // 5 → 6 (Phase 2): the history of each piece of knowledge, and myths.
+  5(g) {
+    if (!g.tech) {
+      g.tech = {};
+      for (const k of START_KNOWLEDGE) g.tech[k] = { t: 0, by: 'Adam and Eva', start: true };
+      for (const d of g.discoveries || []) if (!g.tech[d.k]) g.tech[d.k] = { t: d.t, by: d.name, how: 'doing' };
+      for (const p of g.people || []) for (const k of p.know || []) if (!g.tech[k]) g.tech[k] = { t: g.T, by: 'the elders' };
+    }
+    if (!Array.isArray(g.myths)) g.myths = [];
+    g.v = 6;
     return g;
   },
 };

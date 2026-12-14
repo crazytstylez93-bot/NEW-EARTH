@@ -9,6 +9,8 @@ import { G, age, remember, chron } from '../state.js';
 import { byType } from '../world/objects.js';
 import { afterWork } from './work.js';
 import { skillFor } from './skills.js';
+import { KNOWLEDGE } from '../data/knowledge.js';
+import { cut } from './tech.js';
 
 export const ILLNESSES = {
   fever: { name: 'fever', days: [3, 6], spread: .025, winter: 2, immune: YEAR },
@@ -87,7 +89,7 @@ export function dailyHealth() {
   const winter = seasonIdx(G.T) === 3;
   const crowd = new Map(); for (const p of G.people) if (p.home) crowd.set(p.home, (crowd.get(p.home) || 0) + 1);
   for (const p of G.people) {
-    let ch = .0012 * (winter ? 2.5 : 1) * ((crowd.get(p.home) || 0) > 6 ? 1.5 : 1) * (p.health < 50 || p.needs.food < 25 ? 2 : 1);
+    let ch = .0012 * cut('illness') * (winter ? 2.5 : 1) * ((crowd.get(p.home) || 0) > 6 ? 1.5 : 1) * (p.health < 50 || p.needs.food < 25 ? 2 : 1);
     if (age(p) < 3 || age(p) > 60) ch *= 1.5;
     if (rnd() < ch) {
       const kind = winter ? pick(['cough', 'cough', 'fever']) : pick(['fever', 'flux', 'cough']);
@@ -99,8 +101,9 @@ export function dailyHealth() {
 // Years of life the village's knowledge adds to a newborn: cooked, kept and clean food, and medicine.
 export function lifeBonus(know) {
   const k = new Set(know);
-  return (k.has('cooking') ? 2 : 0) + (k.has('herbalism') ? 4 : 0) + (k.has('pottery') ? 2 : 0)
-    + (k.has('smoking') || k.has('drying') || k.has('salting') ? 2 : 0);
+  let y = k.has('smoking') || k.has('drying') || k.has('salting') ? 2 : 0;   // any way of keeping food
+  for (const id of k) y += (KNOWLEDGE[id] && KNOWLEDGE[id].fx && KNOWLEDGE[id].fx.life) || 0;   // cooking, herbs, pottery, medicine
+  return y;
 }
 
 // For the Village tab.

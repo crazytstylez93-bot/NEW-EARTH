@@ -5,6 +5,8 @@ import { G, ui, hooks, personById, chron, remember } from '../state.js';
 import { addObj, findClear } from '../world/objects.js';
 import { ai, callAI, parseJ } from './client.js';
 import { describe } from './plan.js';
+import { judgeHint } from './judge.js';
+import { KNOWLEDGE } from '../data/knowledge.js';
 
 export function startConvo(pid) {
   if (!G.shrineBuilt) { hooks.toast('The shrine is not finished yet.'); return; }
@@ -61,6 +63,13 @@ export async function sendToPerson(text) {
   p.mood = clamp(p.mood + (+res.trust || 0), 0, 100);
   remember(p, `The voice at the shrine spoke to me. I understood: ${String(res.reply).slice(0, 120)}`);
   hooks.convoChanged();
+  // Did the Lord's words point at something they could learn? (sim/research.js: hint, discovery or myth)
+  const before = p.know.length;
+  judgeHint(p, text, will).then(out => {
+    if (out === 'discovered' && p.know.length > before) hooks.toast(`${p.name} understood you: ${KNOWLEDGE[p.know[p.know.length - 1]].name.toLowerCase()}!`);
+    else if (out === 'hint') hooks.toast(`${p.name} is thinking hard about what you said.`);
+    else if (out === 'myth') hooks.toast(`What you said is beyond ${p.name}; it will be told as a myth.`);
+  });
 }
 
 const FOLLOW = ['But how do we know you are real?', 'What should we do about the cold?', 'Who made the pink tree?', 'May we ask you for help when we hunger?', 'Where did the first of us come from?', 'Should I tell the others everything?'];

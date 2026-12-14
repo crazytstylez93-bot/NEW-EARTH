@@ -16,6 +16,7 @@ export const hooks = {
   prayer(_person) {},
   convoChanged() {},
   aiStatus(_state, _text) {},
+  judgeIdea: null,   // set by ai/judge.js when AI minds are on: (person, idea) => void
 };
 
 export function age(p) { return (G.T - p.born) / YEAR; }

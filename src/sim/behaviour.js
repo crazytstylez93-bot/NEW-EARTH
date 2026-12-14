@@ -3,7 +3,7 @@ import { rnd, pick, clamp } from '../core/util.js';
 import { DAY, isNight, seasonIdx } from '../core/time.js';
 import { G, age, personById, remember } from '../state.js';
 import { FOOD, FV } from '../data/registry.js';
-import { knows } from '../data/knowledge.js';
+import { knows, withinReach } from '../data/knowledge.js';
 import { byType, hasObj, litFires, nearFire } from '../world/objects.js';
 import { setPathTo, moveAlong } from '../world/path.js';
 import { inv, addInv, foodCount, rel, bumpRel, kinship, nearbyPeople, die, homeOf } from './people.js';
@@ -14,6 +14,7 @@ import { isIll, isHurt } from './health.js';
 import { activeEvents, disasterPrayers, droughtNow } from './disasters.js';
 import { runAct } from './actions.js';
 import { endConvo } from '../ai/shrine.js';
+import { cut } from './tech.js';
 
 export function prayerText(p) {
   const n = p.needs, T = G.T, c = [], say = (...t) => t.forEach(x => c.push(x)), N = p.prayN || 0;
@@ -116,6 +117,12 @@ export function fallbackPlan(p) {
   if (knows(p, 'storage') && byType.storage && byType.storage.length && foodCount(p) > 6 && rnd() < .5) return [{ a: 'deposit' }];
   if (foodCount(p) < 3) return pick([[{ a: 'gather', what: 'fruit', n: 4 }], [{ a: 'gather', what: 'berries', n: 5 }], knows(p, 'fishing') ? [{ a: 'fish' }] : [{ a: 'gather', what: 'fruit', n: 4 }]]);
   if (inv(p, 'seeds') < 2 && rnd() < .15) return [{ a: 'gather', what: 'seeds', n: 3 }];
+  // Passing on what you know, and trying out new ideas (sim/research.js).
+  if (ad && rnd() < .05) {
+    const q = nearbyPeople(p, 8).find(z => z.alive && !z.asleep && age(z) >= 4 && p.know.some(k => withinReach(z, k)));
+    if (q) return [{ a: 'teach', to: q.id }];
+  }
+  if (a >= 14 && rnd() < (p.hints && Object.keys(p.hints).length ? .2 : .002 * (p.traits.curious || .5))) return [{ a: 'experiment' }];
   // social & partnership
   if (ad && !p.partner) {
     const c = G.people.filter(q => q !== p && age(q) >= 16 && q.sex !== p.sex && !q.partner && kinship(p, q) < 2 && (kinship(p, q) === 0 || G.set.kin))
@@ -162,13 +169,13 @@ export function updatePerson(p, dt) {
   p.needs.social = Math.max(0, p.needs.social - .9 * hrs);
   const sick = T < p.sickUntil;
   const cold = G.tmp < 3 && !p.inside && !nearFire(p, 4); p.cold = cold;
-  if (cold) { p.health -= (G.tmp < -3 ? 1.2 : .5) * hrs; if (!p.asleep && !kid) p.needs.energy = Math.max(0, p.needs.energy - 1.2 * hrs); }
+  if (cold) { p.health -= (G.tmp < -3 ? 1.2 : .5) * cut('warm') * hrs; if (!p.asleep && !kid) p.needs.energy = Math.max(0, p.needs.energy - 1.2 * hrs); }
   const maxH = 100 - (p.curse ? 20 : 0) - (p.frail ? 15 : 0);
   if (p.needs.food <= 0) p.health -= 2 * hrs;
   if (p.needs.thirst <= 0) p.health -= 4 * hrs;
   // Illness wears you down: a strong adult survives a fever, a baby or an old person may not. Resting under a
   // roof or by a fire helps.
-  if (sick) p.health -= .3 * (a < 5 || a > 60 ? 1.5 : 1) * (p.inside || nearFire(p, 4) ? .6 : 1) * hrs;
+  if (sick) p.health -= .3 * (a < 5 || a > 60 ? 1.5 : 1) * (p.inside || nearFire(p, 4) ? .6 : 1) * cut('illness') * hrs;
   if (p.needs.food > 40 && p.needs.thirst > 40 && !sick) p.health = Math.min(maxH, p.health + .5 * hrs);
   else if (p.health > maxH) p.health = maxH;
   const tm = 60 - (p.needs.food < 30 ? 18 : 0) - (p.needs.thirst < 30 ? 18 : 0) - (p.needs.energy < 20 ? 14 : 0) - (sick ? 18 : 0) - (T < p.angryUntil ? 14 : 0) - (T < p.dreadUntil ? 14 : 0) - (p.needs.social < 20 ? 10 : 0) - (cold ? 10 : 0) + (p.partner ? 5 : 0) - (p.curse ? 5 : 0);

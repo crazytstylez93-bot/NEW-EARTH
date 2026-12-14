@@ -42,8 +42,8 @@ npm run e2e            # builds, then drives the real page in headless Chromium 
 | `state.js` | the world `G`, shared UI state, `hooks` (the only way the simulation talks to the UI) |
 | `data/` | **knowledge** (`knowledge.js`) and **items, buildings, recipes** (`registry.js`) as plain data |
 | `world/` | terrain, objects and their indexes, pathfinding |
-| `sim/` | people, housing (who lives in which hut, at most 8), the village planner (jobs, foresight, what to build), food (reserves, births), spoilage, skills, health (illness, wounds, herbs), learning (watching, teaching at home, discoveries), ecology (herds, soil, forest), disasters, construction sites, **actions** (`defineAction`, more in `actions-more.js`), rule brain, world step, the devil |
-| `ai/` | Claude access, plan validation + per-person world rules (`plan.js`), minds, the shrine conversation |
+| `sim/` | people, housing (who lives in which hut, at most 8), the village planner (jobs, foresight, what to build), food (reserves, births), spoilage, skills, health (illness, wounds, herbs), learning (watching, teaching at home), the research tree in motion (`research.js`: discovery, loss, writing, the Voice's hints and myths) and what knowledge does (`tech.js`), ecology (herds, soil, forest), disasters, construction sites, **actions** (`defineAction`, more in `actions-more.js`), rule brain, world step, the devil |
+| `ai/` | Claude access, plan validation + per-person world rules (`plan.js`), minds, the shrine conversation, the world judge (`judge.js`: what the Lord's words and villagers' experiments mean for the research tree) |
 | `persist/` | save format and migrations (`migrate.js`), IndexedDB/localStorage (`storage.js`) |
 | `render/`, `ui/` | canvas drawing; panels, input, time controls |
 | `main.js` | start-up and the frame loop |
@@ -57,8 +57,11 @@ The simulation (`core`, `data`, `world`, `sim`, `ai`, `persist/migrate.js`) neve
 - **A verb:** one `defineAction('verb', { requires, params, doc, label, run })` in `src/sim/actions.js`.
   `params` describes what an AI plan may set; `doc` is the prompt line (`<param>` is filled with the values that
   person may use).
-- **Knowledge:** add it to `src/data/knowledge.js`. A person only sees and can plan actions whose knowledge they have.
-- **A discovery:** give the knowledge a `discover: { by: 'verb:what', chance }` in `src/data/knowledge.js`; `shownBy` says which work lets others learn it by watching.
+- **Knowledge:** add it to `src/data/knowledge.js` (era, prerequisites, description). A person only sees and can plan
+  actions whose knowledge they have. How it is found: `by` (work that can lead to it), `observe` (something seen),
+  and always by experiment or a hint from the Voice; `shownBy` says which work lets others learn it by watching;
+  `fx` says what it changes (see the header of that file), `later` what it will do in a later phase; `words` let
+  the Lord's words be matched without the AI.
 - **A change to the save shape:** bump `SAVE_VERSION` in `src/persist/migrate.js` and add `MIGRATIONS[oldVersion]`,
   plus a test in `tests/unit/save.test.mjs`.
 

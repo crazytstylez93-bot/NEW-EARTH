@@ -2,6 +2,8 @@
 // Doing the activity raises it, quickly at first and slowly near mastery; children playing at it learn a little.
 // Skilled people work faster (actions get more work time per minute, see runAct) and get better results where
 // an action says so (hunting, farming, healing).
+import { personFx } from './tech.js';
+
 export const SKILLS = {
   forage: 'foraging', woodcut: 'woodcutting', mason: 'stone work', farm: 'farming', fish: 'fishing', hunt: 'hunting',
   build: 'building', cook: 'cooking', craft: 'crafting', preserve: 'keeping food', heal: 'healing', lore: 'faith and lore',
@@ -20,7 +22,7 @@ export function skillFor(a) {
     case 'craft': return 'craft';
     case 'preserve': return 'preserve';
     case 'heal': return 'heal';
-    case 'pray': case 'preach': return 'lore';
+    case 'pray': case 'preach': case 'teach': case 'experiment': return 'lore';
     case 'play': return a.role || '';
   }
   return '';
@@ -37,7 +39,7 @@ export function practice(p, s, amt = .03) {
 }
 
 // Work-time multiplier: a master works 60% faster than a beginner.
-export const workSpeed = (p, s) => 1 + .6 * skill(p, s);
+export const workSpeed = (p, s) => (1 + .6 * skill(p, s)) * (1 + personFx(p, 'speed', s));   // skill, and tools that are known
 
 // The skills someone is best at, for the UI and the AI prompt.
 export function topSkills(p, n = 3) {

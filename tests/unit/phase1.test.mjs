@@ -13,7 +13,8 @@ import { ACTIONS, runAct } from '../../src/sim/actions.js';
 import { spoilDaily } from '../../src/sim/spoil.js';
 import { practice, skill, workSpeed, topSkills } from '../../src/sim/skills.js';
 import { catchIll, treat, updateHealth, injure, lifeBonus } from '../../src/sim/health.js';
-import { learnByWatching, teachAtHome, discover } from '../../src/sim/learning.js';
+import { learnByWatching, teachAtHome } from '../../src/sim/learning.js';
+import { discover } from '../../src/sim/research.js';
 import { dailyEcology, CARRY, addAnimal } from '../../src/sim/ecology.js';
 import { activeEvents, droughtNow, tempMod, dailyDisasters } from '../../src/sim/disasters.js';
 

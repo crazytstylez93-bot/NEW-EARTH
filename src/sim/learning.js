@@ -3,12 +3,12 @@
 //   watching someone nearby do it (KNOWLEDGE[k].shownBy). Children learn much faster than adults, and faster
 //   from their own family and from elders; curious people learn faster.
 // - Children play at the work of the grown-ups around them (the play action), which gives a little skill.
-// - Now and then someone works something out on their own while doing related work (KNOWLEDGE[k].discover).
-//   Phase 2 grows this into the research tree.
+// - Discoveries, loss and writing are in sim/research.js.
 import { rnd } from '../core/util.js';
 import { G, age, remember, chron } from '../state.js';
-import { KNOWLEDGE, knowsAll, learn } from '../data/knowledge.js';
-import { afterWork, actTag } from './work.js';
+import { KNOWLEDGE, learn, withinReach } from '../data/knowledge.js';
+import { actTag } from './work.js';
+import { personFx } from './tech.js';
 import { kinship } from './people.js';
 import { practice, skillFor } from './skills.js';
 
@@ -19,7 +19,7 @@ const SHOWN = {};
 for (const [k, d] of Object.entries(KNOWLEDGE)) for (const t of d.shownBy || []) (SHOWN[t] || (SHOWN[t] = [])).push(k);
 const shows = a => { if (!a) return []; const t = actTag(a); return (SHOWN[t] || []).concat(t !== a.a ? SHOWN[a.a] || [] : []); };
 
-const canLearn = (p, k) => !p.know.includes(k) && knowsAll(p, KNOWLEDGE[k].prereq);
+const canLearn = withinReach;
 
 // Every game hour: people near someone at work may pick up what they see.
 export function learnByWatching() {
@@ -36,7 +36,7 @@ export function learnByWatching() {
         let ch = a < 16 ? .08 : .025;
         if (kinship(p, q) > 0) ch *= 1.5;
         if (age(q) >= 50) ch *= 1.3;
-        ch *= .7 + .6 * (p.traits.curious || .5);
+        ch *= (.7 + .6 * (p.traits.curious || .5)) * (1 + personFx(q, 'teach'));
         if (rnd() < ch) {
           learn(p, k);
           remember(p, `I learned ${KNOWLEDGE[k].name.toLowerCase()} by watching ${q.name}.`);
@@ -59,9 +59,9 @@ export function teachAtHome() {
     const grown = house.filter(q => age(q) >= 16);
     for (const p of house) {
       if (age(p) < 4) continue;
-      const ch = age(p) < 16 ? .05 : .012;
+      const teachers = grown.filter(q => q !== p); if (!teachers.length) continue;
+      const ch = (age(p) < 16 ? .05 : .012) * (1 + Math.max(...teachers.map(q => personFx(q, 'teach'))));   // storytellers, schools
       if (rnd() >= ch * (.7 + .6 * (p.traits.curious || .5))) continue;
-      const teachers = grown.filter(q => q !== p);
       const offer = [...new Set(teachers.flatMap(q => q.know))].filter(k => KNOWLEDGE[k] && canLearn(p, k));
       if (!offer.length) continue;
       const k = offer[Math.floor(rnd() * offer.length)], q = teachers.find(t => t.know.includes(k));
@@ -69,25 +69,6 @@ export function teachAtHome() {
       remember(p, `${q.name} taught me ${KNOWLEDGE[k].name.toLowerCase()} at home.`);
     }
   }
-}
-
-// Finished work can lead to a discovery.
-afterWork.push((p, a) => {
-  const t = actTag(a);
-  for (const [k, d] of Object.entries(KNOWLEDGE)) {
-    if (!d.discover || (d.discover.by !== t && d.discover.by !== a.a) || !canLearn(p, k)) continue;
-    if (rnd() < d.discover.chance * (.5 + (p.traits.curious || .5))) discover(p, k);
-  }
-});
-
-export function discover(p, k) {
-  if (!learn(p, k)) return false;
-  const d = KNOWLEDGE[k];
-  remember(p, `I have worked out something new: ${d.name.toLowerCase()}. ${d.desc}`);
-  chron(`${p.name} discovered ${d.name.toLowerCase()}: ${d.desc.charAt(0).toLowerCase() + d.desc.slice(1)}`, 'f1');
-  (G.discoveries || (G.discoveries = [])).push({ k, t: G.T, by: p.id, name: p.name });
-  p.urgent = true;
-  return true;
 }
 
 // What a child plays at: the job of a parent, else whatever the grown-ups nearby do.

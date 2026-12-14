@@ -20,6 +20,7 @@ import { convoArrived } from '../ai/shrine.js';
 import { skillFor, practice, workSpeed, skill } from './skills.js';
 import { afterWork } from './work.js';
 import { householdsNeedingHuts } from './housing.js';
+import { personFx, villageFx } from './tech.js';
 
 export const ACTIONS = {};
 export function defineAction(verb, def) {
@@ -94,7 +95,7 @@ export function speak(p, text, tone, toId) {
 export const GATHER = {
   fruit: { type: 'fruit', ok: o => o.fruit > 0, time: 15, n: 4, label: 'fruit tree', take(p, o) { o.fruit--; addInv(p, 'fruit', 1); if (rnd() < .2) addInv(p, 'seeds', 1); } },
   berries: { type: 'bush', ok: o => o.berries > 0, time: 10, n: 5, label: 'berry bush', take(p, o) { o.berries--; addInv(p, 'berries', 1); if (rnd() < .15) addInv(p, 'seeds', 1); } },
-  wood: { type: 'tree', ok: o => o.wood > 0, time: 35, n: 4, label: 'tree', take(p, o) { o.wood--; addInv(p, 'wood', 1); if (o.wood <= 0) { o.cuts = (o.cuts || 0) + 1; o.regrow = G.T + Math.min(15, 3 * (1 + .6 * o.cuts)) * DAY; } } },
+  wood: { type: 'tree', ok: o => o.wood > 0, time: 35, n: 4, label: 'tree', take(p, o) { o.wood--; addInv(p, 'wood', 1); if (o.wood <= 0) { o.cuts = (o.cuts || 0) + 1; o.regrow = G.T + Math.min(15, 3 * (1 + .6 * o.cuts)) / (1 + villageFx('forest')) * DAY; } } },
   stone: { type: 'rock', ok: o => o.stone > 0, time: 45, n: 2, label: 'rock', take(p, o) { o.stone--; addInv(p, 'stone', 1); } },
   pink_fruit: { type: 'pinktree', ok: o => o.fruit > 0 && (G.T - o.bornT) > 180, time: 8, n: 1, label: 'pink tree', take(p, o) { o.fruit--; eatPink(p); } },
   // Found in a place rather than on an object: in the grass anywhere, on the sea shore, at the river bank.
@@ -207,7 +208,7 @@ defineAction('fish', {
     }
     a.t += dt;
     if (a.t >= 60) {
-      if (rnd() < .45 + skill(p, 'fish') * .4) { const n = ri(1, 2); addInv(p, 'fish', n); remember(p, `I caught ${n} fish.`); }
+      if (rnd() < .45 + skill(p, 'fish') * .4) { const n = Math.max(1, Math.round(ri(1, 2) * (1 + personFx(p, 'yield', 'fish')) + rnd() - .5)); addInv(p, 'fish', n); remember(p, `I caught ${n} fish.`); }
       else remember(p, 'The fish got away.');
       return true;
     }
@@ -241,8 +242,8 @@ defineAction('hunt', {
       const sp = inv(p, 'spear') > 0;
       const ch = (sp ? .55 : .2) + skill(p, 'hunt') * .3 - (an.kind === 'rabbit' ? .05 : 0) + (age(p) < 16 ? -.15 : 0);
       if (rnd() < ch) {
-        G.animals.splice(G.animals.indexOf(an), 1); addInv(p, 'meat', an.meat);
-        remember(p, `I hunted a ${an.kind} and got ${an.meat} meat.`);
+        G.animals.splice(G.animals.indexOf(an), 1); const meat = Math.round(an.meat * (1 + personFx(p, 'yield', 'hunt'))); addInv(p, 'meat', meat);
+        remember(p, `I hunted a ${an.kind} and got ${meat} meat.`);
         if (!G.firsts.hunt) { G.firsts.hunt = 1; chron(`${p.name} made the first kill with a hunt.`, 'f1'); }
       } else { an.flee = G.T + 240; an.fx = an.x - p.x; an.fy = an.y - p.y; remember(p, `The ${an.kind} escaped me.`); }
       return true;
@@ -361,7 +362,7 @@ defineAction('farm', {
         addInv(p, 'seeds', -1); f.state = 'planted'; f.plantT = G.T; f.grow = 0;
         if (!G.firsts.plant) { G.firsts.plant = 1; chron(`${p.name} planted the first crop.`, 'f1'); }
       } else if (!planting && f.state === 'ripe') {
-        addInv(p, 'crop', Math.max(1, Math.round((6 + skill(p, 'farm') * 3) * (f.fert ?? 1)))); addInv(p, 'seeds', 2); f.state = 'empty'; f.fert = Math.max(.3, (f.fert ?? 1) - .08); remember(p, 'I harvested the field.');
+        addInv(p, 'crop', Math.max(1, Math.round((6 + skill(p, 'farm') * 3) * (f.fert ?? 1) * (1 + personFx(p, 'yield', 'farm'))))); addInv(p, 'seeds', 2); f.state = 'empty'; f.fert = Math.max(.3, (f.fert ?? 1) - .08 / (1 + villageFx('soil'))); remember(p, 'I harvested the field.');
         if (!G.firsts.harvest) { G.firsts.harvest = 1; chron(`${p.name} brought in the first harvest.`, 'f1'); }
       }
       return true;
@@ -564,7 +565,9 @@ defineAction('other', {
   run(p, a, dt) {
     a.t = (a.t || 0) + dt;
     if (!a.s) { a.s = 1; p.bubble = { text: String(a.text || '…').slice(0, 120), until: G.T + 90 }; remember(p, `I tried: ${String(a.text || 'something').slice(0, 100)}`); p.mood += 1; }
-    return a.t >= 30;
+    if (a.t < 30) return false;
+    if (a.text && p.src === 'ai' && hooks.judgeIdea) hooks.judgeIdea(p, a.text);   // free-form attempts may lead somewhere
+    return true;
   },
 });
 

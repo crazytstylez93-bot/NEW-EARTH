@@ -7,6 +7,7 @@ import { seasonIdx } from '../core/time.js';
 import { G } from '../state.js';
 import { ITEMS, FOOD } from '../data/registry.js';
 import { byType } from '../world/objects.js';
+import { cut } from './tech.js';
 
 const JAR_HOLDS = 30, JAR_PROTECT = .6;
 
@@ -19,7 +20,7 @@ export function spoilDaily() {
   for (const s of byType.storage || []) {
     const total = FOOD.reduce((t, k) => t + (s.inv[k] || 0), 0); if (!total) continue;
     const covered = Math.min(1, ((s.jars || 0) * JAR_HOLDS) / total);
-    const f = cold * (1 - JAR_PROTECT * covered);
+    const f = cold * (1 - JAR_PROTECT * covered) * cut('spoil');   // granaries, baskets, kilns
     for (const k of FOOD) { const n = s.inv[k] || 0; if (!n) continue; const l = lose(n, ITEMS[k].spoil * f); s.inv[k] = n - l; lost += l; }
   }
   for (const p of G.people) for (const k of FOOD) { const n = p.inv[k] || 0; if (!n) continue; const l = lose(n, ITEMS[k].spoil * cold); if (l) { p.inv[k] = n - l; if (!p.inv[k]) delete p.inv[k]; lost += l; } }

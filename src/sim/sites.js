@@ -6,13 +6,16 @@ import { knowsAll } from '../data/knowledge.js';
 import { byType, addObj, delObj, findSite } from '../world/objects.js';
 import { inv } from './people.js';
 import { settleNewHut } from './housing.js';
+import { villageFx } from './tech.js';
 
 export const canBuild = (p, kind) => !!BUILDINGS[kind] && knowsAll(p, BUILDINGS[kind].requires);
 
 export function createSite(kind, forIds, ax, ay) {
   const b = BUILDINGS[kind]; if (!b) return null;
   const sp = findSite(kind, Math.round(ax), Math.round(ay)); if (!sp) return null;
-  const s = addObj('site', sp[0], sp[1], { kind, need: Object.assign({}, b.cost), have: {}, prog: 0, forIds: forIds || [], work: 0, made: G.T });
+  const need = Object.assign({}, b.cost);
+  if (kind === 'hut' && need.wood) need.wood = Math.max(3, need.wood - villageFx('hutWood'));   // mud brick saves wood
+  const s = addObj('site', sp[0], sp[1], { kind, need, have: {}, prog: 0, forIds: forIds || [], work: 0, made: G.T });
   chron(`The villagers mark a place for ${b.article}.`, '');
   return s;
 }

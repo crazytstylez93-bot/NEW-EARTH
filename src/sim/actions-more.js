@@ -1,16 +1,19 @@
 // Actions added in Phase 1: keeping food (step 7), healing (step 9), the priest's preaching (step 8) and
-// children's play (step 12). Registered with defineAction like the rest; AI minds see those with a `doc`.
+// children's play (step 12); in Phase 2: teaching and experimenting (steps 13 and 14).
+// Registered with defineAction like the rest; AI minds see those with a `doc`.
 import { rnd, pick } from '../core/util.js';
 import { isNight, seasonIdx } from '../core/time.js';
-import { G, age, personById, remember, chron } from '../state.js';
+import { G, age, personById, remember, chron, hooks } from '../state.js';
 import { PRESERVE } from '../data/registry.js';
-import { knowsAll } from '../data/knowledge.js';
+import { KNOWLEDGE, knowsAll, learn, withinReach } from '../data/knowledge.js';
 import { nearFire } from '../world/objects.js';
 import { setPathTo, moveAlong } from '../world/path.js';
 import { inv, addInv, bumpRel, nearbyPeople, pathToNearest } from './people.js';
 import { defineAction, fail, speak, faceTo } from './actions.js';
 import { skill, SKILLS } from './skills.js';
 import { treat } from './health.js';
+import { personFx, villageFx } from './tech.js';
+import { tryIdea } from './research.js';
 
 const canPreserve = (p, how) => PRESERVE[how] && knowsAll(p, PRESERVE[how].requires);
 
@@ -97,7 +100,7 @@ defineAction('preach', {
     a.t += dt; if (a.t < 25) return false;
     const text = a.say || pick(p.beliefs.length ? p.beliefs.slice(-3) : ['The Voice at the shrine watches over us.', 'Let us thank the Voice for the harvest.', 'Pray at the shrine, and the Voice will hear you.']);
     speak(p, text, 'kind');
-    for (const q of nearbyPeople(p, 6)) if (q.alive && !q.asleep) q.faith = Math.min(1, q.faith + (.003 + .006 * skill(p, 'lore')) * (1 - q.faith));   // less each time, as faith grows
+    for (const q of nearbyPeople(p, 6)) if (q.alive && !q.asleep) q.faith = Math.min(1, q.faith + (.003 + .006 * skill(p, 'lore')) * (1 + villageFx('preach')) * (1 - q.faith));   // less each time, as faith grows
     return true;
   },
 });
@@ -107,4 +110,48 @@ defineAction('play', {
   ai: false,
   label: a => `Playing at ${SKILLS[a.role] || 'games'}`,
   run(p, a, dt) { a.t = (a.t || 0) + dt; if (rnd() < .02) p.needs.social = Math.min(100, p.needs.social + 5); return a.t >= (a.d || 40); },
+});
+
+// Teach someone what you know (step 13). The learner must know what it builds on; good teachers (storytellers,
+// schools) and curious learners do better.
+defineAction('teach', {
+  params: { to: { type: 'person', required: true }, what: { type: 'enum', values: p => p.know.filter(k => KNOWLEDGE[k]) } },
+  doc: '{"a":"teach","to":PERSON_ID,"what":"<what>"}   (show someone how to do something you know)',
+  label: a => `Teaching ${KNOWLEDGE[a.what] ? KNOWLEDGE[a.what].name.toLowerCase() : ''}`.trim(),
+  run(p, a, dt) {
+    const q = personById(a.to);
+    if (!q || !q.alive || q === p) return fail(p, a, 'nobody was there to teach');
+    if (!a.s) {
+      if (!a.what || !p.know.includes(a.what) || !withinReach(q, a.what)) a.what = p.know.find(k => KNOWLEDGE[k] && withinReach(q, k));
+      if (!a.what) return fail(p, a, `there was nothing ${q.name} could learn from me yet`);
+      a.s = 'go'; a.t = 0;
+    }
+    if (a.s === 'go') {
+      if (Math.hypot(q.x - p.x, q.y - p.y) < 1.8) { a.s = 'work'; p.path = []; }
+      else { if (!p.path.length && !setPathTo(p, Math.floor(q.x), Math.floor(q.y), true)) return fail(p, a, `could not reach ${q.name}`); moveAlong(p, dt); a.go = (a.go || 0) + dt; return a.go > 480 ? fail(p, a, `could not find ${q.name}`) : false; }
+    }
+    faceTo(p, q); a.t += dt;
+    if (a.t < 45) return false;
+    const name = KNOWLEDGE[a.what].name.toLowerCase();
+    const ch = (age(q) < 16 ? .6 : .4) * (1 + personFx(p, 'teach')) * (.7 + .6 * (q.traits.curious || .5));
+    if (!q.asleep && rnd() < ch && learn(q, a.what)) {
+      remember(q, `${p.name} taught me ${name}.`); remember(p, `I taught ${q.name} ${name}.`); bumpRel(q, p.id, 4);
+    } else remember(p, `I tried to teach ${q.name} ${name}; it has not stuck yet.`);
+    return true;
+  },
+});
+
+// Try something new (step 14). With AI minds, the idea is judged (ai/judge.js) against what is within reach;
+// with rules, one idea within reach may simply work out.
+defineAction('experiment', {
+  params: { idea: { type: 'text', max: 160 } },
+  doc: '{"a":"experiment","idea":"a new way of doing something that you want to try out"}',
+  label: () => 'Trying something new',
+  run(p, a, dt) {
+    if (!a.s) { a.s = 'work'; a.t = 0; if (a.idea) p.bubble = { text: String(a.idea).slice(0, 120), until: G.T + 90 }; }
+    a.t += dt; if (a.t < 60) return false;
+    if (a.idea && p.src === 'ai' && hooks.judgeIdea) hooks.judgeIdea(p, a.idea);
+    else tryIdea(p);
+    return true;
+  },
 });
