@@ -412,5 +412,5 @@ Phases 0–13 are done ✅. Nothing further is planned yet.
   Each trip takes at most a third, but trips repeat. Watch it, or cap settlers over a decade.
 - **Trees planted before a building** can still stand in front of it (new trees keep off; old ones stay).
 - **Next:** Phase 20 answered the owner's questions about buildings. Ask the owner what comes next.
-- The live page runs the Phase 19 build (not yet Phase 20), titled "Eden - A New World" (published 2026-12-14 with the owner's yes).
+- The live page runs the Phase 20 build, titled "Eden - A New World" (published 2026-12-14 with the owner's yes).
   Ask the owner before publishing again.

@@ -1098,7 +1098,7 @@ What was built:
   off); homes in five levels (shelter, mud dome, brick habitat, sealed habitat, powered habitat) and stores, wells
   and the market in three, each with a use; every building redrawn as a colony on an alien world. 100-year runs:
   all five survive (107, 100, 123, 190, 95 people), with powers 186 and 233, and no overlapping buildings in any.
-  212 unit tests and 18 browser checks pass on both builds. Not published yet: waiting for the owner's yes.
+  212 unit tests and 18 browser checks pass on both builds. Published to the claude.ai page with the owner's yes.
 - **2026-12-14** – Phases 17, 18 and 19 done, finishing the colony plan. **17 (steps 84–88):** the knowledge tree goes
   on to the starship (four new eras), the crew's memory of Earth and their trade's lore fade over the generations
   and can be written down, ORA's archive (a 16th power), the shipyard; fixed: courting within fifteen years of age
