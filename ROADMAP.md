@@ -309,6 +309,14 @@ What was built:
 ---
 
 ## Log
+- **2026-12-14** – Phase 3 done (steps 17–23 as one piece), plus a slower pace of history (your feedback on
+  Phase 2). Houses and lineage, inheritance, reputation, elders → chief → council deciding once a day (with an AI
+  council mind), customs and written laws, theft, violence and cheating judged up to exile, barter and market days,
+  feuds between houses, and culture: a village language, place names on the map, stories that drift, festivals,
+  music and paintings. Society tab. 76 unit tests, 9 browser checks on both builds. 100-year runs, rules only: all
+  five seeds survive (216–295 people); a chief around year 50–60, a council around year 70–80, 9–17 houses, 2–4
+  customs, up to 38 cases and 29–61 trades; the Stone Age around year 40, the Neolithic around year 80–100,
+  31–32 of 62 known at year 100, no Bronze Age yet. Next: Phase 4.
 - **2026-12-14** – Phase 2 done (steps 13–16 as one piece): knowledge belongs to people and is taught, lost and
   written down; discovery by doing, observation, experiment and the Lord's hints (too advanced → myth); 61-item tree
   from Wild to Classical with real effects; Knowledge tab. 63 unit tests, 9 browser checks on both builds.
