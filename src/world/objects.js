@@ -12,7 +12,57 @@ export const SOLID = new Set(['tree', 'fruit', 'bush', 'rock', 'pinktree', 'shri
 export const objById = new Map();
 export const byType = {};
 
-export function resetIndex() { objById.clear(); for (const k in byType) delete byType[k]; occ.fill(0); }
+// How much ground a building takes, in tiles (Phase 20): [tiles to each side of its tile, rows its picture rises
+// above it]. Its ground is the row it stands on; its picture also covers the rows above. A new building keeps a
+// tile of open ground round the ground of every other one, and its picture may not cover another's.
+export const FOOT = {
+  hut: [0, 1], storage: [0, 1], fire: [0, 0], well: [0, 1], altar: [0, 1], stones: [1, 1], temple: [1, 2], market: [1, 1],
+  gate: [1, 1], rover: [1, 1], beacon: [0, 2], shipyard: [1, 2], shrine: [1, 1], wreck: [0, 1], ruin: [1, 1], field: [0, 0],
+};
+export const footOf = o => FOOT[o.type === 'site' ? o.kind : o.type];
+// Where buildings stand, made again only when a building comes or goes. gnd: 1 a field, 2 a building's ground;
+// vis: 1 a field, 2 under a building's picture.
+let bver = 0, gver = -1;
+const gnd = new Uint8Array(W * H), vis = new Uint8Array(W * H);
+function claims() {
+  if (gver === bver) return;
+  gver = bver; gnd.fill(0); vis.fill(0);
+  for (const o of G.objs) {
+    const f = footOf(o); if (!f || (o.type === 'wreck' && o.found === false)) continue;
+    const c = (o.type === 'field' || (o.type === 'site' && o.kind === 'field')) ? 1 : 2;
+    for (let i = -f[0]; i <= f[0]; i++) {
+      const x = o.x + i; if (x < 0 || x >= W) continue;
+      if (o.y >= 0 && o.y < H) gnd[o.y * W + x] = Math.max(gnd[o.y * W + x], c);
+      for (let j = 0; j <= f[1]; j++) { const y = o.y - j; if (y >= 0) vis[y * W + x] = Math.max(vis[y * W + x], c); }
+    }
+  }
+}
+// Whether a tile is under a building or its picture (fields count).
+export function builtOn(x, y) { claims(); const k = y * W + x; return x >= 0 && y >= 0 && x < W && y < H && (gnd[k] > 0 || vis[k] > 0); }
+// Whether a tile or any tile round it is under a building (trees and graves keep off: their pictures are wide).
+export function nearBuilt(x, y) { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (builtOn(x + i, y + j)) return true; return false; }
+// Whether a building of this kind fits at (x, y): its ground open, a tile of open ground round it, and its picture
+// clear of other buildings and of trees and rocks.
+export function fits(kind, x, y) {
+  claims();
+  const f = FOOT[kind] || [0, 0], fld = kind === 'field';
+  for (let i = -f[0]; i <= f[0]; i++) {
+    const gx = x + i;
+    if (!free(gx, y) || gnd[y * W + gx] || vis[y * W + gx]) return false;
+    for (let j = 1; j <= f[1]; j++) {
+      const vy = y - j; if (vy < 0) return false;
+      const k = vy * W + gx; if (vis[k] || gnd[k]) return false;
+      const id = occ[k]; if (id && SOLID.has((objById.get(id) || {}).type)) return false;
+    }
+  }
+  for (let j = -1; j <= 1; j++) for (let i = -f[0] - 1; i <= f[0] + 1; i++) {
+    const xx = x + i, yy = y + j; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+    const g = gnd[yy * W + xx]; if (g === 2 || (g === 1 && !fld)) return false;   // fields may lie side by side
+  }
+  return true;
+}
+
+export function resetIndex() { objById.clear(); for (const k in byType) delete byType[k]; occ.fill(0); bver++; }
 export function rebuildIndex() {
   resetIndex();
   for (const o of G.objs) {
@@ -27,6 +77,7 @@ export function addObj(type, x, y, extra) {
   G.objs.push(o); objById.set(o.id, o);
   (byType[type] || (byType[type] = [])).push(o);
   if (SOLID.has(type)) occ[y * W + x] = o.id;
+  if (FOOT[type] || type === 'site') bver++;
   return o;
 }
 
@@ -35,6 +86,7 @@ export function delObj(o) {
   objById.delete(o.id);
   const a = byType[o.type]; if (a) { const j = a.indexOf(o); if (j >= 0) a.splice(j, 1); }
   if (occ[o.y * W + o.x] === o.id) occ[o.y * W + o.x] = 0;
+  if (FOOT[o.type] || o.type === 'site') bver++;
 }
 
 export function hasObj(type) { return (byType[type] || []).length > 0; }
@@ -110,8 +162,7 @@ function joined(keys) {
 // them): paths may then push through.
 export const boxedIn = (x, y) => !leadsOut(x, y, 400);
 
-// A free tile for a new building: fields keep off the shrine, others keep a gap from other buildings.
-// Fields do not block walking, so `free` does not see them: nothing may be built on a field either.
+// A place for a new building where it fits (see FOOT): fields keep off the shrine and need two open sides.
 export function findSite(kind, ax, ay) {
   if (kind === 'boat') {
     // Boats are built on the shore by the sea, apart from each other.
@@ -121,17 +172,6 @@ export function findSite(kind, ax, ay) {
     const c = seaShore.filter(ok).sort((a, b) => Math.hypot(a[0] - ax, a[1] - ay) - Math.hypot(b[0] - ax, b[1] - ay));
     return c[0] || null;
   }
-  const fields = new Set((byType.field || []).map(f => f.y * W + f.x));
-  const nearSolid = (x, y) => {
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
-      const xx = x + i, yy = y + j;
-      if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
-      const id = occ[yy * W + xx];
-      if (id) { const o = objById.get(id); if (o && (o.type === 'hut' || o.type === 'storage' || o.type === 'shrine' || o.type === 'fire' || o.type === 'altar' || o.type === 'stones' || o.type === 'temple')) return true; }
-      if (fields.has(yy * W + xx)) return true;   // keep a path around fields
-    }
-    return false;
-  };
   // A field needs at least two open sides so it can always be reached.
   const openSides = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([i, j]) => walk(x + i, y + j)).length;
   for (let r = 1; r <= 16; r++) {
@@ -139,10 +179,9 @@ export function findSite(kind, ax, ay) {
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
       const x = ax + dx, y = ay + dy;
-      if (!free(x, y) || fields.has(y * W + x)) continue;
-      if (kind === 'field') { if (Math.hypot(x - G.shrinePos.x, y - G.shrinePos.y) < 3 || openSides(x, y) < 2) continue; }
-      else if (nearSolid(x, y)) continue;
       if (x < 7 || y < 7 || x > W - 8 || y > H - 8) continue;
+      if (!fits(kind, x, y)) continue;
+      if (kind === 'field' && (Math.hypot(x - G.shrinePos.x, y - G.shrinePos.y) < 3 || openSides(x, y) < 2)) continue;
       if (kind !== 'field' && !keepsWaysOpen(x, y)) continue;
       c.push([x, y]);
     }

@@ -1,9 +1,9 @@
 // People: creation, inventory, relationships, family, birth and death.
-import { W, rnd, rr, pick, clamp } from '../core/util.js';
+import { W, H, rnd, rr, pick, clamp } from '../core/util.js';
 import { G, ui, age, personById, chron, remember } from '../state.js';
 import { itemCap, FOOD } from '../data/registry.js';
-import { occ } from '../world/terrain.js';
-import { objById, byType, addObj } from '../world/objects.js';
+import { occ, walk } from '../world/terrain.js';
+import { objById, byType, addObj, builtOn } from '../world/objects.js';
 import { setPathTo } from '../world/path.js';
 import { endConvo } from '../ai/shrine.js';
 import { lifeBonus } from './health.js';
@@ -152,8 +152,10 @@ export function die(p, cause, away) {   // away: died beyond the sea (no grave h
   G.dead.push({ id: p.id, name: p.name, born: p.born, died: G.T, cause, parents: p.parents, clan: p.clan || 0, gen: p.gen || 0 });
   if (G.dead.length > 400) G.dead.shift();
   emit('death', p, cause);
-  const gx = Math.floor(p.x), gy = Math.floor(p.y);
-  if (!away && !occ[gy * W + gx] && G.objs.length < 4000 && G.dead.length < 200) addObj('grave', gx, gy, { name: p.name, y: Math.floor(a) });
+  // A grave where they fell, or on the nearest open ground that is no one's house or field (Phase 20).
+  let gx = Math.floor(p.x), gy = Math.floor(p.y);
+  if (!away && (occ[gy * W + gx] || builtOn(gx, gy))) { const g = graveSpot(gx, gy); if (g) [gx, gy] = g; }
+  if (!away && !occ[gy * W + gx] && !builtOn(gx, gy) && G.objs.length < 4000 && G.dead.length < 200) addObj('grave', gx, gy, { name: p.name, y: Math.floor(a) });
   if (G.convo && G.convo.pid === p.id) endConvo(true);
   for (const q of G.people) {
     if (q === p || !q.alive) continue;
@@ -190,3 +192,9 @@ export function leaveVillage(p, why) {
   dropPerson(p);
 }
 
+
+function graveSpot(x, y) {
+  for (let r = 1; r <= 3; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++)
+    if (Math.max(Math.abs(i), Math.abs(j)) === r && x + i > 0 && y + j > 0 && x + i < W - 1 && y + j < H - 1 && walk(x + i, y + j) && !occ[(y + j) * W + x + i] && !builtOn(x + i, y + j)) return [x + i, y + j];
+  return null;
+}

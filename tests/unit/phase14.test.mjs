@@ -99,5 +99,7 @@ test('five crew keep a colony going for five years', () => {
   while (G.T < end && G.people.length) stepSim(10);
   assert.ok(G.people.length >= 5, `${G.people.length} people`);
   assert.ok((byType.hut || []).some(h => h.mat === 'metal'), 'they built hull-plate shelters');
-  assert.ok(wreckLeft().metal < WRECK.reduce((n, w) => n + w.metal, 0), 'and salvaged the wreck');
+  // Drop pods found out on the land (Phase 19) add metal: count only the Asterion's own pieces.
+  const ship = (byType.wreck || []).filter(o => o.part !== 'droppod').reduce((n, o) => n + o.metal, 0);
+  assert.ok(ship < WRECK.reduce((n, w) => n + w.metal, 0), 'and salvaged the wreck');
 });

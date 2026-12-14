@@ -23,7 +23,7 @@ import { KNOWLEDGE } from '../src/data/knowledge.js';
 import { homeOf } from '../src/sim/people.js';
 import { foodYears } from '../src/sim/food.js';
 import { DAY } from '../src/core/time.js';
-import { addObj, findClear } from '../src/world/objects.js';
+import { addObj, findClear, footOf } from '../src/world/objects.js';
 import { hearLord, answerTyped, matchTenets, liveReligions, followers } from '../src/sim/faith.js';
 import { liveCamps, worldStats, bestBoat } from '../src/sim/explore.js';
 import { roadInfo } from '../src/sim/roads.js';
@@ -99,7 +99,7 @@ function snapshot() {
     trades: G.trades || 0,
     world: (() => { const w = worldStats(); return `${bestBoat() || '-'} ${w.known}k ${w.voyages}v ${w.found}f ${w.settlements}s/${w.colonists}c`; })(),
     roads: `${roadInfo.trails}/${roadInfo.roads}`,
-    homes: (() => { const h = G.objs.filter(o => o.type === 'hut'), l = [0, 1, 2].map(k => h.filter(o => (o.lvl || 0) === k).length); return `${l.join('/')} ${count('well')}w${count('gate') ? ' W' : ''}${count('market') ? ' M' : ''}`; })(),
+    homes: (() => { const h = G.objs.filter(o => o.type === 'hut'), l = [0, 1, 2, 3, 4].map(k => h.filter(o => (o.lvl || 0) === k).length), lv = t => G.objs.filter(o => o.type === t).map(o => o.lvl || 0).join(''); return `${l.join('/')} ${count('well')}w${lv('well')}${count('gate') ? ' W' : ''}${count('market') ? ' M' + lv('market') : ''} s${lv('storage')}`; })(),
     trade: (() => { const w = worldStats(), M = G.market; return `${w.camps}c ${w.imported}i w${M ? M.mult.wood.toFixed(1) : '-'} f${M ? M.mult.food.toFixed(1) : '-'}`; })(),
     minds: (() => { const t = tierCounts(), n = G.people.length || 1; return `${t.key}/${t.aware}/${t.routine} m${(G.people.reduce((s, p) => s + p.mem.length, 0) / n).toFixed(0)} y${(G.people.reduce((s, p) => s + (p.past || []).length, 0) / n).toFixed(1)}`; })(),
     faiths: G.faith ? `${liveReligions().length}r ${liveReligions().filter(r => r.parent).length}s ${G.people.filter(p => p.religion).length}f ${G.faith.signN || 0}g` : '-',
@@ -137,8 +137,24 @@ for (const seed of SEEDS) {
   const ms = Date.now() - t0, yearsRun = (G.T - start) / YEAR;
   const result = { seed, years: +yearsRun.toFixed(1), survived: G.people.length > 0, ms, final: snapshot(), deathCauses: causes(), firsts: G.firsts, rows };
   if (process.env.CHRON) for (const c of G.chron) if (new RegExp(process.env.CHRON, "i").test(c.text)) console.log("  CHR", (c.t / YEAR).toFixed(2), c.text.slice(0, 220));
-  console.log(`${result.survived ? 'survived' : 'DIED OUT after ' + yearsRun.toFixed(1) + ' years'} · ${(ms / 1000).toFixed(1)} s · deaths by cause ${JSON.stringify(result.deathCauses)}${G.codex ? ` · encyclopedia ${Object.keys(G.codex).length} (tested ${G.stats.tasted || 0}), stalker attacks ${G.stats.mauled || 0}, stalkers killed ${G.stats.stalkers || 0}, food lost to glowmites ${G.stats.swarmed || 0}` : ''}${G.loreSeen ? ` · Earth ${earthWord()}, lore held ${new Set(G.people.flatMap(p => Object.keys(p.lore || {}).filter(k => p.lore[k] >= .15))).size}, written ${Object.keys(G.earthBooks || {}).length}, lost ${Object.keys(G.loreLost || {}).length}, era ${eraReached()}${G.firsts.starship ? ', STARSHIP' : ''}` : ''}${G.factions ? ` · trust ${Math.round(oraTrust() * 100)}%, keepers ${members('keepers').length}, free ${members('free').length}, attuned ${G.people.filter(attuned).length}, quarrels ${G.factions.quarrels || 0}, ORA is ${oraName()}` : ''}${G.frontier ? ` · pods found ${(G.objs.filter(o => o.type === 'wreck' && o.part === 'droppod' && o.found !== false && !o.supply)).length}/3, ruins found ${G.objs.filter(o => o.type === 'ruin' && o.found !== false).length}/2, studied ${G.frontier.studies || 0}${G.frontier.rover ? ', ROVER' : ''}${G.frontier.beacon ? ', BEACON' : ''}${G.frontier.answered ? ', ANSWERED' : ''}` : ''}${G.power ? ` · reactor fed ${Math.round(G.power.fed)}, brownouts ${G.power.brownouts}, woken ${G.power.woken}` : ''}${POWERS ? ' · miracles ' + JSON.stringify(G.lord.used) : ''}${G.market && G.market.total ? ' · imports ' + JSON.stringify(Object.fromEntries(Object.entries(G.market.imports).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).map(([g, n]) => [g, Math.round(n)]))]))) + ' · camps ' + liveCamps().map(c => `${c.good}×${c.trips}`).join(' ') : ''}`);
+  console.log(`${result.survived ? 'survived' : 'DIED OUT after ' + yearsRun.toFixed(1) + ' years'} · ${(ms / 1000).toFixed(1)} s · deaths by cause ${JSON.stringify(result.deathCauses)}${G.codex ? ` · encyclopedia ${Object.keys(G.codex).length} (tested ${G.stats.tasted || 0}), stalker attacks ${G.stats.mauled || 0}, stalkers killed ${G.stats.stalkers || 0}, food lost to glowmites ${G.stats.swarmed || 0}` : ''}${G.loreSeen ? ` · Earth ${earthWord()}, lore held ${new Set(G.people.flatMap(p => Object.keys(p.lore || {}).filter(k => p.lore[k] >= .15))).size}, written ${Object.keys(G.earthBooks || {}).length}, lost ${Object.keys(G.loreLost || {}).length}, era ${eraReached()}${G.firsts.starship ? ', STARSHIP' : ''}` : ''}${G.factions ? ` · trust ${Math.round(oraTrust() * 100)}%, keepers ${members('keepers').length}, free ${members('free').length}, attuned ${G.people.filter(attuned).length}, quarrels ${G.factions.quarrels || 0}, ORA is ${oraName()}` : ''}${G.frontier ? ` · pods found ${(G.objs.filter(o => o.type === 'wreck' && o.part === 'droppod' && o.found !== false && !o.supply)).length}/3, ruins found ${G.objs.filter(o => o.type === 'ruin' && o.found !== false).length}/2, studied ${G.frontier.studies || 0}${G.frontier.rover ? ', ROVER' : ''}${G.frontier.beacon ? ', BEACON' : ''}${G.frontier.answered ? ', ANSWERED' : ''}` : ''}${` · overlapping buildings ${overlaps()}`}${G.power ? ` · reactor fed ${Math.round(G.power.fed)}, brownouts ${G.power.brownouts}, woken ${G.power.woken}` : ''}${POWERS ? ' · miracles ' + JSON.stringify(G.lord.used) : ''}${G.market && G.market.total ? ' · imports ' + JSON.stringify(Object.fromEntries(Object.entries(G.market.imports).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).map(([g, n]) => [g, Math.round(n)]))]))) + ' · camps ' + liveCamps().map(c => `${c.good}×${c.trips}`).join(' ') : ''}`);
   fs.writeFileSync(new URL(`./out/sim-seed${seed}.json`, import.meta.url), JSON.stringify(result, null, 1));
   if (!result.survived) failed = true;
 }
 process.exit(failed ? 1 : 0);
+
+// Buildings that stand on or against each other (Phase 20): a picture over another's tiles, or no open tile between
+// two grounds (fields may lie side by side). The crash site's pieces lie as they fell and are left out.
+function overlaps() {
+  const B = G.objs.filter(o => footOf(o) && o.type !== 'wreck' && o.type !== 'ruin');
+  const tiles = (o, up) => { const f = footOf(o), t = []; for (let i = -f[0]; i <= f[0]; i++) for (let j = 0; j <= (up ? f[1] : 0); j++) t.push((o.y - j) * 1000 + o.x + i); return t; };
+  let n = 0;
+  for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
+    const a = B[i], b = B[j], fa = a.type === 'field' || a.kind === 'field', fb = b.type === 'field' || b.kind === 'field';
+    if (Math.abs(a.x - b.x) > 6 || Math.abs(a.y - b.y) > 6) continue;
+    const pb = new Set(tiles(b, 1)); if (tiles(a, 1).some(t => pb.has(t))) { n++; continue; }
+    if (fa && fb) continue;
+    if (tiles(a).some(t => tiles(b).some(u => Math.abs(t % 1000 - u % 1000) <= 1 && Math.abs(Math.floor(t / 1000) - Math.floor(u / 1000)) <= 1))) n++;
+  }
+  return n;
+}

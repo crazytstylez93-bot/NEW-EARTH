@@ -76,8 +76,12 @@ The simulation (`core`, `data`, `world`, `sim`, `ai`, `persist/migrate.js`) neve
   knowledge) and its price in `CAMP_PRICE`. Colonies on that land then have it to spare too. A good with a price of
   its own goes in `PRICED` and `demandOf` in `src/sim/market.js`.
 - **A home level:** one entry in `HOME_LEVELS` in `src/data/registry.js` (label, the knowledge it needs, its cost,
-  how much better people sleep and how much less they fall ill), and a look for it in the hut sprite in
-  `src/render/sprites.js` (`h.lvl`). The planner rebuilds old homes once the village knows how.
+  how much better people sleep and how much less they fall ill), and a look for it in `home()` in
+  `src/render/buildings.js`. The planner rebuilds old homes once the village knows how. Stores, wells and the market
+  have levels the same way (`LEVELS`); `upgradeOne` in `src/sim/growth.js` rebuilds them.
+- **A new building:** an entry in `BUILDINGS`, its footprint in `FOOT` (`src/world/objects.js`: tiles to each side
+  and rows its picture rises; `fits` keeps every building on its own ground), and its look in
+  `src/render/buildings.js`.
 - **A change to the save shape:** bump `SAVE_VERSION` in `src/persist/migrate.js` and add `MIGRATIONS[oldVersion]`,
   plus a test in `tests/unit/save.test.mjs`.
 

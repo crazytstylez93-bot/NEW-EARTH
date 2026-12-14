@@ -6,7 +6,7 @@ import { YEAR, isNight, seasonIdx } from '../core/time.js';
 import { G, age, personById, remember, chron, hooks } from '../state.js';
 import { PRESERVE } from '../data/registry.js';
 import { KNOWLEDGE, knowsAll, learn, withinReach } from '../data/knowledge.js';
-import { nearFire, byType, objById, addObj, keepsWaysOpen } from '../world/objects.js';
+import { nearFire, byType, objById, addObj, keepsWaysOpen, nearBuilt } from '../world/objects.js';
 import { occ, free, walk } from '../world/terrain.js';
 import { treeCap } from './ecology.js';
 import { setPathTo, moveAlong } from '../world/path.js';
@@ -169,7 +169,7 @@ export function saplingSpot(p) {
   const trees = (byType.tree || []).map(t => [(t.x - p.x) ** 2 + (t.y - p.y) ** 2, t]).sort((a, b) => a[0] - b[0]).slice(0, 8);
   const fields = new Set((byType.field || []).map(f => f.y * W + f.x));
   const ok = (x, y) => {
-    if (!free(x, y) || fields.has(y * W + x) || Math.hypot(x - G.shrinePos.x, y - G.shrinePos.y) < 8) return false;
+    if (!free(x, y) || fields.has(y * W + x) || nearBuilt(x, y) || Math.hypot(x - G.shrinePos.x, y - G.shrinePos.y) < 8) return false;
     for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) {
       const id = occ[(y + j) * W + x + i], o = id && objById.get(id);
       if (o && BUILT.has(o.type)) return false;
@@ -196,7 +196,7 @@ defineAction('plant_tree', {
     if (a.s === 'go') { if (moveAlong(p, dt)) a.s = 'work'; else return false; }
     a.t += dt;
     if (a.t < 30) return false;
-    if (!free(a.x, a.y) || !keepsWaysOpen(a.x, a.y)) return fail(p, a, 'someone had used that ground');
+    if (!free(a.x, a.y) || nearBuilt(a.x, a.y) || !keepsWaysOpen(a.x, a.y)) return fail(p, a, 'someone had used that ground');
     addObj('tree', a.x, a.y, { wood: 0, regrow: G.T + YEAR, cuts: 0, planted: 1 });
     G.stats.planted = (G.stats.planted || 0) + 1;
     if (!G.firsts.plant_tree) { G.firsts.plant_tree = 1; chron(`${p.name} was the first to plant a tree for the years to come.`, 'f1'); }

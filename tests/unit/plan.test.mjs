@@ -36,7 +36,7 @@ test('old verb craft_spear is accepted as craft spear', () => {
 
 test('a person can only plan what they know, and is only told about that', () => {
   const full = worldRules(adam);
-  for (const s of ['"a":"fish"', '"a":"hunt"', '"a":"farm"', 'hut = 10 wood + 2 stone', 'spear = 2 wood + 1 stone']) assert.ok(full.includes(s), s);
+  for (const s of ['"a":"fish"', '"a":"hunt"', '"a":"farm"', 'shelter = 10 wood + 2 stone', 'spear = 2 wood + 1 stone']) assert.ok(full.includes(s), s);
 
   const saved = adam.know;
   adam.know = ['foraging'];

@@ -8,7 +8,7 @@
 import { W, H, CAP, rnd, rr, ri, pick, clamp } from '../core/util.js';
 import { DAY } from '../core/time.js';
 import { G, hooks, age, personById, chron, remember } from '../state.js';
-import { BUILDINGS, RECIPES, FOOD, FV, GIVEABLE, GATHER_KNOW, itemCap } from '../data/registry.js';
+import { BUILDINGS, RECIPES, FOOD, FV, GIVEABLE, GATHER_KNOW, itemCap, LEVELS } from '../data/registry.js';
 import { knowsAll } from '../data/knowledge.js';
 import { occ, shore, seaShore, isWat, tAt, walk } from '../world/terrain.js';
 import { objById, byType, nearFire, openSites, fireWanted } from '../world/objects.js';
@@ -67,10 +67,12 @@ function nearestFreeTile(p, list) {
 let _wt = null, _wsig = '', _wshore = null;
 export function waterTiles() {
   const ws = byType.well || []; if (!ws.length) return shore;
-  const sig = ws.map(o => o.id).join(',');
+  const sig = ws.map(o => o.id + ':' + (o.lvl || 0)).join(',');
   if (_wt && sig === _wsig && _wshore === shore) return _wt;
   _wsig = sig; _wshore = shore;
-  _wt = shore.concat(ws.flatMap(o => [[o.x - 1, o.y], [o.x + 1, o.y], [o.x, o.y + 1], [o.x, o.y - 1]]).filter(([x, y]) => x >= 0 && y >= 0 && x < W && y < H));
+  // A pump has drinking places all round it (Phase 20).
+  const round = o => LEVELS.well[o.lvl || 0].spots > 4 ? [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] : [[-1, 0], [1, 0], [0, 1], [0, -1]];
+  _wt = shore.concat(ws.flatMap(o => round(o).map(([i, j]) => [o.x + i, o.y + j])).filter(([x, y]) => x >= 0 && y >= 0 && x < W && y < H));
   return _wt;
 }
 // Walk to the nearest reachable tile in `list`. Sets a.s='go'; returns false if unreachable.

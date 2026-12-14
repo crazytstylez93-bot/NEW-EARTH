@@ -3,7 +3,7 @@ import { wreckLeft, metalToSpare, PLATE } from '../sim/sites.js';
 import { clamp, esc } from '../core/util.js';
 import { SEASONS, fmtT, yearOf, seasonIdx, doyOf, hourOf, isNight, sunrise, sunset, temperature } from '../core/time.js';
 import { G, ui, age, ageY, personById, memText } from '../state.js';
-import { BUILDINGS } from '../data/registry.js';
+import { BUILDINGS, LEVELS } from '../data/registry.js';
 import { KNOWLEDGE, ERAS } from '../data/knowledge.js';
 import { techStatus, eraReached, eraIndex } from '../sim/research.js';
 import { earthWord } from '../sim/earth.js';
@@ -120,6 +120,14 @@ function listPeople(){
   const h=list.map(p=>`<div class="pr" data-sel="${p.id}"><span>${esc(p.name)} <small>${p.sex==='f'?'♀':'♂'} ${ageY(p)}</small></span><small>${esc(actText(p))}</small></div>`).join('')+(tot>150?`<div class="note">…and ${tot-150} more. Use search.</div>`:'');
   const pl=$('pl');if(pl&&lastHtml.ppl!==h){pl.innerHTML=h;lastHtml.ppl=h}
 }
+// What stands, and how far each kind has been rebuilt (Phase 20).
+function buildingsSec(){
+  const row=t=>{const L=LEVELS[t],n=L.map(()=>0);for(const o of byType[t]||[])n[Math.min(L.length-1,o.lvl||0)]++;return n.map((k,l)=>k?k+' '+L[l].label+(k>1&&!/s$/.test(L[l].label)?'s':''):'').filter(Boolean).join(', ')};
+  const out=[['Homes','hut'],['Stores','storage'],['Water','well'],['Market','market']].map(([h,t])=>{const r=row(t);return r?`${h}: ${esc(r)}`:''}).filter(Boolean);
+  const oth=['fire','altar','stones','temple','gate','rover','beacon','shipyard'].filter(t=>(byType[t]||[]).length).map(t=>`${(byType[t]).length} ${BUILDINGS[t].label.toLowerCase()}`);
+  if(oth.length)out.push('Also: '+esc(oth.join(', ')));
+  return `<div class="ev">${out.join('<br>')||'Nothing built yet.'}</div>`;
+}
 // What is left to salvage (Phase 14). Ship parts are kept for the machines of Phase 15.
 function wreckSec(){
   const w=wreckLeft(),n=(byType.wreck||[]).filter(o=>o.metal>0).length,sh=(byType.hut||[]).filter(o=>o.mat==='metal'&&!o.lvl).length;
@@ -129,16 +137,17 @@ function renderVillage(){
   const e=$('tabBody'),T=G.T,sea=seasonIdx(T),tp=temperature(T);
   const cnt=t=>(byType[t]||[]).length;
   let st={};for(const o of byType.storage||[])for(const k in o.inv)st[k]=(st[k]||0)+o.inv[k];
-  const sites=(byType.site||[]).map(s=>{const need=Object.entries(s.need).map(([k,v])=>`${k} ${s.have[k]||0}/${v}`).join(', ');const who=s.forIds.map(i=>personById(i)).filter(Boolean).map(q=>q.name).join(', ');return `<div class="ev"><b>${esc((BUILDINGS[s.kind]||{label:s.kind}).label)}</b> · ${Math.round(s.prog*100)}% built<br><span class="note">${esc(need)}${who?' · for '+esc(who):''}</span></div>`}).join('')||'<p class="note">No open building tasks.</p>';
+  const sites=(byType.site||[]).map(s=>{const need=Object.entries(s.need).map(([k,v])=>`${k} ${s.have[k]||0}/${v}`).join(', ');const who=s.forIds.map(i=>personById(i)).filter(Boolean).map(q=>q.name).join(', ');const lv=s.extra&&s.extra.lvl&&LEVELS[s.kind]?LEVELS[s.kind][s.extra.lvl].label:null;return `<div class="ev"><b>${esc(lv?lv[0].toUpperCase()+lv.slice(1):(BUILDINGS[s.kind]||{label:s.kind}).label)}</b>${s.replaces?' (rebuilt better)':''} · ${Math.round(s.prog*100)}% built<br><span class="note">${esc(need)}${who?' · for '+esc(who):''}</span></div>`}).join('')||'<p class="note">No open building tasks.</p>';
   const fires=(byType.fire||[]).map(f=>f.fuel>0?`lit (${Math.round(f.fuel)}h)`:'out').join(', ')||'none';
   const homeless=G.people.filter(p=>age(p)>=16&&!homeOf(p)).length;
   const h=`<div class="ev f1"><b>${SEASONS[sea]}</b>, day ${doyOf(T)%9+1} of 9 · ${Math.round(tp)}°C · ${isNight(T)?'night':'day'} (sun ${sunrise(T).toFixed(1)}–${sunset(T).toFixed(1)}h)</div>
-  <div class="ev">Population <b>${G.people.length}</b> · huts <b>${cnt('hut')}</b> · homeless adults <b>${homeless}</b><br>Fires: ${fires}<br>Fields ${cnt('field')} · storage ${cnt('storage')}<br>Stored: ${Object.entries(st).map(([k,v])=>k+' '+v).join(', ')||'nothing'}<br>Food put by: ${foodText()}</div>
+  <div class="ev">Population <b>${G.people.length}</b> · homes <b>${cnt('hut')}</b> · homeless adults <b>${homeless}</b><br>Fires: ${fires}<br>Fields ${cnt('field')} · storage ${cnt('storage')}<br>Stored: ${Object.entries(st).map(([k,v])=>k+' '+v).join(', ')||'nothing'}<br>Food put by: ${foodText()}</div>
   ${troubles()}
   <h4 style="margin:10px 0 4px">The wreck of the Asterion</h4>${wreckSec()}
   <h4 style="margin:10px 0 4px">Work</h4>${work()}
   <h4 style="margin:10px 0 4px">Trade</h4>${tradeSec()}
   <h4 style="margin:10px 0 4px">Health and land</h4>${land()}
+  <h4 style="margin:10px 0 4px">Buildings</h4>${buildingsSec()}
   <h4 style="margin:10px 0 4px">Building tasks</h4>${sites}
   <h4 style="margin:12px 0 4px">Homes</h4>${huts()}`;
   if(lastHtml.vg!==h){e.innerHTML=h;lastHtml.vg=h}

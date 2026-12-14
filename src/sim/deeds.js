@@ -57,12 +57,15 @@ export const DEEDS = [
   { id: 'coin', group: 'The world', icon: '🪙', title: 'Show Me the Money', text: 'The first coins were struck.', grace: 20, test: () => !!G.firsts.coin },
   { id: 'road', group: 'The world', icon: '🛤️', title: 'Road Trip', text: 'The first road was paved.', grace: 10, test: () => !!G.firsts.road },
   // The village grows (Phase 13).
-  { id: 'cottage', group: 'The village', icon: '🏠', title: 'Moving Up', text: 'A family moved into a mud-brick cottage.', grace: 15, test: () => (byType.hut || []).some(h => h.lvl >= 1) },
-  { id: 'tiled', group: 'The village', icon: '🏘️', title: 'Roof over Our Heads', text: 'A family moved into a house with a tiled roof.', grace: 20, test: () => (byType.hut || []).some(h => h.lvl >= 2) },
+  { id: 'cottage', group: 'The village', icon: '🏠', title: 'Moving Up', text: 'A family moved out of its landing shelter into a mud dome.', grace: 15, test: () => (byType.hut || []).some(h => h.lvl >= 1) },
+  { id: 'tiled', group: 'The village', icon: '🏘️', title: 'Roof over Our Heads', text: 'A family moved into a habitat of fired brick.', grace: 20, test: () => (byType.hut || []).some(h => h.lvl >= 2) },
+  { id: 'glassdome', group: 'The village', icon: '🫧', title: 'Under Glass', text: 'A family moved into a sealed habitat under a glass dome.', grace: 20, test: () => (byType.hut || []).some(h => h.lvl >= 3) },
+  { id: 'powered', group: 'The village', icon: '💡', title: 'Plugged In', text: 'A family moved into a powered habitat.', grace: 25, test: () => (byType.hut || []).some(h => h.lvl >= 4) },
+  { id: 'upgrade', group: 'The village', icon: '🔧', title: 'New and Improved', text: 'A store, well or market was rebuilt better.', grace: 15, test: () => ['storage', 'well', 'market'].some(t => (byType[t] || []).some(o => o.lvl >= 1)) },
   { id: 'well', group: 'The village', icon: '🪣', title: 'Well, Well, Well', text: 'A well was dug among the houses.', grace: 15, test: () => (byType.well || []).length > 0 },
   { id: 'square', group: 'The village', icon: '⛲', title: 'Meet Me in the Square', text: 'The village has a square around the terminal.', grace: 10, test: () => squareRadius() > 0 },
   { id: 'walls', group: 'The village', icon: '🏰', title: 'Good Fences', text: 'The village was walled, with a gatehouse.', grace: 25, test: () => (byType.gate || []).length > 0 },
-  { id: 'allbrick', group: 'The village', icon: '🧱', title: 'No More Mud Huts', text: 'Every family lives in a cottage or better (ten homes at least).', grace: 25, test: () => { const h = byType.hut || []; return h.length >= 10 && h.every(o => o.lvl >= 1); } },
+  { id: 'allbrick', group: 'The village', icon: '🧱', title: 'Out of the Shelters', text: 'Every family lives in a mud dome or better (ten homes at least).', grace: 25, test: () => { const h = byType.hut || []; return h.length >= 10 && h.every(o => o.lvl >= 1); } },
   // The long road (Phase 17).
   { id: 'machine', group: 'The long road', icon: '⚙️', title: 'Full Steam', text: 'The colony reached the Machine Age.', grace: 20, test: () => eraIndex().e >= 5 },
   { id: 'electric', group: 'The long road', icon: '🔌', title: 'Live Wire', text: 'The colony learned electricity: the lights reach twice as far.', grace: 20, test: () => !!(G.tech && G.tech.electricity && G.tech.electricity.t) },

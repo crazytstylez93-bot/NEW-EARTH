@@ -9,7 +9,7 @@
 import { rnd, rr, pick } from '../core/util.js';
 import { doyOf, hourOf } from '../core/time.js';
 import { G, age, remember, chron } from '../state.js';
-import { FOOD, ITEMS } from '../data/registry.js';
+import { FOOD, ITEMS, LEVELS } from '../data/registry.js';
 import { inv, addInv, bumpRel, rel, foodCount } from './people.js';
 import { villageKnows } from './tech.js';
 import { openCase, bumpRep } from './society.js';
@@ -25,7 +25,7 @@ export const spare = (p, k) => Math.max(0, inv(p, k) - (FOOD.includes(k) ? Math.
 // How much p thinks n of k is worth: guesses are rough until people can count and measure.
 export function worth(p, k, n) {
   const v = (VALUE[k] || 1) * n * (G.market ? Math.sqrt(scarcity(k)) : 1);   // habit first: scarcity moves it only partly
-  const exact = (p.know.includes('measures') ? 0 : p.know.includes('counting') ? .15 : .4) * ((byType.market || []).length ? .5 : 1);   // a marketplace calls out prices
+  const exact = (p.know.includes('measures') ? 0 : p.know.includes('counting') ? .15 : .4) * ((byType.market || []).length ? .5 * Math.min(...byType.market.map(o => LEVELS.market[o.lvl || 0].exact)) : 1);   // a marketplace calls out prices (a trading hall or exchange better, Phase 20)
   return v * (1 + rr(-exact, exact));
 }
 

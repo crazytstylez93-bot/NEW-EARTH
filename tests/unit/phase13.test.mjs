@@ -25,7 +25,7 @@ const onlyThese = (...ps) => { G.people = ps; G.pmap = new Map(ps.map(p => [p.id
 const hutFor = (ps, lvl = 0) => { const [x, y] = findClear(G.shrinePos.x - 6, G.shrinePos.y + 6, 1); const h = addObj('hut', x, y, { owners: ps.map(p => p.id) }); if (lvl) h.lvl = lvl; for (const p of ps) p.home = h.id; return h; };
 const sitesOf = k => (byType.site || []).filter(s => s.kind === k);
 
-test('homes: with mud brick the oldest hut is rebuilt as a cottage beside it, and the family moves in', () => {
+test('homes: with mud brick the oldest hut is rebuilt as a mud dome beside it, and the family moves in', () => {
   world();
   const a = adult(), b = adult(), kid = adult([], { born: G.T - 4 * YEAR });
   onlyThese(a, b, kid);
@@ -45,7 +45,7 @@ test('homes: with mud brick the oldest hut is rebuilt as a cottage beside it, an
   assert.ok([a, b, kid].every(p => p.home === home.id), 'the whole family moved');
   assert.deepEqual(home.owners, [a.id, b.id]);
   assert.equal(homeLvl(a), 1); assert.ok(homeLevel(a).sleep > 1 && homeLevel(a).ill < 1, 'a better home: better rest, less illness');
-  assert.ok(G.chron.some(c => /first cottage/.test(c.text)));
+  assert.ok(G.chron.some(c => /first mud dome/.test(c.text)));
   checkDeeds(true); assert.ok(G.deeds.cottage != null);
 });
 
@@ -62,7 +62,7 @@ test('no rebuild nobody can finish: without pottery there is no clay, and nobody
   assert.equal(canSupply(a, s), true);
 });
 
-test('homes: with the kiln cottages become tiled houses; still at most 8 people', () => {
+test('homes: with the kiln mud domes become brick habitats; still at most 8 people', () => {
   world(); const a = adult(['mudbrick', 'kiln']); onlyThese(a);
   const h = hutFor([a], 1);
   assert.equal(bestHomeLevel(), 2);
@@ -75,7 +75,7 @@ test('homes: with the kiln cottages become tiled houses; still at most 8 people'
   const ns = bestHomeFor(createSite('hut', [b.id], G.shrinePos.x + 6, G.shrinePos.y + 6));
   assert.equal(ns.extra.lvl, 2); assert.deepEqual(ns.need, HOME_LEVELS[2].cost);
   completeSite(ns, b); assert.equal(homeLvl(b), 2);
-  assert.ok(G.chron.some(c => /A new home stands: a house of fired brick/.test(c.text)));
+  assert.ok(G.chron.some(c => /A new home stands: a habitat of fired brick/.test(c.text)));
 });
 
 test('a well among the houses: people drink there instead of walking to the river', () => {

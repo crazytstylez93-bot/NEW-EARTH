@@ -346,9 +346,20 @@ Phases 0–13 are done ✅. Nothing further is planned yet.
   from the sky with a supply pod.
 - Art for pods, ruins, rover, beacon and the shipyard. Saves version 20.
 
-## Results at the end (2026-12-14, after Phase 19)
+### Phase 20: The colony's buildings (steps 98–100)
+- **Ground** (`src/world/objects.js` `FOOT`, `fits`, `builtOn`, `nearBuilt`): a footprint for each kind of
+  building; a new one needs open ground, a path round it and no picture over another. Trees, saplings and graves
+  keep off; the fence leaves gaps at buildings.
+- **Upgrades** (`LEVELS` in `src/data/registry.js`; `bestLevel`, `upgradeOne`, `replaceOld` in `src/sim/growth.js`):
+  homes in five levels, stores, wells and the market in three, rebuilt beside the old one, contents carried over.
+- **The look** (`src/render/buildings.js`): every building and level drawn as a colony. Saves stay version 20.
 
-- **Tests:** 205 unit tests and 18 browser checks pass on both builds.
+## Results at the end (2026-12-14, after Phase 20)
+
+- **Tests:** 212 unit tests and 18 browser checks pass on both builds.
+- **Phase 20 runs:** all five survive with 107, 100, 123, 190 and 95 people at year 101; with powers 186 and 233.
+  No overlapping buildings in any run. A run taught everything at year 30 has every home a powered habitat, a water
+  tower, an exchange, cold stores and the starship (18 people left: three groups sailed off to settle).
 - **Phase 19 runs (the final code):** all five survive with 251, 41, 176, 77 and 161 people at year 101 (seed 2 lost three
   at sea early); with powers 218 and 167. No deaths from hunger or thirst in Eden. Every colony found the pods and
   ruins; trust in ORA ends at 89–96%. A run taught everything at year 30 builds the rover, the beacon and the starship.
@@ -395,6 +406,11 @@ Phases 0–13 are done ✅. Nothing further is planned yet.
   `tests/sim.mjs` tries them sooner; the unit tests cover each.
 - **The Hum and the Free** were tuned once (Phase 18). Watch for brownouts in small colonies where the Free are many.
 - **Stalker attacks** are 150–700 a century in big colonies; deaths from them are rare (0–3). Watch.
-- **Next:** the colony plan (Phases 14–19) is done. Ask the owner what comes next.
-- The live page runs the Phase 19 build, titled "Eden - A New World" (published 2026-12-14 with the owner's yes).
+- **Thirst:** the Phase 20 runs had 3 deaths from thirst in five colonies (Phase 19: none). Two were in seed 4,
+  which has no well. Watch it.
+- **Settlers can empty a taught colony:** with galleys early, three groups of settlers left seed 3 with 18 people.
+  Each trip takes at most a third, but trips repeat. Watch it, or cap settlers over a decade.
+- **Trees planted before a building** can still stand in front of it (new trees keep off; old ones stay).
+- **Next:** Phase 20 answered the owner's questions about buildings. Ask the owner what comes next.
+- The live page runs the Phase 19 build (not yet Phase 20), titled "Eden - A New World" (published 2026-12-14 with the owner's yes).
   Ask the owner before publishing again.

@@ -836,13 +836,13 @@ body.nopanel #deedBanner{left:50%}
       init: () => ({ fuel: 24 })
     },
     hut: {
-      label: "Hut",
-      article: "a hut",
+      label: "Shelter",
+      article: "a shelter",
       cost: { wood: 10, stone: 2 },
       time: 360,
       requires: ["shelter"],
       capacity: 8,
-      doc: "home for one household, at most 8 people",
+      doc: "home for one household, at most 8 people; rebuilt better as the colony learns",
       init: () => ({ owners: [] })
     },
     field: {
@@ -855,8 +855,8 @@ body.nopanel #deedBanner{left:50%}
       init: () => ({ state: "empty", plantT: 0, grow: 0 })
     },
     storage: {
-      label: "Storage",
-      article: "a storage shed",
+      label: "Supply depot",
+      article: "a supply depot",
       cost: { wood: 8, stone: 2 },
       time: 300,
       requires: ["storage"],
@@ -963,10 +963,30 @@ body.nopanel #deedBanner{left:50%}
     }
   };
   var HOME_LEVELS = [
-    { label: "hut", article: "a hut", sleep: 1, ill: 1 },
-    { label: "cottage", article: "a mud-brick cottage", know: "mudbrick", cost: { clay: 6, wood: 4, stone: 2 }, sleep: 1.15, ill: 0.8 },
-    { label: "tiled house", article: "a house of fired brick with a tiled roof", know: "kiln", cost: { clay: 10, wood: 4, stone: 6 }, sleep: 1.3, ill: 0.6 }
+    { label: "shelter", article: "a landing shelter", sleep: 1, ill: 1 },
+    { label: "mud dome", article: "a dome of mud brick with a salvaged airlock door", know: "mudbrick", cost: { clay: 6, wood: 4, stone: 2 }, sleep: 1.15, ill: 0.8 },
+    { label: "brick habitat", article: "a habitat of fired brick with a sun panel on the roof", know: "kiln", cost: { clay: 10, wood: 4, stone: 6 }, sleep: 1.3, ill: 0.6 },
+    { label: "sealed habitat", article: "a sealed habitat under a dome of clear glass", know: "chemistry", cost: { clay: 10, stone: 8, wood: 4 }, sleep: 1.4, ill: 0.5 },
+    { label: "powered habitat", article: "a powered habitat with lights, heat and a dish on the roof", know: "electricity", cost: { clay: 8, stone: 10, wood: 4 }, sleep: 1.5, ill: 0.45 }
   ];
+  var LEVELS = {
+    hut: HOME_LEVELS,
+    storage: [
+      { label: "supply depot", article: "a supply depot of cargo crates", spoil: 1 },
+      { label: "silo store", article: "a silo store of fired clay", know: "granary", cost: { clay: 8, wood: 6, stone: 4 }, spoil: 0.85 },
+      { label: "cold store", article: "a cold store, kept cool by the current", know: "electricity", cost: { stone: 10, clay: 6, wood: 6 }, spoil: 0.6 }
+    ],
+    well: [
+      { label: "well", article: "a well with a dew catcher", spots: 4, serves: 40 },
+      { label: "pump", article: "a pump with a wind wheel", know: "mechanics", cost: { stone: 6, wood: 6 }, spots: 8, serves: 50 },
+      { label: "water tower", article: "a water tower with an electric pump", know: "electricity", cost: { stone: 12, clay: 6, wood: 4 }, spots: 8, serves: 70 }
+    ],
+    market: [
+      { label: "market stalls", article: "market stalls under awnings", exact: 1 },
+      { label: "trading hall", article: "a trading hall with a coin counter", know: "coinage", cost: { stone: 10, wood: 10, clay: 4 }, exact: 0.7 },
+      { label: "exchange", article: "an exchange with a price board that ORA keeps", know: "computing", cost: { stone: 12, clay: 8, wood: 6 }, exact: 0.4 }
+    ]
+  };
   var RECIPES = {
     spear: { label: "spear", in: { wood: 2, stone: 1 }, out: { spear: 1 }, time: 40, requires: ["spear"], unique: true },
     jar: { label: "clay jar", in: { clay: 2, wood: 1 }, out: { jar: 1 }, time: 50, requires: ["pottery"] }
@@ -1291,10 +1311,86 @@ body.nopanel #deedBanner{left:50%}
   var SOLID = /* @__PURE__ */ new Set(["tree", "fruit", "bush", "rock", "pinktree", "shrine", "hut", "storage", "fire", "site", "altar", "stones", "temple", "boat", "wreck", "ruin"]);
   var objById = /* @__PURE__ */ new Map();
   var byType = {};
+  var FOOT = {
+    hut: [0, 1],
+    storage: [0, 1],
+    fire: [0, 0],
+    well: [0, 1],
+    altar: [0, 1],
+    stones: [1, 1],
+    temple: [1, 2],
+    market: [1, 1],
+    gate: [1, 1],
+    rover: [1, 1],
+    beacon: [0, 2],
+    shipyard: [1, 2],
+    shrine: [1, 1],
+    wreck: [0, 1],
+    ruin: [1, 1],
+    field: [0, 0]
+  };
+  var footOf = (o) => FOOT[o.type === "site" ? o.kind : o.type];
+  var bver = 0;
+  var gver = -1;
+  var gnd = new Uint8Array(W * H);
+  var vis = new Uint8Array(W * H);
+  function claims() {
+    if (gver === bver) return;
+    gver = bver;
+    gnd.fill(0);
+    vis.fill(0);
+    for (const o of G.objs) {
+      const f = footOf(o);
+      if (!f || o.type === "wreck" && o.found === false) continue;
+      const c = o.type === "field" || o.type === "site" && o.kind === "field" ? 1 : 2;
+      for (let i = -f[0]; i <= f[0]; i++) {
+        const x = o.x + i;
+        if (x < 0 || x >= W) continue;
+        if (o.y >= 0 && o.y < H) gnd[o.y * W + x] = Math.max(gnd[o.y * W + x], c);
+        for (let j = 0; j <= f[1]; j++) {
+          const y = o.y - j;
+          if (y >= 0) vis[y * W + x] = Math.max(vis[y * W + x], c);
+        }
+      }
+    }
+  }
+  function builtOn(x, y) {
+    claims();
+    const k = y * W + x;
+    return x >= 0 && y >= 0 && x < W && y < H && (gnd[k] > 0 || vis[k] > 0);
+  }
+  function nearBuilt(x, y) {
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (builtOn(x + i, y + j)) return true;
+    return false;
+  }
+  function fits(kind, x, y) {
+    claims();
+    const f = FOOT[kind] || [0, 0], fld = kind === "field";
+    for (let i = -f[0]; i <= f[0]; i++) {
+      const gx = x + i;
+      if (!free(gx, y) || gnd[y * W + gx] || vis[y * W + gx]) return false;
+      for (let j = 1; j <= f[1]; j++) {
+        const vy = y - j;
+        if (vy < 0) return false;
+        const k = vy * W + gx;
+        if (vis[k] || gnd[k]) return false;
+        const id = occ[k];
+        if (id && SOLID.has((objById.get(id) || {}).type)) return false;
+      }
+    }
+    for (let j = -1; j <= 1; j++) for (let i = -f[0] - 1; i <= f[0] + 1; i++) {
+      const xx = x + i, yy = y + j;
+      if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+      const g = gnd[yy * W + xx];
+      if (g === 2 || g === 1 && !fld) return false;
+    }
+    return true;
+  }
   function resetIndex() {
     objById.clear();
     for (const k in byType) delete byType[k];
     occ.fill(0);
+    bver++;
   }
   function rebuildIndex() {
     resetIndex();
@@ -1310,6 +1406,7 @@ body.nopanel #deedBanner{left:50%}
     objById.set(o.id, o);
     (byType[type] || (byType[type] = [])).push(o);
     if (SOLID.has(type)) occ[y * W + x] = o.id;
+    if (FOOT[type] || type === "site") bver++;
     return o;
   }
   function delObj(o) {
@@ -1322,6 +1419,7 @@ body.nopanel #deedBanner{left:50%}
       if (j >= 0) a.splice(j, 1);
     }
     if (occ[o.y * W + o.x] === o.id) occ[o.y * W + o.x] = 0;
+    if (FOOT[o.type] || o.type === "site") bver++;
   }
   function hasObj(type) {
     return (byType[type] || []).length > 0;
@@ -1414,31 +1512,15 @@ body.nopanel #deedBanner{left:50%}
       const c = seaShore.filter(ok).sort((a, b) => Math.hypot(a[0] - ax, a[1] - ay) - Math.hypot(b[0] - ax, b[1] - ay));
       return c[0] || null;
     }
-    const fields = new Set((byType.field || []).map((f) => f.y * W + f.x));
-    const nearSolid = (x, y) => {
-      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
-        const xx = x + i, yy = y + j;
-        if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
-        const id = occ[yy * W + xx];
-        if (id) {
-          const o = objById.get(id);
-          if (o && (o.type === "hut" || o.type === "storage" || o.type === "shrine" || o.type === "fire" || o.type === "altar" || o.type === "stones" || o.type === "temple")) return true;
-        }
-        if (fields.has(yy * W + xx)) return true;
-      }
-      return false;
-    };
     const openSides = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([i, j]) => walk(x + i, y + j)).length;
     for (let r = 1; r <= 16; r++) {
       const c = [];
       for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
         const x = ax + dx, y = ay + dy;
-        if (!free(x, y) || fields.has(y * W + x)) continue;
-        if (kind === "field") {
-          if (Math.hypot(x - G.shrinePos.x, y - G.shrinePos.y) < 3 || openSides(x, y) < 2) continue;
-        } else if (nearSolid(x, y)) continue;
         if (x < 7 || y < 7 || x > W - 8 || y > H - 8) continue;
+        if (!fits(kind, x, y)) continue;
+        if (kind === "field" && (Math.hypot(x - G.shrinePos.x, y - G.shrinePos.y) < 3 || openSides(x, y) < 2)) continue;
         if (kind !== "field" && !keepsWaysOpen(x, y)) continue;
         c.push([x, y]);
       }
@@ -2610,14 +2692,14 @@ body.nopanel #deedBanner{left:50%}
     for (const p of G.people) {
       if (p.home || age(p) < ADULT) continue;
       const q = personById(p.partner), party = q && !q.home ? [p, q] : [p];
-      const fits = (h3) => room(h3) >= party.length && !recentlyLeft(p, h3);
-      const empty = huts2.find((h3) => count.get(h3.id) === 0 && fits(h3));
+      const fits2 = (h3) => room(h3) >= party.length && !recentlyLeft(p, h3);
+      const empty = huts2.find((h3) => count.get(h3.id) === 0 && fits2(h3));
       if (empty) {
         empty.owners = party.map((x) => x.id);
         party.forEach((x) => move(x, empty, ""));
         continue;
       }
-      const owned = huts2.filter((h3) => fits(h3) && h3.owners.length);
+      const owned = huts2.filter((h3) => fits2(h3) && h3.owners.length);
       const ownersOf = (h3) => h3.owners.map(personById).filter(Boolean);
       const kids = (h3) => ownersOf(h3).some((o) => o.parents.includes(p.id));
       const fam = (h3) => ownersOf(h3).some((o) => family(p, o));
@@ -2761,8 +2843,14 @@ body.nopanel #deedBanner{left:50%}
   };
   var homeLevel = (p) => HOME_LEVELS[homeLvl(p)];
   function bestHomeLevel() {
+    return bestLevel("hut");
+  }
+  function bestLevel(kind) {
+    const L4 = LEVELS[kind];
     let l = 0;
-    for (let i = 1; i < HOME_LEVELS.length; i++) if (villageKnows(HOME_LEVELS[i].know)) l = i;
+    if (L4) {
+      for (let i = 1; i < L4.length; i++) if (villageKnows(L4[i].know)) l = i;
+    }
     return l;
   }
   var openSites2 = (kind) => (byType.site || []).filter((s) => s.kind === kind);
@@ -2779,8 +2867,9 @@ body.nopanel #deedBanner{left:50%}
         if (h3) rebuild2(h3, best);
       }
     }
-    const wells = (byType.well || []).length + openSites2("well").length;
-    if (villageKnows("mudbrick") && canMake(BUILDINGS.well.cost, "well") && pop >= 20 && wells < Math.ceil(pop / 40) && !openSites2("well").length) {
+    for (const kind of ["storage", "well", "market"]) upgradeOne(kind);
+    const serves = (byType.well || []).reduce((n2, o) => n2 + LEVELS.well[o.lvl || 0].serves, 0) + openSites2("well").filter((s) => !s.replaces).length * 40;
+    if (villageKnows("mudbrick") && canMake(BUILDINGS.well.cost, "well") && pop >= 20 && serves < pop && !openSites2("well").length) {
       const huts2 = byType.hut || [];
       const cx2 = huts2.length ? huts2.reduce((s, o) => s + o.x, 0) / huts2.length : sh.x, cy = huts2.length ? huts2.reduce((s, o) => s + o.y, 0) / huts2.length : sh.y + 4;
       createSite("well", [], cx2 + rr(-4, 4), cy + rr(-4, 4));
@@ -2806,12 +2895,45 @@ body.nopanel #deedBanner{left:50%}
     return s;
   }
   function bestHomeFor(s) {
-    const best = bestHomeLevel(), L4 = HOME_LEVELS[best];
-    if (s && best > 0 && canMake(L4.cost, "hut", [L4.know])) {
+    return bestFor(s);
+  }
+  function bestFor(s) {
+    const kind = s && s.kind, best = bestLevel(kind), L4 = LEVELS[kind] && LEVELS[kind][best];
+    if (s && best > 0 && canMake(L4.cost, kind, [L4.know])) {
       s.need = Object.assign({}, L4.cost);
-      s.extra = { lvl: best };
+      s.extra = Object.assign(s.extra || {}, { lvl: best });
+      delete s.mat;
     }
     return s;
+  }
+  function upgradeOne(kind) {
+    const best = bestLevel(kind);
+    if (!best) return;
+    const L4 = LEVELS[kind][best];
+    if (openSites2(kind).some((s2) => s2.replaces) || !canMake(L4.cost, kind, [L4.know])) return;
+    const o = (byType[kind] || []).filter((b) => (b.lvl || 0) < best).sort((a, b) => (a.lvl || 0) - (b.lvl || 0) || a.id - b.id)[0];
+    if (!o) return;
+    const s = createSite(kind, [], o.x + rr(-3, 3), o.y + rr(-2, 3));
+    if (!s) return;
+    s.need = Object.assign({}, L4.cost);
+    s.extra = { lvl: best };
+    s.replaces = o.id;
+  }
+  function replaceOld(s, o) {
+    const old = objById.get(s.replaces);
+    if (!old || old.type !== o.type) return;
+    if (old.inv) {
+      o.inv = o.inv || {};
+      for (const k in old.inv) o.inv[k] = (o.inv[k] || 0) + old.inv[k];
+    }
+    if (old.jars) o.jars = (o.jars || 0) + old.jars;
+    for (const p of G.people) if (p.inside === old.id) p.inside = 0;
+    delObj(old);
+    const L4 = LEVELS[o.type][o.lvl];
+    if (!G.firsts[o.type + o.lvl]) {
+      G.firsts[o.type + o.lvl] = 1;
+      chron(`The colony rebuilt its ${LEVELS[o.type][old.lvl || 0].label} as ${L4.article}.`, "f1");
+    }
   }
   function rehouse(s, o) {
     const old = objById.get(s.replaces);
@@ -2844,7 +2966,7 @@ body.nopanel #deedBanner{left:50%}
   var SNAP_TYPES = { hut: "h", storage: "s", fire: "f", field: "d", market: "m", temple: "t", well: "w", gate: "g", altar: "a", stones: "o", shrine: "r", boat: "b" };
   function snapshot() {
     const parts = [];
-    for (const [t, c] of Object.entries(SNAP_TYPES)) for (const o of byType[t] || []) parts.push(c + o.x + "," + o.y + (t === "hut" && o.lvl ? "," + o.lvl : ""));
+    for (const [t, c] of Object.entries(SNAP_TYPES)) for (const o of byType[t] || []) parts.push(c + o.x + "," + o.y + (o.lvl ? "," + o.lvl : ""));
     return { y: yearOf(G.T), pop: G.people.length, b: parts.join(";"), walls: walled() ? wallRadius() : 0, sq: squareRadius() };
   }
   function decodeSnap(s) {
@@ -2891,6 +3013,7 @@ body.nopanel #deedBanner{left:50%}
       Object.assign(need, PLATE);
     }
     const s = addObj("site", sp2[0], sp2[1], { kind, need, have: {}, prog: 0, forIds: forIds || [], work: 0, made: G.T, mat });
+    if (kind !== "hut") bestFor(s);
     chron(`The villagers mark a place for ${b.article}.`, "");
     return s;
   }
@@ -2916,7 +3039,7 @@ body.nopanel #deedBanner{left:50%}
     if (kind === "hut") {
       if (s.replaces) rehouse(s, o);
       else settleNewHut(o, s.forIds);
-    }
+    } else if (s.replaces) replaceOld(s, o);
     emit("built", o, p);
     if (p) {
       remember(p, `I helped build a ${kind}.`);
@@ -2925,7 +3048,7 @@ body.nopanel #deedBanner{left:50%}
     if (!G.firsts[kind]) {
       G.firsts[kind] = 1;
       chron(`${p ? p.name : "The villagers"} finished the first ${(b.label || kind).toLowerCase()}.`, b.holy ? "pk" : "f1");
-    } else if (kind === "hut" && !s.replaces || kind === "storage") chron(`A new ${kind === "hut" && o.lvl ? "home" : kind} stands: ${kind === "hut" && o.lvl ? HOME_LEVELS[o.lvl].article : b.article}.`, "f1");
+    } else if ((kind === "hut" || kind === "storage") && !s.replaces) chron(`A new ${kind === "hut" && o.lvl ? "home" : kind} stands: ${kind === "hut" && o.lvl ? HOME_LEVELS[o.lvl].article : b.article}.`, "f1");
     for (const q of G.people) if (q.siteId === s.id) {
       q.siteId = 0;
       q.siteKind = null;
@@ -2993,7 +3116,7 @@ body.nopanel #deedBanner{left:50%}
       const total = FOOD.reduce((t, k) => t + (s.inv[k] || 0), 0);
       if (!total) continue;
       const covered = Math.min(1, (s.jars || 0) * JAR_HOLDS / total);
-      const f = cold * (1 - JAR_PROTECT * covered) * cut("spoil");
+      const f = cold * (1 - JAR_PROTECT * covered) * cut("spoil") * LEVELS.storage[s.lvl || 0].spoil;
       for (const k of FOOD) {
         const n2 = s.inv[k] || 0;
         if (!n2) continue;
@@ -3260,7 +3383,7 @@ body.nopanel #deedBanner{left:50%}
         if (rnd() < 0.06 * (1 + 2 * forest)) {
           for (let k = 0; k < 8; k++) {
             const x = t.x + ri(-3, 3), y = t.y + ri(-3, 3);
-            if (free(x, y) && Math.hypot(x - G.shrinePos.x, y - G.shrinePos.y) > 5 && !(byType.field || []).some((f) => f.x === x && f.y === y) && keepsWaysOpen(x, y)) {
+            if (free(x, y) && Math.hypot(x - G.shrinePos.x, y - G.shrinePos.y) > 5 && !nearBuilt(x, y) && keepsWaysOpen(x, y)) {
               addObj("tree", x, y, { wood: 0, regrow: T + YEAR, cuts: 0 });
               grown++;
               break;
@@ -3492,8 +3615,8 @@ body.nopanel #deedBanner{left:50%}
   function jobPlan(p) {
     const job = p.job;
     if (!job || !JOBS[job]) return null;
-    const store2 = (byType.storage || []).length && knowsAll(p, ["storage"]);
-    const deposit = store2 ? [{ a: "deposit" }] : [];
+    const store3 = (byType.storage || []).length && knowsAll(p, ["storage"]);
+    const deposit = store3 ? [{ a: "deposit" }] : [];
     switch (job) {
       case "farmer": {
         const f = byType.field || [];
@@ -3501,7 +3624,7 @@ body.nopanel #deedBanner{left:50%}
         if (f.some((z) => z.state === "ripe")) return [{ a: "farm", task: "harvest" }, ...foodCount(p) > 8 ? deposit : []];
         if (f.some((z) => z.state === "empty")) {
           if (inv(p, "seeds") > 0) return [{ a: "farm", task: "plant" }];
-          if (store2 && stored("seeds") > 0) return [{ a: "withdraw", what: "seeds" }, { a: "farm", task: "plant" }];
+          if (store3 && stored("seeds") > 0) return [{ a: "withdraw", what: "seeds" }, { a: "farm", task: "plant" }];
           return [{ a: "gather", what: "seeds", n: 3 }, { a: "farm", task: "plant" }];
         }
         return foodCount(p) > 6 ? deposit.length ? deposit : null : null;
@@ -3529,8 +3652,8 @@ body.nopanel #deedBanner{left:50%}
         const how = ["smoke", "salt", "dry"].find((h3) => knowsAll(p, PRESERVE[h3].requires) && (h3 !== "dry" || seasonIdx(G.T) !== 3) && (h3 !== "smoke" || (byType.fire || []).some((f) => f.fuel > 0)) && (h3 !== "salt" || inv(p, "salt") > 0 || stored("salt") > 0 || rnd() < 0.3));
         if (!how) return null;
         const out2 = [];
-        if (how === "salt" && inv(p, "salt") < 2) out2.push(stored("salt") >= 2 && store2 ? { a: "withdraw", what: "salt" } : { a: "gather", what: "salt", n: 3 });
-        out2.push(store2 && rawInStorage() ? { a: "withdraw", what: "raw" } : how === "dry" ? { a: "gather", what: "fruit", n: 6 } : { a: "fish" });
+        if (how === "salt" && inv(p, "salt") < 2) out2.push(stored("salt") >= 2 && store3 ? { a: "withdraw", what: "salt" } : { a: "gather", what: "salt", n: 3 });
+        out2.push(store3 && rawInStorage() ? { a: "withdraw", what: "raw" } : how === "dry" ? { a: "gather", what: "fruit", n: 6 } : { a: "fish" });
         out2.push({ a: "preserve", how }, ...deposit);
         return out2;
       }
@@ -3543,7 +3666,7 @@ body.nopanel #deedBanner{left:50%}
             patient = q;
           }
         }
-        const herbs = inv(p, "herbs") > 0 ? [] : store2 && stored("herbs") > 0 ? [{ a: "withdraw", what: "herbs" }] : [{ a: "gather", what: "herbs", n: 3 }];
+        const herbs = inv(p, "herbs") > 0 ? [] : store3 && stored("herbs") > 0 ? [{ a: "withdraw", what: "herbs" }] : [{ a: "gather", what: "herbs", n: 3 }];
         if (patient) return [...herbs, { a: "heal", to: patient.id }];
         return inv(p, "herbs") < 4 ? [{ a: "gather", what: "herbs", n: 3 }, ...deposit] : null;
       }
@@ -3556,7 +3679,7 @@ body.nopanel #deedBanner{left:50%}
         const relight = fireWanted(), low = (byType.fire || []).some((f) => (f.fuel || 0) < 20 && (relight || f.fuel > 0));
         if (!low) return null;
         if (inv(p, "wood") >= 2) return [{ a: "tend_fire" }];
-        if (store2 && stored("wood") >= 3) return [{ a: "withdraw", what: "wood" }, { a: "tend_fire" }];
+        if (store3 && stored("wood") >= 3) return [{ a: "withdraw", what: "wood" }, { a: "tend_fire" }];
         return [{ a: "gather", what: "wood", n: 6 }, { a: "tend_fire" }];
       }
     }
@@ -3999,11 +4122,12 @@ body.nopanel #deedBanner{left:50%}
   function waterTiles() {
     const ws = byType.well || [];
     if (!ws.length) return shore;
-    const sig3 = ws.map((o) => o.id).join(",");
+    const sig3 = ws.map((o) => o.id + ":" + (o.lvl || 0)).join(",");
     if (_wt && sig3 === _wsig && _wshore === shore) return _wt;
     _wsig = sig3;
     _wshore = shore;
-    _wt = shore.concat(ws.flatMap((o) => [[o.x - 1, o.y], [o.x + 1, o.y], [o.x, o.y + 1], [o.x, o.y - 1]]).filter(([x, y]) => x >= 0 && y >= 0 && x < W && y < H));
+    const round = (o) => LEVELS.well[o.lvl || 0].spots > 4 ? [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] : [[-1, 0], [1, 0], [0, 1], [0, -1]];
+    _wt = shore.concat(ws.flatMap((o) => round(o).map(([i, j]) => [o.x + i, o.y + j])).filter(([x, y]) => x >= 0 && y >= 0 && x < W && y < H));
     return _wt;
   }
   var onList = /* @__PURE__ */ new WeakMap();
@@ -4473,25 +4597,25 @@ body.nopanel #deedBanner{left:50%}
       const kind = a.kind, b = BUILDINGS[kind];
       if (!b || !canBuild(p, kind)) return fail(p, a, "did not know how to build that");
       if (!a.s) {
-        let site = a.sid && objById.get(a.sid);
-        if (a.sid && (!site || site.type !== "site")) return true;
-        if (!site) {
+        let site2 = a.sid && objById.get(a.sid);
+        if (a.sid && (!site2 || site2.type !== "site")) return true;
+        if (!site2) {
           let bd = 1e9;
           for (const z of openSites(kind)) {
             const d = Math.hypot(z.x - p.x, z.y - p.y);
             if (d < bd) {
               bd = d;
-              site = z;
+              site2 = z;
             }
           }
         }
-        if (!site && kind === "hut" && !householdsNeedingHuts().some((g) => g.includes(p.id))) return fail(p, a, "already had a home, and nobody needs a new hut");
-        if (!site) {
+        if (!site2 && kind === "hut" && !householdsNeedingHuts().some((g) => g.includes(p.id))) return fail(p, a, "already had a home, and nobody needs a new hut");
+        if (!site2) {
           let ax = G.shrinePos.x, ay = G.shrinePos.y + 3;
-          const home = homeOf(p);
-          if (a.near === "home" && home) {
-            ax = home.x;
-            ay = home.y;
+          const home2 = homeOf(p);
+          if (a.near === "home" && home2) {
+            ax = home2.x;
+            ay = home2.y;
           } else if (a.near === "here") {
             ax = p.x;
             ay = p.y;
@@ -4501,12 +4625,12 @@ body.nopanel #deedBanner{left:50%}
             ay = sh[1];
           }
           const forIds = kind === "hut" ? [p.id, p.partner].filter(Boolean).concat(p.kids.filter((k) => personById(k) && age(personById(k)) < 16)) : [];
-          site = createSite(kind, forIds, ax, ay);
-          if (!site) return fail(p, a, "found no good place");
+          site2 = createSite(kind, forIds, ax, ay);
+          if (!site2) return fail(p, a, "found no good place");
         }
-        a.sid = site.id;
-        if (!setPathTo(p, site.x, site.y, true)) {
-          siteUnreachable(site);
+        a.sid = site2.id;
+        if (!setPathTo(p, site2.x, site2.y, true)) {
+          siteUnreachable(site2);
           return fail(p, a, "could not reach the building place");
         }
         a.s = "go";
@@ -4716,10 +4840,10 @@ body.nopanel #deedBanner{left:50%}
     label: (a) => a.inHut ? "Sheltering in the hut" : "Warming by the fire",
     run(p, a, dt) {
       if (!a.s) {
-        const f = nearFire(p, 40), home = homeOf(p);
+        const f = nearFire(p, 40), home2 = homeOf(p);
         const dist2 = (o) => Math.hypot(o.x + 0.5 - p.x, o.y + 0.5 - p.y);
-        const hut = home && (!f || age(p) < 5 || p.ill || G.T < (p.sickUntil || 0) || dist2(home) <= dist2(f) + 4);
-        const tg = hut ? home : f;
+        const hut = home2 && (!f || age(p) < 5 || p.ill || G.T < (p.sickUntil || 0) || dist2(home2) <= dist2(f) + 4);
+        const tg = hut ? home2 : f;
         if (!tg) return true;
         a.inHut = !!hut;
         if (!setPathTo(p, tg.x, tg.y, true)) return true;
@@ -4746,8 +4870,8 @@ body.nopanel #deedBanner{left:50%}
     label: () => "Going to sleep",
     run(p, a, dt) {
       if (!a.s) {
-        const home = homeOf(p);
-        const tg = home || nearFire(p, 30);
+        const home2 = homeOf(p);
+        const tg = home2 || nearFire(p, 30);
         if (tg && Math.hypot(tg.x + 0.5 - p.x, tg.y + 0.5 - p.y) > 1.6) a.s = setPathTo(p, tg.x, tg.y, true) ? "go" : "sleep";
         else a.s = "sleep";
       }
@@ -4759,9 +4883,9 @@ body.nopanel #deedBanner{left:50%}
         p.asleep = true;
         p.path = [];
         a.s = "z";
-        const home = homeOf(p);
-        a.inhome = !!home && Math.hypot(home.x + 0.5 - p.x, home.y + 0.5 - p.y) < 2.4;
-        p.inside = a.inhome ? home.id : 0;
+        const home2 = homeOf(p);
+        a.inhome = !!home2 && Math.hypot(home2.x + 0.5 - p.x, home2.y + 0.5 - p.y) < 2.4;
+        p.inside = a.inhome ? home2.id : 0;
         a.warm = !!nearFire(p, 5);
       }
       return false;
@@ -5475,8 +5599,8 @@ body.nopanel #deedBanner{left:50%}
     c.jt = G.T;
     c.by = s.stage === 2 ? "council" : s.stage === 1 ? "chief" : "elders";
     if (!a) return;
-    const P3 = PUNISH[v];
-    bumpRep(a, P3.rep);
+    const P4 = PUNISH[v];
+    bumpRep(a, P4.rep);
     if (c.proven && v !== "none") {
       const nk = { theft: "steal", violence: "violence", cheating: "cheat", sacrilege: "pink" }[c.kind];
       if (nk && s.norms[nk]) s.norms[nk].w = Math.min(1, s.norms[nk].w + 0.08);
@@ -5511,15 +5635,15 @@ body.nopanel #deedBanner{left:50%}
       bumpRel(b, a.id, 5);
       if (a.clan && b.clan && a.clan !== b.clan) bumpClanRel(a.clan, b.clan, 8);
     }
-    remember(a, `The ${c.by} judged me for ${c.kind}: I was ${P3.label}.`);
+    remember(a, `The ${c.by} judged me for ${c.kind}: I was ${P4.label}.`);
     a.urgent = true;
-    if (b) remember(b, `The ${c.by} judged ${a.name} for what they did to me: ${P3.label}.`);
+    if (b) remember(b, `The ${c.by} judged ${a.name} for what they did to me: ${P4.label}.`);
     const what = c.kind === "theft" ? `stealing ${c.item} from ${c.bn}` : c.kind === "violence" ? `striking ${c.bn}` : c.kind === "cheating" ? `cheating ${c.bn}` : c.kind === "sacrilege" ? "eating the forbidden glowfruit" : `what ${c.bn} accused them of`;
     if (v === "exile") {
       chron(`${a.name} is driven out of the village for ${what}, after ${priorOffences(a.id)} earlier offences.`, "d1");
       emitStory("exile", { who: a.name });
       leaveVillage(a, "driven out of the village");
-    } else if (v !== "warn" || s.cases.filter((x) => !x.open).length <= 3) chron(`${a.name} is ${P3.label} for ${what}.`, "");
+    } else if (v !== "warn" || s.cases.filter((x) => !x.open).length <= 3) chron(`${a.name} is ${P4.label} for ${what}.`, "");
   }
   function mediate() {
     const f = feuds().sort((a, b) => a.v - b.v)[0];
@@ -5583,8 +5707,8 @@ body.nopanel #deedBanner{left:50%}
     fields: "Fields"
   };
   function landmarks() {
-    const P3 = C().places;
-    const add2 = (k, kind, x, y) => P3.push({ k, kind, x: Math.round(x), y: Math.round(y), name: "", by: "", t: 0 });
+    const P4 = C().places;
+    const add2 = (k, kind, x, y) => P4.push({ k, kind, x: Math.round(x), y: Math.round(y), name: "", by: "", t: 0 });
     const r = riverPt(0.45);
     add2("river", "river", r.x, r.y);
     add2("lake", "lake", 56 * K, 50 * K);
@@ -5604,15 +5728,15 @@ body.nopanel #deedBanner{left:50%}
     add2("shoreE", "shore", 69 * K, 34 * K);
   }
   function newLandmarks() {
-    const P3 = C().places, has = (k) => P3.some((p) => p.k === k);
+    const P4 = C().places, has = (k) => P4.some((p) => p.k === k);
     const sh = (byType.shrine || [])[0];
-    if (sh && sh.built && !has("shrine")) P3.push({ k: "shrine", kind: "shrine", x: sh.x, y: sh.y, name: "", by: "", t: 0 });
+    if (sh && sh.built && !has("shrine")) P4.push({ k: "shrine", kind: "shrine", x: sh.x, y: sh.y, name: "", by: "", t: 0 });
     const pk = (byType.pinktree || [])[0];
-    if (pk && !has("pink")) P3.push({ k: "pink", kind: "pink", x: pk.x, y: pk.y, name: "", by: "", t: 0 });
+    if (pk && !has("pink")) P4.push({ k: "pink", kind: "pink", x: pk.x, y: pk.y, name: "", by: "", t: 0 });
     const gr = byType.grave || [];
-    if (gr.length >= 3 && !has("graves")) P3.push({ k: "graves", kind: "graves", x: gr[0].x, y: gr[0].y, name: "", by: "", t: 0 });
+    if (gr.length >= 3 && !has("graves")) P4.push({ k: "graves", kind: "graves", x: gr[0].x, y: gr[0].y, name: "", by: "", t: 0 });
     const fl = byType.field || [];
-    if (fl.length >= 6 && !has("fields")) P3.push({ k: "fields", kind: "fields", x: fl[0].x, y: fl[0].y, name: "", by: "", t: 0 });
+    if (fl.length >= 6 && !has("fields")) P4.push({ k: "fields", kind: "fields", x: fl[0].x, y: fl[0].y, name: "", by: "", t: 0 });
     const tr = byType.tree || [];
     if (tr.length > 20 && !has("wood")) {
       let best = null, bn = 0;
@@ -5623,7 +5747,7 @@ body.nopanel #deedBanner{left:50%}
           best = t;
         }
       }
-      if (best && bn >= 8) P3.push({ k: "wood", kind: "wood", x: best.x, y: best.y, name: "", by: "", t: 0 });
+      if (best && bn >= 8) P4.push({ k: "wood", kind: "wood", x: best.x, y: best.y, name: "", by: "", t: 0 });
     }
   }
   function placeName(pl3) {
@@ -6237,8 +6361,8 @@ body.nopanel #deedBanner{left:50%}
   var holds = (p, k) => !!tenetOf(religionOf(p), k);
   function nameFor(founder, parent) {
     if (parent) return pick(SECT_FORMS).replace("{w}", word(2)).replace("{f}", founder.name);
-    const site = namedPlaces().find((pl3) => pl3.kind === "shrine");
-    return pick(RELIGION_FORMS).replace("{w}", site && rnd() < 0.5 ? site.name : word(2));
+    const site2 = namedPlaces().find((pl3) => pl3.kind === "shrine");
+    return pick(RELIGION_FORMS).replace("{w}", site2 && rnd() < 0.5 ? site2.name : word(2));
   }
   function mkTenet(k, text2, by, strict, isFalse) {
     return { k, text: text2, base: text2, strict: strict || 0, w: 0.4, by: by ? by.name : "", t: G.T, drift: 0, false: !!isFalse };
@@ -6997,13 +7121,13 @@ body.nopanel #deedBanner{left:50%}
     G.world.anims = [];
     if (!G.world.camps) G.world.camps = {};
   }
-  function see(k, ids, radius, home) {
+  function see(k, ids, radius, home2) {
     const [x, y] = unkey(k), K2 = Wd().known;
     for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
       const r = regionK(key(x + dx, y + dy));
       if (!r) continue;
       const e = K2[r.k] || (K2[r.k] = { t: G.T, by: [] });
-      if (home) e.home = true;
+      if (home2) e.home = true;
       for (const id of ids) if (!e.by.includes(id)) {
         e.by.push(id);
         if (e.by.length > 8) e.by.shift();
@@ -7560,12 +7684,12 @@ body.nopanel #deedBanner{left:50%}
     const homeless = G.people.filter((p) => age(p) >= ADULT6 && !p.home).length;
     if ((G.people.length > 80 || G.people.length > 40 && homeless >= 3) && G.T - (W_.lastColony || -1e12) > 3 * YEAR && rnd() < 6e-3 * push) {
       const b = idleBoat(6);
-      const site = b && colonySite(b.boat, BOATS[b.boat].crew);
-      if (site) {
+      const site2 = b && colonySite(b.boat, BOATS[b.boat].crew);
+      if (site2) {
         const crew = settlers(BOATS[b.boat].crew, null, 0);
         if (crew.filter((p) => age(p) >= ADULT6).length >= 4) {
           W_.lastColony = G.T;
-          return newParty("colony", b, crew, site);
+          return newParty("colony", b, crew, site2);
         }
       }
     }
@@ -7588,14 +7712,14 @@ body.nopanel #deedBanner{left:50%}
       if (fs.length < 4 || rnd() > 3e-3) continue;
       const b = idleBoat(6);
       if (!b) return;
-      const site = colonySite(b.boat, BOATS[b.boat].crew);
-      if (!site) return;
+      const site2 = colonySite(b.boat, BOATS[b.boat].crew);
+      if (!site2) return;
       const lead = personById(r.high) || fs[0];
       const crew = settlers(BOATS[b.boat].crew, lead, r.id);
       if (crew.filter((p) => age(p) >= ADULT6).length < 4) return;
       r.left = G.T;
       Wd().lastColony = G.T;
-      newParty("colony", b, crew, site, { religion: r.id });
+      newParty("colony", b, crew, site2, { religion: r.id });
       chron(`${the(r)[0].toUpperCase() + the(r).slice(1)} will leave Eden to live by their own teaching beyond the sea.`, "pk");
       return;
     }
@@ -7693,17 +7817,17 @@ body.nopanel #deedBanner{left:50%}
   var liveSettlements = () => G.world ? G.world.settlements.filter((s) => !s.gone) : [];
   function dailySettlements() {
     for (const s of liveSettlements()) {
-      const reg = regionK(s.k), b = biomeOf(reg), P3 = s.people;
-      const ad = P3.filter((r) => ageAt(r) >= ADULT6);
+      const reg = regionK(s.k), b = biomeOf(reg), P4 = s.people;
+      const ad = P4.filter((r) => ageAt(r) >= ADULT6);
       const farm = s.know.includes("farming") ? 1.3 : 1, seasonF = [1, 1.2, 1.3, 0.3][seasonIdx(G.T)];
-      s.food = Math.min(P3.length * 60, s.food + ad.length * 2.1 * Math.max(0.15, b.food) * farm * seasonF * (s.know.includes("storage") ? 1.05 : 1) - P3.length * 1.4);
+      s.food = Math.min(P4.length * 60, s.food + ad.length * 2.1 * Math.max(0.15, b.food) * farm * seasonF * (s.know.includes("storage") ? 1.05 : 1) - P4.length * 1.4);
       const hungry = s.food < 0;
       if (hungry) s.food = 0;
-      const cap2 = 25 + 70 * b.food * farm, crowd = clamp(1.4 - P3.length / cap2, 0.05, 1);
-      for (const m of P3) {
+      const cap2 = 25 + 70 * b.food * farm, crowd = clamp(1.4 - P4.length / cap2, 0.05, 1);
+      for (const m of P4) {
         const a = ageAt(m);
         if (m.sex !== "f" || a < ADULT6 || a > 42 || !m.partner || G.T - (m.lastBirth || -1e12) < 2 * YEAR) continue;
-        const f = P3.find((r) => r.id === m.partner);
+        const f = P4.find((r) => r.id === m.partner);
         if (!f) continue;
         if (rnd() < 35e-4 * G.set.fert * (hungry ? 0.2 : 1) * crowd) {
           m.lastBirth = G.T;
@@ -7730,20 +7854,20 @@ body.nopanel #deedBanner{left:50%}
           };
           m.kids.push(kid.id);
           f.kids.push(kid.id);
-          P3.push(kid);
+          P4.push(kid);
         }
       }
       if (Math.floor(G.T / DAY) % 9 === 0) {
-        for (const r of P3) {
+        for (const r of P4) {
           if (r.partner || ageAt(r) < ADULT6) continue;
-          const c = P3.find((q) => q !== r && !q.partner && q.sex !== r.sex && ageAt(q) >= ADULT6 && Math.abs(ageAt(q) - ageAt(r)) < 15 && kinship(r, q) < 2 && (kinship(r, q) === 0 || G.set.kin));
+          const c = P4.find((q) => q !== r && !q.partner && q.sex !== r.sex && ageAt(q) >= ADULT6 && Math.abs(ageAt(q) - ageAt(r)) < 15 && kinship(r, q) < 2 && (kinship(r, q) === 0 || G.set.kin));
           if (c && rnd() < 0.3) {
             r.partner = c.id;
             c.partner = r.id;
           }
         }
       }
-      for (const r of P3.slice()) {
+      for (const r of P4.slice()) {
         const a = ageAt(r);
         const p = a > r.life ? 6e-4 * (a - r.life + 1) * 24 : hungry ? a < 5 || a > 60 ? 4e-3 : 15e-4 : a < 2 ? 2e-4 : 0;
         if (rnd() < p) colonistDies(s, r, a > r.life ? "old age" : hungry ? "hunger" : "illness");
@@ -7762,7 +7886,7 @@ body.nopanel #deedBanner{left:50%}
           s.events.push(`learned ${KNOWLEDGE[k].name.toLowerCase()}`);
         }
       }
-      if (!s.altar && s.religion && P3.length >= 8) {
+      if (!s.altar && s.religion && P4.length >= 8) {
         s.altar = true;
         chron(`${s.name} raises an altar to ORA.`, "pk");
       }
@@ -8880,8 +9004,12 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
     G.dead.push({ id: p.id, name: p.name, born: p.born, died: G.T, cause, parents: p.parents, clan: p.clan || 0, gen: p.gen || 0 });
     if (G.dead.length > 400) G.dead.shift();
     emit("death", p, cause);
-    const gx = Math.floor(p.x), gy = Math.floor(p.y);
-    if (!away && !occ[gy * W + gx] && G.objs.length < 4e3 && G.dead.length < 200) addObj("grave", gx, gy, { name: p.name, y: Math.floor(a) });
+    let gx = Math.floor(p.x), gy = Math.floor(p.y);
+    if (!away && (occ[gy * W + gx] || builtOn(gx, gy))) {
+      const g = graveSpot(gx, gy);
+      if (g) [gx, gy] = g;
+    }
+    if (!away && !occ[gy * W + gx] && !builtOn(gx, gy) && G.objs.length < 4e3 && G.dead.length < 200) addObj("grave", gx, gy, { name: p.name, y: Math.floor(a) });
     if (G.convo && G.convo.pid === p.id) endConvo(true);
     for (const q of G.people) {
       if (q === p || !q.alive) continue;
@@ -8927,6 +9055,11 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
     }
     emit("left", p, why);
     dropPerson(p);
+  }
+  function graveSpot(x, y) {
+    for (let r = 1; r <= 3; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++)
+      if (Math.max(Math.abs(i), Math.abs(j)) === r && x + i > 0 && y + j > 0 && x + i < W - 1 && y + j < H - 1 && walk(x + i, y + j) && !occ[(y + j) * W + x + i] && !builtOn(x + i, y + j)) return [x + i, y + j];
+    return null;
   }
 
   // src/sim/actions-more.js
@@ -9113,7 +9246,7 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
     const trees = (byType.tree || []).map((t) => [(t.x - p.x) ** 2 + (t.y - p.y) ** 2, t]).sort((a, b) => a[0] - b[0]).slice(0, 8);
     const fields = new Set((byType.field || []).map((f) => f.y * W + f.x));
     const ok = (x, y) => {
-      if (!free(x, y) || fields.has(y * W + x) || Math.hypot(x - G.shrinePos.x, y - G.shrinePos.y) < 8) return false;
+      if (!free(x, y) || fields.has(y * W + x) || nearBuilt(x, y) || Math.hypot(x - G.shrinePos.x, y - G.shrinePos.y) < 8) return false;
       for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) {
         const id = occ[(y + j) * W + x + i], o = id && objById.get(id);
         if (o && BUILT.has(o.type)) return false;
@@ -9147,7 +9280,7 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
       }
       a.t += dt;
       if (a.t < 30) return false;
-      if (!free(a.x, a.y) || !keepsWaysOpen(a.x, a.y)) return fail(p, a, "someone had used that ground");
+      if (!free(a.x, a.y) || nearBuilt(a.x, a.y) || !keepsWaysOpen(a.x, a.y)) return fail(p, a, "someone had used that ground");
       addObj("tree", a.x, a.y, { wood: 0, regrow: G.T + YEAR, cuts: 0, planted: 1 });
       G.stats.planted = (G.stats.planted || 0) + 1;
       if (!G.firsts.plant_tree) {
@@ -9497,7 +9630,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
   var spare = (p, k) => Math.max(0, inv(p, k) - (FOOD.includes(k) ? Math.max(0, 6 - (foodCount(p) - inv(p, k))) : KEEP[k] ?? 2));
   function worth(p, k, n2) {
     const v = (VALUE[k] || 1) * n2 * (G.market ? Math.sqrt(scarcity(k)) : 1);
-    const exact = (p.know.includes("measures") ? 0 : p.know.includes("counting") ? 0.15 : 0.4) * ((byType.market || []).length ? 0.5 : 1);
+    const exact = (p.know.includes("measures") ? 0 : p.know.includes("counting") ? 0.15 : 0.4) * ((byType.market || []).length ? 0.5 * Math.min(...byType.market.map((o) => LEVELS.market[o.lvl || 0].exact)) : 1);
     return v * (1 + rr(-exact, exact));
   }
   var marketDay = () => villageKnows("markets") && doyOf(G.T) % 9 === 4 && hourOf(G.T) >= 8 && hourOf(G.T) < 15;
@@ -9964,7 +10097,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     return "other";
   }
   function sampleYear() {
-    const P3 = G.people, n2 = P3.length || 1, adults2 = P3.filter((p) => age(p) >= 16);
+    const P4 = G.people, n2 = P4.length || 1, adults2 = P4.filter((p) => age(p) >= 16);
     const prev = G.hist.at(-1) || { births: 0, deaths: 0, bT: 0, dT: 0 };
     const w = worldStats();
     const rel2 = {};
@@ -9973,7 +10106,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     const rec2 = {
       y: yearOf(G.T),
       t: G.T,
-      pop: P3.length,
+      pop: P4.length,
       adults: adults2.length,
       births: G.stats.births - (prev.bT || 0),
       deaths: G.stats.deaths - (prev.dT || 0),
@@ -9982,9 +10115,9 @@ OUTPUT JSON only: {"whisper":"..."}`;
       known: Object.keys(KNOWLEDGE).filter((k) => villageKnows(k)).length,
       era: e.e,
       food: +foodYears().toFixed(2),
-      health: Math.round(P3.reduce((s, p) => s + p.health, 0) / n2),
-      faith: +(P3.reduce((s, p) => s + p.faith, 0) / n2).toFixed(2),
-      believers: P3.filter((p) => p.religion).length,
+      health: Math.round(P4.reduce((s, p) => s + p.health, 0) / n2),
+      faith: +(P4.reduce((s, p) => s + p.faith, 0) / n2).toFixed(2),
+      believers: P4.filter((p) => p.religion).length,
       rel: rel2,
       regions: w.known,
       colonies: w.settlements,
@@ -10072,12 +10205,15 @@ OUTPUT JSON only: {"whisper":"..."}`;
     { id: "coin", group: "The world", icon: "\u{1FA99}", title: "Show Me the Money", text: "The first coins were struck.", grace: 20, test: () => !!G.firsts.coin },
     { id: "road", group: "The world", icon: "\u{1F6E4}\uFE0F", title: "Road Trip", text: "The first road was paved.", grace: 10, test: () => !!G.firsts.road },
     // The village grows (Phase 13).
-    { id: "cottage", group: "The village", icon: "\u{1F3E0}", title: "Moving Up", text: "A family moved into a mud-brick cottage.", grace: 15, test: () => (byType.hut || []).some((h3) => h3.lvl >= 1) },
-    { id: "tiled", group: "The village", icon: "\u{1F3D8}\uFE0F", title: "Roof over Our Heads", text: "A family moved into a house with a tiled roof.", grace: 20, test: () => (byType.hut || []).some((h3) => h3.lvl >= 2) },
+    { id: "cottage", group: "The village", icon: "\u{1F3E0}", title: "Moving Up", text: "A family moved out of its landing shelter into a mud dome.", grace: 15, test: () => (byType.hut || []).some((h3) => h3.lvl >= 1) },
+    { id: "tiled", group: "The village", icon: "\u{1F3D8}\uFE0F", title: "Roof over Our Heads", text: "A family moved into a habitat of fired brick.", grace: 20, test: () => (byType.hut || []).some((h3) => h3.lvl >= 2) },
+    { id: "glassdome", group: "The village", icon: "\u{1FAE7}", title: "Under Glass", text: "A family moved into a sealed habitat under a glass dome.", grace: 20, test: () => (byType.hut || []).some((h3) => h3.lvl >= 3) },
+    { id: "powered", group: "The village", icon: "\u{1F4A1}", title: "Plugged In", text: "A family moved into a powered habitat.", grace: 25, test: () => (byType.hut || []).some((h3) => h3.lvl >= 4) },
+    { id: "upgrade", group: "The village", icon: "\u{1F527}", title: "New and Improved", text: "A store, well or market was rebuilt better.", grace: 15, test: () => ["storage", "well", "market"].some((t) => (byType[t] || []).some((o) => o.lvl >= 1)) },
     { id: "well", group: "The village", icon: "\u{1FAA3}", title: "Well, Well, Well", text: "A well was dug among the houses.", grace: 15, test: () => (byType.well || []).length > 0 },
     { id: "square", group: "The village", icon: "\u26F2", title: "Meet Me in the Square", text: "The village has a square around the terminal.", grace: 10, test: () => squareRadius() > 0 },
     { id: "walls", group: "The village", icon: "\u{1F3F0}", title: "Good Fences", text: "The village was walled, with a gatehouse.", grace: 25, test: () => (byType.gate || []).length > 0 },
-    { id: "allbrick", group: "The village", icon: "\u{1F9F1}", title: "No More Mud Huts", text: "Every family lives in a cottage or better (ten homes at least).", grace: 25, test: () => {
+    { id: "allbrick", group: "The village", icon: "\u{1F9F1}", title: "Out of the Shelters", text: "Every family lives in a mud dome or better (ten homes at least).", grace: 25, test: () => {
       const h3 = byType.hut || [];
       return h3.length >= 10 && h3.every((o) => o.lvl >= 1);
     } },
@@ -10714,7 +10850,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
         }
         for (let k = 0; k < 60 && n2 < 12 && (byType.tree || []).length < treeCap() && trees.length; k++) {
           const t = trees[ri(0, trees.length - 1)], x = t.x + ri(-2, 2), y = t.y + ri(-2, 2);
-          if (free(x, y) && Math.hypot(x - G.shrinePos.x, y - G.shrinePos.y) > 6 && !(byType.field || []).some((f) => Math.abs(f.x - x) <= 1 && Math.abs(f.y - y) <= 1) && keepsWaysOpen(x, y)) {
+          if (free(x, y) && Math.hypot(x - G.shrinePos.x, y - G.shrinePos.y) > 6 && !nearBuilt(x, y) && keepsWaysOpen(x, y)) {
             addObj("tree", x, y, { wood: 2, regrow: 0, cuts: 0 });
             n2++;
           }
@@ -10834,12 +10970,12 @@ OUTPUT JSON only: {"whisper":"..."}`;
           }
           W_.charted[k] = W_.charted[k] || G.T;
         }
-        for (const site of resourceSites()) {
-          const [x, y] = site.k.split(",").map(Number);
+        for (const site2 of resourceSites()) {
+          const [x, y] = site2.k.split(",").map(Number);
           if (Math.max(Math.abs(x), Math.abs(y)) <= 3) {
-            const f = W_.found[site.k] || (W_.found[site.k] = []);
-            if (!f.includes(site.res)) {
-              f.push(site.res);
+            const f = W_.found[site2.k] || (W_.found[site2.k] = []);
+            if (!f.includes(site2.res)) {
+              f.push(site2.res);
               finds++;
             }
           }
@@ -11785,31 +11921,791 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     }
   }
 
+  // src/render/buildings.js
+  var P2 = { hull: "#8593a2", hullD: "#5d6b7c", hullL: "#b4c0cc", dark: "#2c333b", teal: "#7ff7e0", tealD: "#2a6f66", white: "#e8ecef", whiteD: "#c3ccd3", cargo: "#e08a3a", cargoD: "#b0642a", mud: "#c98f5e", mudD: "#a8703f", brick: "#b5654a", brickD: "#8f4a35", glass: "rgba(170,235,250,.45)" };
+  function ell(c, x, y, rx, ry, col) {
+    c.fillStyle = col;
+    c.beginPath();
+    c.ellipse(x, y, rx, ry, 0, 0, 7);
+    c.fill();
+  }
+  function box(c, x, y, w, h3, r, col) {
+    c.fillStyle = col;
+    c.beginPath();
+    c.roundRect(x, y, w, h3, r);
+    c.fill();
+  }
+  function dome(c, X, Y, rx, ry, col) {
+    c.fillStyle = col;
+    c.beginPath();
+    c.moveTo(X - rx, Y);
+    c.ellipse(X, Y, rx, ry, 0, Math.PI, 0);
+    c.closePath();
+    c.fill();
+  }
+  function light(c, x, y, on4, tm, k) {
+    c.fillStyle = on4 ? Math.sin(tm * 3 + k) > -0.6 ? P2.teal : P2.tealD : P2.tealD;
+    c.fillRect(x, y, 3, 3);
+  }
+  function airlock(c, X, Y, w, h3) {
+    box(c, X - w / 2 - 2, Y - h3 - 2, w + 4, h3 + 2, 5, P2.hull);
+    box(c, X - w / 2, Y - h3, w, h3, 4, "#3b4652");
+    c.fillStyle = P2.hullL;
+    c.fillRect(X - 1, Y - h3 + 2, 2, h3 - 3);
+  }
+  function porthole(c, x, y, r, lit) {
+    ell(c, x, y, r + 1.5, r + 1.5, P2.hullD);
+    ell(c, x, y, r, r, lit ? "rgba(255,214,110,.95)" : "#33475a");
+    if (!lit) ell(c, x - r * 0.3, y - r * 0.3, r * 0.35, r * 0.35, "rgba(200,240,255,.5)");
+  }
+  function solar(c, x, y, w, h3) {
+    c.fillStyle = "#23426b";
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(x + w, y - h3 * 0.4);
+    c.lineTo(x + w, y + h3 * 0.6);
+    c.lineTo(x, y + h3);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = "#6c9bd1";
+    c.lineWidth = 0.8;
+    c.beginPath();
+    for (let i = 1; i < 3; i++) {
+      c.moveTo(x + w * i / 3, y - h3 * 0.4 * i / 3);
+      c.lineTo(x + w * i / 3, y + h3 - h3 * 0.4 * i / 3);
+    }
+    c.moveTo(x, y + h3 / 2);
+    c.lineTo(x + w, y + h3 * 0.1);
+    c.stroke();
+  }
+  function planter(c, X, Y, o) {
+    const h3 = (o.id * 2654435761 >>> 0) / 4294967296, gx = X + (h3 < 0.5 ? -21 : 21), cols = ["#ff6fa8", "#7ff7e0", "#b08cff", "#ffd24a"];
+    box(c, gx - 6, Y - 5, 12, 5, 1.5, P2.hullD);
+    for (let i = 0; i < 4; i++) {
+      c.fillStyle = "#2bb59a";
+      c.fillRect(gx - 4.5 + i * 3, Y - 10 + i % 2 * 2, 1.4, 5);
+      c.fillStyle = cols[(i + Math.floor(h3 * 10)) % 4];
+      c.beginPath();
+      c.arc(gx - 3.8 + i * 3, Y - 10.5 + i % 2 * 2, 1.6, 0, 7);
+      c.fill();
+    }
+  }
+  function home(c, o, X, Y, tm, oc, smoke) {
+    const lv = o.lvl || 0;
+    ell(c, X, Y, lv ? 28 : 24, 7, "rgba(0,0,0,.22)");
+    if (lv === 0 && o.mat === "metal") {
+      c.fillStyle = "#64717f";
+      c.beginPath();
+      c.moveTo(X - 22, Y);
+      c.lineTo(X - 22, Y - 16);
+      c.arc(X, Y - 16, 22, Math.PI, 0);
+      c.lineTo(X + 22, Y);
+      c.closePath();
+      c.fill();
+      c.fillStyle = P2.hull;
+      c.beginPath();
+      c.moveTo(X - 18, Y - 16);
+      c.arc(X, Y - 16, 18, Math.PI, Math.PI * 1.5);
+      c.lineTo(X, Y - 28);
+      c.arc(X, Y - 16, 12, Math.PI * 1.5, Math.PI, true);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = "#424d59";
+      c.lineWidth = 1.2;
+      for (let k = -1; k <= 1; k++) {
+        c.beginPath();
+        c.moveTo(X + k * 12, Y);
+        c.lineTo(X + k * 12, Y - 16 - Math.sqrt(484 - 144 * k * k) + 4);
+        c.stroke();
+      }
+      box(c, X - 6, Y - 15, 12, 15, 3, P2.dark);
+      c.fillStyle = "#39424d";
+      c.fillRect(X + 12, Y - 46, 1.5, 10);
+      c.fillStyle = Math.sin(tm * 3 + o.id) > 0 ? P2.teal : P2.tealD;
+      c.fillRect(X + 11, Y - 48, 3.5, 3);
+    } else if (lv === 0) {
+      dome(c, X, Y, 23, 30, "#dfe5e8");
+      c.fillStyle = "#c3ccd3";
+      c.beginPath();
+      c.moveTo(X + 4, Y);
+      c.ellipse(X, Y, 23, 30, 0, -Math.PI / 2, 0);
+      c.lineTo(X + 4, Y - 30);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = "#8b98a3";
+      c.lineWidth = 1.3;
+      for (const k of [-0.55, 0, 0.55]) {
+        c.beginPath();
+        c.ellipse(X, Y, 23 * Math.abs(Math.cos(Math.PI / 2 - k)) + 0.1, 30, 0, Math.PI, 0);
+        c.stroke();
+      }
+      c.fillStyle = "#e94f8a";
+      c.fillRect(X - 23, Y - 6, 46, 2);
+      box(c, X - 6, Y - 14, 12, 14, 5, "#3b4652");
+      porthole(c, X + 12, Y - 16, 3, oc);
+    } else if (lv === 1) {
+      dome(c, X, Y, 26, 34, P2.mud);
+      c.fillStyle = P2.mudD;
+      c.beginPath();
+      c.moveTo(X + 6, Y);
+      c.ellipse(X, Y, 26, 34, 0, -Math.PI / 2, 0);
+      c.lineTo(X + 6, Y - 34);
+      c.closePath();
+      c.fill();
+      c.fillStyle = "rgba(90,50,25,.35)";
+      for (let r = 0; r < 5; r++) {
+        const yy = Y - 5 - r * 6, w = 26 * Math.sqrt(1 - ((5 + r * 6) / 34) ** 2);
+        for (let k = -w + 3; k < w - 3; k += 8) c.fillRect(X + k + r % 2 * 4, yy, 6, 1);
+      }
+      c.fillStyle = "#6b7480";
+      c.fillRect(X + 9, Y - 42, 4, 12);
+      ell(c, X + 11, Y - 42, 4, 2, "#8b98a3");
+      airlock(c, X - 2, Y, 12, 17);
+      porthole(c, X + 14, Y - 14, 3.5, oc);
+      planter(c, X, Y, o);
+    } else if (lv === 2) {
+      box(c, X - 25, Y - 30, 50, 30, 10, P2.brick);
+      c.fillStyle = P2.brickD;
+      for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) c.fillRect(X - 23 + k * 8 + (r % 2 ? 4 : 0), Y - 25 + r * 6, 6, 1);
+      c.fillStyle = "#8b98a3";
+      c.fillRect(X - 26, Y - 32, 52, 3);
+      solar(c, X - 22, Y - 46, 26, 12);
+      c.fillStyle = "#6b7480";
+      c.fillRect(X - 10, Y - 36, 2, 5);
+      c.fillRect(X + 10, Y - 44, 3, 12);
+      airlock(c, X, Y, 12, 17);
+      porthole(c, X - 15, Y - 16, 4, oc);
+      porthole(c, X + 15, Y - 16, 4, oc);
+      planter(c, X, Y, o);
+    } else if (lv === 3) {
+      box(c, X - 26, Y - 10, 52, 10, 3, "#9aa5ad");
+      c.fillStyle = "#7f8a92";
+      c.fillRect(X - 26, Y - 10, 52, 2);
+      c.fillStyle = "#2bb59a";
+      for (let i = 0; i < 5; i++) {
+        c.beginPath();
+        c.ellipse(X - 15 + i * 7.5, Y - 14, 3.5, 6 + i % 2 * 3, 0, 0, 7);
+        c.fill();
+      }
+      c.fillStyle = "#ff6fa8";
+      c.beginPath();
+      c.arc(X - 8, Y - 21, 2, 0, 7);
+      c.arc(X + 14, Y - 19, 2, 0, 7);
+      c.fill();
+      const g = c.createLinearGradient(X - 26, Y - 44, X + 26, Y - 10);
+      g.addColorStop(0, "rgba(210,248,255,.75)");
+      g.addColorStop(1, "rgba(120,200,230,.35)");
+      c.fillStyle = g;
+      c.beginPath();
+      c.moveTo(X - 25, Y - 10);
+      c.ellipse(X, Y - 10, 25, 34, 0, Math.PI, 0);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = "rgba(140,160,175,.9)";
+      c.lineWidth = 1;
+      for (const k of [0.35, 0.7, 1]) {
+        c.beginPath();
+        c.ellipse(X, Y - 10, 25 * k, 34, 0, Math.PI, 0);
+        c.stroke();
+      }
+      c.beginPath();
+      c.ellipse(X, Y - 10, 25, 34, 0, Math.PI * 1.15, Math.PI * 1.35);
+      c.strokeStyle = "rgba(255,255,255,.9)";
+      c.lineWidth = 2;
+      c.stroke();
+      airlock(c, X, Y, 10, 9);
+      if (oc) ell(c, X, Y - 24, 10, 8, "rgba(255,214,110,.35)");
+      planter(c, X, Y, o);
+    } else {
+      box(c, X - 27, Y - 30, 54, 30, 7, P2.white);
+      c.fillStyle = P2.whiteD;
+      c.fillRect(X + 8, Y - 30, 19, 30);
+      c.fillStyle = "#9aa5ad";
+      c.fillRect(X - 27, Y - 8, 54, 3);
+      c.fillStyle = Math.sin(tm * 2 + o.id) > -0.8 ? P2.teal : P2.tealD;
+      c.fillRect(X - 25, Y - 5, 50, 1.5);
+      dome(c, X - 8, Y - 30, 12, 9, P2.whiteD);
+      c.strokeStyle = "#8b98a3";
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(X + 14, Y - 30);
+      c.lineTo(X + 14, Y - 40);
+      c.stroke();
+      c.save();
+      c.translate(X + 14, Y - 44);
+      c.rotate(-0.5 + Math.sin(tm * 0.3 + o.id) * 0.2);
+      c.fillStyle = P2.whiteD;
+      c.beginPath();
+      c.ellipse(0, 0, 9, 4, 0, 0, Math.PI);
+      c.fill();
+      c.fillStyle = "#6b7480";
+      c.fillRect(-0.7, -8, 1.4, 8);
+      c.restore();
+      ell(c, X + 14, Y - 52, 1.8, 1.8, Math.sin(tm * 4 + o.id) > 0 ? "#ff6b6b" : "#6b2a2a");
+      airlock(c, X, Y - 4, 12, 17);
+      for (const dx of [-19, 17]) {
+        box(c, X + dx - 5, Y - 24, 10, 9, 2, P2.hullD);
+        c.fillStyle = oc ? "rgba(255,214,110,.95)" : "rgba(170,235,250,.85)";
+        c.fillRect(X + dx - 4, Y - 23, 8, 7);
+      }
+    }
+    if (oc && smoke) for (let i = 0; i < 3; i++) {
+      const f = (tm * 0.35 + i / 3 + o.id * 0.13) % 1;
+      c.fillStyle = `rgba(225,225,230,${0.5 * (1 - f)})`;
+      c.beginPath();
+      c.arc(X + 11 + Math.sin(f * 6 + i) * 3, Y - 44 - f * 12, 2 + f * 4, 0, 7);
+      c.fill();
+    }
+    if (oc) {
+      c.fillStyle = "rgba(255,210,100,.22)";
+      c.beginPath();
+      c.arc(X, Y - 14, 30, 0, 7);
+      c.fill();
+      c.fillStyle = "rgba(255,255,255,.9)";
+      c.font = "bold 11px sans-serif";
+      c.fillText("z", X + 14, Y - 48 - Math.sin(tm * 2) * 2);
+      c.font = "bold 14px sans-serif";
+      c.fillText("Z", X + 20, Y - 56 - Math.sin(tm * 2 + 1) * 2);
+    }
+  }
+  function crate(c, x, y, w, h3, col, colD) {
+    box(c, x, y, w, h3, 1.5, col);
+    c.fillStyle = colD;
+    c.fillRect(x, y, w, 2.5);
+    for (let k = x + 4; k < x + w - 2; k += 5) c.fillRect(k, y + 4, 1.2, h3 - 6);
+  }
+  function store(c, o, X, Y, tm) {
+    const lv = o.lvl || 0;
+    ell(c, X, Y, 24, 7, "rgba(0,0,0,.22)");
+    if (lv === 0) {
+      crate(c, X - 21, Y - 15, 21, 15, P2.cargo, P2.cargoD);
+      crate(c, X + 1, Y - 15, 20, 15, "#6f8a9a", "#4f6573");
+      crate(c, X - 13, Y - 29, 22, 14, P2.cargo, P2.cargoD);
+      c.fillStyle = "#fff";
+      c.font = "bold 6px sans-serif";
+      c.fillText("AST", X - 8, Y - 20);
+      c.fillStyle = "#ffd24a";
+      for (let k = 0; k < 4; k++) c.fillRect(X + 3 + k * 4, Y - 4, 2, 2);
+    } else if (lv === 1) {
+      c.fillStyle = P2.mud;
+      c.fillRect(X - 4, Y - 40, 24, 40);
+      ell(c, X + 8, Y - 40, 12, 5, P2.mudD);
+      dome(c, X + 8, Y - 40, 12, 9, P2.mud);
+      c.fillStyle = P2.mudD;
+      c.fillRect(X + 12, Y - 40, 8, 40);
+      for (let r = 1; r < 6; r++) c.fillRect(X - 4, Y - r * 7, 24, 1);
+      c.fillStyle = "#6b7480";
+      c.fillRect(X + 6, Y - 52, 3, 6);
+      crate(c, X - 24, Y - 15, 19, 15, P2.cargo, P2.cargoD);
+      box(c, X + 2, Y - 12, 10, 12, 3, "#3b4652");
+    } else {
+      box(c, X - 24, Y - 30, 48, 30, 6, P2.white);
+      c.fillStyle = "#cfe6f2";
+      c.fillRect(X - 24, Y - 30, 48, 6);
+      c.strokeStyle = P2.whiteD;
+      c.lineWidth = 1;
+      for (let k = -16; k <= 16; k += 8) {
+        c.beginPath();
+        c.moveTo(X + k, Y - 24);
+        c.lineTo(X + k, Y - 2);
+        c.stroke();
+      }
+      ell(c, X + 12, Y - 15, 7, 7, "#9aa5ad");
+      c.save();
+      c.translate(X + 12, Y - 15);
+      c.rotate(tm * 6);
+      c.fillStyle = "#5d6b7c";
+      for (let i = 0; i < 3; i++) {
+        c.rotate(2.09);
+        c.fillRect(-1, -6, 2, 6);
+      }
+      c.restore();
+      box(c, X - 18, Y - 20, 14, 20, 2, "#3b4652");
+      light(c, X - 3, Y - 26, true, tm, o.id);
+      for (let i = 0; i < 3; i++) {
+        const f = (tm * 0.3 + i / 3) % 1;
+        c.fillStyle = `rgba(220,245,255,${0.5 * (1 - f)})`;
+        c.beginPath();
+        c.arc(X + 20 + f * 6, Y - 32 - f * 10, 2 + f * 3, 0, 7);
+        c.fill();
+      }
+    }
+    if (o.jars) for (let i = 0; i < Math.min(3, o.jars); i++) {
+      ell(c, X - 17 + i * 7 + (lv === 2 ? 34 : 0), Y - 3, 3, 4, "#b5654a");
+    }
+  }
+  function water(c, o, X, Y, tm) {
+    const lv = o.lvl || 0;
+    ell(c, X, Y, 17, 6, "rgba(0,0,0,.22)");
+    ell(c, X, Y - 5, 14, 6, "#8a9093");
+    c.fillStyle = "#8a9093";
+    c.fillRect(X - 14, Y - 11, 28, 6);
+    ell(c, X, Y - 11, 14, 6, "#a9b0b3");
+    ell(c, X, Y - 11, 10, 3.6, "#24435e");
+    ell(c, X - 3, Y - 12, 4, 1.2, "rgba(160,230,255,.6)");
+    if (lv === 0) {
+      c.strokeStyle = "#6b7480";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(X - 12, Y - 12);
+      c.lineTo(X - 10, Y - 46);
+      c.moveTo(X + 12, Y - 12);
+      c.lineTo(X + 10, Y - 46);
+      c.stroke();
+      c.fillStyle = "rgba(207,231,238,.75)";
+      c.fillRect(X - 10, Y - 46, 20, 20);
+      c.strokeStyle = "rgba(120,150,165,.8)";
+      c.lineWidth = 0.7;
+      c.beginPath();
+      for (let k = 0; k <= 20; k += 4) {
+        c.moveTo(X - 10 + k, Y - 46);
+        c.lineTo(X - 10 + k, Y - 26);
+        c.moveTo(X - 10, Y - 46 + k);
+        c.lineTo(X + 10, Y - 46 + k);
+      }
+      c.stroke();
+      const d = (tm * 0.6 + o.id) % 1;
+      ell(c, X - 4, Y - 26 + d * 12, 1.4, 2, "rgba(160,230,255,.9)");
+    } else if (lv === 1) {
+      c.strokeStyle = "#6b7480";
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(X - 9, Y - 10);
+      c.lineTo(X - 2, Y - 48);
+      c.moveTo(X + 9, Y - 10);
+      c.lineTo(X + 2, Y - 48);
+      for (let k = 0; k < 4; k++) {
+        const y1 = Y - 14 - k * 9, w1 = 8 - k * 1.6;
+        c.moveTo(X - w1, y1);
+        c.lineTo(X + w1 - 1.8, y1 - 9);
+      }
+      c.stroke();
+      c.save();
+      c.translate(X, Y - 50);
+      c.rotate(tm * 2.5 + o.id);
+      c.fillStyle = P2.whiteD;
+      for (let i = 0; i < 6; i++) {
+        c.rotate(Math.PI / 3);
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(-2, -10);
+        c.lineTo(2, -10);
+        c.closePath();
+        c.fill();
+      }
+      c.restore();
+      ell(c, X, Y - 50, 2.5, 2.5, "#5d6b7c");
+      c.fillStyle = "#8b98a3";
+      c.beginPath();
+      c.moveTo(X + 2, Y - 50);
+      c.lineTo(X + 14, Y - 54);
+      c.lineTo(X + 14, Y - 46);
+      c.closePath();
+      c.fill();
+      c.fillStyle = "#5d6b7c";
+      c.fillRect(X + 12, Y - 20, 3, 10);
+      c.fillRect(X + 9, Y - 20, 8, 2);
+    } else {
+      c.strokeStyle = "#6b7480";
+      c.lineWidth = 2;
+      c.beginPath();
+      for (const dx of [-11, -4, 4, 11]) {
+        c.moveTo(X + dx, Y - 10);
+        c.lineTo(X + dx * 0.8, Y - 38);
+      }
+      c.moveTo(X - 10, Y - 24);
+      c.lineTo(X + 10, Y - 30);
+      c.moveTo(X + 10, Y - 24);
+      c.lineTo(X - 10, Y - 30);
+      c.stroke();
+      box(c, X - 16, Y - 56, 32, 18, 6, P2.white);
+      c.fillStyle = P2.whiteD;
+      c.fillRect(X + 4, Y - 56, 12, 18);
+      ell(c, X, Y - 56, 16, 3, "#d5dde3");
+      c.fillStyle = "rgba(79,163,209,.9)";
+      c.fillRect(X - 12, Y - 46, 24, 2);
+      light(c, X - 2, Y - 61, true, tm, o.id);
+      c.strokeStyle = P2.teal;
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(X + 13, Y - 38);
+      c.lineTo(X + 13, Y - 12);
+      c.stroke();
+      box(c, X + 10, Y - 20, 7, 7, 1.5, "#3b4652");
+      light(c, X + 12, Y - 18, true, tm, o.id + 1);
+    }
+  }
+  function market(c, o, X, Y, tm) {
+    const lv = o.lvl || 0, md = marketDay();
+    ell(c, X, Y, 46, 10, "rgba(0,0,0,.2)");
+    if (lv === 0) {
+      box(c, X - 42, Y - 6, 84, 6, 2, "#8b98a3");
+      const aw = ["#e05a47", "#f2c14e", "#4fa3d1"];
+      for (let i = 0; i < 3; i++) {
+        const sx = X - 38 + i * 27;
+        c.fillStyle = "#6b7480";
+        c.fillRect(sx, Y - 34, 2, 30);
+        c.fillRect(sx + 20, Y - 34, 2, 30);
+        crate(c, sx - 1, Y - 16, 24, 10, i === 1 ? "#6f8a9a" : P2.cargo, i === 1 ? "#4f6573" : P2.cargoD);
+        c.fillStyle = aw[i];
+        c.beginPath();
+        c.moveTo(sx - 4, Y - 30);
+        c.quadraticCurveTo(sx + 11, Y - 42, sx + 26, Y - 30);
+        c.closePath();
+        c.fill();
+        c.fillStyle = "rgba(255,255,255,.55)";
+        c.beginPath();
+        c.moveTo(sx + 4, Y - 31);
+        c.quadraticCurveTo(sx + 11, Y - 39, sx + 18, Y - 31);
+        c.closePath();
+        c.fill();
+        c.fillStyle = ["#ff6fa8", "#e8c040", "#7ff7e0"][i];
+        for (let j = 0; j < 3; j++) {
+          c.beginPath();
+          c.arc(sx + 5 + j * 6, Y - 19, 2.4, 0, 7);
+          c.fill();
+        }
+      }
+    } else if (lv === 1) {
+      c.fillStyle = "#aab6c0";
+      c.beginPath();
+      c.moveTo(X - 44, Y);
+      c.lineTo(X - 44, Y - 16);
+      c.quadraticCurveTo(X, Y - 54, X + 44, Y - 16);
+      c.lineTo(X + 44, Y);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = "#8593a2";
+      c.lineWidth = 1;
+      for (let k = -36; k <= 36; k += 6) {
+        c.beginPath();
+        c.moveTo(X + k, Y - 16 - (1 - (k / 44) ** 2) * 19);
+        c.lineTo(X + k, Y - 14);
+        c.stroke();
+      }
+      box(c, X - 28, Y - 22, 56, 22, 3, "#3b4652");
+      c.fillStyle = "rgba(255,214,110,.35)";
+      c.fillRect(X - 26, Y - 20, 52, 10);
+      crate(c, X - 26, Y - 10, 52, 10, P2.cargo, P2.cargoD);
+      ell(c, X, Y - 38, 7, 7, "#f2c14e");
+      ell(c, X, Y - 38, 4.5, 4.5, "#d9a441");
+      c.fillStyle = "#8a6a1a";
+      c.fillRect(X - 0.8, Y - 41, 1.6, 6);
+    } else {
+      dome(c, X, Y - 14, 40, 34, P2.white);
+      c.fillStyle = P2.whiteD;
+      c.beginPath();
+      c.moveTo(X + 10, Y - 14);
+      c.ellipse(X, Y - 14, 40, 34, 0, -Math.PI / 2, 0);
+      c.lineTo(X + 10, Y - 48);
+      c.closePath();
+      c.fill();
+      box(c, X - 44, Y - 16, 88, 16, 3, "#9aa5ad");
+      box(c, X - 24, Y - 40, 48, 18, 3, "#14232c");
+      for (let i = 0; i < 4; i++) {
+        const up = Math.sin(tm * 1.3 + i * 1.7 + o.id) > 0;
+        c.fillStyle = up ? P2.teal : "#ff6b8e";
+        c.fillRect(X - 20 + i * 11, Y - 36, 8, 1.6);
+        c.fillRect(X - 20 + i * 11, Y - 31 + (up ? 0 : 2), 5, 1.6);
+      }
+      c.fillStyle = "rgba(127,247,224,.25)";
+      c.fillRect(X - 24, Y - 40, 48, 18);
+      box(c, X - 9, Y - 14, 18, 14, 3, "#3b4652");
+      c.fillStyle = P2.teal;
+      c.fillRect(X - 44, Y - 3, 88, 1.5);
+      c.strokeStyle = "#8b98a3";
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(X, Y - 48);
+      c.lineTo(X, Y - 58);
+      c.stroke();
+      ell(c, X, Y - 59, 2, 2, Math.sin(tm * 4) > 0 ? "#ff6b6b" : "#6b2a2a");
+    }
+    if (md) {
+      c.fillStyle = "#9aa5ad";
+      c.fillRect(X + 38, Y - 50, 2, 46);
+      c.fillStyle = "#e94f8a";
+      c.beginPath();
+      c.moveTo(X + 40, Y - 50);
+      c.lineTo(X + 52, Y - 46 + Math.sin(tm * 4) * 2);
+      c.lineTo(X + 40, Y - 42);
+      c.fill();
+    }
+  }
+  function firePit(c, o, X, Y, tm) {
+    ell(c, X, Y, 12, 4, "rgba(0,0,0,.2)");
+    box(c, X - 11, Y - 6, 22, 6, 2, "#4d5560");
+    c.fillStyle = "#8593a2";
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.05;
+      c.fillRect(X + Math.cos(a) * 11 - 2.5, Y - 6 + Math.sin(a) * 3, 5, 4);
+    }
+    if (!(o.fuel > 0)) {
+      ell(c, X, Y - 5, 8, 3, "#3a3a3a");
+      return;
+    }
+    const q = Math.min(1, 0.45 + o.fuel / 14), f = (1 + Math.sin(tm * 14 + o.x) * 0.15) * q;
+    ell(c, X, Y - 13 * q, 7 * f, 12 * f, "#ff8a1f");
+    ell(c, X, Y - 11 * q, 4.5 * f, 8 * f, "#ffd24a");
+  }
+  function altar(c, o, X, Y, tm) {
+    ell(c, X, Y, 16, 5, "rgba(0,0,0,.2)");
+    box(c, X - 14, Y - 8, 28, 8, 2, "#8f989d");
+    c.fillStyle = "#6a6f8a";
+    c.beginPath();
+    c.moveTo(X - 7, Y - 8);
+    c.lineTo(X - 5, Y - 34);
+    c.lineTo(X + 5, Y - 34);
+    c.lineTo(X + 7, Y - 8);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = "rgba(127,247,224,.7)";
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(X - 3, Y - 12);
+    c.lineTo(X - 2, Y - 28);
+    c.moveTo(X + 3, Y - 12);
+    c.lineTo(X + 2, Y - 28);
+    c.stroke();
+    const pu = 0.5 + 0.3 * Math.sin(tm * 2);
+    ell(c, X, Y - 39, 7, 7, `rgba(127,247,224,${pu * 0.4})`);
+    ell(c, X, Y - 39, 4, 4, "#14232c");
+    ell(c, X, Y - 39, 2.2, 2.2, `rgba(127,247,224,${0.6 + pu * 0.4})`);
+    if (o.offer) {
+      ell(c, X - 9, Y - 10, 2.5, 2.5, "#ff6fa8");
+      ell(c, X + 9, Y - 10, 2.5, 2.5, "#e0a040");
+    }
+  }
+  function stones(c, o, X, Y, tm) {
+    ell(c, X, Y, 40, 12, "rgba(0,0,0,.18)");
+    const ring2 = [];
+    for (let i = 0; i < 8; i++) {
+      const a = i * 0.785;
+      ring2.push([X + Math.cos(a) * 32, Y - 4 + Math.sin(a) * 9, i]);
+    }
+    const one = ([px, py, i]) => {
+      c.fillStyle = i % 2 ? "#3d3452" : "#4b4166";
+      c.beginPath();
+      c.moveTo(px - 5, py);
+      c.lineTo(px - 4, py - 22);
+      c.lineTo(px, py - 26);
+      c.lineTo(px + 4, py - 22);
+      c.lineTo(px + 5, py);
+      c.closePath();
+      c.fill();
+      c.fillStyle = `rgba(127,247,224,${0.45 + 0.35 * Math.sin(tm * 1.5 + i)})`;
+      c.fillRect(px - 1, py - 18, 2, 3);
+      c.fillRect(px - 2, py - 12, 4, 1.5);
+    };
+    ring2.filter((r) => r[1] < Y - 4).forEach(one);
+    c.fillStyle = "#5b4f7a";
+    c.beginPath();
+    c.moveTo(X - 6, Y - 2);
+    c.lineTo(X - 4, Y - 40);
+    c.lineTo(X, Y - 46);
+    c.lineTo(X + 4, Y - 40);
+    c.lineTo(X + 6, Y - 2);
+    c.closePath();
+    c.fill();
+    ell(c, X, Y - 30, 3, 3, `rgba(216,107,255,${0.6 + 0.3 * Math.sin(tm * 2)})`);
+    ring2.filter((r) => r[1] >= Y - 4).forEach(one);
+  }
+  function temple(c, o, X, Y, tm) {
+    ell(c, X, Y, 48, 11, "rgba(0,0,0,.22)");
+    box(c, X - 46, Y - 8, 92, 8, 2, "#c3ccd3");
+    box(c, X - 40, Y - 14, 80, 7, 2, "#d5dde3");
+    dome(c, X, Y - 14, 36, 50, P2.white);
+    c.fillStyle = P2.whiteD;
+    c.beginPath();
+    c.moveTo(X + 12, Y - 14);
+    c.ellipse(X, Y - 14, 36, 50, 0, -Math.PI / 2, 0);
+    c.lineTo(X + 12, Y - 64);
+    c.closePath();
+    c.fill();
+    const pu = 0.6 + 0.4 * Math.sin(tm * 2);
+    c.fillStyle = `rgba(127,247,224,${0.5 + 0.3 * pu})`;
+    c.fillRect(X - 35, Y - 30, 70, 3);
+    ell(c, X, Y - 44, 11, 11, "#14232c");
+    ell(c, X, Y - 44, 7, 7, `rgba(127,247,224,${0.35 + 0.4 * pu})`);
+    ell(c, X, Y - 44, 3, 3, "#ffffff");
+    box(c, X - 9, Y - 30, 18, 16, 3, "#3b4652");
+    c.fillStyle = "rgba(255,214,110,.6)";
+    c.fillRect(X - 7, Y - 28, 14, 4);
+    c.strokeStyle = "#8b98a3";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(X, Y - 64);
+    c.lineTo(X, Y - 82);
+    c.stroke();
+    ell(c, X, Y - 84, 3, 3, `rgba(127,247,224,${pu})`);
+    const g = c.createRadialGradient(X, Y - 44, 4, X, Y - 44, 34);
+    g.addColorStop(0, `rgba(127,247,224,${0.18 * pu})`);
+    g.addColorStop(1, "rgba(127,247,224,0)");
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(X, Y - 44, 34, 0, 7);
+    c.fill();
+  }
+  function gate(c, o, X, Y, tm) {
+    ell(c, X, Y, 40, 9, "rgba(0,0,0,.22)");
+    for (const dx of [-24, 24]) {
+      box(c, X + dx - 9, Y - 50, 18, 50, 3, "#8593a2");
+      c.fillStyle = "#5d6b7c";
+      c.fillRect(X + dx + 2, Y - 50, 7, 50);
+      box(c, X + dx - 10, Y - 54, 20, 6, 2, "#b4c0cc");
+      light(c, X + dx - 1.5, Y - 44, true, tm, dx);
+    }
+    c.fillStyle = "#5d6b7c";
+    c.fillRect(X - 15, Y - 46, 30, 8);
+    c.fillStyle = "#ffd24a";
+    for (let k = -14; k < 14; k += 6) c.fillRect(X + k, Y - 46, 3, 8);
+    const open2 = (Math.sin(tm * 0.4 + o.id) + 1) / 2 * 8;
+    c.fillStyle = "#3b4652";
+    c.fillRect(X - 15, Y - 36, 15 - open2, 36);
+    c.fillRect(X + open2, Y - 36, 15 - open2, 36);
+    c.fillStyle = "rgba(127,247,224,.25)";
+    c.fillRect(X - open2, Y - 36, open2 * 2, 36);
+  }
+  function site(c, o, X, Y, tm, G2) {
+    const pr = o.prog;
+    c.save();
+    ell(c, X, Y, 22, 8, "rgba(0,0,0,.18)");
+    c.strokeStyle = "rgba(127,247,224,.7)";
+    c.setLineDash([4, 3]);
+    c.strokeRect(X - 19, Y - 10, 38, 14);
+    c.setLineDash([]);
+    c.strokeStyle = "#8b98a3";
+    c.lineWidth = 2;
+    for (const dx of [-18, 18]) {
+      c.beginPath();
+      c.moveTo(X + dx, Y + 3);
+      c.lineTo(X + dx, Y - 22);
+      c.stroke();
+    }
+    c.beginPath();
+    c.moveTo(X - 18, Y - 22);
+    c.lineTo(X + 18, Y - 22);
+    c.stroke();
+    if (o.kind === "hut") {
+      const h3 = pr * 30;
+      c.save();
+      c.beginPath();
+      c.rect(X - 30, Y - h3, 60, h3);
+      c.clip();
+      dome(c, X, Y, 22, 30, o.extra && o.extra.lvl ? P2.mud : "#dfe5e8");
+      c.restore();
+    } else if (o.kind === "storage") {
+      const n2 = Math.ceil(pr * 3);
+      if (n2 > 0) crate(c, X - 16, Y - 12, 15, 12, P2.cargo, P2.cargoD);
+      if (n2 > 1) crate(c, X + 1, Y - 12, 15, 12, "#6f8a9a", "#4f6573");
+      if (n2 > 2) crate(c, X - 8, Y - 24, 16, 12, P2.cargo, P2.cargoD);
+    } else if (o.kind === "fire") {
+      c.fillStyle = "#8593a2";
+      for (let i = 0; i < Math.ceil(pr * 6); i++) c.fillRect(X + Math.cos(i * 1.05) * 11 - 2.5, Y - 6 + Math.sin(i * 1.05) * 3, 5, 4);
+    } else {
+      c.fillStyle = "#8593a2";
+      c.fillRect(X - 16, Y - 8, 32 * Math.max(0.1, pr), 8);
+    }
+    let k = 0;
+    for (const m in o.have) for (let i = 0; i < Math.min(o.have[m], 6); i++) {
+      c.fillStyle = m === "wood" ? "#8a5a2b" : m === "stone" ? "#9aa3a8" : m === "metal" ? "#b4c0cc" : m === "clay" ? "#c98f5e" : "#d9c27a";
+      c.fillRect(X - 30 + k % 3 * 5, Y - 2 - Math.floor(k / 3) * 4, m === "wood" ? 8 : 5, 3);
+      k++;
+    }
+    c.fillStyle = "rgba(0,0,0,.55)";
+    c.fillRect(X - 20, Y - 40, 40, 5);
+    c.fillStyle = pr > 0 ? "#7be07b" : "#e0c860";
+    c.fillRect(X - 20, Y - 40, 40 * Math.max(pr, 0.04), 5);
+    c.font = "12px sans-serif";
+    if (G2.T - o.work < 40) c.fillText("\u{1F527}", X - 6, Y - 46 + Math.sin(tm * 10) * 2);
+    c.restore();
+  }
+  function grave(c, o, X, Y) {
+    ell(c, X, Y - 2, 10, 4, "#5a4a6a");
+    c.fillStyle = "#6b7480";
+    c.fillRect(X - 1, Y - 14, 2, 12);
+    box(c, X - 6, Y - 20, 12, 9, 2, "#b4c0cc");
+    c.fillStyle = "#5d6b7c";
+    c.fillRect(X - 4, Y - 17, 8, 1);
+    c.fillRect(X - 4, Y - 14, 6, 1);
+  }
+  function drawBuilding(c, o, X, Y, tm, RS2, G2) {
+    switch (o.type) {
+      case "hut":
+        home(c, o, X, Y, tm, RS2.INHUT.get(o.id), RS2.SMOKE);
+        return true;
+      case "storage":
+        store(c, o, X, Y, tm);
+        return true;
+      case "well":
+        water(c, o, X, Y, tm);
+        return true;
+      case "market":
+        market(c, o, X, Y, tm);
+        return true;
+      case "fire":
+        firePit(c, o, X, Y, tm);
+        return true;
+      case "altar":
+        altar(c, o, X, Y, tm);
+        return true;
+      case "stones":
+        stones(c, o, X, Y, tm);
+        return true;
+      case "temple":
+        temple(c, o, X, Y, tm);
+        return true;
+      case "gate":
+        gate(c, o, X, Y, tm);
+        return true;
+      case "site":
+        site(c, o, X, Y, tm, G2);
+        return true;
+      case "grave":
+        grave(c, o, X, Y);
+        return true;
+    }
+    return false;
+  }
+  function drawField(c, o, RS2) {
+    const x0 = o.x * TS, y0 = o.y * TS;
+    c.fillStyle = "#7a5434";
+    c.fillRect(x0 + 2, y0 + 2, TS - 4, TS - 4);
+    c.fillStyle = "#654428";
+    for (let i = 0; i < 4; i++) c.fillRect(x0 + 4, y0 + 6 + i * 7, TS - 8, 3);
+    if (o.state === "planted") {
+      const g = Math.max(0.15, Math.min(1, (o.grow || 0) / 216));
+      c.fillStyle = "#2bb59a";
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) c.fillRect(x0 + 6 + j * 9, y0 + 5 + i * 7 - g * 7, 3, 3 + g * 7);
+    } else if (o.state === "ripe") {
+      c.fillStyle = "#e8c040";
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
+        c.fillRect(x0 + 6 + j * 9, y0 - 2 + i * 7, 3, 11);
+        c.fillStyle = "#ff8fb0";
+        c.fillRect(x0 + 6 + j * 9, y0 - 3 + i * 7, 3, 3);
+        c.fillStyle = "#e8c040";
+      }
+    }
+    c.strokeStyle = "#8593a2";
+    c.lineWidth = 2.5;
+    c.strokeRect(x0 + 1.5, y0 + 1.5, TS - 3, TS - 3);
+    c.fillStyle = "#4f6573";
+    c.fillRect(x0 + 2, y0 + 2, TS - 4, 1.5);
+    if (RS2.FENCE) {
+      c.fillStyle = "#6b7480";
+      for (let i = 0; i <= 4; i++) {
+        c.fillRect(x0 + i * (TS / 4) - 1, y0 - 4, 2, 6);
+        c.fillRect(x0 + i * (TS / 4) - 1, y0 + TS - 4, 2, 6);
+      }
+      c.fillStyle = "rgba(127,247,224,.5)";
+      c.fillRect(x0, y0 - 2, TS, 1);
+      c.fillRect(x0, y0 + TS - 2, TS, 1);
+    }
+  }
+
   // src/render/sprites.js
   var RS = { LC: ["#16786a", "#1f9c86", "#45c9ad"], TC: ["#4a0f3c", "#931a52", "#cf2f5e", "#ff6b8e"], SEAI: 1, INHUT: /* @__PURE__ */ new Map(), WORKOBJ: /* @__PURE__ */ new Map(), SMOKE: false, FENCE: false };
   var LEAF = [["#1f8f7d", "#2bb59a", "#6fe3c8"], ["#16786a", "#1f9c86", "#45c9ad"], ["#6a2a7a", "#8f3f99", "#c06fc6"], ["#6f8c94", "#93aeb5", "#d5e6ec"]];
-  function garden(c, X, Y, o, lv) {
-    const h3 = (o.id * 2654435761 >>> 0) / 4294967296, side = h3 < 0.5 ? -1 : 1, gx = X + side * 34, cols = ["#ff6fa8", "#ffd24a", "#b08cff", "#ff8a5c", "#ffffff"];
-    c.fillStyle = "rgba(110,80,40,.35)";
-    c.fillRect(gx - 10, Y - 8, 20, 9);
-    for (let i = 0; i < 6; i++) {
-      c.fillStyle = "#3e8f3e";
-      c.fillRect(gx - 8 + i * 3.2, Y - 10 + i * 7 % 3, 1.4, 5);
-      c.fillStyle = cols[(i + Math.floor(h3 * 10)) % cols.length];
-      c.beginPath();
-      c.arc(gx - 7.4 + i * 3.2, Y - 11 + i * 7 % 3, 1.9, 0, 7);
-      c.fill();
-    }
-    c.fillStyle = "#9b6b3a";
-    for (let i = 0; i < 4; i++) c.fillRect(gx - 11 + i * 7, Y - 6, 1.6, 7);
-    c.fillRect(gx - 11, Y - 4, 22, 1.3);
-    if (lv >= 2) {
-      c.fillStyle = "#8c5c30";
-      c.fillRect(X - side * 30 - 7, Y - 6, 14, 2.5);
-      c.fillRect(X - side * 30 - 6, Y - 4, 2, 4);
-      c.fillRect(X - side * 30 + 4, Y - 4, 2, 4);
-    }
-  }
   var TREEC = [["#5a1446", "#a8205e", "#e2406f", "#ff8fb0"], ["#4a0f3c", "#931a52", "#cf2f5e", "#ff6b8e"], ["#2e1240", "#5b1f6e", "#8c2f8f", "#c76bd0"], ["#4a3a5c", "#7d6d92", "#b9aed0", "#eef0ff"]];
   function blades(c, x, y, w, h3, n2, col, a0 = 1.12, a1 = 1.88) {
     c.fillStyle = col;
@@ -11847,8 +12743,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       }
       blades(c, X, Y - 52 * s, 5 * s, 12 * s, 1, T[3]);
       if (snow) {
-        ell(c, X - 4, Y - 40 * s, 9 * s, 3 * s, "rgba(255,255,255,.9)");
-        ell(c, X + 6, Y - 28 * s, 8 * s, 2.5 * s, "rgba(255,255,255,.85)");
+        ell2(c, X - 4, Y - 40 * s, 9 * s, 3 * s, "rgba(255,255,255,.9)");
+        ell2(c, X + 6, Y - 28 * s, 8 * s, 2.5 * s, "rgba(255,255,255,.85)");
       }
       return;
     }
@@ -11863,9 +12759,9 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       c.stroke();
       c.lineCap = "butt";
       const cx2 = X + 3 * s, cy = Y - 36 * s;
-      ell(c, cx2, cy, 22 * s, 12 * s, RS.LC[0]);
-      ell(c, cx2 - 10 * s, cy + 3 * s, 12 * s, 8 * s, RS.LC[1]);
-      ell(c, cx2 + 11 * s, cy + 2 * s, 12 * s, 8 * s, RS.LC[1]);
+      ell2(c, cx2, cy, 22 * s, 12 * s, RS.LC[0]);
+      ell2(c, cx2 - 10 * s, cy + 3 * s, 12 * s, 8 * s, RS.LC[1]);
+      ell2(c, cx2 + 11 * s, cy + 2 * s, 12 * s, 8 * s, RS.LC[1]);
       blades(c, cx2, cy - 6 * s, 20 * s, 14 * s, 6, T[1]);
       blades(c, cx2, cy - 8 * s, 11 * s, 9 * s, 4, T[3]);
       c.strokeStyle = T[0];
@@ -11877,7 +12773,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         c.quadraticCurveTo(hx + sw * (1 + i % 2), cy + 16 * s, hx + sw * 2, cy + (20 + i * 7 % 9) * s);
       }
       c.stroke();
-      if (snow) ell(c, cx2, cy - 9 * s, 16 * s, 4 * s, "rgba(255,255,255,.9)");
+      if (snow) ell2(c, cx2, cy - 9 * s, 16 * s, 4 * s, "rgba(255,255,255,.9)");
       return;
     }
     bulb(c, X, Y, 6 * s, 12 * s, "#2a1238", "#4b2363");
@@ -11885,10 +12781,10 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     blades(c, X, Y - 12 * s, 20 * s, 24 * s, 7, T[1], 1.08, 1.92);
     blades(c, X, Y - 12 * s, 11 * s, 15 * s, 5, T[2], 1.15, 1.85);
     const gl = 0.6 + 0.4 * Math.sin(tm * 2 + v * 20);
-    ell(c, X, Y - 14 * s, 4 * s, 4 * s, `rgba(125,251,232,${gl})`);
-    if (snow) ell(c, X, Y - 30 * s, 10 * s, 3 * s, "rgba(255,255,255,.88)");
+    ell2(c, X, Y - 14 * s, 4 * s, 4 * s, `rgba(125,251,232,${gl})`);
+    if (snow) ell2(c, X, Y - 30 * s, 10 * s, 3 * s, "rgba(255,255,255,.88)");
   }
-  function ell(c, x, y, rx, ry, col) {
+  function ell2(c, x, y, rx, ry, col) {
     c.fillStyle = col;
     c.beginPath();
     c.ellipse(x, y, rx, ry, 0, 0, 7);
@@ -11897,13 +12793,18 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   function drawObj(c, o, tm) {
     let X = o.x * TS + TS / 2;
     const Y = o.y * TS + TS - 3, v = o.v;
+    if (drawBuilding(c, o, X, Y, tm, RS, G)) return;
+    if (o.type === "field") {
+      drawField(c, o, RS);
+      return;
+    }
     switch (o.type) {
       case "tree": {
-        ell(c, X, Y, 15, 6, "rgba(0,0,0,.2)");
+        ell2(c, X, Y, 15, 6, "rgba(0,0,0,.2)");
         if (o.wood <= 0) {
           c.fillStyle = "#3d1d4a";
           c.fillRect(X - 6, Y - 8, 12, 8);
-          ell(c, X, Y - 8, 6, 3, "#8c4f86");
+          ell2(c, X, Y - 8, 6, 3, "#8c4f86");
           return;
         }
         const w = RS.WORKOBJ.get(o.id), sh = w ? Math.sin(tm * 14) * 2.2 : 0;
@@ -11918,7 +12819,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         return;
       }
       case "fruit": {
-        ell(c, X, Y, 15, 6, "rgba(0,0,0,.2)");
+        ell2(c, X, Y, 15, 6, "rgba(0,0,0,.2)");
         {
           const sh = RS.WORKOBJ.get(o.id) ? Math.sin(tm * 12) * 1.6 : 0;
           X += sh;
@@ -11941,8 +12842,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
           c.quadraticCurveTo(X + Math.cos(a) * 12, Y - 28 + Math.sin(a) * 8, X + 1, Y - 28);
           c.fill();
         }
-        ell(c, X, Y - 31, 9, 6, "#5bd6c2");
-        if (RS.SEAI === 3) ell(c, X, Y - 36, 9, 3, "rgba(255,255,255,.9)");
+        ell2(c, X, Y - 31, 9, 6, "#5bd6c2");
+        if (RS.SEAI === 3) ell2(c, X, Y - 36, 9, 3, "rgba(255,255,255,.9)");
         for (let i = 0; i < o.fruit; i++) {
           const fx = X - 12 + (i * 9 + v * 20) % 24, fy = Y - 14 - i * 7 % 10 - 4;
           c.fillStyle = "rgba(255,190,80,.35)";
@@ -11959,7 +12860,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         return;
       }
       case "bush": {
-        ell(c, X, Y, 12, 4, "rgba(0,0,0,.18)");
+        ell2(c, X, Y, 12, 4, "rgba(0,0,0,.18)");
         {
           const sh = RS.WORKOBJ.get(o.id) ? Math.sin(tm * 12) * 1.4 : 0;
           X += sh;
@@ -11980,10 +12881,10 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
           c.moveTo((X + ex) / 2 + Math.cos(a) * 2, (Y + ey) / 2 - 3);
           c.lineTo(ex + Math.cos(a + 0.8) * 5, ey + Math.sin(a + 0.8) * 5);
           c.stroke();
-          ell(c, ex, ey, 2.4, 2.4, "#ff8fc8");
+          ell2(c, ex, ey, 2.4, 2.4, "#ff8fc8");
         }
         c.lineCap = "butt";
-        if (RS.SEAI === 3) ell(c, X, Y - 12, 8, 2.5, "rgba(255,255,255,.85)");
+        if (RS.SEAI === 3) ell2(c, X, Y - 12, 8, 2.5, "rgba(255,255,255,.85)");
         for (let i = 0; i < o.berries; i++) {
           c.fillStyle = "#5ff2e6";
           c.beginPath();
@@ -11996,9 +12897,9 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       case "plant": {
         const sw = Math.sin(tm * 1.4 + v * 9) * 1.2;
         if (o.sp === "sweetroot") {
-          ell(c, X, Y, 9, 3, "rgba(0,0,0,.18)");
+          ell2(c, X, Y, 9, 3, "rgba(0,0,0,.18)");
           if (o.n > 0) {
-            ell(c, X, Y - 2, 5, 3, "#e8762e");
+            ell2(c, X, Y - 2, 5, 3, "#e8762e");
           }
           c.fillStyle = "#2f9a5a";
           for (let i = 0; i < 5; i++) {
@@ -12018,7 +12919,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
           return;
         }
         if (o.sp === "ashpod") {
-          ell(c, X, Y, 8, 3, "rgba(0,0,0,.18)");
+          ell2(c, X, Y, 8, 3, "rgba(0,0,0,.18)");
           c.strokeStyle = "#5e7a6a";
           c.lineWidth = 2;
           c.beginPath();
@@ -12037,7 +12938,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
           return;
         }
         if (o.sp === "bloodcap") {
-          ell(c, X, Y, 8, 3, "rgba(0,0,0,.2)");
+          ell2(c, X, Y, 8, 3, "rgba(0,0,0,.2)");
           for (let i = 0; i < Math.max(1, o.n); i++) {
             const dx = (i - 1) * 6, h3 = 7 + (i * 5 + v * 10) % 4;
             c.fillStyle = "#efe0d6";
@@ -12073,7 +12974,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         return;
       }
       case "rock": {
-        ell(c, X, Y, 13, 5, "rgba(0,0,0,.2)");
+        ell2(c, X, Y, 13, 5, "rgba(0,0,0,.2)");
         if (RS.WORKOBJ.get(o.id) && Math.sin(tm * 8) > 0.6) {
           c.fillStyle = "#ffe27a";
           for (let i = 0; i < 4; i++) c.fillRect(X + Math.cos(i * 1.7 + tm * 20) * 9, Y - 12 + Math.sin(i * 2.3 + tm * 20) * 7, 2, 2);
@@ -12101,7 +13002,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         const g = clamp((G.T - o.bornT) / 180, 0, 1);
         if (g <= 0) return;
         const s = g, pu = 0.7 + 0.3 * Math.sin(tm * 1.6);
-        ell(c, X, Y, 16 * s, 6 * s, "rgba(0,0,0,.2)");
+        ell2(c, X, Y, 16 * s, 6 * s, "rgba(0,0,0,.2)");
         c.save();
         c.translate(X, Y);
         c.scale(s, s);
@@ -12121,10 +13022,10 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         c.beginPath();
         c.arc(0, -38, 34, 0, 7);
         c.fill();
-        ell(c, 0, -38, 20, 16, "rgba(90,230,210,.75)");
-        ell(c, -11, -30, 12, 10, "rgba(60,200,190,.8)");
-        ell(c, 11, -31, 12, 10, "rgba(60,200,190,.8)");
-        ell(c, -2, -46, 11, 8, "rgba(190,255,240,.85)");
+        ell2(c, 0, -38, 20, 16, "rgba(90,230,210,.75)");
+        ell2(c, -11, -30, 12, 10, "rgba(60,200,190,.8)");
+        ell2(c, 11, -31, 12, 10, "rgba(60,200,190,.8)");
+        ell2(c, -2, -46, 11, 8, "rgba(190,255,240,.85)");
         for (let i = 0; i < o.fruit; i++) {
           c.fillStyle = "#ffe36b";
           c.shadowColor = "#ffe36b";
@@ -12146,7 +13047,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       }
       case "shrine": {
         const X0 = o.x * TS + TS / 2, Y0 = o.y * TS + TS / 2 + 8, pu = 0.6 + 0.4 * Math.sin(tm * 2);
-        ell(c, X0, Y0 + 8, 46, 15, "rgba(0,0,0,.25)");
+        ell2(c, X0, Y0 + 8, 46, 15, "rgba(0,0,0,.25)");
         c.fillStyle = "#5d6b7c";
         c.beginPath();
         c.moveTo(X0 - 44, Y0 + 6);
@@ -12231,7 +13132,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       }
       case "wreck": {
         const f = clamp(o.metal / (o.m0 || o.metal || 1), 0, 1), s = 0.55 + 0.45 * f;
-        ell(c, X, Y + 2, 26 * s, 8 * s, "rgba(0,0,0,.25)");
+        ell2(c, X, Y + 2, 26 * s, 8 * s, "rgba(0,0,0,.25)");
         if (RS.WORKOBJ.get(o.id) && Math.sin(tm * 9) > 0.5) {
           c.fillStyle = "#bff9ff";
           for (let i = 0; i < 5; i++) c.fillRect(X + Math.cos(i * 1.9 + tm * 24) * 11, Y - 14 + Math.sin(i * 2.1 + tm * 24) * 8, 2, 2);
@@ -12371,350 +13272,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         c.fillRect(X - 4 * s, Y - 5 * s, 6 * s, 5 * s);
         return;
       }
-      case "hut": {
-        const lv = o.lvl || 0, oc = RS.INHUT.get(o.id);
-        ell(c, X, Y, lv ? 28 : 24, 8, "rgba(0,0,0,.22)");
-        if (lv >= 1) garden(c, X, Y, o, lv);
-        if (lv === 0 && o.mat === "metal") {
-          c.fillStyle = "#64717f";
-          c.beginPath();
-          c.moveTo(X - 22, Y);
-          c.lineTo(X - 22, Y - 16);
-          c.arc(X, Y - 16, 22, Math.PI, 0);
-          c.lineTo(X + 22, Y);
-          c.closePath();
-          c.fill();
-          c.fillStyle = "#8593a2";
-          c.beginPath();
-          c.moveTo(X - 18, Y - 16);
-          c.arc(X, Y - 16, 18, Math.PI, Math.PI * 1.5);
-          c.lineTo(X, Y - 28);
-          c.arc(X, Y - 16, 12, Math.PI * 1.5, Math.PI, true);
-          c.closePath();
-          c.fill();
-          c.strokeStyle = "#424d59";
-          c.lineWidth = 1.2;
-          for (let k = -1; k <= 1; k++) {
-            c.beginPath();
-            c.moveTo(X + k * 12, Y);
-            c.lineTo(X + k * 12, Y - 16 - Math.sqrt(484 - 144 * k * k) + 4);
-            c.stroke();
-          }
-          c.fillStyle = "#2c333b";
-          c.beginPath();
-          c.roundRect(X - 6, Y - 15, 12, 15, 3);
-          c.fill();
-          c.fillStyle = "#39424d";
-          c.fillRect(X + 12, Y - 46, 1.5, 10);
-          c.fillStyle = Math.sin(tm * 3 + o.id) > 0 ? "#7ff7e0" : "#2a6f66";
-          c.fillRect(X + 11, Y - 48, 3.5, 3);
-        } else if (lv === 0) {
-          c.fillStyle = "#a9743f";
-          c.fillRect(X - 18, Y - 26, 36, 26);
-          c.fillStyle = "#8c5c30";
-          for (let i = 0; i < 4; i++) c.fillRect(X - 18 + i * 9, Y - 26, 2, 26);
-          c.fillStyle = "#d9a441";
-          c.beginPath();
-          c.moveTo(X - 24, Y - 24);
-          c.lineTo(X, Y - 48);
-          c.lineTo(X + 24, Y - 24);
-          c.closePath();
-          c.fill();
-          c.fillStyle = "#b98a2e";
-          c.beginPath();
-          c.moveTo(X, Y - 48);
-          c.lineTo(X + 24, Y - 24);
-          c.lineTo(X + 8, Y - 24);
-          c.closePath();
-          c.fill();
-          c.fillStyle = "#3a2414";
-          c.fillRect(X - 5, Y - 16, 10, 16);
-        } else {
-          const wall = lv === 1 ? "#d8b48a" : "#c46a52", line2 = lv === 1 ? "#bf9a6c" : "#9e4d3b", roof = lv === 1 ? "#c9a04a" : "#a8402e", roof2 = lv === 1 ? "#a98436" : "#86311f";
-          c.fillStyle = wall;
-          c.fillRect(X - 22, Y - 28, 44, 28);
-          c.fillStyle = line2;
-          for (let r = 0; r < 5; r++) for (let k = 0; k < 6; k++) c.fillRect(X - 22 + k * 8 + (r % 2 ? 4 : 0), Y - 27 + r * 6, 7, 1);
-          c.fillStyle = "#7d5a3a";
-          c.fillRect(X + 10, Y - 52, 6, 16);
-          c.fillStyle = roof;
-          c.beginPath();
-          c.moveTo(X - 28, Y - 26);
-          c.lineTo(X - 6, Y - 50);
-          c.lineTo(X + 6, Y - 50);
-          c.lineTo(X + 28, Y - 26);
-          c.closePath();
-          c.fill();
-          c.fillStyle = roof2;
-          if (lv === 2) {
-            for (let r = 0; r < 4; r++) {
-              const yy = Y - 30 - r * 6, w = 28 - r * 5.5;
-              for (let k = -w; k < w; k += 6) c.fillRect(X + k, yy, 5, 2);
-            }
-          } else {
-            c.beginPath();
-            c.moveTo(X + 6, Y - 50);
-            c.lineTo(X + 28, Y - 26);
-            c.lineTo(X + 14, Y - 26);
-            c.closePath();
-            c.fill();
-          }
-          c.fillStyle = "#4a2e1a";
-          c.beginPath();
-          c.moveTo(X - 6, Y);
-          c.lineTo(X - 6, Y - 13);
-          c.arc(X, Y - 13, 6, Math.PI, 0);
-          c.lineTo(X + 6, Y);
-          c.fill();
-          c.fillStyle = oc ? "rgba(255,214,110,.95)" : "#3b4a55";
-          c.fillRect(X - 18, Y - 21, 8, 8);
-          c.fillRect(X + 11, Y - 21, 8, 8);
-          c.fillStyle = lv === 2 ? "#f4ede2" : "#8a6a48";
-          c.fillRect(X - 18, Y - 17.5, 8, 1);
-          c.fillRect(X - 14.5, Y - 21, 1, 8);
-          c.fillRect(X + 11, Y - 17.5, 8, 1);
-          c.fillRect(X + 14.5, Y - 21, 1, 8);
-          if (oc && RS.SMOKE) for (let i = 0; i < 3; i++) {
-            const f = (tm * 0.35 + i / 3 + o.id * 0.13) % 1;
-            c.fillStyle = `rgba(225,225,230,${0.55 * (1 - f)})`;
-            c.beginPath();
-            c.arc(X + 13 + Math.sin(f * 6 + i) * 4, Y - 56 - f * 28, 3 + f * 6, 0, 7);
-            c.fill();
-          }
-        }
-        if (oc) {
-          if (lv === 0 && o.mat !== "metal") {
-            c.fillStyle = "rgba(255,214,110,.95)";
-            c.fillRect(X + 8, Y - 22, 7, 7);
-          }
-          c.fillStyle = "rgba(255,210,100,.25)";
-          c.beginPath();
-          c.arc(X, Y - 14, 34, 0, 7);
-          c.fill();
-          c.fillStyle = "rgba(255,255,255,.9)";
-          c.font = "bold 11px sans-serif";
-          c.fillText("z", X + 14, Y - 52 - Math.sin(tm * 2) * 2);
-          c.font = "bold 14px sans-serif";
-          c.fillText("Z", X + 20, Y - 62 - Math.sin(tm * 2 + 1) * 2);
-        }
-        return;
-      }
-      case "well": {
-        ell(c, X, Y, 16, 6, "rgba(0,0,0,.22)");
-        c.fillStyle = "#8a9093";
-        c.beginPath();
-        c.ellipse(X, Y - 6, 13, 6, 0, 0, 7);
-        c.fill();
-        c.fillRect(X - 13, Y - 12, 26, 6);
-        c.fillStyle = "#a9b0b3";
-        c.beginPath();
-        c.ellipse(X, Y - 12, 13, 6, 0, 0, 7);
-        c.fill();
-        c.fillStyle = "#24435e";
-        c.beginPath();
-        c.ellipse(X, Y - 12, 9, 3.6, 0, 0, 7);
-        c.fill();
-        c.fillStyle = "#7a5530";
-        c.fillRect(X - 12, Y - 34, 3, 22);
-        c.fillRect(X + 9, Y - 34, 3, 22);
-        c.fillStyle = "#9b6b3a";
-        c.beginPath();
-        c.moveTo(X - 17, Y - 32);
-        c.lineTo(X, Y - 42);
-        c.lineTo(X + 17, Y - 32);
-        c.closePath();
-        c.fill();
-        c.fillStyle = "#5a3d22";
-        c.fillRect(X - 10, Y - 30, 20, 2);
-        const sw = Math.sin(tm * 1.6) * 1.5;
-        c.strokeStyle = "#5a3d22";
-        c.lineWidth = 1;
-        c.beginPath();
-        c.moveTo(X, Y - 29);
-        c.lineTo(X + sw, Y - 20);
-        c.stroke();
-        c.fillStyle = "#8c5c30";
-        c.fillRect(X - 3 + sw, Y - 21, 6, 5);
-        return;
-      }
-      case "gate": {
-        ell(c, X, Y, 34, 9, "rgba(0,0,0,.22)");
-        for (const dx of [-20, 20]) {
-          c.fillStyle = "#8f969a";
-          c.fillRect(X + dx - 9, Y - 46, 18, 46);
-          c.fillStyle = "#b4bbbe";
-          c.fillRect(X + dx - 10, Y - 50, 20, 5);
-          for (let k = 0; k < 3; k++) c.fillRect(X + dx - 10 + k * 7, Y - 55, 5, 5);
-          c.fillStyle = "#3b4a55";
-          c.fillRect(X + dx - 2, Y - 38, 4, 7);
-        }
-        c.fillStyle = "#9aa0a3";
-        c.fillRect(X - 11, Y - 40, 22, 10);
-        c.fillStyle = "#4a2e1a";
-        c.beginPath();
-        c.moveTo(X - 9, Y);
-        c.lineTo(X - 9, Y - 20);
-        c.arc(X, Y - 20, 9, Math.PI, 0);
-        c.lineTo(X + 9, Y);
-        c.fill();
-        c.fillStyle = "#6b4a2a";
-        for (let k = -7; k < 8; k += 4) c.fillRect(X + k, Y - 26, 1.5, 26);
-        c.fillStyle = "#7a5530";
-        c.fillRect(X + 19, Y - 74, 2, 20);
-        c.fillStyle = "#e94f8a";
-        c.beginPath();
-        c.moveTo(X + 21, Y - 74);
-        c.lineTo(X + 33, Y - 70 + Math.sin(tm * 3) * 2);
-        c.lineTo(X + 21, Y - 66);
-        c.fill();
-        return;
-      }
-      case "fire": {
-        ell(c, X, Y, 11, 4, "rgba(0,0,0,.2)");
-        c.fillStyle = "#6a4a2a";
-        c.fillRect(X - 10, Y - 5, 20, 4);
-        c.fillStyle = "#8a8f93";
-        for (let i = 0; i < 6; i++) {
-          c.beginPath();
-          c.arc(X + Math.cos(i * 1.05) * 11, Y - 3 + Math.sin(i * 1.05) * 3, 3, 0, 7);
-          c.fill();
-        }
-        if (!(o.fuel > 0)) {
-          ell(c, X, Y - 4, 8, 3, "#4a4a4a");
-          return;
-        }
-        const q = Math.min(1, 0.45 + o.fuel / 14), f = (1 + Math.sin(tm * 14 + o.x) * 0.15) * q;
-        ell(c, X, Y - 12 * q, 7 * f, 12 * f, "#ff8a1f");
-        ell(c, X, Y - 10 * q, 4.5 * f, 8 * f, "#ffd24a");
-        return;
-      }
-      case "site": {
-        const pr = o.prog;
-        c.save();
-        ell(c, X, Y, 22, 8, "rgba(0,0,0,.18)");
-        c.strokeStyle = "rgba(255,255,255,.75)";
-        c.setLineDash([4, 3]);
-        c.strokeRect(X - 19, Y - 10, 38, 14);
-        c.setLineDash([]);
-        c.strokeStyle = "#8a5a2b";
-        c.lineWidth = 2;
-        for (const dx of [-18, 18]) {
-          c.beginPath();
-          c.moveTo(X + dx, Y + 3);
-          c.lineTo(X + dx, Y - 16);
-          c.stroke();
-        }
-        if (o.kind === "hut" || o.kind === "storage") {
-          const hgt = pr * 28;
-          c.fillStyle = "#a9743f";
-          c.fillRect(X - 16, Y - hgt, 32, hgt);
-          if (pr > 0.65) {
-            c.fillStyle = "#d9a441";
-            c.beginPath();
-            c.moveTo(X - 22, Y - 24);
-            c.lineTo(X, Y - 24 - (pr - 0.65) * 60);
-            c.lineTo(X + 22, Y - 24);
-            c.closePath();
-            c.fill();
-          }
-        } else if (o.kind === "fire") {
-          c.fillStyle = "#8a8f93";
-          for (let i = 0; i < Math.ceil(pr * 6); i++) {
-            c.beginPath();
-            c.arc(X + Math.cos(i * 1.05) * 11, Y - 3 + Math.sin(i * 1.05) * 3, 3, 0, 7);
-            c.fill();
-          }
-        } else {
-          c.fillStyle = "#8a5f3a";
-          c.fillRect(X - 16, Y - 8, 32 * Math.max(0.1, pr), 10);
-        }
-        let k = 0;
-        for (const m in o.have) {
-          for (let i = 0; i < Math.min(o.have[m], 6); i++) {
-            c.fillStyle = m === "wood" ? "#8a5a2b" : m === "stone" ? "#9aa3a8" : "#d9c27a";
-            c.fillRect(X - 30 + k % 3 * 5, Y - 2 - Math.floor(k / 3) * 4, m === "wood" ? 8 : 5, 3);
-            k++;
-          }
-        }
-        c.fillStyle = "rgba(0,0,0,.55)";
-        c.fillRect(X - 20, Y - 40, 40, 5);
-        c.fillStyle = pr > 0 ? "#7be07b" : "#e0c860";
-        c.fillRect(X - 20, Y - 40, 40 * Math.max(pr, 0.04), 5);
-        c.font = "12px sans-serif";
-        if (G.T - o.work < 40) c.fillText("\u{1F528}", X - 6, Y - 46 + Math.sin(tm * 10) * 2);
-        c.restore();
-        return;
-      }
-      case "field": {
-        const x0 = o.x * TS, y0 = o.y * TS;
-        c.fillStyle = "#8a5f3a";
-        c.fillRect(x0 + 1, y0 + 1, TS - 2, TS - 2);
-        c.fillStyle = "#704a2b";
-        for (let i = 0; i < 4; i++) c.fillRect(x0 + 3, y0 + 5 + i * 7, TS - 6, 3);
-        if (o.state === "planted") {
-          const g = clamp((o.grow || 0) / 216, 0.15, 1);
-          c.fillStyle = "#5bc257";
-          for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
-            c.fillRect(x0 + 6 + j * 9, y0 + 5 + i * 7 - g * 7, 3, 3 + g * 7);
-          }
-        } else if (o.state === "ripe") {
-          c.fillStyle = "#e8c040";
-          for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
-            c.fillRect(x0 + 6 + j * 9, y0 - 2 + i * 7, 3, 11);
-          }
-        }
-        c.strokeStyle = "#d8b078";
-        c.lineWidth = 2;
-        c.strokeRect(x0 + 1, y0 + 1, TS - 2, TS - 2);
-        if (RS.FENCE) {
-          c.fillStyle = "#8a6232";
-          for (let i = 0; i <= 4; i++) {
-            c.fillRect(x0 + i * (TS / 4) - 1, y0 - 4, 2, 6);
-            c.fillRect(x0 + i * (TS / 4) - 1, y0 + TS - 4, 2, 6);
-          }
-          c.fillRect(x0, y0 - 2, TS, 1.5);
-          c.fillRect(x0, y0 + TS - 2, TS, 1.5);
-        }
-        return;
-      }
-      case "altar": {
-        ell(c, X, Y, 16, 5, "rgba(0,0,0,.2)");
-        c.fillStyle = "#8f989d";
-        c.fillRect(X - 12, Y - 12, 24, 12);
-        c.fillStyle = "#b9c2c6";
-        c.fillRect(X - 14, Y - 15, 28, 4);
-        if (o.offer) {
-          c.fillStyle = "#d94f4f";
-          c.beginPath();
-          c.arc(X - 4, Y - 17, 2.5, 0, 7);
-          c.fill();
-          c.fillStyle = "#e0a040";
-          c.beginPath();
-          c.arc(X + 3, Y - 17, 2.5, 0, 7);
-          c.fill();
-        }
-        c.fillStyle = `rgba(255,235,150,${0.25 + 0.15 * Math.sin(tm * 2)})`;
-        c.beginPath();
-        c.arc(X, Y - 22, 8, 0, 7);
-        c.fill();
-        return;
-      }
-      case "stones": {
-        ell(c, X, Y, 34, 12, "rgba(0,0,0,.18)");
-        for (let i = 0; i < 8; i++) {
-          const a = i * 0.785, px = X + Math.cos(a) * 26, py = Y + Math.sin(a) * 9;
-          c.fillStyle = i % 2 ? "#8b9196" : "#a3aaae";
-          c.fillRect(px - 4, py - 22, 8, 22);
-          c.fillStyle = "#c3c9cc";
-          c.fillRect(px - 4, py - 22, 8, 3);
-        }
-        c.fillStyle = "#8b9196";
-        c.fillRect(X - 16, Y - 30, 32, 5);
-        return;
-      }
-      // Phase 19: ruins of Eden's first people, the rover shed and the beacon; Phase 17: the shipyard.
       case "ruin": {
-        ell(c, X, Y, 30, 9, "rgba(0,0,0,.25)");
+        ell2(c, X, Y, 30, 9, "rgba(0,0,0,.25)");
         const h3 = [30, 22, 38, 16, 26];
         c.fillStyle = "#5b4a6e";
         for (let i = 0; i < 5; i++) {
@@ -12733,7 +13292,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         return;
       }
       case "rover": {
-        ell(c, X, Y, 28, 8, "rgba(0,0,0,.22)");
+        ell2(c, X, Y, 28, 8, "rgba(0,0,0,.22)");
         c.fillStyle = "#4e5d6b";
         c.fillRect(X - 26, Y - 30, 30, 30);
         c.fillStyle = "#6f8090";
@@ -12758,7 +13317,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         return;
       }
       case "beacon": {
-        ell(c, X, Y, 16, 6, "rgba(0,0,0,.22)");
+        ell2(c, X, Y, 16, 6, "rgba(0,0,0,.22)");
         c.strokeStyle = "#8a97a3";
         c.lineWidth = 2;
         c.beginPath();
@@ -12787,7 +13346,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         return;
       }
       case "shipyard": {
-        ell(c, X, Y, 46, 12, "rgba(0,0,0,.25)");
+        ell2(c, X, Y, 46, 12, "rgba(0,0,0,.25)");
         c.strokeStyle = "#7a6a55";
         c.lineWidth = 2;
         for (const dx of [-34, 34]) {
@@ -12826,96 +13385,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         c.fill();
         return;
       }
-      case "temple": {
-        ell(c, X, Y, 40, 10, "rgba(0,0,0,.22)");
-        c.fillStyle = "#d8d2c2";
-        c.fillRect(X - 34, Y - 6, 68, 6);
-        for (let i = 0; i < 6; i++) {
-          c.fillStyle = "#ece6d6";
-          c.fillRect(X - 30 + i * 11.5, Y - 40, 6, 34);
-        }
-        c.fillStyle = "#e4ddcb";
-        c.fillRect(X - 36, Y - 46, 72, 6);
-        c.fillStyle = "#cfc7b2";
-        c.beginPath();
-        c.moveTo(X - 38, Y - 46);
-        c.lineTo(X, Y - 66);
-        c.lineTo(X + 38, Y - 46);
-        c.closePath();
-        c.fill();
-        c.fillStyle = `rgba(255,235,150,${0.2 + 0.1 * Math.sin(tm * 2)})`;
-        c.beginPath();
-        c.arc(X, Y - 26, 14, 0, 7);
-        c.fill();
-        return;
-      }
-      case "storage": {
-        ell(c, X, Y, 22, 7, "rgba(0,0,0,.22)");
-        c.fillStyle = "#b78548";
-        c.fillRect(X - 18, Y - 24, 36, 24);
-        c.fillStyle = "#8a6232";
-        c.fillRect(X - 18, Y - 24, 36, 5);
-        c.fillStyle = "#d4a05f";
-        c.fillRect(X - 14, Y - 17, 12, 12);
-        c.fillRect(X + 2, Y - 17, 12, 12);
-        c.strokeStyle = "#8a6232";
-        c.strokeRect(X - 14, Y - 17, 12, 12);
-        c.strokeRect(X + 2, Y - 17, 12, 12);
-        return;
-      }
-      case "market": {
-        ell(c, X, Y, 40, 10, "rgba(0,0,0,.2)");
-        c.fillStyle = "#c8a46e";
-        c.fillRect(X - 36, Y - 6, 72, 6);
-        const md = marketDay(), aw = ["#e05a47", "#f2c14e", "#4fa3d1"];
-        for (let i = 0; i < 3; i++) {
-          const sx = X - 30 + i * 22;
-          c.fillStyle = "#7a5530";
-          c.fillRect(sx, Y - 30, 2, 26);
-          c.fillRect(sx + 16, Y - 30, 2, 26);
-          c.fillStyle = "#a77a45";
-          c.fillRect(sx - 1, Y - 12, 20, 6);
-          for (let j = 0; j < 4; j++) {
-            c.fillStyle = j % 2 ? "#fff" : aw[i];
-            c.beginPath();
-            c.moveTo(sx - 3 + j * 6, Y - 30);
-            c.lineTo(sx + 3 + j * 6, Y - 30);
-            c.lineTo(sx + 3 + j * 6, Y - 25);
-            c.lineTo(sx - 3 + j * 6, Y - 25);
-            c.fill();
-          }
-          c.fillStyle = ["#d94f4f", "#e8c040", "#8a6232"][i];
-          for (let j = 0; j < 3; j++) {
-            c.beginPath();
-            c.arc(sx + 4 + j * 5, Y - 14, 2.2, 0, 7);
-            c.fill();
-          }
-        }
-        if (md) {
-          c.fillStyle = "#f2c14e";
-          c.fillRect(X + 33, Y - 44, 2, 40);
-          c.fillStyle = "#e05a47";
-          c.beginPath();
-          c.moveTo(X + 35, Y - 44);
-          c.lineTo(X + 47, Y - 40 + Math.sin(tm * 4) * 2);
-          c.lineTo(X + 35, Y - 36);
-          c.fill();
-        }
-        return;
-      }
       case "boat": {
         drawBoat(c, X, Y, o.boat, tm, !!o.party);
-        return;
-      }
-      case "grave": {
-        ell(c, X, Y - 2, 10, 4, "#6b5a3a");
-        c.fillStyle = "#b9bfc2";
-        c.beginPath();
-        c.roundRect(X - 5, Y - 17, 10, 16, 4);
-        c.fill();
-        c.fillStyle = "#8c9396";
-        c.fillRect(X - 1, Y - 14, 2, 9);
-        c.fillRect(X - 3, Y - 12, 6, 2);
         return;
       }
     }
@@ -13060,7 +13531,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   }
   function drawPerson(c, p, tm, sel) {
     const X = p.x * TS, Y = p.y * TS, a = age(p), s = a < 1 ? 0.42 : a < 16 ? 0.5 + 0.5 * (a / 16) : 1, moving = p.path.length > 0 && !p.asleep, bob = moving ? Math.abs(Math.sin(tm * 9 + p.id)) * 2.2 * s : 0, f = p.face || 1;
-    ell(c, X, Y, 9 * s, 3.5 * s, "rgba(0,0,0,.25)");
+    ell2(c, X, Y, 9 * s, 3.5 * s, "rgba(0,0,0,.25)");
     if (sel) {
       c.strokeStyle = "#ffe27a";
       c.lineWidth = 2.5;
@@ -13171,7 +13642,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   }
   function drawAnimal(c, a, tm) {
     const X = a.x * TS, Y = a.y * TS, m = a.flee > G.T ? Math.sin(tm * 14) * 2 : 0;
-    ell(c, X, Y, 8, 3, "rgba(0,0,0,.2)");
+    ell2(c, X, Y, 8, 3, "rgba(0,0,0,.2)");
     if (a.kind === "deer") {
       const st = Math.sin(tm * 9 + a.x) * (a.flee > G.T ? 2.5 : 0.6);
       c.strokeStyle = "#3a2a52";
@@ -13208,12 +13679,12 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       c.lineTo(X + 20, Y - 29 + m);
       c.closePath();
       c.fill();
-      ell(c, X + 14, Y - 21 + m, 4.5, 3.2, "#7e60b3");
+      ell2(c, X + 14, Y - 21 + m, 4.5, 3.2, "#7e60b3");
       c.fillStyle = "#d9fff7";
       c.fillRect(X + 15, Y - 22 + m, 1.6, 1.6);
     } else if (a.kind === "shellback") {
       const st = Math.sin(tm * 4 + a.x) * (a.flee > G.T ? 2 : 0.4);
-      ell(c, X, Y, 16, 5, "rgba(0,0,0,.22)");
+      ell2(c, X, Y, 16, 5, "rgba(0,0,0,.22)");
       c.strokeStyle = "#2e2440";
       c.lineWidth = 4;
       c.beginPath();
@@ -13242,7 +13713,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         c.arc(X + k, Y - 17 + m - Math.abs(k) * 0.2, 1.5, 0, 7);
         c.fill();
       }
-      ell(c, X + 19, Y - 10 + m, 6, 4.5, "#6e5299");
+      ell2(c, X + 19, Y - 10 + m, 6, 4.5, "#6e5299");
       c.fillStyle = "#ffe9a8";
       c.fillRect(X + 21, Y - 12 + m, 1.8, 1.8);
       c.strokeStyle = "#4a3570";
@@ -13251,7 +13722,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       c.moveTo(X - 16, Y - 11 + m);
       c.quadraticCurveTo(X - 26, Y - 9 + m, X - 27, Y - 4 + m);
       c.stroke();
-      ell(c, X - 27, Y - 4 + m, 3, 3, "#8f6fd0");
+      ell2(c, X - 27, Y - 4 + m, 3, 3, "#8f6fd0");
     } else if (a.kind === "stalker") {
       const run = a.flee > G.T ? 3 : 1, st = Math.sin(tm * 10 * run + a.x) * 3;
       c.strokeStyle = "#1c1426";
@@ -13300,8 +13771,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       c.fill();
       c.shadowBlur = 0;
     } else {
-      ell(c, X, Y - 6 + m, 6.5, 5, "#e86cb4");
-      ell(c, X - 1, Y - 8 + m, 3.5, 2.5, "#ffb3dc");
+      ell2(c, X, Y - 6 + m, 6.5, 5, "#e86cb4");
+      ell2(c, X - 1, Y - 8 + m, 3.5, 2.5, "#ffb3dc");
       c.strokeStyle = "#8a3a74";
       c.lineWidth = 1.2;
       c.beginPath();
@@ -13390,7 +13861,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   function drawBoat(c, X, Y, kind, tm, ready2) {
     const bob = Math.sin(tm * 2 + X) * 1.2;
     Y += bob;
-    ell(c, X, Y + 2, 20, 5, "rgba(0,0,0,.18)");
+    ell2(c, X, Y + 2, 20, 5, "rgba(0,0,0,.18)");
     if (kind === "raft") {
       c.fillStyle = "#9c6b3c";
       for (let i = 0; i < 5; i++) c.fillRect(X - 15 + i * 6, Y - 8, 5, 9);
@@ -13496,16 +13967,21 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue;
         const tt = ter[ty * W + tx];
         if (tt === T_WATER || tt === T_SEA) continue;
+        if (builtOn(tx, ty)) continue;
         const k = h2(i, 7);
         c.fillStyle = "rgba(0,0,0,.18)";
         c.fillRect(x - 6, y + 2, 13, 4);
-        c.fillStyle = k < 0.5 ? "#9aa0a3" : "#8a9093";
-        c.fillRect(x - 6, y - 12, 13, 14);
-        c.fillStyle = "#b9c0c3";
-        c.fillRect(x - 6, y - 14, 13, 3);
+        c.fillStyle = k < 0.5 ? "#8593a2" : "#7a8896";
+        c.fillRect(x - 6, y - 10, 13, 12);
+        c.fillStyle = "#5d6b7c";
+        c.fillRect(x - 6, y - 4, 13, 1);
+        c.fillStyle = `rgba(127,247,224,${0.45 + 0.25 * Math.sin(tm * 2 + i * 0.7)})`;
+        c.fillRect(x - 6, y - 13, 13, 1.5);
         if (i % 3 === 0) {
-          c.fillStyle = "#a9b0b3";
-          c.fillRect(x - 3, y - 18, 6, 4);
+          c.fillStyle = "#5d6b7c";
+          c.fillRect(x - 1.5, y - 18, 3, 18);
+          c.fillStyle = Math.sin(tm * 3 + i) > 0 ? "#7ff7e0" : "#2a6f66";
+          c.fillRect(x - 1.5, y - 20, 3, 3);
         }
       }
     }
@@ -13514,14 +13990,14 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   // src/render/fx.js
   var mr = Math.random;
   var R2 = (a, b) => a + mr() * (b - a);
-  var P2 = [];
+  var P3 = [];
   var pokes = /* @__PURE__ */ new Map();
   var shake = { t: -9, amp: 0 };
   var now3 = 0;
   var reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var quiet = () => !G || ui.skip || reduced();
   function add(p) {
-    if (P2.length < 500) P2.push({ vx: 0, vy: 0, g: 0, t: now3, life: 1.5, size: 16, spin: 0, ...p });
+    if (P3.length < 500) P3.push({ vx: 0, vy: 0, g: 0, t: now3, life: 1.5, size: 16, spin: 0, ...p });
   }
   var at = (o) => ({ x: o.x * TS, y: o.y * TS });
   function text(o, txt, opt = {}) {
@@ -13649,7 +14125,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   }
   function tickFx(t) {
     now3 = t;
-    for (let i = P2.length - 1; i >= 0; i--) if (t - P2[i].t > P2[i].life) P2.splice(i, 1);
+    for (let i = P3.length - 1; i >= 0; i--) if (t - P3[i].t > P3[i].life) P3.splice(i, 1);
   }
   function shakeOffset() {
     const f = now3 - shake.t;
@@ -13658,7 +14134,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     return [Math.sin(now3 * 61) * a, Math.cos(now3 * 47) * a];
   }
   function drawFx(c) {
-    for (const p of P2) {
+    for (const p of P3) {
       const f = (now3 - p.t) / p.life, dt = now3 - p.t, x = p.x + p.vx * dt, y = p.y + p.vy * dt + p.g * dt * dt / 2;
       const fade = f > 0.7 ? 1 - (f - 0.7) / 0.3 : 1;
       c.globalAlpha = Math.max(0, fade);
@@ -13756,7 +14232,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     }
     c.globalAlpha = 1;
   }
-  var fxCount = () => P2.length;
+  var fxCount = () => P3.length;
   var scr = { rain: -9, rainbow: -9, flash: -9, flashCol: "255,255,255", sun: -9, bolt: null };
   on("miracle", (id, t) => {
     if (!G || ui.skip) return;
@@ -14118,7 +14594,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       n2.fillStyle = `rgba(16,10,50,${0.64 * na})`;
       n2.fillRect(0, 0, CW, CH);
       n2.globalCompositeOperation = "destination-out";
-      const light = (wx, wy, r, a) => {
+      const light2 = (wx, wy, r, a) => {
         const sx = (wx * TS - cam.x) * z + (CW - sideW) / 2, sy = (wy * TS - cam.y) * z + VH / 2;
         const g = n2.createRadialGradient(sx, sy, 0, sx, sy, r * z);
         g.addColorStop(0, `rgba(0,0,0,${a})`);
@@ -14128,13 +14604,13 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         n2.arc(sx, sy, r * z, 0, 7);
         n2.fill();
       };
-      for (const o of byType.fire || []) if (o.fuel > 0) light(o.x + 0.5, o.y + 0.3, 130, 0.9);
+      for (const o of byType.fire || []) if (o.fuel > 0) light2(o.x + 0.5, o.y + 0.3, 130, 0.9);
       const LIT = new Set(litHomes().map((h3) => h3.id));
-      for (const o of byType.hut || []) if (LIT.has(o.id)) light(o.x + 0.5, o.y - 0.2, 95, 0.8);
-      else if (RS.INHUT.get(o.id)) light(o.x + 0.5, o.y, 60, 0.55);
+      for (const o of byType.hut || []) if (LIT.has(o.id)) light2(o.x + 0.5, o.y - 0.2, 95, 0.8);
+      else if (RS.INHUT.get(o.id)) light2(o.x + 0.5, o.y, 60, 0.55);
       const sh = byType.shrine && byType.shrine[0];
-      if (sh && sh.built) light(sh.x + 0.5, sh.y - 0.3, 150, 0.85);
-      for (const o of byType.pinktree || []) light(o.x + 0.5, o.y - 0.6, 60, 0.35);
+      if (sh && sh.built) light2(sh.x + 0.5, sh.y - 0.3, 150, 0.85);
+      for (const o of byType.pinktree || []) light2(o.x + 0.5, o.y - 0.6, 60, 0.35);
       cx.drawImage(nc, 0, 0, CW, CH);
       if (na > 0.25) {
         const vx02 = cam.x - (CW - sideW) / 2 / z, vy02 = cam.y - VH / 2 / z, vx12 = vx02 + (CW - sideW) / z, vy12 = vy02 + VH / z;
@@ -14244,8 +14720,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   var NEWS_MAX = 4;
   var NEWS_MS = 6500;
   function toast(t, icon) {
-    const box = $("news");
-    if (!box) return;
+    const box2 = $("news");
+    if (!box2) return;
     const k = catOf(t), ic = icon || (CATS[k] ? CATS[k].icon : "\u2728");
     const c = document.createElement("div");
     c.className = "card k-" + k;
@@ -14259,8 +14735,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       setTimeout(() => c.remove(), 380);
     };
     c.onclick = gone;
-    box.appendChild(c);
-    const live = [...box.children].filter((x) => !x.classList.contains("out"));
+    box2.appendChild(c);
+    const live = [...box2.children].filter((x) => !x.classList.contains("out"));
     if (live.length > NEWS_MAX) live.slice(0, live.length - NEWS_MAX).forEach((x) => x.click());
     setTimeout(gone, NEWS_MS);
   }
@@ -14533,10 +15009,10 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     ${t ? `<br><span style="color:var(--red)">Tempted: ${TEMPT[t]}</span>` : ""}</div>`;
   }
   function religionHtml(r) {
-    const fs = followers(r.id), hp = personById(r.high), site = holySite(r), parent = r.parent && religionById(r.parent);
+    const fs = followers(r.id), hp = personById(r.high), site2 = holySite(r), parent = r.parent && religionById(r.parent);
     const prophets = fs.filter((q) => q.prophet);
     let h3 = `<div class="ev pk"${r.gone ? ' style="opacity:.5"' : ""}>${dot2(r.color)} <b>${esc(r.name)}</b>${r.false ? ' <span style="color:var(--red)">false prophet</span>' : ""} \xB7 ${fs.length} follower${fs.length === 1 ? "" : "s"}${r.gone ? ` \xB7 <span class="note">gone since year ${yearOf(r.gone)}</span>` : ""}<br>
-    <span class="note">founded by ${pl2(r.founder, r.founderName)} in year ${yearOf(r.founded)}${parent ? `, broke from ${esc(the(parent))}` : ""}${hp ? ` \xB7 high priest ${pl2(hp.id)}` : ""}${site ? ` \xB7 holy place: ${esc(site.name)}` : ""}${r.text ? ` \xB7 holy text since year ${yearOf(r.text)}` : ""}</span>`;
+    <span class="note">founded by ${pl2(r.founder, r.founderName)} in year ${yearOf(r.founded)}${parent ? `, broke from ${esc(the(parent))}` : ""}${hp ? ` \xB7 high priest ${pl2(hp.id)}` : ""}${site2 ? ` \xB7 holy place: ${esc(site2.name)}` : ""}${r.text ? ` \xB7 holy text since year ${yearOf(r.text)}` : ""}</span>`;
     if (prophets.length) h3 += `<br><span class="note">Prophets: ${prophets.map((q) => pl2(q.id)).join(", ")}</span>`;
     h3 += r.tenets.map((t) => `<div class="mem" style="margin:3px 0 0 10px">\u201C${esc(t.text)}\u201D${t.false ? ' <span style="color:var(--red)">(not from you)</span>' : ""}${t.drift ? `<br><span class="note">As first heard: \u201C${esc(t.base)}\u201D</span>` : ""}${t.by ? ` <span class="note">\xB7 from ${esc(t.by)}</span>` : ""}</div>`).join("");
     return h3 + "</div>";
@@ -14612,8 +15088,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     }
     return h3;
   }
-  var COL = { storage: "#c99a5b", fire: "#ff8a1f", field: "#c8b04a", market: "#e05a47", temple: "#f2efe6", well: "#4fa3d1", gate: "#9aa0a3", altar: "#b9c2c6", stones: "#a3aaae", shrine: "#ff7eb6", boat: "#8a5a2b" };
-  var HOME = ["#a9743f", "#d8b48a", "#c46a52"];
+  var COL = { storage: "#e08a3a", fire: "#ff8a1f", field: "#c8b04a", market: "#e05a47", temple: "#f2efe6", well: "#4fa3d1", gate: "#9aa0a3", altar: "#b9c2c6", stones: "#a3aaae", shrine: "#ff7eb6", boat: "#8a5a2b" };
+  var HOME = ["#c9d2d8", "#c98f5e", "#b5654a", "#9fd8e6", "#e8ecef"];
   function drawThenNow() {
     const c = document.getElementById("thenNow");
     if (!c || !terrain.mini) return;
@@ -14652,13 +15128,13 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       }
       if (o.type === "hut") {
         g.fillStyle = HOME[o.lvl] || HOME[0];
-        g.fillRect(X - 4, Y + 6, TS + 8, TS - 6);
-        g.fillStyle = o.lvl === 2 ? "#a8402e" : "#d9a441";
         g.beginPath();
-        g.moveTo(X - 8, Y + 8);
-        g.lineTo(X + TS / 2, Y - 10);
-        g.lineTo(X + TS + 8, Y + 8);
+        g.ellipse(X + TS / 2, Y + TS, TS * 0.75, TS * 0.9, 0, Math.PI, 0);
         g.fill();
+        if (o.lvl >= 2) {
+          g.fillStyle = "#2b4f7a";
+          g.fillRect(X + 2, Y + 4, TS - 4, 6);
+        }
         continue;
       }
       g.fillStyle = COL[o.type] || "#fff";
@@ -14666,9 +15142,9 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       g.arc(X + TS / 2, Y + TS / 2, o.type === "shrine" || o.type === "temple" || o.type === "gate" ? 20 : 13, 0, 7);
       g.fill();
     }
-    const homes = L4.filter((o) => o.type === "hut"), lv = [0, 1, 2].map((l) => homes.filter((o) => o.lvl === l).length);
+    const homes = L4.filter((o) => o.type === "hut"), lv = HOME_LEVELS.map((_, l) => homes.filter((o) => o.lvl === l).length);
     const cap2 = document.getElementById("tnCap");
-    if (cap2) cap2.textContent = `${i === S2.length - 1 ? "Now, year " + s.y : "Year " + s.y} \xB7 ${s.pop} people \xB7 ${homes.length} homes` + (lv[1] || lv[2] ? ` (${lv.map((n2, l) => n2 ? n2 + " " + HOME_LEVELS[l].label + (n2 > 1 ? "s" : "") : "").filter(Boolean).join(", ")})` : "") + (s.walls ? " \xB7 walled" : "");
+    if (cap2) cap2.textContent = `${i === S2.length - 1 ? "Now, year " + s.y : "Year " + s.y} \xB7 ${s.pop} people \xB7 ${homes.length} homes` + (lv.some((n2, l) => l && n2) ? ` (${lv.map((n2, l) => n2 ? n2 + " " + HOME_LEVELS[l].label + (n2 > 1 ? "s" : "") : "").filter(Boolean).join(", ")})` : "") + (s.walls ? " \xB7 walled" : "");
   }
 
   // src/render/worldmap.js
@@ -15265,7 +15741,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   var soundState = () => ({ ready: !!A, state: A ? A.state : "none", on: snd.on });
 
   // src/ui/chrome.js
-  var store = { get(k) {
+  var store2 = { get(k) {
     try {
       return localStorage.getItem(k);
     } catch {
@@ -15286,7 +15762,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       b.title = show ? "Hide the panel (H)" : "Show the panel (H)";
       b.setAttribute("aria-pressed", String(!show));
     }
-    store.set("eden.panel", show ? "1" : "0");
+    store2.set("eden.panel", show ? "1" : "0");
   }
   var togglePanel = () => setPanel(ui.panel === false);
   function toggleFull() {
@@ -15341,7 +15817,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     if (!b || b.id === "sndBtn") return;
     play(b.closest("#tabs") ? "tab" : "click");
   }, true);
-  setPanel(store.get("eden.panel") !== "0");
+  setPanel(store2.get("eden.panel") !== "0");
   var SEASON = [["Spring", "\u{1F338}", "#ff9ccc"], ["Summer", "\u2600\uFE0F", "#ffd24a"], ["Autumn", "\u{1F342}", "#ff8a3d"], ["Winter", "\u2744\uFE0F", "#9fd8ff"]];
   var lastPop = -1;
   var lastSeason = -1;
@@ -15576,6 +16052,20 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       lastHtml.ppl = h3;
     }
   }
+  function buildingsSec() {
+    const row = (t) => {
+      const L4 = LEVELS[t], n2 = L4.map(() => 0);
+      for (const o of byType[t] || []) n2[Math.min(L4.length - 1, o.lvl || 0)]++;
+      return n2.map((k, l) => k ? k + " " + L4[l].label + (k > 1 && !/s$/.test(L4[l].label) ? "s" : "") : "").filter(Boolean).join(", ");
+    };
+    const out2 = [["Homes", "hut"], ["Stores", "storage"], ["Water", "well"], ["Market", "market"]].map(([h3, t]) => {
+      const r = row(t);
+      return r ? `${h3}: ${esc(r)}` : "";
+    }).filter(Boolean);
+    const oth = ["fire", "altar", "stones", "temple", "gate", "rover", "beacon", "shipyard"].filter((t) => (byType[t] || []).length).map((t) => `${byType[t].length} ${BUILDINGS[t].label.toLowerCase()}`);
+    if (oth.length) out2.push("Also: " + esc(oth.join(", ")));
+    return `<div class="ev">${out2.join("<br>") || "Nothing built yet."}</div>`;
+  }
   function wreckSec() {
     const w = wreckLeft(), n2 = (byType.wreck || []).filter((o) => o.metal > 0).length, sh = (byType.hut || []).filter((o) => o.mat === "metal" && !o.lvl).length;
     return `<div class="ev">Hull metal left <b>${w.metal}</b> in ${n2} piece${n2 === 1 ? "" : "s"} \xB7 ship parts <b>${w.parts}</b><br>Hull-plate shelters: <b>${sh}</b>${metalToSpare() < PLATE.metal ? " \xB7 the last metal is kept for machines" : ""}</div>`;
@@ -15588,17 +16078,19 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     const sites2 = (byType.site || []).map((s) => {
       const need = Object.entries(s.need).map(([k, v]) => `${k} ${s.have[k] || 0}/${v}`).join(", ");
       const who = s.forIds.map((i) => personById(i)).filter(Boolean).map((q) => q.name).join(", ");
-      return `<div class="ev"><b>${esc((BUILDINGS[s.kind] || { label: s.kind }).label)}</b> \xB7 ${Math.round(s.prog * 100)}% built<br><span class="note">${esc(need)}${who ? " \xB7 for " + esc(who) : ""}</span></div>`;
+      const lv = s.extra && s.extra.lvl && LEVELS[s.kind] ? LEVELS[s.kind][s.extra.lvl].label : null;
+      return `<div class="ev"><b>${esc(lv ? lv[0].toUpperCase() + lv.slice(1) : (BUILDINGS[s.kind] || { label: s.kind }).label)}</b>${s.replaces ? " (rebuilt better)" : ""} \xB7 ${Math.round(s.prog * 100)}% built<br><span class="note">${esc(need)}${who ? " \xB7 for " + esc(who) : ""}</span></div>`;
     }).join("") || '<p class="note">No open building tasks.</p>';
     const fires = (byType.fire || []).map((f) => f.fuel > 0 ? `lit (${Math.round(f.fuel)}h)` : "out").join(", ") || "none";
     const homeless = G.people.filter((p) => age(p) >= 16 && !homeOf(p)).length;
     const h3 = `<div class="ev f1"><b>${SEASONS[sea]}</b>, day ${doyOf(T) % 9 + 1} of 9 \xB7 ${Math.round(tp)}\xB0C \xB7 ${isNight(T) ? "night" : "day"} (sun ${sunrise(T).toFixed(1)}\u2013${sunset(T).toFixed(1)}h)</div>
-  <div class="ev">Population <b>${G.people.length}</b> \xB7 huts <b>${cnt("hut")}</b> \xB7 homeless adults <b>${homeless}</b><br>Fires: ${fires}<br>Fields ${cnt("field")} \xB7 storage ${cnt("storage")}<br>Stored: ${Object.entries(st).map(([k, v]) => k + " " + v).join(", ") || "nothing"}<br>Food put by: ${foodText()}</div>
+  <div class="ev">Population <b>${G.people.length}</b> \xB7 homes <b>${cnt("hut")}</b> \xB7 homeless adults <b>${homeless}</b><br>Fires: ${fires}<br>Fields ${cnt("field")} \xB7 storage ${cnt("storage")}<br>Stored: ${Object.entries(st).map(([k, v]) => k + " " + v).join(", ") || "nothing"}<br>Food put by: ${foodText()}</div>
   ${troubles()}
   <h4 style="margin:10px 0 4px">The wreck of the Asterion</h4>${wreckSec()}
   <h4 style="margin:10px 0 4px">Work</h4>${work()}
   <h4 style="margin:10px 0 4px">Trade</h4>${tradeSec()}
   <h4 style="margin:10px 0 4px">Health and land</h4>${land()}
+  <h4 style="margin:10px 0 4px">Buildings</h4>${buildingsSec()}
   <h4 style="margin:10px 0 4px">Building tasks</h4>${sites2}
   <h4 style="margin:12px 0 4px">Homes</h4>${huts()}`;
     if (lastHtml.vg !== h3) {
@@ -15852,8 +16344,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     if (v) startConvo(v);
   };
   function renderConvo(force) {
-    const c = G.convo, box = $("convo");
-    box.classList.toggle("show", !!c);
+    const c = G.convo, box2 = $("convo");
+    box2.classList.toggle("show", !!c);
     if (!c) {
       return;
     }

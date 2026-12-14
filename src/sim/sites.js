@@ -8,7 +8,7 @@ import { inv } from './people.js';
 import { settleNewHut } from './housing.js';
 import { villageFx, villageKnows } from './tech.js';
 import { BOATS, BOAT_ORDER } from '../data/world.js';
-import { rehouse } from './growth.js';
+import { rehouse, replaceOld, bestFor } from './growth.js';
 import { emit } from './life.js';
 
 export const canBuild = (p, kind) => !!BUILDINGS[kind] && knowsAll(p, BUILDINGS[kind].requires);
@@ -36,6 +36,7 @@ export function createSite(kind, forIds, ax, ay) {
   const mat = kind === 'hut' && metalToSpare() >= PLATE.metal ? 'metal' : undefined;
   if (mat) { delete need.stone; Object.assign(need, PLATE); }
   const s = addObj('site', sp[0], sp[1], { kind, need, have: {}, prog: 0, forIds: forIds || [], work: 0, made: G.T, mat });
+  if (kind !== 'hut') bestFor(s);   // a new store, well or market is built as well as the village can (Phase 20)
   chron(`The villagers mark a place for ${b.article}.`, '');
   return s;
 }
@@ -61,10 +62,11 @@ export function completeSite(s, p) {
   if (s.mat) o.mat = s.mat;
   else if (kind === 'boat') for (const k of BOAT_ORDER) if (villageKnows(BOATS[k].know)) o.boat = k;   // the best boat they know how to make
   if (kind === 'hut') { if (s.replaces) rehouse(s, o); else settleNewHut(o, s.forIds); }
+  else if (s.replaces) replaceOld(s, o);
   emit('built', o, p);
   if (p) { remember(p, `I helped build a ${kind}.`); p.mood += 6; }
   if (!G.firsts[kind]) { G.firsts[kind] = 1; chron(`${p ? p.name : 'The villagers'} finished the first ${(b.label || kind).toLowerCase()}.`, b.holy ? 'pk' : 'f1'); }
-  else if ((kind === 'hut' && !s.replaces) || kind === 'storage') chron(`A new ${kind === 'hut' && o.lvl ? 'home' : kind} stands: ${kind === 'hut' && o.lvl ? HOME_LEVELS[o.lvl].article : b.article}.`, 'f1');
+  else if ((kind === 'hut' || kind === 'storage') && !s.replaces) chron(`A new ${kind === 'hut' && o.lvl ? 'home' : kind} stands: ${kind === 'hut' && o.lvl ? HOME_LEVELS[o.lvl].article : b.article}.`, 'f1');
   for (const q of G.people) if (q.siteId === s.id) { q.siteId = 0; q.siteKind = null; q.missing = null; }
 }
 

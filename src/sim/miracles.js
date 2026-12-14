@@ -8,7 +8,7 @@
 import { ri, clamp } from '../core/util.js';
 import { DAY, YEAR } from '../core/time.js';
 import { G, age, personById, remember, chron } from '../state.js';
-import { byType, addObj, keepsWaysOpen } from '../world/objects.js';
+import { byType, addObj, keepsWaysOpen, nearBuilt } from '../world/objects.js';
 import { free } from '../world/terrain.js';
 import { activeEvents } from './disasters.js';
 import { treeCap } from './ecology.js';
@@ -135,7 +135,7 @@ export const MIRACLES = {
       for (const t of trees) { t.wood = 4; t.regrow = 0; t.cuts = 0; }
       for (let k = 0; k < 60 && n < 12 && (byType.tree || []).length < treeCap() && trees.length; k++) {
         const t = trees[ri(0, trees.length - 1)], x = t.x + ri(-2, 2), y = t.y + ri(-2, 2);
-        if (free(x, y) && Math.hypot(x - G.shrinePos.x, y - G.shrinePos.y) > 6 && !(byType.field || []).some(f => Math.abs(f.x - x) <= 1 && Math.abs(f.y - y) <= 1) && keepsWaysOpen(x, y)) { addObj('tree', x, y, { wood: 2, regrow: 0, cuts: 0 }); n++; }
+        if (free(x, y) && Math.hypot(x - G.shrinePos.x, y - G.shrinePos.y) > 6 && !nearBuilt(x, y) && keepsWaysOpen(x, y)) { addObj('tree', x, y, { wood: 2, regrow: 0, cuts: 0 }); n++; }
       }
       wonder(everyone(), .03 * awe(), 'ORA\'s seed drones flew over the forest all night. Trees stand where there were none.');
       return `ORA\'s seed drones flew over the forest: every tree is full again${n ? `, and ${n} new ones stand at its edges` : ''}.`;

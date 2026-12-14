@@ -10,7 +10,7 @@ import { W, H, K, rnd, rr, ri } from '../core/util.js';
 import { YEAR, seasonIdx, doyOf } from '../core/time.js';
 import { G } from '../state.js';
 import { ter, walk, free, T_GRASS } from '../world/terrain.js';
-import { byType, addObj, keepsWaysOpen } from '../world/objects.js';
+import { byType, addObj, keepsWaysOpen, nearBuilt } from '../world/objects.js';
 import { villageFx } from './tech.js';
 
 export const CARRY = { deer: 16 * K * K, rabbit: 22 * K * K, shellback: 5 * K * K, stalker: 2 * K * K };   // how many the land can feed
@@ -69,7 +69,7 @@ export function dailyEcology() {
       if (rnd() < .06 * (1 + 2 * forest)) {   // tended forests are replanted
         for (let k = 0; k < 8; k++) {
           const x = t.x + ri(-3, 3), y = t.y + ri(-3, 3);
-          if (free(x, y) && Math.hypot(x - G.shrinePos.x, y - G.shrinePos.y) > 5 && !(byType.field || []).some(f => f.x === x && f.y === y) && keepsWaysOpen(x, y)) {
+          if (free(x, y) && Math.hypot(x - G.shrinePos.x, y - G.shrinePos.y) > 5 && !nearBuilt(x, y) && keepsWaysOpen(x, y)) {   // never in a house's yard (Phase 20)
             addObj('tree', x, y, { wood: 0, regrow: T + YEAR, cuts: 0 }); grown++; break;   // a sapling: wood in a year
           }
         }

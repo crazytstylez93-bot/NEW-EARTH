@@ -60,15 +60,15 @@ export const BUILDINGS = {
     doc: 'cooks meat/fish, gives light', init: () => ({ fuel: 24 }),
   },
   hut: {
-    label: 'Hut', article: 'a hut', cost: { wood: 10, stone: 2 }, time: 360, requires: ['shelter'], capacity: 8,
-    doc: 'home for one household, at most 8 people', init: () => ({ owners: [] }),
+    label: 'Shelter', article: 'a shelter', cost: { wood: 10, stone: 2 }, time: 360, requires: ['shelter'], capacity: 8,
+    doc: 'home for one household, at most 8 people; rebuilt better as the colony learns', init: () => ({ owners: [] }),
   },
   field: {
     label: 'Field', article: 'a field', cost: { wood: 4, seeds: 2 }, time: 120, requires: ['farming'],
     doc: 'plant seeds, ripens in ~9 warm days', init: () => ({ state: 'empty', plantT: 0, grow: 0 }),
   },
   storage: {
-    label: 'Storage', article: 'a storage shed', cost: { wood: 8, stone: 2 }, time: 300, requires: ['storage'],
+    label: 'Supply depot', article: 'a supply depot', cost: { wood: 8, stone: 2 }, time: 300, requires: ['storage'],
     doc: 'shared food/material store', init: () => ({ inv: {} }),
   },
   // Holy places (Phase 4). The village's faith decides where and when (sim/actions-faith.js holyBuildings).
@@ -118,14 +118,40 @@ export const BUILDINGS = {
   },
 };
 
-// What a home becomes as the village learns (Phase 13). Level 0 is the hut it was built as. A family's hut is
-// rebuilt beside the old one, they move in and the old one is pulled down. Still 1–8 people: only better.
-// sleep: how much faster they rest at home; ill: how much less often they fall ill by themselves.
+// What a home becomes as the village learns (Phase 13; a colony's homes since Phase 20). Level 0 is the shelter it
+// was built as. A family's home is rebuilt beside the old one, they move in and the old one is pulled down. Still
+// 1–8 people: only better. sleep: how much faster they rest at home; ill: how much less often they fall ill by
+// themselves. No level costs metal: the wreck's metal is kept for the machines and the starship.
 export const HOME_LEVELS = [
-  { label: 'hut', article: 'a hut', sleep: 1, ill: 1 },
-  { label: 'cottage', article: 'a mud-brick cottage', know: 'mudbrick', cost: { clay: 6, wood: 4, stone: 2 }, sleep: 1.15, ill: .8 },
-  { label: 'tiled house', article: 'a house of fired brick with a tiled roof', know: 'kiln', cost: { clay: 10, wood: 4, stone: 6 }, sleep: 1.3, ill: .6 },
+  { label: 'shelter', article: 'a landing shelter', sleep: 1, ill: 1 },
+  { label: 'mud dome', article: 'a dome of mud brick with a salvaged airlock door', know: 'mudbrick', cost: { clay: 6, wood: 4, stone: 2 }, sleep: 1.15, ill: .8 },
+  { label: 'brick habitat', article: 'a habitat of fired brick with a sun panel on the roof', know: 'kiln', cost: { clay: 10, wood: 4, stone: 6 }, sleep: 1.3, ill: .6 },
+  { label: 'sealed habitat', article: 'a sealed habitat under a dome of clear glass', know: 'chemistry', cost: { clay: 10, stone: 8, wood: 4 }, sleep: 1.4, ill: .5 },
+  { label: 'powered habitat', article: 'a powered habitat with lights, heat and a dish on the roof', know: 'electricity', cost: { clay: 8, stone: 10, wood: 4 }, sleep: 1.5, ill: .45 },
 ];
+// Other buildings that are rebuilt better as the village learns (Phase 20), the same way as homes: the new one
+// goes up beside the old one, what was kept in it is carried over, and the old one comes down.
+// spoil: how much of the food a store keeps would otherwise spoil; spots: drinking places round a well (4 or 8),
+// serves: how many people one well is enough for; exact: how much better a market calls out prices.
+export const LEVELS = {
+  hut: HOME_LEVELS,
+  storage: [
+    { label: 'supply depot', article: 'a supply depot of cargo crates', spoil: 1 },
+    { label: 'silo store', article: 'a silo store of fired clay', know: 'granary', cost: { clay: 8, wood: 6, stone: 4 }, spoil: .85 },
+    { label: 'cold store', article: 'a cold store, kept cool by the current', know: 'electricity', cost: { stone: 10, clay: 6, wood: 6 }, spoil: .6 },
+  ],
+  well: [
+    { label: 'well', article: 'a well with a dew catcher', spots: 4, serves: 40 },
+    { label: 'pump', article: 'a pump with a wind wheel', know: 'mechanics', cost: { stone: 6, wood: 6 }, spots: 8, serves: 50 },
+    { label: 'water tower', article: 'a water tower with an electric pump', know: 'electricity', cost: { stone: 12, clay: 6, wood: 4 }, spots: 8, serves: 70 },
+  ],
+  market: [
+    { label: 'market stalls', article: 'market stalls under awnings', exact: 1 },
+    { label: 'trading hall', article: 'a trading hall with a coin counter', know: 'coinage', cost: { stone: 10, wood: 10, clay: 4 }, exact: .7 },
+    { label: 'exchange', article: 'an exchange with a price board that ORA keeps', know: 'computing', cost: { stone: 12, clay: 8, wood: 6 }, exact: .4 },
+  ],
+};
+export const levelOf = o => { const L = LEVELS[o && o.type]; return L ? L[Math.min(L.length - 1, o.lvl || 0)] : null; };
 
 // Things one person makes by hand. `unique`: a person carries at most one.
 export const RECIPES = {

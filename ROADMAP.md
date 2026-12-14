@@ -1043,7 +1043,62 @@ What was built (`src/sim/frontier.js`):
   from hunger, thirst or cold in Eden. The stand-in opened the archive 179–199 times, woke 2 sleepers each; 0 and 7
   brownouts.
 
+## Phase 20 – The colony's buildings ✅
+The owner asked: do all the buildings look like a space colony, do they keep out of each other's way, and do they
+have upgrades that look different? Before this phase the answer was no to all three: most buildings were drawn as
+on Earth (straw and tiled cottages, a Greek temple, a castle gate, a stone well); every building took one tile while
+its picture was two or three tiles wide, so pictures overlapped (7–51 overlapping pairs in grown colonies), and
+trees and graves grew into yards; and only homes were rebuilt better.
+- ✅ 98. ★ Every building keeps its own ground.
+- ✅ 99. ★ Homes in five levels; stores, wells and the market rebuilt better too, each level with its own use.
+- ✅ 100. ★ Every building and level drawn as a colony on an alien world.
+
+What was built:
+- **Ground (98, `src/world/objects.js`).** Each kind of building has a footprint (`FOOT`): how many tiles it is
+  wide and how many rows its picture rises over. A new building (`fits`) needs open ground under it, a tile of
+  open ground round it (fields may lie side by side, but keep a path from houses), and its picture may not cover
+  another building or a tree or rock. The shipyard, rover shed, beacon and gate find their own place this way
+  too. Trees no longer spread or get planted next to a building or field (`nearBuilt`), a grave is dug on open
+  ground beside a house rather than under it, and the colony fence leaves a gap where a building stands.
+- **Upgrades (99, `src/data/registry.js` LEVELS, `src/sim/growth.js`).** Homes: landing shelter → mud dome (mud
+  brick) → brick habitat (kiln) → sealed habitat under glass (chemistry) → powered habitat (electricity); each
+  rests people better and keeps more illness away, and none costs metal (the wreck's metal is kept for the
+  machines and the starship). Stores: supply depot of cargo crates → silo store (granary, 15% less spoiling) →
+  cold store (electricity, 40% less). Water: well with a dew catcher → pump with a wind wheel (mechanics: drinking
+  places all round, serves 50 people) → water tower (electricity, serves 70). Market: stalls → trading hall
+  (coinage) → exchange with ORA's price board (computing), each calling out truer prices. They are rebuilt like
+  homes, one at a time: the new one goes up beside the old, what was kept in it is carried over, the old one comes
+  down. A new building is built at the best level the colony knows. The Colony tab lists what stands at which level.
+- **The look (100, `src/render/buildings.js`).** Shelters of the ship's cloth or hull plate, mud domes with
+  salvaged airlock doors, brick habitats with sun panels, glass domes with gardens inside, white powered habitats
+  with a dish; cargo-crate depots, a clay silo, a cold store; a dew catcher, a wind pump, a water tower; awnings
+  over cargo crates, a curved trading hall, a domed exchange; a fire ring of hull scrap; ORA's relay posts with a
+  glowing eye instead of altars, dark signal stones with glowing glyphs, a white temple dome with ORA's eye, a
+  gatehouse of two pylons and a sliding door, a fence of hull plate with a humming wire, raised beds in metal
+  frames, grave markers of hull metal. Three new deeds (Under Glass, Plugged In, New and Improved).
+- Tests: 7 new unit tests (`tests/unit/phase20.test.mjs`), among them forty buildings marked round a village that
+  never stand on or against each other. The run report counts overlapping buildings and shows each level.
+- Tests: 212 unit tests and 18 browser checks pass on both builds. Saves stay version 20 (an old world keeps its
+  buildings where they stand; the levels are new fields that start at 0).
+- **100-year runs** (five seeds, `--lord 4`): every colony survives, with 107, 100, 123, 190 and 95 people at year
+  101 (Phase 19: 251, 41, 176, 77, 161; any change reshuffles chance, so single seeds swing; the five together are
+  615 against 706). **No overlapping buildings in any run** (the report now counts them; before this phase grown
+  colonies had 7–51 pairs). No deaths from hunger in Eden; 3 from thirst in all five (one in seed 1, two in seed 4,
+  which has no well yet), 1 from cold. Seeds 1 and 3 learned mud brick: every home there is a mud dome; in the
+  other three the homes are still shelters. The higher levels come with knowledge.
+- **With the stand-in ORA using its powers** (`--powers 2`, seeds 1 and 2): both survive, with 186 and 233 people;
+  every store is a silo store, homes are brick habitats, 5–6 wells; no overlapping buildings.
+- **Taught everything at year 30** (`--teach`, seed 3): every home a powered habitat, a water tower, an exchange,
+  cold stores, the rover, the beacon (answered) and the starship, no overlapping buildings. Only 18 people stay at
+  year 101 (54 born, 15 died): three groups sailed off on galleys to found settlements, as in Phase 19.
+
 ## Log
+- **2026-12-14** – Phase 20 done (steps 98–100 as one piece), from the owner's three questions about buildings.
+  Every building has its own ground (a footprint as wide as its picture, a path round it, trees and graves kept
+  off); homes in five levels (shelter, mud dome, brick habitat, sealed habitat, powered habitat) and stores, wells
+  and the market in three, each with a use; every building redrawn as a colony on an alien world. 100-year runs:
+  all five survive (107, 100, 123, 190, 95 people), with powers 186 and 233, and no overlapping buildings in any.
+  212 unit tests and 18 browser checks pass on both builds. Not published yet: waiting for the owner's yes.
 - **2026-12-14** – Phases 17, 18 and 19 done, finishing the colony plan. **17 (steps 84–88):** the knowledge tree goes
   on to the starship (four new eras), the crew's memory of Earth and their trade's lore fade over the generations
   and can be written down, ORA's archive (a 16th power), the shipyard; fixed: courting within fifteen years of age

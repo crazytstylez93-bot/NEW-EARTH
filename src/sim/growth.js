@@ -1,7 +1,8 @@
 // The village grows visibly (ROADMAP Phase 13).
-// - Homes improve with what the village knows: with mud brick a family's hut is rebuilt as a cottage, with the
-//   kiln as a house of fired brick with a tiled roof. The new home goes up beside the old one; when it stands the
-//   family moves in and the old hut is pulled down. Better homes rest people better and keep illness away.
+// - Homes improve with what the village knows: a landing shelter becomes a mud dome (mud brick), a brick habitat
+//   (kiln), a sealed habitat (chemistry) and a powered habitat (electricity). The new home goes up beside the old
+//   one; when it stands the family moves in and the old one is pulled down. Better homes rest people better and
+//   keep illness away. Stores, wells and the market are rebuilt better the same way (Phase 20).
 // - A well among the houses once the village knows mud brick, so nobody walks to the river to drink.
 // - Walls and a gatehouse once the village knows how to build town walls: raiders from bitter colonies think twice.
 // - A shipyard by the wreck once the colony knows how to build a starship (Phase 17).
@@ -10,7 +11,7 @@
 import { rr, W, H, K } from '../core/util.js';
 import { yearOf } from '../core/time.js';
 import { G, age, personById, remember, chron } from '../state.js';
-import { HOME_LEVELS, BUILDINGS, GATHER_KNOW } from '../data/registry.js';
+import { HOME_LEVELS, LEVELS, BUILDINGS, GATHER_KNOW } from '../data/registry.js';
 import { knowsAll } from '../data/knowledge.js';
 import { byType, objById, delObj } from '../world/objects.js';
 import { villageKnows } from './tech.js';
@@ -21,7 +22,9 @@ export const homeLvl = p => { const h = p && objById.get(p.home); return (h && h
 export const homeLevel = p => HOME_LEVELS[homeLvl(p)];
 export const homeLabel = h => HOME_LEVELS[(h && h.lvl) || 0].label;
 // The best home the village knows how to build.
-export function bestHomeLevel() { let l = 0; for (let i = 1; i < HOME_LEVELS.length; i++) if (villageKnows(HOME_LEVELS[i].know)) l = i; return l; }
+export function bestHomeLevel() { return bestLevel('hut'); }
+// The best level of a kind of building that the village knows how to build (Phase 20).
+export function bestLevel(kind) { const L = LEVELS[kind]; let l = 0; if (L) for (let i = 1; i < L.length; i++) if (villageKnows(L[i].know)) l = i; return l; }
 
 const openSites = kind => (byType.site || []).filter(s => s.kind === kind);
 const adultsIn = h => residents(h).filter(p => age(p) >= 16);
@@ -40,9 +43,11 @@ export function planGrowth(v) {
       if (h) rebuild(h, best);
     }
   }
-  // A well for every 40 people, among the houses and away from the river.
-  const wells = (byType.well || []).length + openSites('well').length;
-  if (villageKnows('mudbrick') && canMake(BUILDINGS.well.cost, 'well') && pop >= 20 && wells < Math.ceil(pop / 40) && !openSites('well').length) {
+  // Stores, wells and the market are rebuilt better too (Phase 20), one at a time.
+  for (const kind of ['storage', 'well', 'market']) upgradeOne(kind);
+  // A well for every 40 people (fewer where they are pumps), among the houses and away from the river.
+  const serves = (byType.well || []).reduce((n, o) => n + LEVELS.well[o.lvl || 0].serves, 0) + openSites('well').filter(s => !s.replaces).length * 40;
+  if (villageKnows('mudbrick') && canMake(BUILDINGS.well.cost, 'well') && pop >= 20 && serves < pop && !openSites('well').length) {
     const huts = byType.hut || [];
     const cx = huts.length ? huts.reduce((s, o) => s + o.x, 0) / huts.length : sh.x, cy = huts.length ? huts.reduce((s, o) => s + o.y, 0) / huts.length : sh.y + 4;
     createSite('well', [], cx + rr(-4, 4), cy + rr(-4, 4));
@@ -70,10 +75,31 @@ function rebuild(h, lvl) {
 }
 
 // A new home for a new household is built as well as the village can (no hut that is pulled down again at once).
-export function bestHomeFor(s) {
-  const best = bestHomeLevel(), L = HOME_LEVELS[best];
-  if (s && best > 0 && canMake(L.cost, 'hut', [L.know])) { s.need = Object.assign({}, L.cost); s.extra = { lvl: best }; }
+export function bestHomeFor(s) { return bestFor(s); }
+export function bestFor(s) {
+  const kind = s && s.kind, best = bestLevel(kind), L = LEVELS[kind] && LEVELS[kind][best];
+  if (s && best > 0 && canMake(L.cost, kind, [L.know])) { s.need = Object.assign({}, L.cost); s.extra = Object.assign(s.extra || {}, { lvl: best }); delete s.mat; }
   return s;
+}
+// Rebuild the oldest building of a kind that is below the best level the village knows (one at a time).
+function upgradeOne(kind) {
+  const best = bestLevel(kind); if (!best) return;
+  const L = LEVELS[kind][best];
+  if (openSites(kind).some(s => s.replaces) || !canMake(L.cost, kind, [L.know])) return;
+  const o = (byType[kind] || []).filter(b => (b.lvl || 0) < best).sort((a, b) => (a.lvl || 0) - (b.lvl || 0) || a.id - b.id)[0];
+  if (!o) return;
+  const s = createSite(kind, [], o.x + rr(-3, 3), o.y + rr(-2, 3)); if (!s) return;
+  s.need = Object.assign({}, L.cost); s.extra = { lvl: best }; s.replaces = o.id;
+}
+// When a better store, well or market stands: what was in the old one is carried over, and it comes down.
+export function replaceOld(s, o) {
+  const old = objById.get(s.replaces); if (!old || old.type !== o.type) return;
+  if (old.inv) { o.inv = o.inv || {}; for (const k in old.inv) o.inv[k] = (o.inv[k] || 0) + old.inv[k]; }
+  if (old.jars) o.jars = (o.jars || 0) + old.jars;
+  for (const p of G.people) if (p.inside === old.id) p.inside = 0;
+  delObj(old);
+  const L = LEVELS[o.type][o.lvl];
+  if (!G.firsts[o.type + o.lvl]) { G.firsts[o.type + o.lvl] = 1; chron(`The colony rebuilt its ${LEVELS[o.type][old.lvl || 0].label} as ${L.article}.`, 'f1'); }
 }
 
 // When the new home stands: the family moves in, the old hut comes down.
@@ -103,7 +129,7 @@ export const squareRadius = () => (G.society && G.society.stage >= 1 && G.people
 const SNAP_TYPES = { hut: 'h', storage: 's', fire: 'f', field: 'd', market: 'm', temple: 't', well: 'w', gate: 'g', altar: 'a', stones: 'o', shrine: 'r', boat: 'b' };
 export function snapshot() {
   const parts = [];
-  for (const [t, c] of Object.entries(SNAP_TYPES)) for (const o of byType[t] || []) parts.push(c + o.x + ',' + o.y + (t === 'hut' && o.lvl ? ',' + o.lvl : ''));
+  for (const [t, c] of Object.entries(SNAP_TYPES)) for (const o of byType[t] || []) parts.push(c + o.x + ',' + o.y + (o.lvl ? ',' + o.lvl : ''));
   return { y: yearOf(G.T), pop: G.people.length, b: parts.join(';'), walls: walled() ? wallRadius() : 0, sq: squareRadius() };
 }
 export function decodeSnap(s) {

@@ -45,8 +45,8 @@ export function renderHistory() {
 }
 
 // Draw one picture of the village (index i of the snapshots, the last is now).
-const COL = { storage: '#c99a5b', fire: '#ff8a1f', field: '#c8b04a', market: '#e05a47', temple: '#f2efe6', well: '#4fa3d1', gate: '#9aa0a3', altar: '#b9c2c6', stones: '#a3aaae', shrine: '#ff7eb6', boat: '#8a5a2b' };
-const HOME = ['#a9743f', '#d8b48a', '#c46a52'];
+const COL = { storage: '#e08a3a', fire: '#ff8a1f', field: '#c8b04a', market: '#e05a47', temple: '#f2efe6', well: '#4fa3d1', gate: '#9aa0a3', altar: '#b9c2c6', stones: '#a3aaae', shrine: '#ff7eb6', boat: '#8a5a2b' };
+const HOME = ['#c9d2d8', '#c98f5e', '#b5654a', '#9fd8e6', '#e8ecef'];
 export function drawThenNow() {
   const c = document.getElementById('thenNow'); if (!c || !terrain.mini) return;
   const S = snapsWithNow(), sl = document.getElementById('tnYear');
@@ -65,10 +65,10 @@ export function drawThenNow() {
   for (const o of L) {
     const X = o.x * TS, Y = o.y * TS;
     if (o.type === 'field') { g.fillStyle = COL.field; g.fillRect(X + 2, Y + 2, TS - 4, TS - 4); continue; }
-    if (o.type === 'hut') { g.fillStyle = HOME[o.lvl] || HOME[0]; g.fillRect(X - 4, Y + 6, TS + 8, TS - 6); g.fillStyle = o.lvl === 2 ? '#a8402e' : '#d9a441'; g.beginPath(); g.moveTo(X - 8, Y + 8); g.lineTo(X + TS / 2, Y - 10); g.lineTo(X + TS + 8, Y + 8); g.fill(); continue; }
+    if (o.type === 'hut') { g.fillStyle = HOME[o.lvl] || HOME[0]; g.beginPath(); g.ellipse(X + TS / 2, Y + TS, TS * .75, TS * .9, 0, Math.PI, 0); g.fill(); if (o.lvl >= 2) { g.fillStyle = '#2b4f7a'; g.fillRect(X + 2, Y + 4, TS - 4, 6); } continue; }
     g.fillStyle = COL[o.type] || '#fff'; g.beginPath(); g.arc(X + TS / 2, Y + TS / 2, o.type === 'shrine' || o.type === 'temple' || o.type === 'gate' ? 20 : 13, 0, 7); g.fill();
   }
-  const homes = L.filter(o => o.type === 'hut'), lv = [0, 1, 2].map(l => homes.filter(o => o.lvl === l).length);
+  const homes = L.filter(o => o.type === 'hut'), lv = HOME_LEVELS.map((_, l) => homes.filter(o => o.lvl === l).length);
   const cap = document.getElementById('tnCap');
-  if (cap) cap.textContent = `${i === S.length - 1 ? 'Now, year ' + s.y : 'Year ' + s.y} · ${s.pop} people · ${homes.length} homes` + (lv[1] || lv[2] ? ` (${lv.map((n, l) => n ? n + ' ' + HOME_LEVELS[l].label + (n > 1 ? 's' : '') : '').filter(Boolean).join(', ')})` : '') + (s.walls ? ' · walled' : '');
+  if (cap) cap.textContent = `${i === S.length - 1 ? 'Now, year ' + s.y : 'Year ' + s.y} · ${s.pop} people · ${homes.length} homes` + (lv.some((n, l) => l && n) ? ` (${lv.map((n, l) => n ? n + ' ' + HOME_LEVELS[l].label + (n > 1 ? 's' : '') : '').filter(Boolean).join(', ')})` : '') + (s.walls ? ' · walled' : '');
 }
