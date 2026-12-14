@@ -344,7 +344,10 @@ defineAction('farm', {
 
 function storageRun(p, a, dt) {
   if (!a.s) {
-    const o = pathToNearest(p, 'storage', a.a === 'withdraw' ? s => Object.values(s.inv).some(v => v > 0) : null);
+    // Fetching goes to the nearest shed that has what was asked for (not just anything).
+    const w = a.what || 'food';
+    const has = s => w === 'food' ? FOOD.some(k => (s.inv[k] || 0) > 0) : (s.inv[w] || 0) > 0;
+    const o = pathToNearest(p, 'storage', a.a === 'withdraw' ? has : null);
     if (!o) return fail(p, a, 'there was no storage with what I needed');
     a.sid = o.id; a.s = 'go'; a.t = 0;
   }

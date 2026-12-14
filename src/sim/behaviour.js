@@ -111,16 +111,25 @@ export function fallbackPlan(p) {
   return pick([[{ a: 'wander' }], [{ a: 'rest', d: 45 }], [{ a: 'gather', what: 'fruit', n: 3 }], [{ a: 'gather', what: 'wood', n: 3 }], knows(p, 'fishing') ? [{ a: 'fish' }] : [{ a: 'wander' }]]);
 }
 
+// Food before sleep: someone starving and exhausted must eat first, or hunger wakes them every time they
+// lie down and exhaustion sends them back to bed before they reach the food.
+const storeWithFood = () => (byType.storage || []).some(s => FOOD.some(k => (s.inv[k] || 0) > 0));
 function emergency(p) {
   const n = p.needs;
-  if (n.thirst < 12) return { a: 'drink' };
-  if (n.food < 10 && foodCount(p) > 0) return { a: 'eat' };
-  if (n.energy < 6) return { a: 'sleep' };
+  if (n.thirst < 12) return [{ a: 'drink' }];
+  if (n.food < 10 && foodCount(p) > 0) return [{ a: 'eat' }];
+  if (n.food < 10 && age(p) >= 5 && knows(p, 'storage') && storeWithFood()) return [{ a: 'withdraw', what: 'food' }, { a: 'eat' }];
+  if (n.food < 10 && age(p) >= 5 && knows(p, 'foraging')) {
+    if (hasObj('fruit')) return [{ a: 'gather', what: 'fruit', n: 4 }, { a: 'eat' }];
+    if (hasObj('bush')) return [{ a: 'gather', what: 'berries', n: 4 }, { a: 'eat' }];
+  }
+  if (n.energy < 6) return [{ a: 'sleep' }];
   return null;
 }
 
 function startNext(p) {
-  const em = emergency(p); if (em) { p.cur = em; return; }
+  const em = emergency(p);
+  if (em) { p.cur = em[0]; if (em.length > 1) p.plan = em.slice(1).concat(p.plan.filter(x => x.a !== em[1].a)); return; }
   if (!p.plan.length) { p.plan = fallbackPlan(p); p.src = 'rules'; }
   p.cur = p.plan.shift() || { a: 'rest', d: 30 };
 }

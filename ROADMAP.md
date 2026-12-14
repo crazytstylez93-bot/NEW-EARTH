@@ -6,7 +6,7 @@ Technology stops at the classical (ancient) era: no gunpowder, printing or engin
 
 **Status:** ✅ done · 🔨 in progress · ⬜ not started · ★ essential
 
-**Now working on:** Phase 1, starvation with full storage (the last "fix first" item)
+**Now working on:** Phase 1, step 6 (settlement planner: seasonal foresight, food quotas, jobs)
 
 ## Overview
 
@@ -46,9 +46,15 @@ Nothing changes in gameplay yet. This phase makes everything after it possible.
 
 ### Found by the Phase 0 test harness (fix first)
 The 100-year runs (`npm run sim -- --seeds 1,2,3`) show the population booming to ~100 and then crashing:
-- ⬜ **Starvation with full storage:** 190 of 224 deaths in one run were starvation while the sheds held 20,000+ food.
-  Still true after housing: from about year 75 most deaths are starvation (146–184 per 100-year run) while the
-  sheds hold 35,000–46,000 food. **Next.**
+- ✅ **Starvation with full storage:** 190 of 224 deaths in one run were starvation while the sheds held 20,000+ food.
+  Causes: fetching food went to the nearest shed with *anything* in it (often only wood and stone), and a starving,
+  exhausted villager was sent to bed before reaching food, then woken by hunger, again and again. Fixed: fetch from a
+  shed that has food, and food comes before sleep when both are critical (foraging if the sheds are empty).
+  Once the sheds were really used, the village grew to ~400 and ate everything, so births now follow food
+  (`src/sim/food.js`): mothers nurse 2 years between children, and fewer children are born when less than 3 years of
+  food is put by or when harvests fall below what everyone eats. Result: 0 starvation deaths in 100 years on all three
+  seeds, and 0 in 150 years on seeds 1 and 3 (was 150–350). The Village tab shows how long the food put by would last.
+  To watch: at ~490 people a few die of thirst (34 in one decade of one run); not reproduced yet.
 - ✅ **Runaway construction:** finished sites got re-created by people still carrying the old plan (246 fields,
   116 fire pits). Fixed: a finished site is never re-created, and a new site is only made when none of that kind is open.
   After 100 years: 52–70 fields, 11–17 storage sheds, 17–21 fire pits for 140–175 people.
@@ -152,6 +158,9 @@ How it works (`src/sim/housing.js`, tests in `tests/unit/housing.test.mjs`):
 ---
 
 ## Log
+- **2026-12-14** – Starvation with full storage fixed (see above). Births now follow the food: the village grows while
+  harvests outpace eating and slows down before the stores run out. 33 unit tests, 9 browser checks. Next: step 6,
+  the settlement planner.
 - **2026-12-14** – 1.1 Housing done: at most 8 per hut, households with owners, couples moving out, old parents moving in
   with their children, children fostered by relatives when a family is too big, empty huts reused or falling into ruin.
   Village tab lists every home. Also fixed runaway building and a 50× slowdown (paths to fields nobody could reach).

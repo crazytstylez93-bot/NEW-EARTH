@@ -1232,17 +1232,24 @@ button:disabled{opacity:.4;cursor:default}
     if (rnd() < 0.25 && p.home && hasObj("fire") && inv(p, "wood") < 4) return [{ a: "gather", what: "wood", n: 4 }];
     return pick([[{ a: "wander" }], [{ a: "rest", d: 45 }], [{ a: "gather", what: "fruit", n: 3 }], [{ a: "gather", what: "wood", n: 3 }], knows(p, "fishing") ? [{ a: "fish" }] : [{ a: "wander" }]]);
   }
+  var storeWithFood = () => (byType.storage || []).some((s) => FOOD.some((k) => (s.inv[k] || 0) > 0));
   function emergency(p) {
     const n = p.needs;
-    if (n.thirst < 12) return { a: "drink" };
-    if (n.food < 10 && foodCount(p) > 0) return { a: "eat" };
-    if (n.energy < 6) return { a: "sleep" };
+    if (n.thirst < 12) return [{ a: "drink" }];
+    if (n.food < 10 && foodCount(p) > 0) return [{ a: "eat" }];
+    if (n.food < 10 && age(p) >= 5 && knows(p, "storage") && storeWithFood()) return [{ a: "withdraw", what: "food" }, { a: "eat" }];
+    if (n.food < 10 && age(p) >= 5 && knows(p, "foraging")) {
+      if (hasObj("fruit")) return [{ a: "gather", what: "fruit", n: 4 }, { a: "eat" }];
+      if (hasObj("bush")) return [{ a: "gather", what: "berries", n: 4 }, { a: "eat" }];
+    }
+    if (n.energy < 6) return [{ a: "sleep" }];
     return null;
   }
   function startNext(p) {
     const em = emergency(p);
     if (em) {
-      p.cur = em;
+      p.cur = em[0];
+      if (em.length > 1) p.plan = em.slice(1).concat(p.plan.filter((x) => x.a !== em[1].a));
       return;
     }
     if (!p.plan.length) {
@@ -1904,7 +1911,9 @@ button:disabled{opacity:.4;cursor:default}
   });
   function storageRun(p, a, dt) {
     if (!a.s) {
-      const o = pathToNearest(p, "storage", a.a === "withdraw" ? (s2) => Object.values(s2.inv).some((v) => v > 0) : null);
+      const w = a.what || "food";
+      const has = (s2) => w === "food" ? FOOD.some((k) => (s2.inv[k] || 0) > 0) : (s2.inv[w] || 0) > 0;
+      const o = pathToNearest(p, "storage", a.a === "withdraw" ? has : null);
       if (!o) return fail(p, a, "there was no storage with what I needed");
       a.sid = o.id;
       a.s = "go";
@@ -2725,6 +2734,55 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
     if (ui.follow === p.id) ui.follow = null;
   }
 
+  // src/sim/food.js
+  var DAILY = { adult: 22, child: 13 };
+  var SAFE_YEARS = 3;
+  var PLENTY_YEARS = 20;
+  var SAMPLE = YEAR / 4;
+  function foodValue(inv2) {
+    let v = 0;
+    for (const k of FOOD) v += (inv2[k] || 0) * FV[k];
+    return v;
+  }
+  function stockAndNeed() {
+    let stock = 0, need = 0;
+    for (const s of byType.storage || []) stock += foodValue(s.inv);
+    for (const p of G.people) {
+      stock += foodValue(p.inv);
+      need += age(p) < 5 ? DAILY.child : DAILY.adult;
+    }
+    return { stock, need: need * YD };
+  }
+  function foodYears() {
+    if (!G.people.length) return 0;
+    const { stock, need } = stockAndNeed();
+    return stock / need;
+  }
+  function recordFood() {
+    const h = G.foodHist || (G.foodHist = []);
+    if (h.length && G.T - h[h.length - 1].t < SAMPLE) return;
+    h.push({ t: G.T, v: Math.round(stockAndNeed().stock) });
+    while (h.length > 9) h.shift();
+  }
+  function foodBalance() {
+    const h = G.foodHist || [];
+    const old = h.find((e) => G.T - e.t >= YEAR - 1);
+    if (!old || !G.people.length) return null;
+    const { stock, need } = stockAndNeed();
+    const years = (G.T - old.t) / YEAR;
+    return 1 - (old.v - stock) / years / need;
+  }
+  var LOW = 0.02;
+  function fertilityFactor(f) {
+    if (!(byType.storage || []).length) return f.needs.food > 60 ? 1 : 0.4;
+    const y = foodYears();
+    const byStock = y >= SAFE_YEARS ? 1 : LOW + (1 - LOW) * Math.max(0, y) / SAFE_YEARS;
+    const b = foodBalance();
+    if (b === null || y >= PLENTY_YEARS) return byStock;
+    const byBalance = b >= 1.1 ? 1 : b <= 0.9 ? LOW : LOW + (1 - LOW) * (b - 0.9) / 0.2;
+    return Math.min(byStock, byBalance);
+  }
+
   // src/ai/minds.js
   async function mindsTick() {
     if (!ai.sample || !G || !G.set.ai || ai.busy || ui.skip || ui.paused || ui.speed === 0) return;
@@ -2910,6 +2968,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
   }
 
   // src/sim/world.js
+  var BIRTH_GAP = 2 * YEAR;
   function createWorld(seed) {
     setG({
       v: SAVE_VERSION,
@@ -3018,13 +3077,14 @@ OUTPUT JSON only: {"whisper":"..."}`;
       if (o.grow >= 216) o.state = "ripe";
     }
     if (hod === 3 && G.animals.length < 26 && rnd() < 0.5) spawnAnimal();
+    recordFood();
     if (hod === 4) {
       for (const f of G.people) {
         if (!isFertile(f) || f.preg || !f.partner) continue;
         const m = personById(f.partner);
         if (!m || !m.alive || Math.hypot(m.x - f.x, m.y - f.y) > 14) continue;
-        if (T - f.lastBirth < 0.6 * YEAR || f.needs.food < 35 || f.health < 45 || !roomForBaby(f)) continue;
-        if (rnd() < 0.03 * G.set.fert) {
+        if (T - f.lastBirth < BIRTH_GAP || f.needs.food < 35 || f.health < 45 || !roomForBaby(f)) continue;
+        if (rnd() < 0.03 * G.set.fert * fertilityFactor(f)) {
           f.preg = { due: T + 0.75 * YEAR, father: m.id };
           remember(f, "I think I am carrying a child.");
           f.urgent = true;
@@ -4228,6 +4288,11 @@ OUTPUT JSON only: {"whisper":"..."}`;
   }
 
   // src/ui/panels.js
+  function foodText() {
+    const y = foodYears();
+    const t = y >= 2 ? `<b>${Math.floor(y)} years</b>` : y >= 1 / 12 ? `<b>${Math.round(y * 12)} months</b>` : "<b>almost nothing</b>";
+    return t + (y < 3 ? ' <span style="opacity:.7">(fewer children are born)</span>' : "");
+  }
   function selectP(id) {
     ui.sel = id;
     setTab("vil");
@@ -4338,7 +4403,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     const fires = (byType.fire || []).map((f) => f.fuel > 0 ? `lit (${Math.round(f.fuel)}h)` : "out").join(", ") || "none";
     const homeless = G.people.filter((p) => age(p) >= 16 && !homeOf(p)).length;
     const h = `<div class="ev f1"><b>${SEASONS[sea]}</b>, day ${doyOf(T) % 9 + 1} of 9 \xB7 ${Math.round(tp)}\xB0C \xB7 ${isNight(T) ? "night" : "day"} (sun ${sunrise(T).toFixed(1)}\u2013${sunset(T).toFixed(1)}h)</div>
-  <div class="ev">Population <b>${G.people.length}</b> \xB7 huts <b>${cnt("hut")}</b> \xB7 homeless adults <b>${homeless}</b><br>Fires: ${fires}<br>Fields ${cnt("field")} \xB7 storage ${cnt("storage")}<br>Stored: ${Object.entries(st).map(([k, v]) => k + " " + v).join(", ") || "nothing"}</div>
+  <div class="ev">Population <b>${G.people.length}</b> \xB7 huts <b>${cnt("hut")}</b> \xB7 homeless adults <b>${homeless}</b><br>Fires: ${fires}<br>Fields ${cnt("field")} \xB7 storage ${cnt("storage")}<br>Stored: ${Object.entries(st).map(([k, v]) => k + " " + v).join(", ") || "nothing"}<br>Food put by: ${foodText()}</div>
   <h4 style="margin:10px 0 4px">Building tasks</h4>${sites}
   <h4 style="margin:12px 0 4px">Homes</h4>${huts()}`;
     if (lastHtml.vg !== h) {

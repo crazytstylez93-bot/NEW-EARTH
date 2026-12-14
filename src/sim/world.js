@@ -9,8 +9,11 @@ import { byType, genObjects, resetIndex, rebuildIndex, findClear, spawnAnimal, r
 import { mkPerson, isFertile, birth } from './people.js';
 import { genTasks } from './sites.js';
 import { updateHousing, roomForBaby } from './housing.js';
+import { fertilityFactor, recordFood } from './food.js';
 import { updatePerson } from './behaviour.js';
 import { updateDevil } from './devil.js';
+
+const BIRTH_GAP = 2 * YEAR;
 
 export function createWorld(seed) {
   setG({
@@ -73,13 +76,15 @@ function hourly(h) {
   for (const o of byType.pinktree || []) if (o.fruit < 5 && (T - o.bornT) > 180 && rnd() < .04) o.fruit++;
   for (const o of byType.field || []) if (o.state === 'planted') { if (tmp > 5) o.grow = (o.grow || 0) + 1; if (o.grow >= 216) o.state = 'ripe'; }
   if (hod === 3 && G.animals.length < 26 && rnd() < .5) spawnAnimal();
+  recordFood();
   if (hod === 4) {
+    // Mothers nurse for about two years before the next child, and a hungry village has fewer children.
     for (const f of G.people) {
       if (!isFertile(f) || f.preg || !f.partner) continue;
       const m = personById(f.partner);
       if (!m || !m.alive || Math.hypot(m.x - f.x, m.y - f.y) > 14) continue;
-      if (T - f.lastBirth < .6 * YEAR || f.needs.food < 35 || f.health < 45 || !roomForBaby(f)) continue;
-      if (rnd() < .03 * G.set.fert) { f.preg = { due: T + .75 * YEAR, father: m.id }; remember(f, 'I think I am carrying a child.'); f.urgent = true; }
+      if (T - f.lastBirth < BIRTH_GAP || f.needs.food < 35 || f.health < 45 || !roomForBaby(f)) continue;
+      if (rnd() < .03 * G.set.fert * fertilityFactor(f)) { f.preg = { due: T + .75 * YEAR, father: m.id }; remember(f, 'I think I am carrying a child.'); f.urgent = true; }
     }
     for (const p of G.people) for (const k in p.rel) { p.rel[k] *= .995; if (!G.pmap.has(+k) && Math.abs(p.rel[k]) < 2) delete p.rel[k]; }
   }

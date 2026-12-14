@@ -7,12 +7,20 @@ import { KNOWLEDGE } from '../data/knowledge.js';
 import { byType } from '../world/objects.js';
 import { homeOf } from '../sim/people.js';
 import { residents, HUT_CAP } from '../sim/housing.js';
+import { foodYears } from '../sim/food.js';
 import { actLabel } from '../sim/actions.js';
 import { ai, initAI } from '../ai/client.js';
 import { startConvo, endConvo, sendToPerson } from '../ai/shrine.js';
 import { storage, deleteSave } from '../persist/storage.js';
 import { $, toast } from './dom.js';
 import { saveWorld } from './save.js';
+
+// How long the village could eat from what it has put by. Fewer children are born below three years.
+function foodText() {
+  const y = foodYears();
+  const t = y >= 2 ? `<b>${Math.floor(y)} years</b>` : y >= 1 / 12 ? `<b>${Math.round(y * 12)} months</b>` : '<b>almost nothing</b>';
+  return t + (y < 3 ? ' <span style="opacity:.7">(fewer children are born)</span>' : '');
+}
 
 export function selectP(id){ui.sel=id;setTab('vil');panel.force=true}
 export function resetPanels(){lastHtml={};panel.force=true}
@@ -67,7 +75,7 @@ function renderVillage(){
   const fires=(byType.fire||[]).map(f=>f.fuel>0?`lit (${Math.round(f.fuel)}h)`:'out').join(', ')||'none';
   const homeless=G.people.filter(p=>age(p)>=16&&!homeOf(p)).length;
   const h=`<div class="ev f1"><b>${SEASONS[sea]}</b>, day ${doyOf(T)%9+1} of 9 · ${Math.round(tp)}°C · ${isNight(T)?'night':'day'} (sun ${sunrise(T).toFixed(1)}–${sunset(T).toFixed(1)}h)</div>
-  <div class="ev">Population <b>${G.people.length}</b> · huts <b>${cnt('hut')}</b> · homeless adults <b>${homeless}</b><br>Fires: ${fires}<br>Fields ${cnt('field')} · storage ${cnt('storage')}<br>Stored: ${Object.entries(st).map(([k,v])=>k+' '+v).join(', ')||'nothing'}</div>
+  <div class="ev">Population <b>${G.people.length}</b> · huts <b>${cnt('hut')}</b> · homeless adults <b>${homeless}</b><br>Fires: ${fires}<br>Fields ${cnt('field')} · storage ${cnt('storage')}<br>Stored: ${Object.entries(st).map(([k,v])=>k+' '+v).join(', ')||'nothing'}<br>Food put by: ${foodText()}</div>
   <h4 style="margin:10px 0 4px">Building tasks</h4>${sites}
   <h4 style="margin:12px 0 4px">Homes</h4>${huts()}`;
   if(lastHtml.vg!==h){e.innerHTML=h;lastHtml.vg=h}

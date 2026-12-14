@@ -14,6 +14,7 @@ import { deserialize } from '../src/persist/migrate.js';
 import { FOOD } from '../src/data/registry.js';
 import { KNOWLEDGE } from '../src/data/knowledge.js';
 import { homeOf } from '../src/sim/people.js';
+import { foodYears } from '../src/sim/food.js';
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : def; };
 const YEARS = +arg('years', 100), EVERY = +arg('every', 10), STEP = +arg('step', 10);
@@ -28,7 +29,7 @@ function snapshot() {
   return {
     year: yearOf(G.T), pop: ppl.length, adults: ppl.filter(p => age(p) >= 16).length, births: G.stats.births, deaths: G.stats.deaths,
     huts: count('hut'), fields: count('field'), storage: count('storage'), fires: count('fire'), litFires: G.objs.filter(o => o.type === 'fire' && o.fuel > 0).length,
-    storedFood: stored, health: Math.round(ppl.reduce((s, p) => s + p.health, 0) / n), faith: +(ppl.reduce((s, p) => s + p.faith, 0) / n).toFixed(2),
+    storedFood: stored, foodYears: +foodYears().toFixed(2), health: Math.round(ppl.reduce((s, p) => s + p.health, 0) / n), faith: +(ppl.reduce((s, p) => s + p.faith, 0) / n).toFixed(2),
     homeless: ppl.filter(p => age(p) >= 16 && !homeOf(p)).length, knowers,
     maxInHut: Math.max(0, ...G.objs.filter(o => o.type === 'hut').map(h => ppl.filter(p => p.home === h.id).length)),
     hutSites: G.objs.filter(o => o.type === 'site' && o.kind === 'hut').length,
@@ -36,7 +37,7 @@ function snapshot() {
 }
 
 const causes = () => G.dead.reduce((m, d) => (m[d.cause] = (m[d.cause] || 0) + 1, m), {});
-const cols = ['year', 'pop', 'adults', 'births', 'deaths', 'huts', 'maxInHut', 'homeless', 'hutSites', 'fields', 'storage', 'fires', 'litFires', 'storedFood', 'health', 'faith'];
+const cols = ['year', 'pop', 'adults', 'births', 'deaths', 'huts', 'maxInHut', 'homeless', 'hutSites', 'fields', 'storage', 'fires', 'litFires', 'storedFood', 'foodYears', 'health', 'faith'];
 const pad = (v, w) => String(v).padStart(w);
 
 let failed = false;
