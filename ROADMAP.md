@@ -364,6 +364,16 @@ What was built:
 ---
 
 ## Log
+- **2026-12-14** – Phase 4 done (steps 24–32 as one piece): typed prayers, religions from the Lord's words as
+  understood, teachings that drift until written, sects and false prophets, commandments kept by faith, practice
+  (worship, offerings, mourning, pilgrimage, blessings, rest days), signs, altars, standing stones and temples, a
+  shadow that tempts by what the village knows, a Faith tab. Villagers now have light skin (your request). Also
+  fixed along the way: a village whose first children were all one sex died out (the next child now leans the other
+  way), the kin taboo no longer stops a family with no one else to marry, and the side-panel tabs wrap. Tests:
+  87 unit tests and 10 browser checks pass on both builds. 100-year runs, five seeds: with a stand-in Lord answering
+  every 4 days, all survive with 224–337 people, health 85–98, one or two faiths each (at most one sect), and
+  29–34 of 62 known (Neolithic). Without the Lord, 19–322 people; seed 3's village stays small because its first
+  generation was almost all daughters. Next: Phase 5.
 - **2026-12-14** – Phase 3 done (steps 17–23 as one piece), plus a slower pace of history (your feedback on
   Phase 2). Houses and lineage, inheritance, reputation, elders → chief → council deciding once a day (with an AI
   council mind), customs and written laws, theft, violence and cheating judged up to exile, barter and market days,
