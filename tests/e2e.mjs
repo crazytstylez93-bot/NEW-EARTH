@@ -285,6 +285,35 @@ const years = (pg, n) => pg.evaluate(n => { const E = __eden, G = E.G, end = G.T
   await ctx.close();
 }
 
+// 5. Phase 10: the Lord's hand. Powers from the bar (one at once, one aimed at the world), the Book of Deeds.
+{
+  const ctx = await browser.newContext();
+  const pg = await page(ctx);
+  await check('the Lord\'s hand: a rainbow, aimed lightning, and the Book of Deeds', async () => {
+    await pg.click('#newBtn');
+    await pg.waitForFunction(() => __eden.G);
+    await years(pg, 1);
+    await pg.evaluate(() => { __eden.G.lord.grace = 150; });
+    await pg.waitForTimeout(400);
+    await pg.click('#powers [data-pw=sign]');
+    assert.ok(await pg.evaluate(() => __eden.G.lord.used.sign === 1), 'the rainbow was worked');
+    await pg.click('#powers [data-pw=bolt]');
+    assert.equal(await pg.evaluate(() => document.body.classList.contains('aiming')), true, 'lightning waits for a place');
+    await pg.mouse.click(300, 400);
+    assert.ok(await pg.evaluate(() => __eden.G.lord.used.bolt === 1), 'and strikes where clicked');
+    assert.equal(await pg.evaluate(() => document.body.classList.contains('aiming')), false);
+    await pg.keyboard.press('b');
+    assert.ok(await pg.isVisible('#book'));
+    const txt = await pg.textContent('#bookBody');
+    assert.match(txt, /Let There Be Stones/); assert.match(txt, /Abracadabra/); assert.match(txt, /Your miracles/);
+    await pg.screenshot({ path: shot('e2e-book.png') });
+    await pg.keyboard.press('Escape');
+    assert.equal(await pg.isVisible('#book'), false);
+    assert.deepEqual(pg.errors, []);
+  });
+  await ctx.close();
+}
+
 await browser.close();
 const failed = results.filter(r => r[0] === 'FAIL').length;
 console.log(`\n${results.length - failed}/${results.length} passed`);

@@ -8,7 +8,7 @@ import { byType } from '../world/objects.js';
 import { terrain } from './terrain.js';
 import { RS, LEAF, drawObj, drawPerson, drawAnimal, drawDevil, bubble, drawBoat } from './sprites.js';
 import { roadLvl, roadInfo } from '../sim/roads.js';
-import { drawFx, tickFx, hop, pokeLine, popScale, mood, shakeOffset } from './fx.js';
+import { drawFx, tickFx, hop, pokeLine, popScale, mood, shakeOffset, drawScreenFx } from './fx.js';
 
 const mr = Math.random, mrr = (a, b) => a + mr() * (b - a);   // visual randomness only
 
@@ -72,6 +72,7 @@ export function render(now){
       if(sc!==1){cx.save();cx.translate(bx,by);cx.scale(sc,sc);cx.translate(-bx,-by);bubble(cx,bx,by,pl||b.text,z);cx.restore()}else bubble(cx,bx,by,pl||b.text,z)}}
   cx.restore();
   weather(cx,tm,sideW,VH);
+  drawScreenFx(cx,CW-sideW,VH,(wx,wy)=>[(wx-cam.x)*z+(CW-sideW)/2,(wy-cam.y)*z+VH/2]);
   // boats putting out to sea or coming home (sim/explore.js), over about six hours
   if(G.world)for(const a of G.world.anims){const f=(G.T-a.t)/360;if(f<0||f>1)continue;const sh=byType.shrine&&byType.shrine[0]||{x:40,y:40};let dx=a.x-sh.x,dy=a.y-sh.y;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;const d=(a.dir<0?f:1-f)*7;cx.globalAlpha=Math.min(1,(1-(a.dir<0?f:1-f))*1.6);{cx.save();cx.translate((CW-sideW)/2,VH/2);cx.scale(z,z);cx.translate(-cam.x,-cam.y);drawBoat(cx,(a.x+.5+dx*d)*TS,(a.y+.9+dy*d)*TS,a.boat,tm,false);cx.restore()};cx.globalAlpha=1}
   // night

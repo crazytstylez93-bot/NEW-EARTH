@@ -6,7 +6,7 @@ Technology stops at the classical (ancient) era: no gunpowder, printing or engin
 
 **Status:** ✅ done · 🔨 in progress · ⬜ not started · ★ essential
 
-**Now working on:** nothing: all ten phases (0–9) are done. Next is whatever you want to add.
+**Now working on:** Phase 11 (sound). Phases 0–10 are done; 11–13 are planned from your list after Phase 9.
 
 **How we work:** one full phase at a time, not step by step. Each phase ends with tests, 100-year runs, both builds
 and a log entry, and every report says what is still left (phases and steps).
@@ -25,6 +25,10 @@ and a log entry, and every report says what is still left (phases and steps).
 | 7 | Following along (history, faith panel) | ✅ |
 | 8 | Open threads: couples, wood, thirst, speed | ✅ |
 | 9 | Play and feel: a livelier, funnier screen | ✅ |
+| 10 | The Lord's hand: powers and the Book of Deeds | ✅ |
+| 11 | Sound: ambience, music and effects | 🔨 |
+| 12 | Trade between areas | ⬜ |
+| 13 | The village grows visibly | ⬜ |
 
 Each phase ends with a playable build, a test run and a short "what changed" note in the log at the bottom.
 
@@ -546,7 +550,57 @@ What was found and built:
 - Tests: the restart check now answers the dialog in the page and makes sure no browser box appears; a new
   browser check plays three years, runs a night with huts, hides and shows the panel and pokes a villager.
 
+## Phase 10 – The Lord's hand ✅
+Asked for after Phase 9 (ideas 1 and 2 of the list): The Lord should be able to do something besides speak, at a
+price, and the game should have goals to reach.
+- ✅ 55. ★ Grace: what the village's faith gives The Lord to spend.
+- ✅ 56. ★ Eight miracles, each with a price and a wait.
+- ✅ 57. The Book of Deeds: 46 goals that reward grace.
+
+What was built:
+- **Grace (55).** Once the shrine stands, The Lord gains grace every morning: 1, plus a quarter of the faith of
+  everyone aged 10 or more. It is kept up to a ceiling that grows with the village (100 plus half a point per
+  person, at most 300). The orb in the top bar shows how full it is, with the number beside it.
+- **Miracles (56).** A row of buttons above the world; each shows its price, a ring that fills while it waits,
+  and why it cannot be used yet (no shrine, waiting, not enough grace):
+
+  | Miracle | Grace | Wait | What it does |
+  |---|---|---|---|
+  | Rain | 20 | 9 days | ends a drought; fields grow, bushes and fruit trees fill |
+  | Blessing | 25 | 18 days | fields richer and further on, all fruit and bushes full |
+  | Healing | 12 | 1 day | heals one villager (the one selected, or click one) |
+  | Manna | 30 | 18 days | dried food appears in the store, two portions per person (10 to 400) |
+  | Calm | 18 | 9 days | ends a storm, a hard winter, a flood or a wildfire; every fire flares up |
+  | A sign | 15 | 6 days | a rainbow over the island; everyone's faith rises |
+  | Forest | 25 | 18 days | every tree full of wood again, and up to 12 new ones (never on paths) |
+  | Lightning | 10 | 1 day | aim it: it drives off the dark whisperer for 9 days, splits a tree for wood, frightens anyone near |
+
+  People see what happened and remember it; the effect on their faith is smaller each time if miracles come
+  often (after one miracle in the last 9 days a new one has two thirds of the effect, after three only 40%). Every miracle is written in the chronicle. Each has
+  its own picture in the world: rain and a rainbow over the screen, rays of sun, a beam of light, sparkles,
+  falling manna, leaves, a flash and a bolt.
+- **The Book of Deeds (57).** 46 deeds in eight groups (Beginnings, People, Knowledge, Faith, Society, The world,
+  The Lord, Endurance): from the first hut and the first child to a council, a colony, a hundred people or a
+  hundred years. Each gives grace when reached and is announced with a banner. The book (B, or the orb in the
+  top bar) shows what is done and what is not, and the last 12 miracles. Old saves have their deeds counted
+  silently when loaded, so they do not set off dozens of banners.
+- Saves are now version 12 (The Lord's grace and the deeds).
+- Tests: 9 new unit tests (`tests/unit/phase10.test.mjs`) and a browser check that fills the grace, works a
+  sign, aims lightning and opens the book. The test harness has a stand-in Lord who uses the powers
+  (`--powers 2`: rain in a drought, healing, calm, manna when food runs out, forest when it thins, lightning on
+  the whisperer, and a sign at most once a year).
+- **100-year runs with the powers** (five seeds, `--lord 4 --powers 2`): every village survives, with 69, 158,
+  105, 138 and 120 people at year 100 (113–154 without powers; seed 1 had only 2 births between years 21 and 41,
+  while seeds 2 and 4 grew faster than before). No deaths from hunger, cold or thirst in any of them. The Lord
+  worked 161–185 miracles per village (mostly calm and signs) and reached 31–33 of the 46 deeds.
+
 ## Log
+- **2026-12-14** – Phase 10 done (steps 55–57 as one piece): the Lord's hand. Faith now gives grace once the
+  shrine stands, and grace pays for eight miracles (rain, blessing, healing, manna, calm, a sign, forest,
+  lightning), each with a price, a wait and its own picture. People remember them, and miracles that come too
+  often impress less. The Book of Deeds has 46 goals that give grace. Saves are version 12. Five 100-year runs
+  with a stand-in Lord using the powers all survive (69–158 people), with no deaths from hunger, cold or thirst.
+  Tests: 129 unit tests and 15 browser checks pass on both builds.
 - **2026-12-14** – Phase 9 done (steps 51–54 as one piece): play and feel. Questions are asked inside the page (the
   viewer refuses browser pop-ups, so restarting did nothing), restarting goes back to the start screen, the world
   no longer freezes on the first night after a hut is built, and on narrow screens it is no longer hidden behind

@@ -5,6 +5,7 @@
 //   npm run sim -- --save tests/fixtures/v2-save.json   continue from a save file
 //   npm run sim -- --lord 4             the Lord answers a prayer every 4 days (canned words, keyword reading)
 //   npm run sim -- --saveat 100,120     also write saves at those years, to continue or profile from later
+//   npm run sim -- --powers 2           the Lord looks every 2 days for a reason to work a miracle (Phase 10)
 //
 // Exits with code 1 if any run dies out before the end, so it can be used as a survival check.
 import fs from 'fs';
@@ -24,12 +25,16 @@ import { hearLord, answerTyped, matchTenets, liveReligions, followers } from '..
 import { worldStats, bestBoat } from '../src/sim/explore.js';
 import { roadInfo } from '../src/sim/roads.js';
 import { tierCounts } from '../src/ai/tiers.js';
+import { cast, whyNot, graceCap } from '../src/sim/miracles.js';
+import { deedCount } from '../src/sim/deeds.js';
+import { activeEvents } from '../src/sim/disasters.js';
+import { forestThin } from '../src/sim/planner.js';
 const jobsText = () => { const c = {}; for (const p of G.people) if (p.job) c[p.job] = (c[p.job] || 0) + 1; return Object.entries(c).map(([k, v]) => k[0] + k[1] + v).join(' '); };
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : def; };
 const YEARS = +arg('years', 100), EVERY = +arg('every', 10), STEP = +arg('step', 10);
 const SEEDS = String(arg('seeds', arg('seed', '1'))).split(',').map(Number);
-const SAVE = arg('save', null), LORD = +arg('lord', 0);
+const SAVE = arg('save', null), LORD = +arg('lord', 0), POWERS = +arg('powers', 0);
 const SAVEAT = String(arg('saveat', '')).split(',').filter(Boolean).map(Number);   // write a save at these years (tests/out/save-seedS-yY.json)
 
 // A stand-in for the player: answers the oldest open prayer with words that carry a teaching or a verdict.
@@ -43,6 +48,19 @@ function lordSpeaks() {
   const said = LORD_WORDS[(G.faith.words.length * 7 + p.id) % LORD_WORDS.length];
   hearLord(p, matchTenets(said), said, said, m.kind || 'other');
   if (m.kind && m.kind !== 'other') answerTyped(p, { kind: m.kind, ref: m.ref, text: m.text }, said, said, null);
+}
+
+// A stand-in for the player's miracles: the most pressing need first, a rainbow when grace is piling up.
+function lordActs() {
+  const ev = k => activeEvents().some(e => e.kind === k), try_ = (id, t) => !whyNot(id, t) && cast(id, t).ok;
+  if (ev('drought') && try_('rain')) return;
+  const sick = G.people.filter(p => (p.ill || p.injury) && p.health < 50).sort((a, b) => a.health - b.health)[0];
+  if (sick && try_('heal', sick)) return;
+  if ((ev('harsh_winter') || ev('storm') || ev('wildfire')) && try_('calm')) return;
+  if (foodYears() < .3 && try_('manna')) return;
+  if (forestThin() && try_('forest')) return;
+  if (G.devil && G.devil.vis > .3 && try_('bolt', { x: G.devil.x, y: G.devil.y })) return;
+  if (G.lord.grace > graceCap() * .8 && G.T - (G.lord.last.sign ?? -1e9) > YEAR) try_('sign');
 }
 
 const count = t => G.objs.filter(o => o.type === t).length;
@@ -69,12 +87,13 @@ function snapshot() {
     roads: `${roadInfo.trails}/${roadInfo.roads}`,
     minds: (() => { const t = tierCounts(), n = G.people.length || 1; return `${t.key}/${t.aware}/${t.routine} m${(G.people.reduce((s, p) => s + p.mem.length, 0) / n).toFixed(0)} y${(G.people.reduce((s, p) => s + (p.past || []).length, 0) / n).toFixed(1)}`; })(),
     faiths: G.faith ? `${liveReligions().length}r ${liveReligions().filter(r => r.parent).length}s ${G.people.filter(p => p.religion).length}f ${G.faith.signN || 0}g` : '-',
+    lord: G.lord ? `${Math.floor(G.lord.grace)}g ${G.lord.count}m ${deedCount()}d` : '-',
     culture: G.culture ? `${G.culture.places.filter(p => p.name).length}p ${G.culture.stories.filter(s => !s.lost).length}s ${G.culture.festivals.length}f ${G.culture.art.length}a` : '-',
   };
 }
 
 const causes = () => G.dead.reduce((m, d) => (m[d.cause] = (m[d.cause] || 0) + 1, m), {});
-const cols = ['year', 'pop', 'adults', 'births', 'deaths', 'huts', 'maxInHut', 'homeless', 'fields', 'storedFood', 'foodYears', 'wood', 'trees', 'health', 'faith', 'known', 'era', 'lost', 'rule', 'houses', 'cases', 'norms', 'trades', 'culture', 'faiths', 'world', 'roads', 'minds'];
+const cols = ['year', 'pop', 'adults', 'births', 'deaths', 'huts', 'maxInHut', 'homeless', 'fields', 'storedFood', 'foodYears', 'wood', 'trees', 'health', 'faith', 'known', 'era', 'lost', 'rule', 'houses', 'cases', 'norms', 'trades', 'culture', 'faiths', 'world', 'roads', 'minds', 'lord'];
 const pad = (v, w) => String(v).padStart(w);
 
 let failed = false;
@@ -82,10 +101,10 @@ fs.mkdirSync(new URL('./out/', import.meta.url), { recursive: true });
 for (const seed of SEEDS) {
   seedRandom(seed);
   if (SAVE) restoreWorld(deserialize(fs.readFileSync(SAVE, 'utf8'))); else createWorld();
-  console.log(`\n=== seed ${seed}${SAVE ? ' from ' + SAVE : ''}: ${YEARS} years, rules only${LORD ? `, the Lord speaks every ${LORD} days` : ''} ===`);
+  console.log(`\n=== seed ${seed}${SAVE ? ' from ' + SAVE : ''}: ${YEARS} years, rules only${LORD ? `, the Lord speaks every ${LORD} days` : ''}${POWERS ? `, miracles every ${POWERS} days` : ''} ===`);
   console.log(cols.map(c => pad(c, Math.max(5, c.length))).join(' '));
   const rows = [], t0 = Date.now(), start = G.T, end = G.T + YEARS * YEAR;
-  let next = start + EVERY * YEAR, nextLord = start + LORD * DAY;
+  let next = start + EVERY * YEAR, nextLord = start + LORD * DAY, nextPow = start + POWERS * DAY;
   const print = r => console.log(cols.map(c => pad(r[c], Math.max(5, c.length))).join(' '));
   print(snapshot());
   const saveAt = SAVEAT.slice().sort((a, b) => a - b);
@@ -93,11 +112,12 @@ for (const seed of SEEDS) {
     stepSim(Math.min(STEP, end - G.T));
     if (saveAt.length && G.T >= start + saveAt[0] * YEAR) fs.writeFileSync(new URL(`./out/save-seed${seed}-y${saveAt.shift()}.json`, import.meta.url), serialize(G));
     if (LORD && G.T >= nextLord) { lordSpeaks(); nextLord += LORD * DAY; }
+    if (POWERS && G.T >= nextPow) { lordActs(); nextPow += POWERS * DAY; }
     if (G.T >= next || G.T >= end) { const r = snapshot(); rows.push(r); print(r); next += EVERY * YEAR; }
   }
   const ms = Date.now() - t0, yearsRun = (G.T - start) / YEAR;
   const result = { seed, years: +yearsRun.toFixed(1), survived: G.people.length > 0, ms, final: snapshot(), deathCauses: causes(), firsts: G.firsts, rows };
-  console.log(`${result.survived ? 'survived' : 'DIED OUT after ' + yearsRun.toFixed(1) + ' years'} · ${(ms / 1000).toFixed(1)} s · deaths by cause ${JSON.stringify(result.deathCauses)}`);
+  console.log(`${result.survived ? 'survived' : 'DIED OUT after ' + yearsRun.toFixed(1) + ' years'} · ${(ms / 1000).toFixed(1)} s · deaths by cause ${JSON.stringify(result.deathCauses)}${POWERS ? ' · miracles ' + JSON.stringify(G.lord.used) : ''}`);
   fs.writeFileSync(new URL(`./out/sim-seed${seed}.json`, import.meta.url), JSON.stringify(result, null, 1));
   if (!result.survived) failed = true;
 }

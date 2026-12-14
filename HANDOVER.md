@@ -8,7 +8,7 @@ Paste this into a new chat to pick the project up where we left off. The full de
 | What | Where |
 |---|---|
 | Repository | `crazytstylez93-bot/new-earth` on GitHub |
-| Branches | `claude/loving-einstein-crk307` (Phase 8 work), `claude/gifted-bohr-rnkxvk` (Phases 0–7, GitHub default) and `main` (Phases 0–7) |
+| Branches | `claude/loving-einstein-crk307` (Phases 8–10), `claude/gifted-bohr-rnkxvk` (Phases 0–7, GitHub default) and `main` (Phases 0–7) |
 | Playable page with AI minds | "Eden — a living world": https://claude.ai/artifact/UoymDf4GRZwvviyZ5iRR5t (private to the owner; artifact slug `e135f034-7fcf-4ce8-b646-f6ce19e8014b`). Updated to the Phase 8 build on 2026-12-14 |
 | Standalone file | `release/index.html` (about 330 KB). It opens in any browser, but outside claude.ai the villagers run on rules only, with no AI |
 | Plan and log | `ROADMAP.md` |
@@ -53,7 +53,7 @@ npm run -s release             # minified → release/index.html (this is what g
 ```
 
 ```bash
-npm test                       # 120 unit tests (node --test tests/unit)
+npm test                       # 129 unit tests (node --test tests/unit)
 ```
 
 ```bash
@@ -65,8 +65,8 @@ node tests/e2e.mjs && node tests/e2e.mjs ../release/index.html
 ```
 
 - **Simulation runs:** `tests/sim.mjs` runs the world headless, rules only. `--lord N` adds a stand-in Lord
-  who answers a prayer every N days.
-- **Browser checks:** `tests/e2e.mjs` runs 13 checks in headless Chromium and saves screenshots to
+  who answers a prayer every N days; `--powers N` lets them look every N days for a reason to work a miracle.
+- **Browser checks:** `tests/e2e.mjs` runs 15 checks in headless Chromium and saves screenshots to
   `tests/out/`.
 
 **Tech:**
@@ -74,12 +74,12 @@ node tests/e2e.mjs && node tests/e2e.mjs ../release/index.html
 - The simulation never touches the page, so it runs in Node.
 - Random numbers come from the world seed.
 - A day is 1440 minutes and a year is 36 days.
-- Saves are versioned (now **version 11**) and migrated step by step, so even the original v2 saves still
+- Saves are versioned (now **version 12**) and migrated step by step, so even the original v2 saves still
   load. They are kept in IndexedDB, with localStorage as a fallback.
 
 ## Phases and what each one built
 
-All ten phases are done ✅.
+Phases 0–10 are done ✅. Phases 11–13 are planned (sound, trade between areas, the village grows visibly).
 
 ### Phase 0: Foundation (steps 0.1–0.8)
 - Committed the original single-file v2 game in `legacy/`. Its baseline: 10 people after 21 years.
@@ -232,9 +232,19 @@ All ten phases are done ✅.
 - **Moments in the world:** hearts, births, ghosts, bulbs, confetti, dust, a shake for disasters; signs over people
   in trouble; poke a villager and they hop and answer. Drawing only: the seeded world is unchanged.
 
-## Results at the end (2026-12-14, after Phase 9)
+### Phase 10: The Lord's hand (steps 55–57)
+- **Grace:** once the shrine stands, faith gives The Lord grace every morning (the orb in the top bar), up to
+  100 + half a point per person (at most 300).
+- **Eight miracles** in a row above the world, each with a price and a wait: rain, blessing, healing, manna,
+  calm, a sign, forest, lightning (aimed). People remember them; too many in a short time impress less.
+- **The Book of Deeds** (B): 46 goals in eight groups that give grace, with a banner when one is reached.
+- Code: `src/sim/miracles.js`, `src/sim/deeds.js`, `src/ui/powers.js`. Saves are version 12.
 
-- **Tests:** 120 unit tests and 14 browser checks pass on both builds.
+## Results at the end (2026-12-14, after Phase 10)
+
+- **Tests:** 129 unit tests and 15 browser checks pass on both builds.
+- **Phase 10 runs** (five seeds, 100 years, the stand-in Lord also using the powers): all survive with 69–158
+  people, no deaths from hunger, cold or thirst; 31–33 of 46 deeds reached.
 - **100-year runs** (five seeds, with the stand-in Lord answering every 4 days):
   - every village survives with 233–300 people (seed 3: 233, was 51)
   - no thirst deaths (11 before), 2 cold deaths (7 before)
@@ -250,4 +260,6 @@ All ten phases are done ✅.
 
 - **Wood in the sheds** is low at the end of each winter in villages of 250+ (the forest itself stays full).
   The five 100-year runs had 2 deaths from cold in all; it is the thing to watch.
-- **Ideas for later:** none planned yet. Anything new would become Phase 10 in `ROADMAP.md`.
+- **Planned next** (the owner's list after Phase 9): Phase 11 sound, Phase 12 trade between areas (forest areas
+  selling wood, specialisation, a market), Phase 13 the village grows visibly (houses, stone, a temple, walls).
+- The live page still runs the Phase 8 build; ask the owner before publishing a newer one.

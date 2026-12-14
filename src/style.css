@@ -217,6 +217,62 @@ body.nopanel #top{right:12px}
 @media (max-width:600px){#tabs button span{display:none}#tabs button i{font-size:19px}#tabs button{padding:8px 4px}#clock .ct>span{display:none}.chip{padding:4px 7px}#speeds button{min-width:32px;padding:4px 6px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+/* the Lord's hand (Phase 10): grace orb, power bar, aiming, the Book of Deeds, the deed banner */
+#graceChip{padding:4px}
+#graceBtn{display:flex;align-items:center;gap:7px;padding:4px 10px 4px 5px;background:linear-gradient(#2a2440,#1d1a30);border-color:rgba(200,170,255,.25)}
+#graceBtn .orb{position:relative;width:26px;height:26px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.35),rgba(255,255,255,0) 50%),#1a1530;box-shadow:0 0 0 2px rgba(255,220,140,.5),0 0 12px rgba(255,210,120,.35);animation:orb 3s ease-in-out infinite}
+#graceBtn .orb i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#fff1b8,#ffc94a 60%,#f29b2b);transition:height .8s ease}
+#graceBtn .orb::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),transparent 40%)}
+@keyframes orb{50%{box-shadow:0 0 0 2px rgba(255,220,140,.7),0 0 20px rgba(255,210,120,.6)}}
+#graceN{font:700 15px var(--head);color:var(--acc2);min-width:20px}
+#graceBtn .dn{font:600 12px var(--head);color:#d8c8ff}
+#powers{position:fixed;bottom:14px;left:calc((100% - 400px)/2);transform:translateX(-50%);display:flex;gap:6px;padding:6px;background:var(--panel);backdrop-filter:blur(6px);border:1px solid rgba(255,220,140,.22);border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:4;transition:left .35s ease,bottom .4s,opacity .4s;animation:drop .7s .3s var(--spring) both}
+body.nopanel #powers{left:50%}
+#powers.sleep{opacity:.55}
+.pw{--r:1;position:relative;width:48px;height:48px;border-radius:50%;padding:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#3b3360,#221d3a);border-color:rgba(255,220,140,.3)}
+.pw i{font-style:normal;font-size:22px;line-height:1;transition:transform .2s var(--spring)}
+.pw:hover i{transform:scale(1.2) rotate(-8deg)}
+.pw b{position:absolute;right:-3px;bottom:-3px;font:700 10px var(--head);background:var(--acc);color:#2a1c04;border-radius:999px;padding:1px 5px;box-shadow:0 1px 0 #a8741c}
+.pw .ring{position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(var(--acc2) calc(var(--r)*360deg),rgba(255,255,255,.08) 0);-webkit-mask:radial-gradient(circle,transparent 25px,#000 26px);mask:radial-gradient(circle,transparent 25px,#000 26px);pointer-events:none}
+.pw.off{filter:grayscale(.8) brightness(.7)}
+.pw.aim{box-shadow:0 0 0 3px var(--acc2),0 0 20px rgba(255,215,120,.7);animation:glow 1s infinite}
+.pw.no{animation:shakeX .4s}
+@keyframes shakeX{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.pw .tip{position:absolute;bottom:60px;left:50%;transform:translateX(-50%) translateY(6px);width:230px;background:#1b1830;border:1px solid rgba(255,220,140,.3);border-radius:12px;padding:8px 10px;font:400 12px/1.4 var(--body);color:var(--ink);text-align:left;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:9;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.pw .tip strong{font-family:var(--head);color:var(--acc2)}
+.pw .tip em{display:block;margin-top:4px;color:#d8c8ff;font-style:normal}
+.pw:hover .tip,.pw:focus-visible .tip{opacity:1;transform:translateX(-50%) translateY(0)}
+.pw:first-child .tip{left:0;transform:translateY(6px)}.pw:first-child:hover .tip{transform:none}
+.pw:last-child .tip{left:auto;right:0;transform:translateY(6px)}.pw:last-child:hover .tip{transform:none}
+body.aiming #cv{cursor:crosshair}
+#aimHint{position:fixed;left:calc((100% - 400px)/2);transform:translateX(-50%);bottom:80px;background:#2a2440;border:1px solid var(--acc2);color:var(--acc2);font:600 13px var(--head);padding:6px 14px;border-radius:999px;z-index:5;display:none}
+body.aiming #aimHint{display:block;animation:msgIn .3s var(--spring)}
+body.nopanel #aimHint{left:50%}
+#deedBanner{position:fixed;top:118px;left:calc((100% - 400px)/2);transform:translate(-50%,-160%);display:flex;gap:12px;align-items:center;background:linear-gradient(135deg,#3a2f12,#251d0a);border:2px solid var(--acc);border-radius:18px;padding:10px 18px 10px 12px;z-index:9;box-shadow:0 12px 40px rgba(0,0,0,.45),0 0 30px rgba(242,184,75,.35);transition:transform .45s var(--spring);pointer-events:none;max-width:min(460px,calc(100% - 24px))}
+body.nopanel #deedBanner{left:50%}
+#deedBanner.show{transform:translate(-50%,0)}
+#deedBanner i{font-style:normal;font-size:34px;animation:wiggle 1s .3s ease}
+#deedBanner small{display:block;color:var(--acc);font:600 11px var(--head);letter-spacing:.5px}
+#deedBanner b{display:block;font:700 18px var(--head);color:#fff3cf}
+#deedBanner span{font-size:12.5px;color:#e8dcc0}
+#book{position:fixed;inset:0;background:rgba(5,8,14,.7);backdrop-filter:blur(4px);z-index:12;display:none;align-items:center;justify-content:center;padding:16px}
+#book.show{display:flex;animation:fade .25s ease}
+#book .bkCard{width:min(860px,100%);max-height:100%;overflow:auto;background:linear-gradient(180deg,#2b2213,#1b150b);border:1px solid rgba(242,184,75,.35);border-radius:22px;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:dlgIn .4s var(--spring)}
+#book .bkHead{display:flex;justify-content:space-between;align-items:center;font:700 22px var(--head);color:var(--acc2);position:sticky;top:-18px;background:#2b2213;padding:6px 0;z-index:1}
+#book h3{font:600 15px var(--head);color:var(--acc);margin:16px 0 8px}
+.bkTop{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.bkStat{background:rgba(255,255,255,.05);border-radius:14px;padding:8px 10px;text-align:center}
+.bkStat b{display:block;font:700 24px var(--head);color:#fff3cf}.bkStat span{font-size:11.5px;color:#cbb98f}
+.deeds{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.deed{display:flex;gap:9px;align-items:flex-start;background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.14);border-radius:14px;padding:8px 10px;opacity:.6;filter:grayscale(.85)}
+.deed i{font-style:normal;font-size:24px}
+.deed b{display:block;font:600 13.5px var(--head);color:#f5ead0}.deed span{display:block;font-size:12px;color:#d9ccb0}.deed small{display:block;font-size:11px;color:var(--acc);margin-top:2px}
+.deed.got{opacity:1;filter:none;border:1px solid rgba(242,184,75,.45);background:linear-gradient(135deg,rgba(242,184,75,.16),rgba(255,255,255,.03))}
+.deed.got i{animation:bob 3s ease-in-out infinite}
+@media (max-width:900px){#powers,#aimHint,#deedBanner{left:50%}#powers{bottom:calc(48% + 12px)}body.nopanel #powers{bottom:14px}#news{bottom:calc(48% + 78px)}body.nopanel #news{bottom:78px}}
+@media (min-width:901px){#news{bottom:78px}}
+@media (max-width:600px){.pw{width:40px;height:40px}.pw i{font-size:18px}.pw .ring{-webkit-mask:radial-gradient(circle,transparent 21px,#000 22px);mask:radial-gradient(circle,transparent 21px,#000 22px)}#graceBtn .dn{display:none}.bkTop{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 /* the world map (Phase 5) */
 #worldmap{position:fixed;inset:0;background:rgba(5,10,16,.92);z-index:8;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px}
 #worldmap.show{display:flex;animation:fade .3s ease}

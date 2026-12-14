@@ -83,6 +83,7 @@ export function drawFx(c) {
     else if (p.kind === 'ghost') { const w = Math.sin(dt * 3) * 8; c.save(); c.translate(x + w, y); c.fillStyle = 'rgba(240,244,255,.9)'; c.beginPath(); c.arc(0, -10, 11, Math.PI, 0); c.lineTo(11, 8);
       for (let i = 0; i < 4; i++) c.lineTo(11 - (i + .5) * 5.5, 8 + (i % 2 ? 0 : 5) + Math.sin(dt * 8 + i) * 1.5); c.lineTo(-11, 8); c.closePath(); c.fill();
       c.fillStyle = '#2b2f45'; c.beginPath(); c.arc(-4, -11, 2, 0, 7); c.arc(4, -11, 2, 0, 7); c.fill(); c.beginPath(); c.ellipse(0, -4, 2.2, 3, 0, 0, 7); c.fill(); c.restore(); }
+    else if (p.kind === 'beam') { const g = c.createLinearGradient(x, y - 260, x, y); g.addColorStop(0, 'rgba(255,240,180,0)'); g.addColorStop(1, `rgba(255,240,180,${.55})`); c.fillStyle = g; const w = p.size * (1 - f * .5); c.fillRect(x - w / 2, y - 260, w, 260); c.fillStyle = 'rgba(255,240,180,.5)'; c.beginPath(); c.ellipse(x, y, w, w * .35, 0, 0, 7); c.fill(); }
     else if (p.kind === 'bulb') { const s = Math.min(1, dt / .2) * (1 + Math.sin(dt * 9) * .06); c.save(); c.translate(x, y - dt * 6); c.scale(s, s);
       c.strokeStyle = 'rgba(255,230,120,.9)'; c.lineWidth = 2.5; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + dt; c.beginPath(); c.moveTo(Math.cos(a) * 17, Math.sin(a) * 17); c.lineTo(Math.cos(a) * 25, Math.sin(a) * 25); c.stroke(); }
       c.font = `${p.size}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('💡', 0, 0); c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.restore(); }
@@ -90,3 +91,33 @@ export function drawFx(c) {
   c.globalAlpha = 1;
 }
 export const fxCount = () => P.length;
+
+// Miracles (Phase 10): some show over the whole screen (rain, a rainbow, a flash of lightning, the sun breaking
+// through), some at their place in the world.
+const scr = { rain: -9, rainbow: -9, flash: -9, flashCol: '255,255,255', sun: -9, bolt: null };
+on('miracle', (id, t) => {
+  if (!G || ui.skip) return;
+  const r = reduced();
+  if (id === 'rain') scr.rain = now;
+  else if (id === 'sign') scr.rainbow = now;
+  else if (id === 'calm') { scr.sun = now; scr.flash = now; scr.flashCol = '255,236,170'; }
+  else if (id === 'bolt' && t) { scr.bolt = { t: now, x: t.x * TS, y: t.y * TS, seed: mr() }; scr.flash = now; scr.flashCol = '255,255,255'; if (!r) { shake.t = now; shake.amp = 9; } }
+  if (r) return;
+  if (id === 'heal' && t) { const o = { x: t.x, y: t.y }; add({ kind: 'beam', x: t.x * TS, y: t.y * TS, life: 1.8, size: 26 }); burst(o, ['💖', '✨', '💗'], 12, { g: -20, speed: .6, dy: 40 }); }
+  if (id === 'bless') for (const f of (G.objs || []).filter(o => o.type === 'field' || o.type === 'fruit').slice(0, 40)) burst({ x: f.x + .5, y: f.y + .8 }, ['✨', '🌟'], 2, { speed: .4, g: -15, dy: 26 });
+  if (id === 'forest') for (const f of (G.objs || []).filter(o => o.type === 'tree').sort(() => mr() - .5).slice(0, 36)) burst({ x: f.x + .5, y: f.y + .8 }, ['🍃', '🌱', '✨'], 2, { speed: .45, g: -12, dy: 40 });
+  if (id === 'manna') { const s = (G.objs || []).find(o => o.type === 'storage') || G.shrinePos; for (let i = 0; i < 16; i++) add({ kind: 'emo', x: (s.x + .5) * TS + R(-50, 50), y: s.y * TS - R(180, 320), vx: R(-8, 8), vy: R(30, 60), g: 120, txt: ['🍞', '🥖', '🍎', '🧺'][i % 4], life: 2.4, size: R(16, 24) }); }
+});
+// Drawn by render/scene.js after the world, in screen pixels. toScreen turns world pixels into screen pixels.
+export function drawScreenFx(c, W, H, toScreen) {
+  const r = reduced();
+  const rf = now - scr.rain; if (rf < 9) { const a = Math.min(1, rf / .6, (9 - rf) / 1.5); c.fillStyle = `rgba(60,80,110,${.18 * a})`; c.fillRect(0, 0, W, H);
+    if (!r) { c.strokeStyle = `rgba(200,220,255,${.55 * a})`; c.lineWidth = 1.3; c.beginPath(); for (let i = 0; i < 220; i++) { const x = ((i * 97.3 + now * 90) % (W + 60)) - 30, y = ((i * 53.7 + now * (520 + i % 5 * 40)) % (H + 40)) - 20; c.moveTo(x, y); c.lineTo(x - 5, y + 15); } c.stroke(); } }
+  const bf = now - scr.rainbow; if (bf < 12) { const a = Math.min(1, bf / 1.5, (12 - bf) / 2), cols = ['#ff4d4d', '#ff9a3d', '#ffe04a', '#5fd35f', '#4aa8ff', '#6a5cff', '#b65cff'], R0 = Math.max(W, H) * .55;
+    c.save(); c.globalAlpha = .42 * a; c.lineWidth = Math.max(8, W / 90); for (let i = 0; i < cols.length; i++) { c.strokeStyle = cols[i]; c.beginPath(); c.arc(W / 2, H * 1.02, R0 - i * c.lineWidth, Math.PI, 2 * Math.PI); c.stroke(); } c.restore(); }
+  const sf = now - scr.sun; if (sf < 3) { const a = Math.max(0, 1 - sf / 3); c.save(); c.translate(W / 2, -20); c.rotate(sf * .15); c.fillStyle = `rgba(255,236,170,${.22 * a})`; for (let i = 0; i < 12; i++) { c.rotate(Math.PI / 6); c.beginPath(); c.moveTo(0, 0); c.lineTo(-40, H * 1.2); c.lineTo(40, H * 1.2); c.fill(); } c.restore(); }
+  if (scr.bolt) { const f = now - scr.bolt.t; if (f > .6) scr.bolt = null; else { const [x, y] = toScreen(scr.bolt.x, scr.bolt.y); let px = x + 40 * Math.sin(scr.bolt.seed * 9), py = -10, k = 0;
+    c.save(); c.globalAlpha = 1 - f / .6; c.strokeStyle = '#fff'; c.shadowColor = '#b9d8ff'; c.shadowBlur = 18; c.lineWidth = 4; c.beginPath(); c.moveTo(px, py);
+    while (py < y - 8 && k++ < 40) { py = Math.min(y, py + (y + 10) / 9); px = x + (px - x) * .55 + Math.sin(scr.bolt.seed * 31 + k * 7) * 26 * (1 - py / Math.max(1, y)); c.lineTo(px, py); } c.lineTo(x, y); c.stroke(); c.restore(); } }
+  const ff = now - scr.flash; if (ff < .35) { c.fillStyle = `rgba(${scr.flashCol},${.55 * (1 - ff / .35)})`; c.fillRect(0, 0, W, H); }
+}

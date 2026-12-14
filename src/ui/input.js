@@ -7,6 +7,7 @@ import { cv, cam, view, sideWidth, sideHeight } from '../render/scene.js';
 import { poke } from '../render/fx.js';
 import { $, toast } from './dom.js';
 import { togglePanel, toggleFull } from './chrome.js';
+import { aim, aimClick, openBook, closeBook } from './powers.js';
 import { selectP } from './panels.js';
 import { saveWorld } from './save.js';
 import { toggleMap, closeMap } from './world-panel.js';
@@ -32,7 +33,11 @@ function personAt(sx, sy) {
   for (const p of G.people) { if (p.inside) continue; const d = (p.x * TS - wx) ** 2 + (p.y * TS - 18 - wy) ** 2; if (d < bd) { bd = d; best = p; } }
   return best;
 }
-function clickWorld(sx, sy) { const p = personAt(sx, sy); if (p) { selectP(p.id); poke(p); } else ui.sel = null; }
+function clickWorld(sx, sy) {
+  const p = personAt(sx, sy);
+  if (ui.aim) { const [wx, wy] = toWorld(sx, sy); aimClick(p, wx / TS, wy / TS); return; }
+  if (p) { selectP(p.id); poke(p); if (G.lord) G.lord.pokes = (G.lord.pokes || 0) + 1; } else ui.sel = null;
+}
 
 export function updateCamera(dt) {
   if (zoom.to != null) {
@@ -53,7 +58,8 @@ addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); ui.paused ? setSpeed(ui.speed || 1) : setSpeed(0); }
   else if ('12345'.includes(e.key) && e.key.length === 1) setSpeed([1, 2, 4, 8, 16][+e.key - 1]);
   else if (e.key === 'm' || e.key === 'M') toggleMap();
-  else if (e.key === 'Escape') { if (ui.map) closeMap(); ui.sel = null; ui.follow = null; }
+  else if (e.key === 'Escape') { if (ui.aim) { aim(null); return; } if (ui.book) { closeBook(); return; } if (ui.map) closeMap(); ui.sel = null; ui.follow = null; }
+  else if (e.key === 'b' || e.key === 'B') (ui.book ? closeBook() : openBook());
   else if (e.key === 'f' && ui.sel) ui.follow = ui.follow ? null : ui.sel;
   else if (e.key === 'h' || e.key === 'H') togglePanel();
   else if (e.key === 'F') toggleFull();
@@ -90,7 +96,8 @@ function endSkip() {
   ui.skip = null; $('skipbar').classList.remove('show');
   const yrs = ((G.T - s.start) / YEAR).toFixed(1);
   const txt = `Skipped ${yrs} years: ${G.stats.births - s.b0} births, ${G.stats.deaths - s.d0} deaths, population ${s.p0} → ${G.people.length}.`;
-  chron(txt, 'f1'); toast(txt); saveWorld();
+  if (G.T - s.start >= 50 * YEAR - DAY && G.lord) G.lord.bigSkip = 1;
+  chron(txt, 'f1'); toast(txt, '⏩'); saveWorld();
 }
 $('skipBtn').onclick = () => startSkip(+$('skipSel').value);
 $('skipCancel').onclick = endSkip;

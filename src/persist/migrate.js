@@ -5,7 +5,7 @@
 import { START_KNOWLEDGE } from '../data/knowledge.js';
 import { fillSkills } from '../sim/skills.js';
 
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 export const OLDEST_SUPPORTED = 2;
 
 // Fields that only exist while the game runs.
@@ -106,6 +106,13 @@ export const MIGRATIONS = {
     if (!Array.isArray(g.hist)) g.hist = [];
     if (g.set && !Array.isArray(g.set.mute)) g.set.mute = [];
     g.v = 11;
+    return g;
+  },
+  // 11 → 12 (Phase 10): the Lord's grace and powers, and the Book of Deeds (earned again as the world runs).
+  11(g) {
+    if (!g.lord) g.lord = { grace: g.shrineBuilt ? 20 : 0, last: {}, used: {}, count: 0, recent: [], log: [], pokes: 0, given: 0 };
+    if (!g.deeds) g.deeds = {};
+    g.v = 12;
     return g;
   },
 };
