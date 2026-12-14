@@ -4,7 +4,7 @@ A browser god game: a living island where every villager has its own mind. You a
 change the speed, skip time, and speak to one person at a time at the shrine. They tell the others what they
 *understood*, and decide for themselves what to believe.
 
-The plan, with progress: **[ROADMAP.md](ROADMAP.md)**.
+The plan, with progress: **[ROADMAP.md](ROADMAP.md)**. To pick the project up in a new chat: **[HANDOVER.md](HANDOVER.md)**.
 
 ## Play
 

@@ -1,0 +1,229 @@
+# NEW EARTH (Eden): handover
+
+Paste this into a new chat to pick the project up where we left off. The full details are in
+`ROADMAP.md` (every step, its results and a dated log). The code map is in `README.md`.
+
+## Where things are
+
+| What | Where |
+|---|---|
+| Repository | `crazytstylez93-bot/new-earth` on GitHub |
+| Branches | `claude/gifted-bohr-rnkxvk` (working branch, GitHub default) and `main` (same work, created when we merged) |
+| Playable page with AI minds | "Eden — a living world": https://claude.ai/artifact/UoymDf4GRZwvviyZ5iRR5t (private to the owner; artifact slug `e135f034-7fcf-4ce8-b646-f6ce19e8014b`). Updated to the Phase 7 build on 2026-12-14 |
+| Standalone file | `release/index.html` (about 330 KB). It opens in any browser, but outside claude.ai the villagers run on rules only, with no AI |
+| Plan and log | `ROADMAP.md` |
+| Code map and how to add things | `README.md` |
+
+## The game
+
+A browser god game. Villagers live on an island called Eden and each one has a mind of their own. The AI
+comes through the claude.ai artifact's `sample` capability. When the AI is not available, built-in rules
+run the villagers instead. The player is **The Lord**. The Lord can watch, change the speed and skip
+time, and speaks to one villager at a time at the shrine. That villager tells the others what they
+*understood*, and each person decides for themselves what to believe. Technology stops at the classical
+era: no gunpowder, printing or engines.
+
+## How we work (the owner's rules)
+
+- **Whole phases, not single steps.** Every report says what is still left: the phases and their steps.
+- **Every phase ends with:**
+  - the unit tests
+  - the browser checks on both builds
+  - 100-year runs over five seeds
+  - a "What was built" section and a log entry in `ROADMAP.md`
+  - a commit and push to the working branch
+- **Publishing:** ask before updating the claude.ai page.
+- **Rules from the owner so far:**
+  - a hut holds 1 to 8 people
+  - history should move slowly (feedback on Phase 2)
+  - villagers have light skin
+
+## Build and test
+
+```bash
+npm install
+```
+
+```bash
+node build.mjs                 # src/ → dist/index.html
+```
+
+```bash
+npm run -s release             # minified → release/index.html (this is what gets published)
+```
+
+```bash
+npm test                       # 105 unit tests (node --test tests/unit)
+```
+
+```bash
+node tests/sim.mjs --years 100 --seeds 1,2,3,4,5 --every 10 --lord 4
+```
+
+```bash
+node tests/e2e.mjs && node tests/e2e.mjs ../release/index.html
+```
+
+- **Simulation runs:** `tests/sim.mjs` runs the world headless, rules only. `--lord N` adds a stand-in Lord
+  who answers a prayer every N days.
+- **Browser checks:** `tests/e2e.mjs` runs 13 checks in headless Chromium and saves screenshots to
+  `tests/out/`.
+
+**Tech:**
+- The code is vanilla JS ES modules, bundled by esbuild into one HTML file.
+- The simulation never touches the page, so it runs in Node.
+- Random numbers come from the world seed.
+- A day is 1440 minutes and a year is 36 days.
+- Saves are versioned (now **version 11**) and migrated step by step, so even the original v2 saves still
+  load. They are kept in IndexedDB, with localStorage as a fallback.
+
+## Phases and what each one built
+
+All eight phases are done ✅.
+
+### Phase 0: Foundation (steps 0.1–0.8)
+- Committed the original single-file v2 game in `legacy/`. Its baseline: 10 people after 21 years.
+- Split it into modules in `src/`, built into one `dist/index.html`.
+- One registry for items, buildings, recipes and actions. Each entry lists the knowledge it requires.
+- Every villager has a list of what they know, and their AI prompt is built from it.
+- Saves got a version number and migrations, and moved to IndexedDB with localStorage as a fallback.
+- A headless 100-year test harness, unit tests, and browser checks.
+- First publish to the live page.
+
+### Phase 1: Survival without help (steps 1.1 and 6–12)
+- **Bugs the harness found, fixed:**
+  - people starved while the sheds were full
+  - finished buildings were re-created without end (246 fields)
+  - everyone lived in one hut
+  - pathfinding was 50× too slow
+  - births now follow how much food is stored
+- **Housing (1.1):** each hut has a household and at most 8 people. Couples move out, old parents move in,
+  and children are fostered by relatives when a family is too big. Empty huts are reused or fall into ruin.
+- **Settlement planner (6):** decides what to build, gives every adult a job from what the village needs,
+  and looks ahead to winter (food and wood).
+- **Food (7):** food spoils at its own rate and can be preserved by drying, smoking and salting. Clay jars
+  and salt.
+- **Skills and jobs (8):** 12 skills that grow with practice. New jobs: food keeper, healer, priest and
+  crafter.
+- **Health (9):** illnesses that spread, injuries, herbal medicine, and lifespans that grow with what the
+  village knows.
+- **Ecology (10):** herds breed and migrate, forests regrow, and fields wear out and recover.
+- **Disasters (11):** floods, droughts, wildfires, harsh winters, storms and famine.
+- **Children (12):** they learn by watching, at home and through play. Adults discover knowledge by
+  working.
+
+### Phase 2: Knowledge and research tree (steps 13–16)
+- **Knowledge lives in people.** It is taught and written down, and it is lost when the last person who
+  knows it dies.
+- **The tree:** 61 items (now 63) across the Wild, Stone Age, Neolithic, Bronze Age and Classical eras.
+  Each item has real effects.
+- **Discovery** comes by doing, by observing, by experiment (judged by the AI) and from the Lord's hints. A
+  hint that is too advanced becomes a myth.
+- **Knowledge tab.**
+- **Slower pace of history, after the owner's feedback:**
+  - Each era's ideas need the earlier ones to be settled into village life first.
+  - Bronze Age ideas need a chief and 30 people; Classical ones need a council and 60 people.
+  - The Lord's hints halve the wait.
+
+### Phase 3: Society (steps 17–23)
+- Houses (clans), lineage and inheritance, and reputation.
+- Leadership grows from the elders, to a chief, to a council. Group decisions are made once a day, with an
+  AI council mind.
+- Customs that become laws (written ones never fade). Theft, violence and cheating are judged, up to exile.
+- Barter and market days.
+- Feuds between houses.
+- **Culture:**
+  - a village language, and place names on the map
+  - stories that drift each time they are retold
+  - festivals, music and cave paintings
+- **Society tab.**
+
+### Phase 4: Faith as a system (steps 24–32)
+- Typed prayers to the Lord: grief, dispute, decision and world.
+- A faith judge reads what villagers take from the Lord's words.
+- Religions with a name, founder, holy place and teachings that drift until they are written as a holy
+  text.
+- Sects, prophets and false prophets. All of them still pray to the Lord.
+- Commandments that are kept according to faith.
+- Practice:
+  - worship and offerings
+  - mourning and pilgrimage
+  - blessings and rest days
+- Signs: events credited to the Lord or blamed on Him.
+- Altars, standing stones and temples.
+- A stronger devil, whose temptations depend on what the village knows.
+- **Faith tab.**
+- Villagers got light skin.
+
+### Phase 5: A vast world (steps 33–39)
+- **The world:** 81 × 81 regions around Eden, generated from the seed in 8 × 8 chunks, with biomes. The ores
+  are far away (obsidian, copper, amber, tin, iron and gold).
+- **Boats:**
+
+  | Boat | Carries | Reach |
+  |---|---|---|
+  | raft | 4 people | one stretch of shallow water |
+  | canoe | 6 people | two stretches |
+  | sail | 12 people | across open sea |
+  | galley | 30 people | far away |
+
+  Boats are built on the shore.
+- **Voyages:** to explore, fetch ore, trade and found colonies. The crew is away from the village and can
+  drown, get lost, get hurt or die in the wild.
+- **Two-level pathfinding.** Sea routes that are used often become sea roads.
+- **Fog of war as knowledge.** Lands are forgotten when the last person who saw them dies, unless the village
+  has maps. Lands are named in the village's own language.
+- **Ore unlocks metalworking.** Copper is struck into coins.
+- **Colonies** are simulated as numbers once a day. Each one has an altar and its people pray from afar.
+  Colonies can quarrel with Eden, raid it, become independent and trade with it. Sects may leave to found
+  their own colony.
+- **Roads** are worn by feet: trails, then paved roads.
+- **World map (M key) and World tab.**
+
+### Phase 6: AI at scale (steps 40–43)
+- **Tiered minds:**
+  - **key minds** (6 by default, set in Options) think with the AI at full pace;
+  - **aware minds** (the next 12) use it four times less often;
+  - everyone else is **routine** and runs on rules.
+
+  The Villager tab says which tier someone is in and why.
+- **Memory with importance (1–10).** The weakest and oldest memories are forgotten first.
+- **Yearly reflection.** It writes each person's life story; key people reflect with the AI and keep a
+  lesson.
+- **World judge for free-form actions.** Its effects come from a fixed menu and the game checks each one
+  before applying it (`sim/freeform.js`).
+- **AI budget.** All AI calls share one bucket that refills each minute (4–40 calls a minute, 12 by default),
+  with priorities: the Lord's words at the shrine always go through. When the budget is short, the rules
+  take over.
+
+### Phase 7: Following along (steps 44–46)
+- **A yearly record and a history book.** The book keeps important events for the whole game; the chronicle
+  only keeps its latest 500 lines.
+- **History tab:**
+  - graphs of people, births and deaths, knowledge, food, faith and colonists
+  - a crosshair readout and a table view under each graph
+  - the history book, filtered by kind of event
+- **Faith tab additions:** a family tree of faiths, followers over time, and a map of holy places. Faith
+  colours are checked for colour-blind readers.
+- **Filterable news.** Each news line has a kind. Options sets which kinds pop up, and the Chronicle and the
+  history book can be filtered by kind.
+
+## Results at the end (2026-12-14)
+
+- **Tests:** 105 unit tests and 13 browser checks pass on both builds.
+- **100-year runs** (five seeds, with the stand-in Lord answering every 4 days):
+  - every village survives
+  - four seeds reach 189–274 people
+  - seed 3 reached 51 in the Phase 6 run, against 202 before; no fault found, thought to be chance
+- **Sea age:**
+  - Sail and galleys belong to era 3–4, so they normally arrive after the first century.
+  - A test run that gave the village sail at year 35 reached 868 regions, 17 voyages, 10 finds, one colony
+    and trade with it by year 106.
+
+## Open threads and things to watch
+
+- Seed 3 grew more slowly after year 40 in the Phase 6 run. Thought to be chance, but not proved.
+- **Wood:** after about 90 years the biggest villages cut the forest faster than it regrows.
+- **Thirst:** a few thirst deaths were seen once at about 490 people and have not been reproduced.
+- **Speed:** long runs with 450+ people get slow.
+- **Ideas for later:** none planned yet. Anything new would become Phase 8 in `ROADMAP.md`.
