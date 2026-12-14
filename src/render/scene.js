@@ -8,6 +8,8 @@ import { byType } from '../world/objects.js';
 import { terrain } from './terrain.js';
 import { RS, LEAF, drawObj, drawPerson, drawAnimal, drawDevil, bubble, drawBoat } from './sprites.js';
 import { roadLvl, roadInfo } from '../sim/roads.js';
+import { drawGround } from './village.js';
+import { villageKnows } from '../sim/tech.js';
 import { drawFx, tickFx, hop, pokeLine, popScale, mood, shakeOffset, drawScreenFx } from './fx.js';
 
 const mr = Math.random, mrr = (a, b) => a + mr() * (b - a);   // visual randomness only
@@ -46,6 +48,8 @@ export function render(now){
   cx.drawImage(terrain.canvas,0,0);
   {const s0=G._si,s1=(s0+1)%4,f=G._sf;cx.globalAlpha=1-f;cx.drawImage(terrain.seasons[s0],0,0,W*TS,H*TS);if(f>0){cx.globalAlpha=f;cx.drawImage(terrain.seasons[s1],0,0,W*TS,H*TS)}cx.globalAlpha=1}
   if(roadInfo.trails||roadInfo.roads)cx.drawImage(roadCanvas(),0,0);
+  drawGround(cx,tm,[vx0,vx1,vy0,vy1]);   // the square and the walls (Phase 13)
+  RS.SMOKE=G.tmp<12||(G.set.night&&nightAmt(G.T)>.3);RS.FENCE=villageKnows('domestication');
   // water shimmer
   cx.strokeStyle='rgba(255,255,255,.35)';cx.lineWidth=1.5;
   const tx0=Math.max(0,Math.floor(vx0/TS)),tx1=Math.min(W-1,Math.floor(vx1/TS)),ty0=Math.max(0,Math.floor(vy0/TS)),ty1=Math.min(H-1,Math.floor(vy1/TS));

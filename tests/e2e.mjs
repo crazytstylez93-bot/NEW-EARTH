@@ -376,6 +376,39 @@ const years = (pg, n) => pg.evaluate(n => { const E = __eden, G = E.G, end = G.T
   await ctx.close();
 }
 
+// 8. Phase 13: the village grows visibly. Cottages, tiled houses, a well and walls are drawn, and the History tab
+// shows the village then and now.
+{
+  const ctx = await browser.newContext();
+  const pg = await page(ctx);
+  await check('village grows: better homes, a well and walls are drawn; History shows then and now', async () => {
+    await pg.click('#newBtn');
+    await pg.waitForFunction(() => __eden.G);
+    await years(pg, 1);
+    await pg.evaluate(() => {
+      const E = __eden, G = E.G, sh = G.shrinePos, huts = G.objs.filter(o => o.type === 'hut');
+      huts.forEach((h, i) => { h.lvl = i % 3; });
+      E.dev.addObj('well', sh.x + 3, sh.y + 5); E.dev.addObj('gate', sh.x, sh.y + 12);
+      G.society.stage = 1;
+    });
+    await pg.waitForTimeout(800);                                    // a few frames with the new sprites
+    await pg.screenshot({ path: shot('e2e-village.png') });
+    await pg.click('#tabs [data-t=his]');
+    await pg.waitForSelector('#thenNow');
+    const max = +(await pg.getAttribute('#tnYear', 'max'));
+    assert.ok(max >= 1, 'a picture from year 1 and one of now');
+    assert.match(await pg.textContent('#tnCap'), /Now, year \d+ · \d+ people · \d+ homes .*walled/);
+    const inked = () => pg.evaluate(() => { const c = document.getElementById('thenNow'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; });
+    assert.ok(await inked() > 1000, 'the village is drawn');
+    await pg.fill('#tnYear', '0');
+    await pg.dispatchEvent('#tnYear', 'input');
+    assert.match(await pg.textContent('#tnCap'), /^Year 1\b/);
+    await pg.screenshot({ path: shot('e2e-thennow.png') });
+    assert.deepEqual(pg.errors, []);
+  });
+  await ctx.close();
+}
+
 await browser.close();
 const failed = results.filter(r => r[0] === 'FAIL').length;
 console.log(`\n${results.length - failed}/${results.length} passed`);

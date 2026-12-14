@@ -16,6 +16,7 @@ import { runAct } from './actions.js';
 import { endConvo } from '../ai/shrine.js';
 import { cut } from './tech.js';
 import { rulePlans } from './work.js';
+import { homeLevel } from './growth.js';
 import { PROJECTS } from '../data/society.js';
 
 export function prayerText(p) {
@@ -250,7 +251,7 @@ export function updatePerson(p, dt) {
     return;
   }
   if (p.asleep) {
-    const gain = (p.cur && p.cur.inhome ? 10 : 6) * (T < p.dreadUntil ? .55 : 1);
+    const gain = (p.cur && p.cur.inhome ? 10 * homeLevel(p).sleep : 6) * (T < p.dreadUntil ? .55 : 1);   // a better home rests better (Phase 13)
     p.needs.energy = Math.min(100, p.needs.energy + gain * hrs); p.health = Math.min(maxH, p.health + .3 * hrs);
     const crit = p.needs.thirst < 8 || p.needs.food < 6;
     if (crit || p.needs.energy >= 96 || (p.needs.energy >= 60 && !isNight(T))) { p.asleep = false; p.cur = null; p.kneel = false; p.inside = 0; }

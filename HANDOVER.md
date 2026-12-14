@@ -53,7 +53,7 @@ npm run -s release             # minified → release/index.html (this is what g
 ```
 
 ```bash
-npm test                       # 142 unit tests (node --test tests/unit)
+npm test                       # 149 unit tests (node --test tests/unit)
 ```
 
 ```bash
@@ -65,8 +65,9 @@ node tests/e2e.mjs && node tests/e2e.mjs ../release/index.html
 ```
 
 - **Simulation runs:** `tests/sim.mjs` runs the world headless, rules only. `--lord N` adds a stand-in Lord
-  who answers a prayer every N days; `--powers N` lets them look every N days for a reason to work a miracle.
-- **Browser checks:** `tests/e2e.mjs` runs 17 checks in headless Chromium and saves screenshots to
+  who answers a prayer every N days; `--powers N` lets them look every N days for a reason to work a miracle;
+  `--teach k1,k2@Y` gives every adult that knowledge at year Y; `--saveat Y1,Y2` writes saves to `tests/out/`.
+- **Browser checks:** `tests/e2e.mjs` runs 18 checks in headless Chromium and saves screenshots to
   `tests/out/`.
 
 **Tech:**
@@ -74,12 +75,12 @@ node tests/e2e.mjs && node tests/e2e.mjs ../release/index.html
 - The simulation never touches the page, so it runs in Node.
 - Random numbers come from the world seed.
 - A day is 1440 minutes and a year is 36 days.
-- Saves are versioned (now **version 13**) and migrated step by step, so even the original v2 saves still
+- Saves are versioned (now **version 14**) and migrated step by step, so even the original v2 saves still
   load. They are kept in IndexedDB, with localStorage as a fallback.
 
 ## Phases and what each one built
 
-Phases 0–12 are done ✅. Phase 13 is planned (the village grows visibly).
+Phases 0–13 are done ✅. Nothing further is planned yet.
 
 ### Phase 0: Foundation (steps 0.1–0.8)
 - Committed the original single-file v2 game in `legacy/`. Its baseline: 10 people after 21 years.
@@ -257,9 +258,25 @@ Phases 0–12 are done ✅. Phase 13 is planned (the village grows visibly).
 - **Marketplace** with the knowledge of markets; a Trade section in the Village tab; camps on the world map; five
   trade deeds (51 in all). Code: `src/sim/market.js`, camps in `src/sim/explore.js`, data in `src/data/world.js`.
 
-## Results at the end (2026-12-14, after Phase 12)
+### Phase 13: The village grows visibly (steps 65–68)
+- **Homes improve** with what the village knows: with mud brick the oldest huts are rebuilt as cottages, with the
+  kiln as tiled houses (built beside the old hut; the family moves in and the hut comes down). Better homes rest
+  people better and keep illness away. Still at most 8 people a home.
+- **Wells** among the houses (people drink there), **walls with a gatehouse** (raids a third as likely), a paved
+  **square** around the shrine once there are leaders.
+- **Looks:** brick and tiles, glowing windows, chimney smoke, gardens, fences round the fields, the wall ring.
+- **Then and now:** a picture of the village every ten years, with a slider in the History tab. Six deeds (57 in
+  all). Code: `src/sim/growth.js`, `src/render/village.js`, levels in `HOME_LEVELS` (`src/data/registry.js`).
+- Fixed on the way: nobody walks to a building site they cannot supply (a site waiting for clay with nobody who
+  knows pottery stopped a test village from farming); nothing may be built that shuts a pocket of ground in, of
+  any size (a 24-tile pocket closed by a new house killed ten people by thirst in a test run).
 
-- **Tests:** 142 unit tests and 17 browser checks pass on both builds.
+## Results at the end (2026-12-14, after Phase 13)
+
+- **Tests:** 149 unit tests and 18 browser checks pass on both builds.
+- **Phase 13 runs** (five seeds, 100 years, with powers): all survive with 67–159 people, no deaths from hunger,
+  thirst or cold. With pottery, mud brick, kiln and walls taught at year 50 (`--teach`): all survive with 49–175
+  people, every home a tiled house, 2–5 wells, four villages walled.
 - **Phase 12 runs** (five seeds, 100 years, with powers): all survive with 67–156 people; 2–5 work camps each;
   one hunger death in all five.
   A 135-year run (seed 1) brought 3,960 wood from timber camps after year 105; the forest stays full, the sheds
@@ -282,6 +299,8 @@ Phases 0–12 are done ✅. Phase 13 is planned (the village grows visibly).
 - **Wood in the sheds** is low at the end of each winter in villages of 250+ (the forest itself stays full). Since
   Phase 12 timber camps bring wood from over the water, but at 300–400 people the sheds still run low at times.
   The five 100-year runs had 2 deaths from cold in all; it is the thing to watch.
-- **Planned next** (the owner's list after Phase 9): Phase 13 the village grows visibly (houses, stone, a
-  temple, walls).
-- The live page still runs the Phase 8 build; ask the owner before publishing a newer one.
+- **Mud brick comes late.** In the five 100-year runs no village learns mud brick before year 100, so the new
+  homes, wells and walls show in the second century (or sooner if the Lord teaches it). `--teach` in
+  `tests/sim.mjs` tries them earlier.
+- **Nothing more is planned.** The owner's list after Phase 9 (ideas 1, 2, 3, 5, 6) is done as Phases 10–13.
+- The live page still runs the Phase 8 build; ask the owner before publishing a newer one (Phases 9–13 are not on it).

@@ -11,6 +11,7 @@ import { afterWork } from './work.js';
 import { skillFor } from './skills.js';
 import { KNOWLEDGE } from '../data/knowledge.js';
 import { cut } from './tech.js';
+import { homeLevel } from './growth.js';
 import { nearbyPeople } from './people.js';
 
 export const ILLNESSES = {
@@ -97,6 +98,7 @@ export function dailyHealth() {
   for (const p of G.people) {
     let ch = .0012 * cut('illness') * (winter ? 2.5 : 1) * ((crowd.get(p.home) || 0) > 6 ? 1.5 : 1) * (p.health < 50 || p.needs.food < 25 ? 2 : 1);
     if (age(p) < 3 || age(p) > 60) ch *= 1.5;
+    ch *= homeLevel(p).ill;                       // brick walls and a tiled roof keep illness away (Phase 13)
     if (rnd() < ch) {
       const kind = winter ? pick(['cough', 'cough', 'fever']) : pick(['fever', 'flux', 'cough']);
       if (catchIll(p, kind) && !G.firsts['ill_' + kind]) { G.firsts['ill_' + kind] = 1; chron(`${p.name} fell ill with ${ILLNESSES[kind].name}. It is the first time the village has seen it.`, 'd1'); }

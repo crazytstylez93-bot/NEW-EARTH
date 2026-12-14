@@ -19,6 +19,7 @@ import { householdsNeedingHuts } from './housing.js';
 import { canBuild, createSite, pickSite, siteWorkPlan } from './sites.js';
 import { foodYears, foodBalance } from './food.js';
 import { PROJECTS } from '../data/society.js';
+import { planGrowth, bestHomeFor } from './growth.js';
 import { treeCap } from './ecology.js';
 
 const ADULT = 16, OLD = 65;
@@ -71,12 +72,12 @@ function planBuildings(v) {
   const pop = G.people.length, season = seasonIdx(G.T), sh = G.shrinePos;
   if (someoneCanBuild('hut')) {
     const groups = householdsNeedingHuts();
-    const hs = openSites('hut'), maxOpen = Math.max(3, Math.ceil(pop / 25));
-    const covered = new Set(); for (const s of hs) for (const id of s.forIds) covered.add(id);
+    const hs = openSites('hut').filter(s => !s.replaces), maxOpen = Math.max(3, Math.ceil(pop / 25));   // rebuilding a home (Phase 13) is not a new hut
+    const covered = new Set(); for (const s of openSites('hut')) for (const id of s.forIds) covered.add(id);
     for (const g of groups) {
       if (hs.length >= maxOpen) break;
       if (g.some(id => covered.has(id))) continue;
-      const s = createSite('hut', g, sh.x + rr(-6, 6), sh.y + rr(2, 9)); if (s) hs.push(s);
+      const s = bestHomeFor(createSite('hut', g, sh.x + rr(-6, 6), sh.y + rr(2, 9))); if (s) hs.push(s);
     }
   }
   // Fires: one for every ten people up to 150, then one for every 25 more (a big village shares its fires; Phase 8:
@@ -90,6 +91,7 @@ function planBuildings(v) {
   }
   const stor = (byType.storage || []).length + openSites('storage').length;
   if (someoneCanBuild('storage') && pop >= 4 && stor < Math.ceil(pop / 15) && !openSites('storage').length) createSite('storage', [], sh.x + rr(-5, 5), sh.y + rr(3, 7));
+  planGrowth(v);   // better homes, wells, walls (Phase 13)
   // A marketplace once the village knows markets and is big enough to need one (Phase 12).
   if (someoneCanBuild('market') && pop >= 30 && !(byType.market || []).length && !openSites('market').length) createSite('market', [], sh.x + rr(5, 9), sh.y + rr(-3, 3));
   // Fields: at least one for every four people, more while the harvest does not cover what is eaten

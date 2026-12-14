@@ -117,6 +117,8 @@ body.nopanel #top{right:12px}
 .pr small{color:var(--mut)}
 .ev{font-size:12.5px;margin:4px 0;color:#dbe7dc}.ev time{color:var(--mut);font-size:11px;margin-right:6px}
 .ev.b1{color:var(--grn)}.ev.d1{color:#ff9a8c}.ev.f1{color:var(--acc)}.ev.dv{color:#c58bff}.ev.pk{color:var(--pink)}.ev.tk{color:#9fb3a3}
+/* then and now (Phase 13) */
+#thenNow{width:100%;height:auto;border-radius:12px;background:#1d4f86;display:block;margin:6px 0}#tnYear{width:100%}
 /* trade (Phase 12) */
 .prices{display:flex;flex-wrap:wrap;gap:5px}.price{font-size:12px;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
 .price b{font-weight:600;margin-right:3px}.price.short{background:rgba(255,120,100,.18);border-color:rgba(255,120,100,.45)}.price.plenty{background:rgba(110,210,120,.16);border-color:rgba(110,210,120,.4)}
@@ -409,9 +411,9 @@ body.nopanel #deedBanner{left:50%}
   var clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   var esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   function hash2(x, y) {
-    let h2 = x * 374761393 + y * 668265263 | 0;
-    h2 = Math.imul(h2 ^ h2 >>> 13, 1274126177);
-    return ((h2 ^ h2 >>> 16) >>> 0) / 4294967296;
+    let h3 = x * 374761393 + y * 668265263 | 0;
+    h3 = Math.imul(h3 ^ h3 >>> 13, 1274126177);
+    return ((h3 ^ h3 >>> 16) >>> 0) / 4294967296;
   }
 
   // src/core/time.js
@@ -432,18 +434,18 @@ body.nopanel #deedBanner{left:50%}
   var sunrise = (t) => 12 - sunHalf(t);
   var sunset = (t) => 12 + sunHalf(t);
   var isNight = (t) => {
-    const h2 = hf(t);
-    return h2 < sunrise(t) - 0.3 || h2 > sunset(t) + 0.8;
+    const h3 = hf(t);
+    return h3 < sunrise(t) - 0.3 || h3 > sunset(t) + 0.8;
   };
   function temperature(t) {
     return 11 + 13 * Math.cos(2 * Math.PI * (doyOf(t) - 13.5) / YD) - (isNight(t) ? 6 : 0) + 2 * Math.sin((hf(t) - 9) / 24 * 2 * Math.PI);
   }
   function nightAmt(t) {
-    const h2 = hf(t), sr = sunrise(t), ss = sunset(t);
-    if (h2 >= sr + 1 && h2 <= ss - 1) return 0;
-    if (h2 < sr - 1 || h2 > ss + 1) return 1;
-    if (h2 < sr + 1) return clamp((sr + 1 - h2) / 2, 0, 1);
-    return clamp((h2 - (ss - 1)) / 2, 0, 1);
+    const h3 = hf(t), sr = sunrise(t), ss = sunset(t);
+    if (h3 >= sr + 1 && h3 <= ss - 1) return 0;
+    if (h3 < sr - 1 || h3 > ss + 1) return 1;
+    if (h3 < sr + 1) return clamp((sr + 1 - h3) / 2, 0, 1);
+    return clamp((h3 - (ss - 1)) / 2, 0, 1);
   }
 
   // src/state.js
@@ -747,7 +749,7 @@ body.nopanel #deedBanner{left:50%}
   }
 
   // src/persist/migrate.js
-  var SAVE_VERSION = 13;
+  var SAVE_VERSION = 14;
   var OLDEST_SUPPORTED = 2;
   var TRANSIENT_WORLD = ["pmap", "_sf", "_si"];
   var TRANSIENT_PERSON = ["aiBusy"];
@@ -768,14 +770,14 @@ body.nopanel #deedBanner{left:50%}
     // sorted out by sim/housing.js once the world runs.
     3(g) {
       const yr = 36 * 1440, age2 = (p) => (g.T - p.born) / yr;
-      for (const h2 of g.objs) {
-        if (h2.type !== "hut" || Array.isArray(h2.owners)) continue;
-        const adults2 = g.people.filter((p) => p.home === h2.id && age2(p) >= 16).sort((a, b) => a.born - b.born);
-        h2.owners = [];
+      for (const h3 of g.objs) {
+        if (h3.type !== "hut" || Array.isArray(h3.owners)) continue;
+        const adults2 = g.people.filter((p) => p.home === h3.id && age2(p) >= 16).sort((a, b) => a.born - b.born);
+        h3.owners = [];
         if (adults2[0]) {
-          h2.owners.push(adults2[0].id);
+          h3.owners.push(adults2[0].id);
           const q = adults2.find((p) => p.id === adults2[0].partner);
-          if (q) h2.owners.push(q.id);
+          if (q) h3.owners.push(q.id);
         }
       }
       g.v = 4;
@@ -872,6 +874,12 @@ body.nopanel #deedBanner{left:50%}
     12(g) {
       if (g.world && !g.world.camps) g.world.camps = {};
       g.v = 13;
+      return g;
+    },
+    // 13 → 14 (Phase 13): pictures of the village every ten years (from now on).
+    13(g) {
+      if (!Array.isArray(g.snaps)) g.snaps = [];
+      g.v = 14;
       return g;
     }
   };
@@ -984,8 +992,8 @@ body.nopanel #deedBanner{left:50%}
       seaDist[i] = 0;
       q.push(i);
     }
-    for (let h2 = 0; h2 < q.length; h2++) {
-      const i = q[h2], x = i % W, y = i / W | 0;
+    for (let h3 = 0; h3 < q.length; h3++) {
+      const i = q[h3], x = i % W, y = i / W | 0;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const nx = x + dx, ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
@@ -1124,6 +1132,25 @@ body.nopanel #deedBanner{left:50%}
       doc: "stalls where goods change hands; market days are held here and prices are called out",
       init: () => ({})
     },
+    // The village grows (Phase 13): a well among the houses, and a gatehouse when the village is walled.
+    well: {
+      label: "Well",
+      article: "a well",
+      cost: { stone: 8, wood: 2 },
+      time: 360,
+      requires: ["mudbrick"],
+      doc: "water in the middle of the village: nobody has to walk to the river to drink",
+      init: () => ({})
+    },
+    gate: {
+      label: "Gatehouse",
+      article: "a gatehouse and walls",
+      cost: { stone: 30, wood: 10 },
+      time: 1200,
+      requires: ["walls"],
+      doc: "walls of brick and stone around the village, with a gate: raiders think twice",
+      init: () => ({})
+    },
     temple: {
       label: "Temple",
       article: "a stone temple",
@@ -1135,6 +1162,11 @@ body.nopanel #deedBanner{left:50%}
       init: () => ({ offer: 0 })
     }
   };
+  var HOME_LEVELS = [
+    { label: "hut", article: "a hut", sleep: 1, ill: 1 },
+    { label: "cottage", article: "a mud-brick cottage", know: "mudbrick", cost: { clay: 6, wood: 4, stone: 2 }, sleep: 1.15, ill: 0.8 },
+    { label: "tiled house", article: "a house of fired brick with a tiled roof", know: "kiln", cost: { clay: 10, wood: 4, stone: 6 }, sleep: 1.3, ill: 0.6 }
+  ];
   var RECIPES = {
     spear: { label: "spear", in: { wood: 2, stone: 1 }, out: { spear: 1 }, time: 40, requires: ["spear"], unique: true },
     jar: { label: "clay jar", in: { clay: 2, wood: 1 }, out: { jar: 1 }, time: 50, requires: ["pottery"] }
@@ -1178,14 +1210,14 @@ body.nopanel #deedBanner{left:50%}
     return stock / need;
   }
   function recordFood() {
-    const h2 = G.foodHist || (G.foodHist = []);
-    if (h2.length && G.T - h2[h2.length - 1].t < SAMPLE) return;
-    h2.push({ t: G.T, v: Math.round(stockAndNeed().stock) });
-    while (h2.length > 9) h2.shift();
+    const h3 = G.foodHist || (G.foodHist = []);
+    if (h3.length && G.T - h3[h3.length - 1].t < SAMPLE) return;
+    h3.push({ t: G.T, v: Math.round(stockAndNeed().stock) });
+    while (h3.length > 9) h3.shift();
   }
   function foodBalance() {
-    const h2 = G.foodHist || [];
-    const old = h2.find((e) => G.T - e.t >= YEAR - 1);
+    const h3 = G.foodHist || [];
+    const old = h3.find((e) => G.T - e.t >= YEAR - 1);
     if (!old || !G.people.length) return null;
     const { stock, need } = stockAndNeed();
     const years2 = (G.T - old.t) / YEAR;
@@ -1318,12 +1350,12 @@ body.nopanel #deedBanner{left:50%}
       o.fruit = 0;
       o.berries = 0;
     }
-    for (const h2 of (byType.hut || []).slice()) if (Math.hypot(h2.x - c.x, h2.y - c.y) <= R3 && rnd() < 0.3) {
-      for (const p of G.people) if (p.home === h2.id) {
+    for (const h3 of (byType.hut || []).slice()) if (Math.hypot(h3.x - c.x, h3.y - c.y) <= R3 && rnd() < 0.3) {
+      for (const p of G.people) if (p.home === h3.id) {
         remember(p, "The fire burned our hut down.");
         p.urgent = true;
       }
-      delObj(h2);
+      delObj(h3);
       huts2++;
     }
     chron(`The fire burned ${burnt} trees${huts2 ? ` and ${huts2} hut${huts2 > 1 ? "s" : ""}` : ""}.`, "d1");
@@ -1379,9 +1411,9 @@ body.nopanel #deedBanner{left:50%}
   var coldWorld = null;
   var coldNear = true;
   function fireWanted() {
-    const h2 = Math.floor(G.T / 60);
-    if (h2 !== coldT || coldWorld !== G) {
-      coldT = h2;
+    const h3 = Math.floor(G.T / 60);
+    if (h3 !== coldT || coldWorld !== G) {
+      coldT = h3;
       coldWorld = G;
       coldNear = seasonIdx(G.T) >= 2;
       for (let k = 0; k <= 8 && !coldNear; k++) if (temperature(G.T + k * 360) + tempMod() < 6) coldNear = true;
@@ -1412,8 +1444,8 @@ body.nopanel #deedBanner{left:50%}
   }
   function leadsOut(x, y, need = 24) {
     const seen = /* @__PURE__ */ new Set([y * W + x]), q = [[x, y]];
-    for (let h2 = 0; h2 < q.length; h2++) {
-      const [cx2, cy] = q[h2];
+    for (let h3 = 0; h3 < q.length; h3++) {
+      const [cx2, cy] = q[h3];
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;
         const nx = cx2 + dx, ny = cy + dy, k = ny * W + nx;
@@ -1428,17 +1460,32 @@ body.nopanel #deedBanner{left:50%}
   function keepsWaysOpen(x, y) {
     const i = y * W + x, was = occ[i];
     occ[i] = -1;
-    let ok = true;
-    for (let dy = -1; dy <= 1 && ok; dy++) for (let dx = -1; dx <= 1; dx++) {
-      if ((dx || dy) && walk(x + dx, y + dy) && !leadsOut(x + dx, y + dy)) {
-        ok = false;
-        break;
-      }
-    }
+    const around = [];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && walk(x + dx, y + dy)) around.push((y + dy) * W + x + dx);
+    const ok = around.length < 2 || joined(around);
     occ[i] = was;
     return ok;
   }
-  var boxedIn = (x, y) => !leadsOut(x, y, 2);
+  var stamp = new Int32Array(W * H);
+  var stampN = 0;
+  function joined(keys) {
+    const want = new Set(keys.slice(1)), q = [keys[0]];
+    stampN++;
+    stamp[keys[0]] = stampN;
+    for (let h3 = 0; h3 < q.length; h3++) {
+      const k = q[h3], cx2 = k % W, cy = k / W | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = cx2 + dx, ny = cy + dy, nk = ny * W + nx;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || stamp[nk] === stampN || !walk(nx, ny) || dx && dy && (!walk(nx, cy) || !walk(cx2, ny))) continue;
+        stamp[nk] = stampN;
+        if (want.delete(nk) && !want.size) return true;
+        q.push(nk);
+      }
+    }
+    return false;
+  }
+  var boxedIn = (x, y) => !leadsOut(x, y, 400);
   function findSite(kind, ax, ay) {
     if (kind === "boat") {
       const boats = (byType.boat || []).concat((byType.site || []).filter((s) => s.kind === "boat"));
@@ -1889,11 +1936,11 @@ body.nopanel #deedBanner{left:50%}
   var ADULT = 16;
   var ELDER = 55;
   var hutOf = (p) => {
-    const h2 = objById.get(p.home);
-    return h2 && h2.type === "hut" ? h2 : null;
+    const h3 = objById.get(p.home);
+    return h3 && h3.type === "hut" ? h3 : null;
   };
-  var residents = (h2) => G.people.filter((p) => p.home === h2.id);
-  var isOwner = (p, h2) => !!h2 && (h2.owners || []).includes(p.id);
+  var residents = (h3) => G.people.filter((p) => p.home === h3.id);
+  var isOwner = (p, h3) => !!h3 && (h3.owners || []).includes(p.id);
   function guardianOf(p) {
     const f = personById(p.fosteredBy);
     if (f && f.alive && hutOf(f)) return f;
@@ -1902,46 +1949,46 @@ body.nopanel #deedBanner{left:50%}
     return ps.find((q) => hutOf(q)) || ps[0] || (c && c.alive ? c : null);
   }
   var family = (p, q) => p.partner === q.id || kinship(p, q) > 0;
-  var addOwner = (h2, p) => {
-    h2.owners = h2.owners || [];
-    if (!h2.owners.includes(p.id)) h2.owners.push(p.id);
+  var addOwner = (h3, p) => {
+    h3.owners = h3.owners || [];
+    if (!h3.owners.includes(p.id)) h3.owners.push(p.id);
   };
-  var familyOfHousehold = (p, h2) => (h2.owners || []).some((id) => {
+  var familyOfHousehold = (p, h3) => (h3.owners || []).some((id) => {
     const o = personById(id);
     return o && (o === p || family(p, o));
   });
-  function leavePriority(p, h2) {
-    if (isOwner(p, h2) || age(p) < ADULT) return Infinity;
-    if (!familyOfHousehold(p, h2)) return 0;
+  function leavePriority(p, h3) {
+    if (isOwner(p, h3) || age(p) < ADULT) return Infinity;
+    if (!familyOfHousehold(p, h3)) return 0;
     if (p.partner) return 1;
-    const owners = (h2.owners || []).map(personById).filter(Boolean);
+    const owners = (h3.owners || []).map(personById).filter(Boolean);
     const isElder = owners.some((o) => o.parents.includes(p.id));
     if (isElder) return 3;
     return 2 - Math.min(0.99, age(p) / 1e3);
   }
-  function evictable(h2, list) {
-    return (list || residents(h2)).filter((p) => leavePriority(p, h2) < Infinity);
+  function evictable(h3, list) {
+    return (list || residents(h3)).filter((p) => leavePriority(p, h3) < Infinity);
   }
   function roomForBaby(f) {
-    const h2 = hutOf(f);
-    if (!h2) return true;
-    const rs = residents(h2), expecting = rs.filter((p) => p.preg).length;
+    const h3 = hutOf(f);
+    if (!h3) return true;
+    const rs = residents(h3), expecting = rs.filter((p) => p.preg).length;
     const over = rs.length + expecting + 1 - HUT_CAP;
-    return over <= 0 || evictable(h2, rs).length >= over;
+    return over <= 0 || evictable(h3, rs).length >= over;
   }
-  function moveTo(p, h2, why) {
-    if (p.home === h2.id) return;
-    p.home = h2.id;
+  function moveTo(p, h3, why) {
+    if (p.home === h3.id) return;
+    p.home = h3.id;
     p.inside = 0;
-    const own = (h2.owners || []).map(personById).filter(Boolean);
-    const whose = isOwner(p, h2) ? "my own hut" : own.length ? `${own.map((o) => o.name).join(" and ")}'s hut` : "an empty hut";
+    const own = (h3.owners || []).map(personById).filter(Boolean);
+    const whose = isOwner(p, h3) ? "my own hut" : own.length ? `${own.map((o) => o.name).join(" and ")}'s hut` : "an empty hut";
     remember(p, `I moved into ${whose}${why ? " " + why : ""}.`);
   }
-  function leave(p, h2) {
+  function leave(p, h3) {
     p.home = 0;
     p.inside = 0;
-    p.leftHut = { id: h2.id, t: G.T };
-    if (h2.owners) h2.owners = h2.owners.filter((id) => id !== p.id);
+    p.leftHut = { id: h3.id, t: G.T };
+    if (h3.owners) h3.owners = h3.owners.filter((id) => id !== p.id);
     remember(p, "There is no room for me in the hut any more. I need a home of my own.");
     p.urgent = true;
   }
@@ -1951,29 +1998,29 @@ body.nopanel #deedBanner{left:50%}
       for (const p of G.people) if (p.home) p.home = 0;
       return;
     }
-    const count = new Map(huts2.map((h2) => [h2.id, 0]));
+    const count = new Map(huts2.map((h3) => [h3.id, 0]));
     for (const p of G.people) {
       if (p.home && !count.has(p.home)) p.home = 0;
       if (p.home) count.set(p.home, count.get(p.home) + 1);
     }
-    const room = (h2) => HUT_CAP - count.get(h2.id);
-    const move = (p, h2, why) => {
+    const room = (h3) => HUT_CAP - count.get(h3.id);
+    const move = (p, h3, why) => {
       if (p.home) count.set(p.home, count.get(p.home) - 1);
-      count.set(h2.id, count.get(h2.id) + 1);
-      moveTo(p, h2, why);
+      count.set(h3.id, count.get(h3.id) + 1);
+      moveTo(p, h3, why);
     };
-    for (const h2 of huts2) {
-      h2.owners = (h2.owners || []).filter((id) => {
+    for (const h3 of huts2) {
+      h3.owners = (h3.owners || []).filter((id) => {
         const o = personById(id);
-        return o && o.home === h2.id;
+        return o && o.home === h3.id;
       });
-      if (!h2.owners.length) {
-        const adults2 = residents(h2).filter((p) => age(p) >= ADULT).sort((a, b) => age(b) - age(a));
-        if (adults2.length) h2.owners = [adults2[0].id];
+      if (!h3.owners.length) {
+        const adults2 = residents(h3).filter((p) => age(p) >= ADULT).sort((a, b) => age(b) - age(a));
+        if (adults2.length) h3.owners = [adults2[0].id];
       }
-      for (const id of h2.owners.slice()) {
+      for (const id of h3.owners.slice()) {
         const q = personById(personById(id).partner);
-        if (q && q.home === h2.id) addOwner(h2, q);
+        if (q && q.home === h3.id) addOwner(h3, q);
       }
     }
     for (const p of G.people) {
@@ -1993,7 +2040,7 @@ body.nopanel #deedBanner{left:50%}
       const q = personById(p.partner);
       if (!q || q.id < p.id || p.home === q.home || age(p) < ADULT || age(q) < ADULT) continue;
       const hp = hutOf(p), hq = hutOf(q);
-      const canJoin = (h2) => room(h2) > 0 || evictable(h2).length > 0;
+      const canJoin = (h3) => room(h3) > 0 || evictable(h3).length > 0;
       if (isOwner(p, hp) && canJoin(hp)) {
         move(q, hp, "to live with " + p.name);
         addOwner(hp, q);
@@ -2007,61 +2054,61 @@ body.nopanel #deedBanner{left:50%}
       if (hp && room(hp) > 0) move(q, hp, "to live with " + p.name);
       else if (hq && room(hq) > 0) move(p, hq, "to live with " + q.name);
     }
-    const recentlyLeft = (p, h2) => p.leftHut && p.leftHut.id === h2.id && G.T - p.leftHut.t < 2 * DAY;
+    const recentlyLeft = (p, h3) => p.leftHut && p.leftHut.id === h3.id && G.T - p.leftHut.t < 2 * DAY;
     for (const p of G.people) {
       if (p.home || age(p) < ADULT) continue;
       const q = personById(p.partner), party = q && !q.home ? [p, q] : [p];
-      const fits = (h2) => room(h2) >= party.length && !recentlyLeft(p, h2);
-      const empty = huts2.find((h2) => count.get(h2.id) === 0 && fits(h2));
+      const fits = (h3) => room(h3) >= party.length && !recentlyLeft(p, h3);
+      const empty = huts2.find((h3) => count.get(h3.id) === 0 && fits(h3));
       if (empty) {
         empty.owners = party.map((x) => x.id);
         party.forEach((x) => move(x, empty, ""));
         continue;
       }
-      const owned = huts2.filter((h2) => fits(h2) && h2.owners.length);
-      const ownersOf = (h2) => h2.owners.map(personById).filter(Boolean);
-      const kids = (h2) => ownersOf(h2).some((o) => o.parents.includes(p.id));
-      const fam = (h2) => ownersOf(h2).some((o) => family(p, o));
-      const friend = (h2) => ownersOf(h2).some((o) => rel(o, p) >= 30 && rel(p, o) >= 30);
+      const owned = huts2.filter((h3) => fits(h3) && h3.owners.length);
+      const ownersOf = (h3) => h3.owners.map(personById).filter(Boolean);
+      const kids = (h3) => ownersOf(h3).some((o) => o.parents.includes(p.id));
+      const fam = (h3) => ownersOf(h3).some((o) => family(p, o));
+      const friend = (h3) => ownersOf(h3).some((o) => rel(o, p) >= 30 && rel(p, o) >= 30);
       const pick2 = age(p) >= ELDER && owned.find(kids) || owned.find(fam) || owned.find(friend);
       if (pick2) party.forEach((x) => move(x, pick2, fam(pick2) ? "with my family" : "with a friend"));
     }
     for (const ids of householdsNeedingHuts()) {
-      const h2 = huts2.find((h3) => count.get(h3.id) === 0);
-      if (!h2) break;
+      const h3 = huts2.find((h4) => count.get(h4.id) === 0);
+      if (!h3) break;
       const party = ids.map(personById).filter(Boolean);
-      h2.owners = party.filter((x) => age(x) >= ADULT).map((x) => x.id);
+      h3.owners = party.filter((x) => age(x) >= ADULT).map((x) => x.id);
       for (const x of party) {
         const old = hutOf(x);
         if (old && old.owners) old.owners = old.owners.filter((id) => id !== x.id);
-        move(x, h2, "into a hut that stood empty");
+        move(x, h3, "into a hut that stood empty");
       }
     }
-    for (const h2 of huts2.slice()) {
-      if (count.get(h2.id)) {
-        h2.emptySince = 0;
+    for (const h3 of huts2.slice()) {
+      if (count.get(h3.id)) {
+        h3.emptySince = 0;
         continue;
       }
-      if (!h2.emptySince) h2.emptySince = G.T;
-      else if (G.T - h2.emptySince > YEAR) {
-        delObj(h2);
+      if (!h3.emptySince) h3.emptySince = G.T;
+      else if (G.T - h3.emptySince > YEAR) {
+        delObj(h3);
         chron("An empty hut has fallen into ruin.", "");
       }
     }
-    for (const h2 of huts2) {
-      if (count.get(h2.id) <= HUT_CAP) continue;
-      const out2 = evictable(h2).sort((a, b) => leavePriority(a, h2) - leavePriority(b, h2));
-      while (count.get(h2.id) > HUT_CAP && out2.length) {
+    for (const h3 of huts2) {
+      if (count.get(h3.id) <= HUT_CAP) continue;
+      const out2 = evictable(h3).sort((a, b) => leavePriority(a, h3) - leavePriority(b, h3));
+      while (count.get(h3.id) > HUT_CAP && out2.length) {
         const p = out2.shift();
-        count.set(h2.id, count.get(h2.id) - 1);
-        leave(p, h2);
+        count.set(h3.id, count.get(h3.id) - 1);
+        leave(p, h3);
       }
-      if (count.get(h2.id) <= HUT_CAP) continue;
-      const ownKid = (k) => (h2.owners || []).some((id) => k.parents.includes(id));
-      const kids = residents(h2).filter((k) => age(k) < ADULT).sort((a, b) => ownKid(a) - ownKid(b) || age(b) - age(a));
+      if (count.get(h3.id) <= HUT_CAP) continue;
+      const ownKid = (k) => (h3.owners || []).some((id) => k.parents.includes(id));
+      const kids = residents(h3).filter((k) => age(k) < ADULT).sort((a, b) => ownKid(a) - ownKid(b) || age(b) - age(a));
       for (const k of kids) {
-        if (count.get(h2.id) <= HUT_CAP) break;
-        const host = fosterHome(k, h2, room);
+        if (count.get(h3.id) <= HUT_CAP) break;
+        const host = fosterHome(k, h3, room);
         if (!host) break;
         const o = personById(host.owners[0]);
         k.fosteredBy = o.id;
@@ -2071,20 +2118,20 @@ body.nopanel #deedBanner{left:50%}
     }
   }
   function fosterHome(k, from, room) {
-    const ok = (byType.hut || []).filter((h2) => h2 !== from && room(h2) > 0 && (h2.owners || []).some((id) => personById(id)));
-    const owners = (h2) => h2.owners.map(personById).filter(Boolean);
+    const ok = (byType.hut || []).filter((h3) => h3 !== from && room(h3) > 0 && (h3.owners || []).some((id) => personById(id)));
+    const owners = (h3) => h3.owners.map(personById).filter(Boolean);
     const fromOwners = (from.owners || []).map(personById).filter(Boolean);
-    return ok.find((h2) => owners(h2).some((o) => kinship(k, o) > 0)) || ok.find((h2) => owners(h2).some((o) => fromOwners.some((f) => rel(o, f) >= 30))) || ok[0] || null;
+    return ok.find((h3) => owners(h3).some((o) => kinship(k, o) > 0)) || ok.find((h3) => owners(h3).some((o) => fromOwners.some((f) => rel(o, f) >= 30))) || ok[0] || null;
   }
   function householdsNeedingHuts() {
     const groups = [], seen = /* @__PURE__ */ new Set();
     for (const p of G.people) {
       if (seen.has(p.id) || age(p) < ADULT) continue;
-      const h2 = hutOf(p), q = personById(p.partner);
-      const needs = !h2 || q && !isOwner(p, h2) && !isOwner(q, h2);
+      const h3 = hutOf(p), q = personById(p.partner);
+      const needs = !h3 || q && !isOwner(p, h3) && !isOwner(q, h3);
       if (!needs) continue;
       const hq = q && hutOf(q);
-      if (hq && isOwner(q, hq) && (h2 === hq || HUT_CAP - residents(hq).length > 0 || evictable(hq).length)) continue;
+      if (hq && isOwner(q, hq) && (h3 === hq || HUT_CAP - residents(hq).length > 0 || evictable(hq).length)) continue;
       const ids = [p.id];
       seen.add(p.id);
       if (q && age(q) >= ADULT) {
@@ -2099,10 +2146,10 @@ body.nopanel #deedBanner{left:50%}
     }
     return groups;
   }
-  function settleNewHut(h2, forIds) {
-    const movers = forIds.map(personById).filter((p) => p && p.alive && !(isOwner(p, hutOf(p)) && hutOf(p) !== h2));
-    h2.owners = movers.filter((p) => age(p) >= ADULT).map((p) => p.id);
-    for (const p of movers.slice(0, HUT_CAP)) moveTo(p, h2, "");
+  function settleNewHut(h3, forIds) {
+    const movers = forIds.map(personById).filter((p) => p && p.alive && !(isOwner(p, hutOf(p)) && hutOf(p) !== h3));
+    h3.owners = movers.filter((p) => age(p) >= ADULT).map((p) => p.id);
+    for (const p of movers.slice(0, HUT_CAP)) moveTo(p, h3, "");
   }
 
   // src/data/world.js
@@ -2155,6 +2202,105 @@ body.nopanel #deedBanner{left:50%}
   var LAND_FORMS = ["{w} Isle", "the {w} Shore", "the {w} Hills", "the {w} Wood", "{w} Bay", "the {w} Plain", "the {w} Peaks", "the {w} Fen"];
   var SETTLEMENT_FORMS = ["New {w}", "{w}", "{w} Landing", "{w}hold", "Far {w}"];
 
+  // src/sim/growth.js
+  var homeLvl = (p) => {
+    const h3 = p && objById.get(p.home);
+    return h3 && h3.type === "hut" && h3.lvl || 0;
+  };
+  var homeLevel = (p) => HOME_LEVELS[homeLvl(p)];
+  function bestHomeLevel() {
+    let l = 0;
+    for (let i = 1; i < HOME_LEVELS.length; i++) if (villageKnows(HOME_LEVELS[i].know)) l = i;
+    return l;
+  }
+  var openSites2 = (kind) => (byType.site || []).filter((s) => s.kind === kind);
+  var adultsIn = (h3) => residents(h3).filter((p) => age(p) >= 16);
+  function planGrowth(v) {
+    const pop = G.people.length, sh = G.shrinePos;
+    if (!pop || !sh) return;
+    const best = bestHomeLevel();
+    if (best > 0 && canMake(HOME_LEVELS[best].cost, "hut", [HOME_LEVELS[best].know])) {
+      const busy4 = openSites2("hut").filter((s) => s.replaces).length, max = Math.max(1, Math.floor(pop / 50));
+      const homeless = G.people.some((p) => age(p) >= 16 && !p.home);
+      if (busy4 < max && !homeless) {
+        const h3 = (byType.hut || []).filter((o) => (o.lvl || 0) < best && adultsIn(o).length && !openSites2("hut").some((s) => s.replaces === o.id)).sort((a, b) => (a.lvl || 0) - (b.lvl || 0) || a.id - b.id)[0];
+        if (h3) rebuild2(h3, best);
+      }
+    }
+    const wells = (byType.well || []).length + openSites2("well").length;
+    if (villageKnows("mudbrick") && canMake(BUILDINGS.well.cost, "well") && pop >= 20 && wells < Math.ceil(pop / 40) && !openSites2("well").length) {
+      const huts2 = byType.hut || [];
+      const cx2 = huts2.length ? huts2.reduce((s, o) => s + o.x, 0) / huts2.length : sh.x, cy = huts2.length ? huts2.reduce((s, o) => s + o.y, 0) / huts2.length : sh.y + 4;
+      createSite("well", [], cx2 + rr(-4, 4), cy + rr(-4, 4));
+    }
+    if (villageKnows("walls") && canMake(BUILDINGS.gate.cost, "gate") && pop >= 80 && !(byType.gate || []).length && !openSites2("gate").length) createSite("gate", [], sh.x + rr(-2, 2), sh.y + wallRadius() - 1);
+  }
+  function canMake(cost, kind, also = []) {
+    return G.people.some((p) => age(p) >= 16 && knowsAll(p, (BUILDINGS[kind].requires || []).concat(also)) && Object.keys(cost).every((k) => (byType.storage || []).some((z) => (z.inv[k] || 0) >= cost[k]) || GATHER_KNOW[k] && knowsAll(p, GATHER_KNOW[k])));
+  }
+  function rebuild2(h3, lvl) {
+    const L4 = HOME_LEVELS[lvl], s = createSite("hut", adultsIn(h3).map((p) => p.id), h3.x + rr(-3, 3), h3.y + rr(-2, 3));
+    if (!s) return null;
+    s.need = Object.assign({}, L4.cost);
+    s.extra = { lvl };
+    s.replaces = h3.id;
+    return s;
+  }
+  function bestHomeFor(s) {
+    const best = bestHomeLevel(), L4 = HOME_LEVELS[best];
+    if (s && best > 0 && canMake(L4.cost, "hut", [L4.know])) {
+      s.need = Object.assign({}, L4.cost);
+      s.extra = { lvl: best };
+    }
+    return s;
+  }
+  function rehouse(s, o) {
+    const old = objById.get(s.replaces);
+    o.owners = old ? (old.owners || []).slice() : s.forIds.slice();
+    const movers = old ? residents(old) : s.forIds.map(personById).filter(Boolean);
+    for (const p of movers.slice(0, HUT_CAP)) {
+      p.home = o.id;
+      if (p.inside === s.replaces) p.inside = 0;
+      remember(p, `We moved from our old hut into ${HOME_LEVELS[o.lvl].article}.`);
+    }
+    if (old) {
+      for (const p of G.people) if (p.inside === old.id) p.inside = 0;
+      delObj(old);
+    }
+    const names2 = movers.filter((p) => age(p) >= 16).slice(0, 2).map((p) => p.name);
+    const L4 = HOME_LEVELS[o.lvl];
+    if (!G.firsts["home" + o.lvl]) {
+      G.firsts["home" + o.lvl] = 1;
+      chron(`${names2.join(" and ") || "A family"} move${names2.length === 1 ? "s" : ""} into the first ${L4.label}: ${L4.article}.`, "f1");
+    } else chron(`${names2.join(" and ") || "A family"} move${names2.length === 1 ? "s" : ""} into ${L4.article}.`, "");
+  }
+  function wallRadius() {
+    const sh = G.shrinePos || { x: 40, y: 40 };
+    let r = 8;
+    for (const o of byType.hut || []) r = Math.max(r, Math.hypot(o.x - sh.x, o.y - sh.y) + 3);
+    return Math.min(30, Math.round(r));
+  }
+  var walled = () => (byType.gate || []).length > 0;
+  var squareRadius = () => G.society && G.society.stage >= 1 && G.people.length >= 30 ? Math.min(6, 3 + Math.floor(G.people.length / 60)) : 0;
+  var SNAP_TYPES = { hut: "h", storage: "s", fire: "f", field: "d", market: "m", temple: "t", well: "w", gate: "g", altar: "a", stones: "o", shrine: "r", boat: "b" };
+  function snapshot() {
+    const parts = [];
+    for (const [t, c] of Object.entries(SNAP_TYPES)) for (const o of byType[t] || []) parts.push(c + o.x + "," + o.y + (t === "hut" && o.lvl ? "," + o.lvl : ""));
+    return { y: yearOf(G.T), pop: G.people.length, b: parts.join(";"), walls: walled() ? wallRadius() : 0, sq: squareRadius() };
+  }
+  function decodeSnap(s) {
+    const inv2 = Object.fromEntries(Object.entries(SNAP_TYPES).map(([k, v]) => [v, k]));
+    return (s.b ? s.b.split(";") : []).map((x) => {
+      const xy = x.slice(1).split(",");
+      return { type: inv2[x[0]], x: +xy[0], y: +xy[1], lvl: +(xy[2] || 0) };
+    });
+  }
+  function dailyGrowth() {
+    const S2 = G.snaps || (G.snaps = []), y = yearOf(G.T);
+    if (!S2.length || y % 10 === 1 && S2[S2.length - 1].y !== y) S2.push(snapshot());
+  }
+  var snapsWithNow = () => (G.snaps || []).concat([snapshot()]);
+
   // src/sim/sites.js
   var canBuild = (p, kind) => !!BUILDINGS[kind] && knowsAll(p, BUILDINGS[kind].requires);
   function createSite(kind, forIds, ax, ay) {
@@ -2186,7 +2332,10 @@ body.nopanel #deedBanner{left:50%}
     else if (kind === "boat") {
       for (const k of BOAT_ORDER) if (villageKnows(BOATS[k].know)) o.boat = k;
     }
-    if (kind === "hut") settleNewHut(o, s.forIds);
+    if (kind === "hut") {
+      if (s.replaces) rehouse(s, o);
+      else settleNewHut(o, s.forIds);
+    }
     emit("built", o, p);
     if (p) {
       remember(p, `I helped build a ${kind}.`);
@@ -2195,7 +2344,7 @@ body.nopanel #deedBanner{left:50%}
     if (!G.firsts[kind]) {
       G.firsts[kind] = 1;
       chron(`${p ? p.name : "The villagers"} finished the first ${(b.label || kind).toLowerCase()}.`, b.holy ? "pk" : "f1");
-    } else if (kind === "hut" || kind === "storage") chron(`A new ${kind} stands: ${b.article}.`, "f1");
+    } else if (kind === "hut" && !s.replaces || kind === "storage") chron(`A new ${kind === "hut" && o.lvl ? "home" : kind} stands: ${kind === "hut" && o.lvl ? HOME_LEVELS[o.lvl].article : b.article}.`, "f1");
     for (const q of G.people) if (q.siteId === s.id) {
       q.siteId = 0;
       q.siteKind = null;
@@ -2226,12 +2375,17 @@ body.nopanel #deedBanner{left:50%}
     out2.push({ a: "build", kind: s.kind, sid: s.id });
     return out2;
   }
+  function canSupply(p, s) {
+    const m = siteMissing(p, s);
+    for (const k in m) if (!(byType.storage || []).some((z) => (z.inv[k] || 0) >= 1) && !(GATHER_KNOW[k] && knowsAll(p, GATHER_KNOW[k]))) return false;
+    return true;
+  }
   function pickSite(p) {
     const ss = byType.site || [];
     if (!ss.length) return null;
     let best = null, bd = 1e9;
     for (const s of ss) {
-      if (!canBuild(p, s.kind)) continue;
+      if (!canBuild(p, s.kind) || !canSupply(p, s)) continue;
       const mine = s.forIds.includes(p.id) || s.forIds.some((i) => personById(i) && (personById(i).partner === p.id || personById(i).parents.includes(p.id)));
       if (s.kind === "hut" && !mine && rnd() < 0.5) continue;
       const d = Math.hypot(s.x - p.x, s.y - p.y) - (mine ? 30 : 0);
@@ -2386,6 +2540,7 @@ body.nopanel #deedBanner{left:50%}
     for (const p of G.people) {
       let ch = 12e-4 * cut("illness") * (winter ? 2.5 : 1) * ((crowd.get(p.home) || 0) > 6 ? 1.5 : 1) * (p.health < 50 || p.needs.food < 25 ? 2 : 1);
       if (age(p) < 3 || age(p) > 60) ch *= 1.5;
+      ch *= homeLevel(p).ill;
       if (rnd() < ch) {
         const kind = winter ? pick(["cough", "cough", "fever"]) : pick(["fever", "flux", "cough"]);
         if (catchIll(p, kind) && !G.firsts["ill_" + kind]) {
@@ -2592,13 +2747,13 @@ body.nopanel #deedBanner{left:50%}
     const pop = G.people.length, season = seasonIdx(G.T), sh = G.shrinePos;
     if (someoneCanBuild("hut")) {
       const groups = householdsNeedingHuts();
-      const hs = openSites("hut"), maxOpen = Math.max(3, Math.ceil(pop / 25));
+      const hs = openSites("hut").filter((s) => !s.replaces), maxOpen = Math.max(3, Math.ceil(pop / 25));
       const covered = /* @__PURE__ */ new Set();
-      for (const s of hs) for (const id of s.forIds) covered.add(id);
+      for (const s of openSites("hut")) for (const id of s.forIds) covered.add(id);
       for (const g of groups) {
         if (hs.length >= maxOpen) break;
         if (g.some((id) => covered.has(id))) continue;
-        const s = createSite("hut", g, sh.x + rr(-6, 6), sh.y + rr(2, 9));
+        const s = bestHomeFor(createSite("hut", g, sh.x + rr(-6, 6), sh.y + rr(2, 9)));
         if (s) hs.push(s);
       }
     }
@@ -2610,6 +2765,7 @@ body.nopanel #deedBanner{left:50%}
     }
     const stor = (byType.storage || []).length + openSites("storage").length;
     if (someoneCanBuild("storage") && pop >= 4 && stor < Math.ceil(pop / 15) && !openSites("storage").length) createSite("storage", [], sh.x + rr(-5, 5), sh.y + rr(3, 7));
+    planGrowth(v);
     if (someoneCanBuild("market") && pop >= 30 && !(byType.market || []).length && !openSites("market").length) createSite("market", [], sh.x + rr(5, 9), sh.y + rr(-3, 3));
     const fld = (byType.field || []).length + openSites("field").length;
     const b = foodBalance(), y = foodYears();
@@ -2780,7 +2936,7 @@ body.nopanel #deedBanner{left:50%}
         return woodPlenty() ? null : [{ a: "gather", what: "wood", n: 8 }, ...deposit];
       }
       case "keeper": {
-        const how = ["smoke", "salt", "dry"].find((h2) => knowsAll(p, PRESERVE[h2].requires) && (h2 !== "dry" || seasonIdx(G.T) !== 3) && (h2 !== "smoke" || (byType.fire || []).some((f) => f.fuel > 0)) && (h2 !== "salt" || inv(p, "salt") > 0 || stored("salt") > 0 || rnd() < 0.3));
+        const how = ["smoke", "salt", "dry"].find((h3) => knowsAll(p, PRESERVE[h3].requires) && (h3 !== "dry" || seasonIdx(G.T) !== 3) && (h3 !== "smoke" || (byType.fire || []).some((f) => f.fuel > 0)) && (h3 !== "salt" || inv(p, "salt") > 0 || stored("salt") > 0 || rnd() < 0.3));
         if (!how) return null;
         const out2 = [];
         if (how === "salt" && inv(p, "salt") < 2) out2.push(stored("salt") >= 2 && store2 ? { a: "withdraw", what: "salt" } : { a: "gather", what: "salt", n: 3 });
@@ -3161,7 +3317,7 @@ body.nopanel #deedBanner{left:50%}
       return;
     }
     if (p.asleep) {
-      const gain = (p.cur && p.cur.inhome ? 10 : 6) * (T < p.dreadUntil ? 0.55 : 1);
+      const gain = (p.cur && p.cur.inhome ? 10 * homeLevel(p).sleep : 6) * (T < p.dreadUntil ? 0.55 : 1);
       p.needs.energy = Math.min(100, p.needs.energy + gain * hrs);
       p.health = Math.min(maxH, p.health + 0.3 * hrs);
       const crit = p.needs.thirst < 8 || p.needs.food < 6;
@@ -3233,6 +3389,19 @@ body.nopanel #deedBanner{left:50%}
       }
     }
     return best;
+  }
+  var _wt = null;
+  var _wsig = "";
+  var _wshore = null;
+  function waterTiles() {
+    const ws = byType.well || [];
+    if (!ws.length) return shore;
+    const sig2 = ws.map((o) => o.id).join(",");
+    if (_wt && sig2 === _wsig && _wshore === shore) return _wt;
+    _wsig = sig2;
+    _wshore = shore;
+    _wt = shore.concat(ws.flatMap((o) => [[o.x - 1, o.y], [o.x + 1, o.y], [o.x, o.y + 1], [o.x, o.y - 1]]).filter(([x, y]) => x >= 0 && y >= 0 && x < W && y < H));
+    return _wt;
   }
   var onList = /* @__PURE__ */ new WeakMap();
   function tileSet(list) {
@@ -3426,7 +3595,7 @@ body.nopanel #deedBanner{left:50%}
         if (inv(p, "water") > 0) {
           a.s = "work";
           a.t = 0;
-        } else if (!goToShore(p, a, shore)) return fail(p, a, "could not reach water");
+        } else if (!goToShore(p, a, waterTiles())) return fail(p, a, "could not reach water");
       }
       if (a.s === "go") {
         if (moveAlong(p, dt)) a.s = "work";
@@ -3450,7 +3619,7 @@ body.nopanel #deedBanner{left:50%}
     doc: '{"a":"collect_water"}',
     label: () => "Fetching water",
     run(p, a, dt) {
-      if (!a.s && !goToShore(p, a, shore)) return fail(p, a, "could not reach water");
+      if (!a.s && !goToShore(p, a, waterTiles())) return fail(p, a, "could not reach water");
       if (a.s === "go") {
         if (moveAlong(p, dt)) {
           a.s = "work";
@@ -4294,17 +4463,17 @@ body.nopanel #deedBanner{left:50%}
       if (st) for (const [k, n2] of things) st.inv[k] = (st.inv[k] || 0) + n2;
     }
     p.inv = {};
-    const h2 = objById.get(p.home);
-    if (h2 && h2.type === "hut" && (h2.owners || []).includes(p.id)) {
-      const others = (h2.owners || []).filter((id) => id !== p.id && personById(id));
-      const adultsLeft = G.people.some((q) => q !== p && q.home === h2.id && age(q) >= ADULT3);
+    const h3 = objById.get(p.home);
+    if (h3 && h3.type === "hut" && (h3.owners || []).includes(p.id)) {
+      const others = (h3.owners || []).filter((id) => id !== p.id && personById(id));
+      const adultsLeft = G.people.some((q) => q !== p && q.home === h3.id && age(q) >= ADULT3);
       if (!others.length && !adultsLeft && heir && !(objById.get(heir.home) && objById.get(heir.home).type === "hut" && (objById.get(heir.home).owners || []).includes(heir.id))) {
-        h2.owners = [heir.id];
-        heir.home = h2.id;
+        h3.owners = [heir.id];
+        heir.home = h3.id;
         const part = personById(heir.partner);
         if (part && part.alive) {
-          part.home = h2.id;
-          h2.owners.push(part.id);
+          part.home = h3.id;
+          h3.owners.push(part.id);
         }
         remember(heir, `I have inherited the hut of ${p.name}.`);
         chron(`${heir.name} inherits the hut of ${p.name}.`, "");
@@ -4415,9 +4584,9 @@ body.nopanel #deedBanner{left:50%}
         chooseChief(`${c.name} is too old to lead and steps aside.`);
       }
     }
-    const houses = clanList().map((h2) => ({ ...h2, ad: members(h2.id).filter((p) => age(p) >= ADULT4) })).filter((h2) => h2.ad.length >= 3);
+    const houses = clanList().map((h3) => ({ ...h3, ad: members(h3.id).filter((p) => age(p) >= ADULT4) })).filter((h3) => h3.ad.length >= 3);
     if (s.stage >= 1 && houses.length >= 3 && ad.length >= COUNCIL_AT) {
-      const seats = villageKnows("councils") ? ad.slice().sort((a, b) => standing(b) - standing(a)).slice(0, 7) : houses.slice(0, 7).map((h2) => h2.ad.sort((a, b) => standing(b) - standing(a))[0]);
+      const seats = villageKnows("councils") ? ad.slice().sort((a, b) => standing(b) - standing(a)).slice(0, 7) : houses.slice(0, 7).map((h3) => h3.ad.sort((a, b) => standing(b) - standing(a))[0]);
       const ids = [.../* @__PURE__ */ new Set([s.chief, ...seats.map((p) => p.id)])].filter(Boolean);
       if (s.stage < 2) {
         s.stage = 2;
@@ -4905,8 +5074,8 @@ body.nopanel #deedBanner{left:50%}
     return null;
   }
   var celebrating = () => {
-    const h2 = hourOf(G.T);
-    return h2 >= 16 && h2 < 22 && !!festivalToday();
+    const h3 = hourOf(G.T);
+    return h3 >= 16 && h3 < 22 && !!festivalToday();
   };
   function gatheringPlace() {
     const sh = (byType.shrine || [])[0];
@@ -5126,8 +5295,8 @@ body.nopanel #deedBanner{left:50%}
   var HARD = [1, 0.8, 0.5, 0.2, 0.08];
   var RATE = 0.3;
   function boost(p, k) {
-    const h2 = p.hints && p.hints[k] || 0, r = G.tech && G.tech[k] && G.tech[k].rumour ? 2 : 1;
-    return RATE * curiosity(p) * HARD[KNOWLEDGE[k].era] * (1 + 30 * h2) * r;
+    const h3 = p.hints && p.hints[k] || 0, r = G.tech && G.tech[k] && G.tech[k].rumour ? 2 : 1;
+    return RATE * curiosity(p) * HARD[KNOWLEDGE[k].era] * (1 + 30 * h3) * r;
   }
   function discover(p, k, how) {
     if (!learn(p, k)) return false;
@@ -5220,8 +5389,8 @@ body.nopanel #deedBanner{left:50%}
         }
       }
     }
-    const h2 = p.hints && p.hints[k] || 0;
-    if (rnd() < (0.02 + 0.05 * (p.traits.curious || 0.5)) * HARD[KNOWLEDGE[k].era] + 0.5 * h2) {
+    const h3 = p.hints && p.hints[k] || 0;
+    if (rnd() < (0.02 + 0.05 * (p.traits.curious || 0.5)) * HARD[KNOWLEDGE[k].era] + 0.5 * h3) {
       discover(p, k, "experiment");
       return k;
     }
@@ -5232,9 +5401,9 @@ body.nopanel #deedBanner{left:50%}
   function judgedIdea(p, k, said) {
     if (said) remember(p, String(said).slice(0, 140));
     if (!k || !withinReach(p, k)) return false;
-    const h2 = p.hints && p.hints[k] || 0;
-    if (canDiscover(p, k) && rnd() < 0.35 + 0.5 * h2) return discover(p, k, "experiment");
-    (p.hints || (p.hints = {}))[k] = Math.max(h2, 0.15);
+    const h3 = p.hints && p.hints[k] || 0;
+    if (canDiscover(p, k) && rnd() < 0.35 + 0.5 * h3) return discover(p, k, "experiment");
+    (p.hints || (p.hints = {}))[k] = Math.max(h3, 0.15);
     return false;
   }
   function matchWords(text2) {
@@ -5255,8 +5424,8 @@ body.nopanel #deedBanner{left:50%}
     clarity = Math.max(0, Math.min(1, +clarity || 0.5));
     if (p.know.includes(k)) return "known";
     if (withinReach(p, k)) {
-      const h2 = p.hints || (p.hints = {});
-      h2[k] = Math.max(h2[k] || 0, clarity);
+      const h3 = p.hints || (p.hints = {});
+      h3[k] = Math.max(h3[k] || 0, clarity);
       if (canDiscover(p, k) && rnd() < 0.2 + 0.5 * clarity) {
         discover(p, k, "voice");
         return "discovered";
@@ -5284,8 +5453,8 @@ body.nopanel #deedBanner{left:50%}
     };
     walk2(k);
     for (const q of steps) {
-      const h2 = p.hints || (p.hints = {});
-      h2[q] = Math.max(h2[q] || 0, clarity * 0.4);
+      const h3 = p.hints || (p.hints = {});
+      h3[q] = Math.max(h3[q] || 0, clarity * 0.4);
     }
     return "myth";
   }
@@ -6992,7 +7161,7 @@ body.nopanel #deedBanner{left:50%}
     const main = mainReligion(), sameFaith = !s.religion || !main || s.religion === main.id || (religionById(s.religion) || {}).parent === main.id;
     const target = 25 + (sameFaith ? 15 : -25) + (G.T - (s.lastTrade || 0) < 2 * YEAR ? 10 : -10) - (s.free ? 10 : 0);
     s.rel += (target - s.rel) * 4e-3;
-    if (s.rel < -40 && s.boats && s.people.length >= 8 && rnd() < 4e-3) {
+    if (s.rel < -40 && s.boats && s.people.length >= 8 && rnd() < 4e-3 * (walled() ? 0.3 : 1)) {
       const food = takeFood(Math.min(60, 4 * s.people.length));
       if (food) {
         s.food += food;
@@ -7293,10 +7462,10 @@ The world rules decide whether an action works; you may try anything, including 
     return rulesCache.get(k);
   }
   function homeText(p) {
-    const h2 = homeOf(p);
-    if (!h2) return "no hut: you sleep by a fire if there is one";
-    const n2 = residents(h2).length;
-    const whose = isOwner(p, h2) ? "your own hut" : `the hut of ${h2.owners.map(personById).filter(Boolean).map((o) => o.name).join(" and ") || "nobody"}`;
+    const h3 = homeOf(p);
+    if (!h3) return "no hut: you sleep by a fire if there is one";
+    const n2 = residents(h3).length;
+    const whose = isOwner(p, h3) ? "your own hut" : `the hut of ${h3.owners.map(personById).filter(Boolean).map((o) => o.name).join(" and ") || "nobody"}`;
     return `${whose}, ${n2} of ${HUT_CAP} places taken`;
   }
   function villageText(p) {
@@ -7721,7 +7890,7 @@ OUTPUT JSON only: {"tenets":[{"k":"<id from the list>","text":"..."}],"verdict":
     let res = null;
     if (ai.sample && G.set.ai) {
       try {
-        const lines = c.hist.slice(0, -1).slice(-8).map((h2) => h2.who === "lord" ? `The voice said: "${h2.text}"` : `${p.name} said: "${h2.text}"`).join("\n");
+        const lines = c.hist.slice(0, -1).slice(-8).map((h3) => h3.who === "lord" ? `The voice said: "${h3.text}"` : `${p.name} said: "${h3.text}"`).join("\n");
         const prompt = `You play ${p.name}, a villager in a living-world simulation, ${p.remote ? "kneeling at the altar of their own small settlement far beyond the sea from Eden" : "kneeling at the stone shrine they built"}. A mysterious voice that calls itself "The Lord" now speaks to ${p.name}. ${religionOf(p) ? `${p.name} follows ${the(religionOf(p))}, who believe the voice is the Voice that made the valley; they hear it through that faith.` : `${p.name} knows nothing of gods or religion.`} They interpret the voice as they would given their own personality, mood, needs and memories. They may misunderstand, add their own meaning, doubt, fear, revere, bargain or even disagree. They do not repeat the words perfectly: they say what THEY understood.
 
 PERSON:
@@ -7947,8 +8116,8 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
     return null;
   }
   function homeOf(p) {
-    const h2 = objById.get(p.home);
-    return h2 && h2.type === "hut" ? h2 : null;
+    const h3 = objById.get(p.home);
+    return h3 && h3.type === "hut" ? h3 : null;
   }
   function birth(m) {
     const f = personById(m.preg.father);
@@ -8842,8 +9011,8 @@ OUTPUT JSON only: {"whisper":"..."}`;
       const w = barterWish(p);
       if (w) return [{ a: "barter", ...w }];
     }
-    const h2 = hourOf(T);
-    if (h2 >= 18 && h2 < 22 && p.know.includes("language") && storiesOf(p).length && nearFire(p, 6) && nearbyPeople(p, 5).length >= 2 && rnd() < 0.08) return [{ a: "tell" }];
+    const h3 = hourOf(T);
+    if (h3 >= 18 && h3 < 22 && p.know.includes("language") && storiesOf(p).length && nearFire(p, 6) && nearbyPeople(p, 5).length >= 2 && rnd() < 0.08) return [{ a: "tell" }];
     if (!isNight(T) && p.know.includes("art") && rnd() < 5e-5 * (0.5 + (p.traits.curious || 0.5))) return [{ a: "paint" }];
     return null;
   }
@@ -8987,7 +9156,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     }
   });
   function faithPlan(p) {
-    const a = age(p), T = G.T, h2 = hourOf(T), f = G.faith;
+    const a = age(p), T = G.T, h3 = hourOf(T), f = G.faith;
     if (!f || a < 10) return null;
     const r = religionOf(p);
     const m = f.mourning;
@@ -9006,8 +9175,8 @@ OUTPUT JSON only: {"whisper":"..."}`;
       if (personById(id)) return [{ a: "bless", to: id }];
     }
     if (!r) return null;
-    if (h2 >= 5 && h2 < 9 && p.lastWorship !== Math.floor(T / DAY) && rnd() < heldBy(p, "pray")) return [{ a: "worship" }];
-    if (doyOf(T) % 9 === 8 && h2 >= 8 && h2 < 17 && rnd() < heldBy(p, "rest") * 0.7) return [{ a: "rest", d: 90 }];
+    if (h3 >= 5 && h3 < 9 && p.lastWorship !== Math.floor(T / DAY) && rnd() < heldBy(p, "pray")) return [{ a: "worship" }];
+    if (doyOf(T) % 9 === 8 && h3 >= 8 && h3 < 17 && rnd() < heldBy(p, "rest") * 0.7) return [{ a: "rest", d: 90 }];
     if (G.shrineBuilt && T - (p.lastOffer || -1e9) > 9 * DAY && foodCount(p) > 3 && rnd() < heldBy(p, "offer") * 0.1) return [{ a: "offer" }];
     if (foodCount(p) > 6 && rnd() < heldBy(p, "share") * 0.3) {
       const q = nearbyPeople(p, 8).find((z) => z.needs.food < 35 && !foodCount(z));
@@ -9183,6 +9352,16 @@ OUTPUT JSON only: {"whisper":"..."}`;
     { id: "trade", group: "The world", icon: "\u{1F91D}", title: "Trade Winds", text: "The first trade was made.", grace: 15, test: () => !!(G.firsts.trade || G.firsts.colonyTrade || G.firsts.market) },
     { id: "coin", group: "The world", icon: "\u{1FA99}", title: "Show Me the Money", text: "The first coins were struck.", grace: 20, test: () => !!G.firsts.coin },
     { id: "road", group: "The world", icon: "\u{1F6E4}\uFE0F", title: "Road Trip", text: "The first road was paved.", grace: 10, test: () => !!G.firsts.road },
+    // The village grows (Phase 13).
+    { id: "cottage", group: "The village", icon: "\u{1F3E0}", title: "Moving Up", text: "A family moved into a mud-brick cottage.", grace: 15, test: () => (byType.hut || []).some((h3) => h3.lvl >= 1) },
+    { id: "tiled", group: "The village", icon: "\u{1F3D8}\uFE0F", title: "Roof over Our Heads", text: "A family moved into a house with a tiled roof.", grace: 20, test: () => (byType.hut || []).some((h3) => h3.lvl >= 2) },
+    { id: "well", group: "The village", icon: "\u{1FAA3}", title: "Well, Well, Well", text: "A well was dug among the houses.", grace: 15, test: () => (byType.well || []).length > 0 },
+    { id: "square", group: "The village", icon: "\u26F2", title: "Meet Me in the Square", text: "The village has a square around the shrine.", grace: 10, test: () => squareRadius() > 0 },
+    { id: "walls", group: "The village", icon: "\u{1F3F0}", title: "Good Fences", text: "The village was walled, with a gatehouse.", grace: 25, test: () => (byType.gate || []).length > 0 },
+    { id: "allbrick", group: "The village", icon: "\u{1F9F1}", title: "No More Mud Huts", text: "Every family lives in a cottage or better (ten homes at least).", grace: 25, test: () => {
+      const h3 = byType.hut || [];
+      return h3.length >= 10 && h3.every((o) => o.lvl >= 1);
+    } },
     // Trade between the lands (Phase 12).
     { id: "camp", group: "Trade", icon: "\u{1FA93}", title: "Over the Water for Wood", text: "A work crew brought goods home from a camp in the near lands.", grace: 15, test: () => camps().some((c) => c.trips > 0) },
     { id: "outpost", group: "Trade", icon: "\u{1F3D5}\uFE0F", title: "Home Away from Home", text: "A work camp grew into an outpost.", grace: 20, test: () => camps().some((c) => c.level >= 3) },
@@ -9559,6 +9738,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     G.deeds = {};
     G.deedsSeen = 1;
     initMarket();
+    G.snaps = [];
     chron("Adam and Eva wake in a green valley.", "f1");
     rebuildIndex();
     planVillage();
@@ -9590,6 +9770,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     for (const p of G.people) if (!p.past) p.past = [];
     if (!G.lord) initLord();
     if (!G.market) initMarket();
+    if (!G.snaps) G.snaps = [];
     if (!G.deeds) G.deeds = {};
     if (!G.deedsSeen) {
       checkDeeds(true);
@@ -9612,8 +9793,8 @@ OUTPUT JSON only: {"whisper":"..."}`;
     updateAnimals(dt);
     updateDevil(dt);
   }
-  function hourly(h2) {
-    const hod = h2 % 24, T = h2 * 60;
+  function hourly(h3) {
+    const hod = h3 % 24, T = h3 * 60;
     if (hod === 0 || !G.ds) G.ds = fmtT(T).slice(0, -6);
     const dry = droughtNow();
     const SM = [0.8, 1.2, 1.5, 0.12][seasonIdx(T)] * (dry ? 0.4 : 1), tmp = temperature(T) + tempMod();
@@ -9629,11 +9810,12 @@ OUTPUT JSON only: {"whisper":"..."}`;
       dailyCulture();
       dailyGrace();
       updatePrices();
+      dailyGrowth();
       checkDeeds();
     }
     if (hod === 6) {
       dailyFaithSystem();
-      if (Math.floor(h2 / 24) % 6 === 0) holyBuildings();
+      if (Math.floor(h3 / 24) % 6 === 0) holyBuildings();
     }
     if (hod === 8) dailySociety();
     if (hod === 9) {
@@ -9681,7 +9863,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
           f.urgent = true;
         }
       }
-      if (Math.floor(h2 / 24) % 6 === 0) for (const p of G.people) for (const k in p.rel) {
+      if (Math.floor(h3 / 24) % 6 === 0) for (const p of G.people) for (const k in p.rel) {
         p.rel[k] *= 0.9704;
         if (!G.pmap.has(+k) && Math.abs(p.rel[k]) < 2) delete p.rel[k];
       }
@@ -9879,9 +10061,9 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     cv2.width = W * TS;
     cv2.height = H * TS;
     const c = cv2.getContext("2d");
-    const rrect = (x, y, w, h2, r) => {
+    const rrect = (x, y, w, h3, r) => {
       c.beginPath();
-      c.roundRect ? c.roundRect(x, y, w, h2, r) : c.rect(x, y, w, h2);
+      c.roundRect ? c.roundRect(x, y, w, h3, r) : c.rect(x, y, w, h3);
     };
     c.fillStyle = "#1d5f9a";
     c.fillRect(0, 0, W * TS, H * TS);
@@ -9894,8 +10076,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (ter[y * W + x] === T_SEA) continue;
-      const h2 = hash2(x, y);
-      c.fillStyle = `hsl(${98 + h2 * 10},${52 + h2 * 8}%,${55 + h2 * 7}%)`;
+      const h3 = hash2(x, y);
+      c.fillStyle = `hsl(${98 + h3 * 10},${52 + h3 * 8}%,${55 + h3 * 7}%)`;
       c.fillRect(x * TS, y * TS, TS + 1, TS + 1);
     }
     for (let i = 0; i < 500; i++) {
@@ -9958,8 +10140,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (ter[y * W + x] !== T_GRASS) continue;
-      const h2 = hash2(x * 3, y * 5);
-      if (h2 < 0.5) {
+      const h3 = hash2(x * 3, y * 5);
+      if (h3 < 0.5) {
         c.strokeStyle = "rgba(40,120,50,.55)";
         c.lineWidth = 1.6;
         const px = x * TS + hash2(x, y + 1) * TS, py = y * TS + hash2(x + 1, y) * TS;
@@ -9972,7 +10154,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         c.lineTo(px + 4, py - 5);
         c.stroke();
       }
-      if (h2 > 0.93) {
+      if (h3 > 0.93) {
         const px = x * TS + hash2(x, y + 2) * TS, py = y * TS + hash2(x + 2, y) * TS;
         c.fillStyle = ["#fff", "#ffe36b", "#ff9ad0", "#9ad0ff"][Math.floor(hash2(x, y + 9) * 4)];
         for (let k = 0; k < 5; k++) {
@@ -10009,8 +10191,30 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   }
 
   // src/render/sprites.js
-  var RS = { LC: ["#2f8f45", "#3aa152", "#58bd62"], SEAI: 1, INHUT: /* @__PURE__ */ new Map(), WORKOBJ: /* @__PURE__ */ new Map() };
+  var RS = { LC: ["#2f8f45", "#3aa152", "#58bd62"], SEAI: 1, INHUT: /* @__PURE__ */ new Map(), WORKOBJ: /* @__PURE__ */ new Map(), SMOKE: false, FENCE: false };
   var LEAF = [["#3fa65a", "#52bf6c", "#86dc92"], ["#2f8f45", "#3aa152", "#58bd62"], ["#c4692a", "#d98c38", "#ecb64e"], ["#6f948b", "#8cb0a6", "#cfe2dd"]];
+  function garden(c, X, Y, o, lv) {
+    const h3 = (o.id * 2654435761 >>> 0) / 4294967296, side = h3 < 0.5 ? -1 : 1, gx = X + side * 34, cols = ["#ff6fa8", "#ffd24a", "#b08cff", "#ff8a5c", "#ffffff"];
+    c.fillStyle = "rgba(110,80,40,.35)";
+    c.fillRect(gx - 10, Y - 8, 20, 9);
+    for (let i = 0; i < 6; i++) {
+      c.fillStyle = "#3e8f3e";
+      c.fillRect(gx - 8 + i * 3.2, Y - 10 + i * 7 % 3, 1.4, 5);
+      c.fillStyle = cols[(i + Math.floor(h3 * 10)) % cols.length];
+      c.beginPath();
+      c.arc(gx - 7.4 + i * 3.2, Y - 11 + i * 7 % 3, 1.9, 0, 7);
+      c.fill();
+    }
+    c.fillStyle = "#9b6b3a";
+    for (let i = 0; i < 4; i++) c.fillRect(gx - 11 + i * 7, Y - 6, 1.6, 7);
+    c.fillRect(gx - 11, Y - 4, 22, 1.3);
+    if (lv >= 2) {
+      c.fillStyle = "#8c5c30";
+      c.fillRect(X - side * 30 - 7, Y - 6, 14, 2.5);
+      c.fillRect(X - side * 30 - 6, Y - 4, 2, 4);
+      c.fillRect(X - side * 30 + 4, Y - 4, 2, 4);
+    }
+  }
   function ell(c, x, y, rx, ry, col) {
     c.fillStyle = col;
     c.beginPath();
@@ -10194,31 +10398,88 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         return;
       }
       case "hut": {
-        ell(c, X, Y, 24, 8, "rgba(0,0,0,.22)");
-        c.fillStyle = "#a9743f";
-        c.fillRect(X - 18, Y - 26, 36, 26);
-        c.fillStyle = "#8c5c30";
-        for (let i = 0; i < 4; i++) c.fillRect(X - 18 + i * 9, Y - 26, 2, 26);
-        c.fillStyle = "#d9a441";
-        c.beginPath();
-        c.moveTo(X - 24, Y - 24);
-        c.lineTo(X, Y - 48);
-        c.lineTo(X + 24, Y - 24);
-        c.closePath();
-        c.fill();
-        c.fillStyle = "#b98a2e";
-        c.beginPath();
-        c.moveTo(X, Y - 48);
-        c.lineTo(X + 24, Y - 24);
-        c.lineTo(X + 8, Y - 24);
-        c.closePath();
-        c.fill();
-        c.fillStyle = "#3a2414";
-        c.fillRect(X - 5, Y - 16, 10, 16);
-        const oc = RS.INHUT.get(o.id);
+        const lv = o.lvl || 0, oc = RS.INHUT.get(o.id);
+        ell(c, X, Y, lv ? 28 : 24, 8, "rgba(0,0,0,.22)");
+        if (lv >= 1) garden(c, X, Y, o, lv);
+        if (lv === 0) {
+          c.fillStyle = "#a9743f";
+          c.fillRect(X - 18, Y - 26, 36, 26);
+          c.fillStyle = "#8c5c30";
+          for (let i = 0; i < 4; i++) c.fillRect(X - 18 + i * 9, Y - 26, 2, 26);
+          c.fillStyle = "#d9a441";
+          c.beginPath();
+          c.moveTo(X - 24, Y - 24);
+          c.lineTo(X, Y - 48);
+          c.lineTo(X + 24, Y - 24);
+          c.closePath();
+          c.fill();
+          c.fillStyle = "#b98a2e";
+          c.beginPath();
+          c.moveTo(X, Y - 48);
+          c.lineTo(X + 24, Y - 24);
+          c.lineTo(X + 8, Y - 24);
+          c.closePath();
+          c.fill();
+          c.fillStyle = "#3a2414";
+          c.fillRect(X - 5, Y - 16, 10, 16);
+        } else {
+          const wall = lv === 1 ? "#d8b48a" : "#c46a52", line2 = lv === 1 ? "#bf9a6c" : "#9e4d3b", roof = lv === 1 ? "#c9a04a" : "#a8402e", roof2 = lv === 1 ? "#a98436" : "#86311f";
+          c.fillStyle = wall;
+          c.fillRect(X - 22, Y - 28, 44, 28);
+          c.fillStyle = line2;
+          for (let r = 0; r < 5; r++) for (let k = 0; k < 6; k++) c.fillRect(X - 22 + k * 8 + (r % 2 ? 4 : 0), Y - 27 + r * 6, 7, 1);
+          c.fillStyle = "#7d5a3a";
+          c.fillRect(X + 10, Y - 52, 6, 16);
+          c.fillStyle = roof;
+          c.beginPath();
+          c.moveTo(X - 28, Y - 26);
+          c.lineTo(X - 6, Y - 50);
+          c.lineTo(X + 6, Y - 50);
+          c.lineTo(X + 28, Y - 26);
+          c.closePath();
+          c.fill();
+          c.fillStyle = roof2;
+          if (lv === 2) {
+            for (let r = 0; r < 4; r++) {
+              const yy = Y - 30 - r * 6, w = 28 - r * 5.5;
+              for (let k = -w; k < w; k += 6) c.fillRect(X + k, yy, 5, 2);
+            }
+          } else {
+            c.beginPath();
+            c.moveTo(X + 6, Y - 50);
+            c.lineTo(X + 28, Y - 26);
+            c.lineTo(X + 14, Y - 26);
+            c.closePath();
+            c.fill();
+          }
+          c.fillStyle = "#4a2e1a";
+          c.beginPath();
+          c.moveTo(X - 6, Y);
+          c.lineTo(X - 6, Y - 13);
+          c.arc(X, Y - 13, 6, Math.PI, 0);
+          c.lineTo(X + 6, Y);
+          c.fill();
+          c.fillStyle = oc ? "rgba(255,214,110,.95)" : "#3b4a55";
+          c.fillRect(X - 18, Y - 21, 8, 8);
+          c.fillRect(X + 11, Y - 21, 8, 8);
+          c.fillStyle = lv === 2 ? "#f4ede2" : "#8a6a48";
+          c.fillRect(X - 18, Y - 17.5, 8, 1);
+          c.fillRect(X - 14.5, Y - 21, 1, 8);
+          c.fillRect(X + 11, Y - 17.5, 8, 1);
+          c.fillRect(X + 14.5, Y - 21, 1, 8);
+          if (oc && RS.SMOKE) for (let i = 0; i < 3; i++) {
+            const f = (tm * 0.35 + i / 3 + o.id * 0.13) % 1;
+            c.fillStyle = `rgba(225,225,230,${0.55 * (1 - f)})`;
+            c.beginPath();
+            c.arc(X + 13 + Math.sin(f * 6 + i) * 4, Y - 56 - f * 28, 3 + f * 6, 0, 7);
+            c.fill();
+          }
+        }
         if (oc) {
-          c.fillStyle = "rgba(255,214,110,.95)";
-          c.fillRect(X + 8, Y - 22, 7, 7);
+          if (lv === 0) {
+            c.fillStyle = "rgba(255,214,110,.95)";
+            c.fillRect(X + 8, Y - 22, 7, 7);
+          }
           c.fillStyle = "rgba(255,210,100,.25)";
           c.beginPath();
           c.arc(X, Y - 14, 34, 0, 7);
@@ -10229,6 +10490,76 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
           c.font = "bold 14px sans-serif";
           c.fillText("Z", X + 20, Y - 62 - Math.sin(tm * 2 + 1) * 2);
         }
+        return;
+      }
+      case "well": {
+        ell(c, X, Y, 16, 6, "rgba(0,0,0,.22)");
+        c.fillStyle = "#8a9093";
+        c.beginPath();
+        c.ellipse(X, Y - 6, 13, 6, 0, 0, 7);
+        c.fill();
+        c.fillRect(X - 13, Y - 12, 26, 6);
+        c.fillStyle = "#a9b0b3";
+        c.beginPath();
+        c.ellipse(X, Y - 12, 13, 6, 0, 0, 7);
+        c.fill();
+        c.fillStyle = "#24435e";
+        c.beginPath();
+        c.ellipse(X, Y - 12, 9, 3.6, 0, 0, 7);
+        c.fill();
+        c.fillStyle = "#7a5530";
+        c.fillRect(X - 12, Y - 34, 3, 22);
+        c.fillRect(X + 9, Y - 34, 3, 22);
+        c.fillStyle = "#9b6b3a";
+        c.beginPath();
+        c.moveTo(X - 17, Y - 32);
+        c.lineTo(X, Y - 42);
+        c.lineTo(X + 17, Y - 32);
+        c.closePath();
+        c.fill();
+        c.fillStyle = "#5a3d22";
+        c.fillRect(X - 10, Y - 30, 20, 2);
+        const sw = Math.sin(tm * 1.6) * 1.5;
+        c.strokeStyle = "#5a3d22";
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(X, Y - 29);
+        c.lineTo(X + sw, Y - 20);
+        c.stroke();
+        c.fillStyle = "#8c5c30";
+        c.fillRect(X - 3 + sw, Y - 21, 6, 5);
+        return;
+      }
+      case "gate": {
+        ell(c, X, Y, 34, 9, "rgba(0,0,0,.22)");
+        for (const dx of [-20, 20]) {
+          c.fillStyle = "#8f969a";
+          c.fillRect(X + dx - 9, Y - 46, 18, 46);
+          c.fillStyle = "#b4bbbe";
+          c.fillRect(X + dx - 10, Y - 50, 20, 5);
+          for (let k = 0; k < 3; k++) c.fillRect(X + dx - 10 + k * 7, Y - 55, 5, 5);
+          c.fillStyle = "#3b4a55";
+          c.fillRect(X + dx - 2, Y - 38, 4, 7);
+        }
+        c.fillStyle = "#9aa0a3";
+        c.fillRect(X - 11, Y - 40, 22, 10);
+        c.fillStyle = "#4a2e1a";
+        c.beginPath();
+        c.moveTo(X - 9, Y);
+        c.lineTo(X - 9, Y - 20);
+        c.arc(X, Y - 20, 9, Math.PI, 0);
+        c.lineTo(X + 9, Y);
+        c.fill();
+        c.fillStyle = "#6b4a2a";
+        for (let k = -7; k < 8; k += 4) c.fillRect(X + k, Y - 26, 1.5, 26);
+        c.fillStyle = "#7a5530";
+        c.fillRect(X + 19, Y - 74, 2, 20);
+        c.fillStyle = "#e94f8a";
+        c.beginPath();
+        c.moveTo(X + 21, Y - 74);
+        c.lineTo(X + 33, Y - 70 + Math.sin(tm * 3) * 2);
+        c.lineTo(X + 21, Y - 66);
+        c.fill();
         return;
       }
       case "fire": {
@@ -10328,6 +10659,15 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         c.strokeStyle = "#d8b078";
         c.lineWidth = 2;
         c.strokeRect(x0 + 1, y0 + 1, TS - 2, TS - 2);
+        if (RS.FENCE) {
+          c.fillStyle = "#8a6232";
+          for (let i = 0; i <= 4; i++) {
+            c.fillRect(x0 + i * (TS / 4) - 1, y0 - 4, 2, 6);
+            c.fillRect(x0 + i * (TS / 4) - 1, y0 + TS - 4, 2, 6);
+          }
+          c.fillRect(x0, y0 - 2, TS, 1.5);
+          c.fillRect(x0, y0 + TS - 2, TS, 1.5);
+        }
         return;
       }
       case "altar": {
@@ -10863,6 +11203,68 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     }
   }
 
+  // src/render/village.js
+  var h2 = (x, y) => {
+    let n2 = x * 374761393 + y * 668265263 | 0;
+    n2 = Math.imul(n2 ^ n2 >>> 13, 1274126177);
+    return ((n2 ^ n2 >>> 16) >>> 0) / 4294967296;
+  };
+  function drawGround(c, tm, view2) {
+    const sh = G.shrinePos;
+    if (!sh) return;
+    const cx2 = (sh.x + 0.5) * TS, cy = (sh.y + 0.5) * TS;
+    const sq = squareRadius();
+    if (sq) {
+      const R3 = sq * TS;
+      c.fillStyle = "rgba(201,184,154,.88)";
+      c.beginPath();
+      c.ellipse(cx2, cy, R3, R3 * 0.8, 0, 0, 7);
+      c.fill();
+      c.strokeStyle = "rgba(150,132,104,.55)";
+      c.lineWidth = 1;
+      for (let y = -sq; y <= sq; y++) for (let x = -sq; x <= sq; x++) {
+        const dx = x * TS, dy = y * TS * 0.8;
+        if (dx * dx + dy / 0.8 * (dy / 0.8) > (R3 - 8) * (R3 - 8)) continue;
+        const o = h2(x, y) * 8;
+        c.strokeRect(cx2 + dx - TS / 2 + o / 2, cy + dy - TS * 0.4, TS * 0.55, TS * 0.4);
+        c.strokeRect(cx2 + dx + o / 4, cy + dy, TS * 0.45, TS * 0.36);
+      }
+      c.strokeStyle = "rgba(120,104,80,.8)";
+      c.lineWidth = 3;
+      c.beginPath();
+      c.ellipse(cx2, cy, R3, R3 * 0.8, 0, 0, 7);
+      c.stroke();
+    }
+    if (walled()) {
+      const R3 = wallRadius() * TS, g = (byType.gate || [])[0];
+      const ga = g ? Math.atan2((g.y + 0.5) * TS - cy, (g.x + 0.5) * TS - cx2) : Math.PI / 2;
+      const n2 = Math.max(40, Math.round(R3 * 2 * Math.PI / 12));
+      for (let i = 0; i < n2; i++) {
+        const a = i / n2 * Math.PI * 2;
+        let d = Math.abs(a - ga);
+        d = Math.min(d, Math.PI * 2 - d);
+        if (d < 26 / R3) continue;
+        const x = cx2 + Math.cos(a) * R3, y = cy + Math.sin(a) * R3 * 0.9;
+        if (view2 && (x < view2[0] || x > view2[1] || y < view2[2] || y > view2[3])) continue;
+        const tx = Math.floor(x / TS), ty = Math.floor(y / TS);
+        if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue;
+        const tt = ter[ty * W + tx];
+        if (tt === T_WATER || tt === T_SEA) continue;
+        const k = h2(i, 7);
+        c.fillStyle = "rgba(0,0,0,.18)";
+        c.fillRect(x - 6, y + 2, 13, 4);
+        c.fillStyle = k < 0.5 ? "#9aa0a3" : "#8a9093";
+        c.fillRect(x - 6, y - 12, 13, 14);
+        c.fillStyle = "#b9c0c3";
+        c.fillRect(x - 6, y - 14, 13, 3);
+        if (i % 3 === 0) {
+          c.fillStyle = "#a9b0b3";
+          c.fillRect(x - 3, y - 18, 6, 4);
+        }
+      }
+    }
+  }
+
   // src/render/fx.js
   var mr = Math.random;
   var R2 = (a, b) => a + mr() * (b - a);
@@ -11272,19 +11674,22 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       cx.globalAlpha = 1;
     }
     if (roadInfo.trails || roadInfo.roads) cx.drawImage(roadCanvas(), 0, 0);
+    drawGround(cx, tm, [vx0, vx1, vy0, vy1]);
+    RS.SMOKE = G.tmp < 12 || G.set.night && nightAmt(G.T) > 0.3;
+    RS.FENCE = villageKnows("domestication");
     cx.strokeStyle = "rgba(255,255,255,.35)";
     cx.lineWidth = 1.5;
     const tx0 = Math.max(0, Math.floor(vx0 / TS)), tx1 = Math.min(W - 1, Math.floor(vx1 / TS)), ty0 = Math.max(0, Math.floor(vy0 / TS)), ty1 = Math.min(H - 1, Math.floor(vy1 / TS));
     for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) {
       const tt = ter[y * W + x];
       if (tt !== T_WATER && tt !== T_SEA) continue;
-      const h2 = hash2(x, y);
-      if (h2 > (tt === T_SEA ? 0.25 : 0.45) || tt === T_SEA && seaDist[y * W + x] > 12) continue;
-      if (RS.SEAI === 3 && tt === T_WATER && h2 > 0.1) continue;
-      const ph = tm * 0.8 + h2 * 20, ox = Math.sin(ph) * 5;
+      const h3 = hash2(x, y);
+      if (h3 > (tt === T_SEA ? 0.25 : 0.45) || tt === T_SEA && seaDist[y * W + x] > 12) continue;
+      if (RS.SEAI === 3 && tt === T_WATER && h3 > 0.1) continue;
+      const ph = tm * 0.8 + h3 * 20, ox = Math.sin(ph) * 5;
       cx.beginPath();
-      cx.moveTo(x * TS + 6 + ox, y * TS + 10 + h2 * 12);
-      cx.quadraticCurveTo(x * TS + 14 + ox, y * TS + 6 + h2 * 12, x * TS + 22 + ox, y * TS + 10 + h2 * 12);
+      cx.moveTo(x * TS + 6 + ox, y * TS + 10 + h3 * 12);
+      cx.quadraticCurveTo(x * TS + 14 + ox, y * TS + 6 + h3 * 12, x * TS + 22 + ox, y * TS + 10 + h3 * 12);
       cx.stroke();
     }
     const dr = [];
@@ -11308,10 +11713,10 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     for (const [, k, e] of dr) {
       if (k === 0) drawObj(cx, e, tm);
       else if (k === 1) {
-        const h2 = hop(e);
-        if (h2) {
+        const h3 = hop(e);
+        if (h3) {
           cx.save();
-          cx.translate(0, -h2);
+          cx.translate(0, -h3);
           drawPerson(cx, e, tm, e.id === ui.sel);
           cx.restore();
         } else drawPerson(cx, e, tm, e.id === ui.sel);
@@ -11476,11 +11881,11 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     }
   }
   var _nc = null;
-  function nightCanvas(w, h2) {
-    if (!_nc || _nc.width !== w || _nc.height !== h2) {
+  function nightCanvas(w, h3) {
+    if (!_nc || _nc.width !== w || _nc.height !== h3) {
       _nc = document.createElement("canvas");
       _nc.width = w;
-      _nc.height = h2;
+      _nc.height = h3;
     }
     return _nc;
   }
@@ -11499,9 +11904,9 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const l = roadLvl[y * W + x];
       if (!l) continue;
-      const h2 = hash2(x, y);
+      const h3 = hash2(x, y);
       if (l === 1) {
-        c.fillStyle = `rgba(150,118,72,${0.32 + h2 * 0.1})`;
+        c.fillStyle = `rgba(150,118,72,${0.32 + h3 * 0.1})`;
         c.beginPath();
         c.roundRect(x * TS + 3, y * TS + 3, TS - 6, TS - 6, 9);
         c.fill();
@@ -11617,31 +12022,31 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     const chief = personById(s.chief);
     const stage = ["A band led by its elders", "A village with a chief", "A village ruled by the chief and the council of the houses"][s.stage];
     const L4 = leaders();
-    let h2 = `<div class="ev"><b>${esc(cu.village || "The village")}</b> \xB7 ${stage}${chief ? ` \xB7 chief ${pl(chief)} since year ${yearOf(s.since)}` : ""}</div>`;
-    h2 += `<div class="mem">${s.stage === 2 ? "Council" : s.stage === 1 ? "Chief and elders" : "Elders"}: ${L4.map((p) => pl(p) + (p.clan ? " " + dot(G.clans[p.clan].color) : "")).join(", ") || "\u2014"}</div>`;
-    if (s.project) h2 += `<div class="ev f1">They ask everyone to put first: <b>${esc(PROJECTS[s.project.k].label)}</b> <span class="note">since ${fmtT(s.project.t).slice(0, -6)}${s.project.by === "council AI" ? " \xB7 decided by their own minds" : ""}</span>${s.project.why ? `<br><i>${esc(s.project.why)}</i>` : ""}</div>`;
-    if (s.speech) h2 += `<div class="mem">\u201C${esc(s.speech)}\u201D</div>`;
+    let h3 = `<div class="ev"><b>${esc(cu.village || "The village")}</b> \xB7 ${stage}${chief ? ` \xB7 chief ${pl(chief)} since year ${yearOf(s.since)}` : ""}</div>`;
+    h3 += `<div class="mem">${s.stage === 2 ? "Council" : s.stage === 1 ? "Chief and elders" : "Elders"}: ${L4.map((p) => pl(p) + (p.clan ? " " + dot(G.clans[p.clan].color) : "")).join(", ") || "\u2014"}</div>`;
+    if (s.project) h3 += `<div class="ev f1">They ask everyone to put first: <b>${esc(PROJECTS[s.project.k].label)}</b> <span class="note">since ${fmtT(s.project.t).slice(0, -6)}${s.project.by === "council AI" ? " \xB7 decided by their own minds" : ""}</span>${s.project.why ? `<br><i>${esc(s.project.why)}</i>` : ""}</div>`;
+    if (s.speech) h3 += `<div class="mem">\u201C${esc(s.speech)}\u201D</div>`;
     const past = s.chiefs.slice(0, -1).reverse().slice(0, 5);
-    if (past.length) h2 += `<div class="note">Earlier chiefs: ${past.map((c) => `${esc(c.name)} (${yearOf(c.t)}\u2013${c.end ? yearOf(c.end) : "?"})`).join(", ")}</div>`;
+    if (past.length) h3 += `<div class="note">Earlier chiefs: ${past.map((c) => `${esc(c.name)} (${yearOf(c.t)}\u2013${c.end ? yearOf(c.end) : "?"})`).join(", ")}</div>`;
     const norms = Object.entries(s.norms);
-    h2 += `<div class="sec">Customs and laws</div>` + (norms.length ? norms.map(([k, n2]) => `<div class="ev"><b>${esc(NORMS[k].text)}</b><br><span class="note">${n2.written ? "written law since year " + yearOf(n2.written) : "custom since year " + yearOf(n2.t)} \xB7 held ${n2.w > 0.7 ? "strongly" : n2.w > 0.4 ? "fairly" : "weakly"} (${Math.round(n2.w * 100)}%)${n2.src !== "custom" ? " \xB7 set by the " + n2.src : ""}</span></div>`).join("") : '<p class="note">No customs yet: they come from the first wrongs and hard times.</p>');
+    h3 += `<div class="sec">Customs and laws</div>` + (norms.length ? norms.map(([k, n2]) => `<div class="ev"><b>${esc(NORMS[k].text)}</b><br><span class="note">${n2.written ? "written law since year " + yearOf(n2.written) : "custom since year " + yearOf(n2.t)} \xB7 held ${n2.w > 0.7 ? "strongly" : n2.w > 0.4 ? "fairly" : "weakly"} (${Math.round(n2.w * 100)}%)${n2.src !== "custom" ? " \xB7 set by the " + n2.src : ""}</span></div>`).join("") : '<p class="note">No customs yet: they come from the first wrongs and hard times.</p>');
     const cases = s.cases.slice(-8).reverse();
-    if (cases.length) h2 += `<div class="sec">Cases</div>` + cases.map((c) => `<div class="ev ${c.verdict === "exile" ? "d1" : ""}"><time>${fmtT(c.t)}</time>${esc(c.an)}: ${esc(c.kind)}${c.item ? ` (${c.n || 1} ${esc(c.item)})` : ""}${c.bn ? " against " + esc(c.bn) : ""}${c.about ? ` \u2013 \u201C${esc(c.about)}\u201D` : ""} \xB7 ${c.proven ? "seen" : "unseen"}<br>${c.open ? '<span class="note">waiting for judgement</span>' : `<b>${esc(PUNISH[c.verdict].label)}</b> by the ${esc(c.by || "")}${c.why ? ` \u2013 <i>${esc(c.why)}</i>` : ""}`}</div>`).join("");
-    if (s.hidden) h2 += `<div class="note">${s.hidden} thefts nobody saw.</div>`;
+    if (cases.length) h3 += `<div class="sec">Cases</div>` + cases.map((c) => `<div class="ev ${c.verdict === "exile" ? "d1" : ""}"><time>${fmtT(c.t)}</time>${esc(c.an)}: ${esc(c.kind)}${c.item ? ` (${c.n || 1} ${esc(c.item)})` : ""}${c.bn ? " against " + esc(c.bn) : ""}${c.about ? ` \u2013 \u201C${esc(c.about)}\u201D` : ""} \xB7 ${c.proven ? "seen" : "unseen"}<br>${c.open ? '<span class="note">waiting for judgement</span>' : `<b>${esc(PUNISH[c.verdict].label)}</b> by the ${esc(c.by || "")}${c.why ? ` \u2013 <i>${esc(c.why)}</i>` : ""}`}</div>`).join("");
+    if (s.hidden) h3 += `<div class="note">${s.hidden} thefts nobody saw.</div>`;
     const cl = clanList();
-    h2 += `<div class="sec">Houses</div>` + (cl.length ? cl.map((c) => {
+    h3 += `<div class="sec">Houses</div>` + (cl.length ? cl.map((c) => {
       const bad = cl.filter((o) => o.id !== c.id && clanRel(c.id, o.id) <= -30).map((o) => esc(o.name));
       const good = cl.filter((o) => o.id !== c.id && clanRel(c.id, o.id) >= 30).map((o) => esc(o.name));
       return `<div class="ev">${dot(c.color)} <b>${esc(c.name)}</b> \xB7 ${c.n} living \xB7 head ${c.head ? pl(c.head) : "\u2014"} <span class="note">founded year ${yearOf(c.founded)}${c.parent ? ", branch of the " + esc(clanName(c.parent)) : ""}</span>${bad.length ? `<br><span style="color:var(--red)">Feuding with ${bad.join(", ")}</span>` : ""}${good.length ? `<br><span class="note">Close to ${good.join(", ")}</span>` : ""}</div>`;
     }).join("") : '<p class="note">The children of Adam and Eva found houses when they come of age.</p>');
-    if (cu.festivals.length) h2 += `<div class="sec">Festivals</div>` + cu.festivals.map((f) => `<div class="ev b1"><b>${esc(f.name)}</b> \xB7 ${SEASONS[f.season]} day ${f.day + 1} \xB7 ${esc(FESTIVALS[f.kind].why)} <span class="note">held ${f.held} times</span></div>`).join("");
+    if (cu.festivals.length) h3 += `<div class="sec">Festivals</div>` + cu.festivals.map((f) => `<div class="ev b1"><b>${esc(f.name)}</b> \xB7 ${SEASONS[f.season]} day ${f.day + 1} \xB7 ${esc(FESTIVALS[f.kind].why)} <span class="note">held ${f.held} times</span></div>`).join("");
     const sts = cu.stories.slice().reverse();
-    if (sts.length) h2 += `<div class="sec">Stories</div>` + sts.slice(0, 12).map((st) => `<div class="ev ${st.lost ? "" : "pk"}"${st.lost ? ' style="opacity:.5"' : ""}><b>${esc(storyTitle(st))}</b> <span class="note">year ${yearOf(st.t)} \xB7 told ${st.told} times${st.changed ? `, changed ${st.changed}` : ""}${st.written ? " \xB7 written down" : ""}${st.lost ? " \xB7 forgotten" : ""}</span><br>${esc(storyText(st))}${st.changed ? `<br><span class="note">At first: ${esc(storyText(st, true))}</span>` : ""}</div>`).join("");
+    if (sts.length) h3 += `<div class="sec">Stories</div>` + sts.slice(0, 12).map((st) => `<div class="ev ${st.lost ? "" : "pk"}"${st.lost ? ' style="opacity:.5"' : ""}><b>${esc(storyTitle(st))}</b> <span class="note">year ${yearOf(st.t)} \xB7 told ${st.told} times${st.changed ? `, changed ${st.changed}` : ""}${st.written ? " \xB7 written down" : ""}${st.lost ? " \xB7 forgotten" : ""}</span><br>${esc(storyText(st))}${st.changed ? `<br><span class="note">At first: ${esc(storyText(st, true))}</span>` : ""}</div>`).join("");
     const places = cu.places.filter((p) => p.name);
-    if (places.length) h2 += `<div class="sec">Places</div><div>${places.map((p) => `<span class="tag" title="named by ${esc(p.by)} in year ${yearOf(p.t)}">${esc(placeName(p))}</span>`).join("")}</div>`;
-    if (cu.art.length) h2 += `<div class="sec">Paintings</div>` + cu.art.slice(-5).reverse().map((a) => `<div class="mem">${esc(a.by)}: ${esc(a.text)} <span class="note">year ${yearOf(a.t)}</span></div>`).join("");
-    if (G.trades) h2 += `<div class="note" style="margin-top:8px">${G.trades} trades so far.</div>`;
-    return h2;
+    if (places.length) h3 += `<div class="sec">Places</div><div>${places.map((p) => `<span class="tag" title="named by ${esc(p.by)} in year ${yearOf(p.t)}">${esc(placeName(p))}</span>`).join("")}</div>`;
+    if (cu.art.length) h3 += `<div class="sec">Paintings</div>` + cu.art.slice(-5).reverse().map((a) => `<div class="mem">${esc(a.by)}: ${esc(a.text)} <span class="note">year ${yearOf(a.t)}</span></div>`).join("");
+    if (G.trades) h3 += `<div class="note" style="margin-top:8px">${G.trades} trades so far.</div>`;
+    return h3;
   }
 
   // src/ui/charts.js
@@ -11736,15 +12141,15 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     return `<ul class="tree">${kids.map((r) => `<li><span style="color:${r.color}">\u25CF</span> <b${r.gone ? ' style="opacity:.55"' : ""}>${esc(r.name)}</b> <span class="note">${yearOf(r.founded)}${r.gone ? "\u2013" + yearOf(r.gone) : ""} \xB7 ${r.gone ? "gone" : followers(r.id).length + " now"}${r.false ? " \xB7 false prophet" : ""}${r.left ? " \xB7 left over the sea" : ""}</span>${treeHtml(rs, r.id)}</li>`).join("")}</ul>`;
   }
   function followersChart(f) {
-    const ids = [...new Set((G.hist || []).flatMap((h2) => Object.keys(h2.rel || {}).map(Number)))];
+    const ids = [...new Set((G.hist || []).flatMap((h3) => Object.keys(h3.rel || {}).map(Number)))];
     if (!ids.length) return "";
-    const byPeak = ids.map((id) => [id, Math.max(...G.hist.map((h2) => h2.rel && h2.rel[id] || 0))]).sort((a, b) => b[1] - a[1]);
+    const byPeak = ids.map((id) => [id, Math.max(...G.hist.map((h3) => h3.rel && h3.rel[id] || 0))]).sort((a, b) => b[1] - a[1]);
     const top = byPeak.slice(0, 5).map(([id]) => id), rest = byPeak.slice(5).map(([id]) => id);
     const series = top.map((id) => {
       const r = religionById(id) || { name: "faith " + id, color: "#888" };
-      return { name: r.name, color: r.color, pts: G.hist.map((h2) => [h2.y, h2.rel && h2.rel[id] || 0]) };
+      return { name: r.name, color: r.color, pts: G.hist.map((h3) => [h3.y, h3.rel && h3.rel[id] || 0]) };
     });
-    if (rest.length) series.push({ name: "others", color: "#8a8f8c", pts: G.hist.map((h2) => [h2.y, rest.reduce((s, id) => s + (h2.rel && h2.rel[id] || 0), 0)]) });
+    if (rest.length) series.push({ name: "others", color: "#8a8f8c", pts: G.hist.map((h3) => [h3.y, rest.reduce((s, id) => s + (h3.rel && h3.rel[id] || 0), 0)]) });
     return lineChart({ title: "Followers over the years", series });
   }
   function drawHolyMap() {
@@ -11815,70 +12220,131 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   function religionHtml(r) {
     const fs = followers(r.id), hp = personById(r.high), site = holySite(r), parent = r.parent && religionById(r.parent);
     const prophets = fs.filter((q) => q.prophet);
-    let h2 = `<div class="ev pk"${r.gone ? ' style="opacity:.5"' : ""}>${dot2(r.color)} <b>${esc(r.name)}</b>${r.false ? ' <span style="color:var(--red)">false prophet</span>' : ""} \xB7 ${fs.length} follower${fs.length === 1 ? "" : "s"}${r.gone ? ` \xB7 <span class="note">gone since year ${yearOf(r.gone)}</span>` : ""}<br>
+    let h3 = `<div class="ev pk"${r.gone ? ' style="opacity:.5"' : ""}>${dot2(r.color)} <b>${esc(r.name)}</b>${r.false ? ' <span style="color:var(--red)">false prophet</span>' : ""} \xB7 ${fs.length} follower${fs.length === 1 ? "" : "s"}${r.gone ? ` \xB7 <span class="note">gone since year ${yearOf(r.gone)}</span>` : ""}<br>
     <span class="note">founded by ${pl2(r.founder, r.founderName)} in year ${yearOf(r.founded)}${parent ? `, broke from ${esc(the(parent))}` : ""}${hp ? ` \xB7 high priest ${pl2(hp.id)}` : ""}${site ? ` \xB7 holy place: ${esc(site.name)}` : ""}${r.text ? ` \xB7 holy text since year ${yearOf(r.text)}` : ""}</span>`;
-    if (prophets.length) h2 += `<br><span class="note">Prophets: ${prophets.map((q) => pl2(q.id)).join(", ")}</span>`;
-    h2 += r.tenets.map((t) => `<div class="mem" style="margin:3px 0 0 10px">\u201C${esc(t.text)}\u201D${t.false ? ' <span style="color:var(--red)">(not from you)</span>' : ""}${t.drift ? `<br><span class="note">As first heard: \u201C${esc(t.base)}\u201D</span>` : ""}${t.by ? ` <span class="note">\xB7 from ${esc(t.by)}</span>` : ""}</div>`).join("");
-    return h2 + "</div>";
+    if (prophets.length) h3 += `<br><span class="note">Prophets: ${prophets.map((q) => pl2(q.id)).join(", ")}</span>`;
+    h3 += r.tenets.map((t) => `<div class="mem" style="margin:3px 0 0 10px">\u201C${esc(t.text)}\u201D${t.false ? ' <span style="color:var(--red)">(not from you)</span>' : ""}${t.drift ? `<br><span class="note">As first heard: \u201C${esc(t.base)}\u201D</span>` : ""}${t.by ? ` <span class="note">\xB7 from ${esc(t.by)}</span>` : ""}</div>`).join("");
+    return h3 + "</div>";
   }
   function renderFaith() {
     const f = G.faith;
     if (!f) return '<p class="note">Nothing yet.</p>';
-    let h2 = "";
+    let h3 = "";
     const rs = f.religions.slice().sort((a, b) => !!a.gone - !!b.gone || followers(b.id).length - followers(a.id).length);
     const none = G.people.filter((p) => !p.religion).length;
-    h2 += `<div class="sec">Faiths</div>` + (rs.length ? rs.map(religionHtml).join("") + `<div class="note">${none} follow no faith.</div>` : `<p class="note">${G.contacted ? "No faith yet: it forms when enough people have heard you and tell it on." : "No faith yet. Speak to someone at the shrine."}</p>`);
-    if (f.pending.length) h2 += `<div class="note">Teachings waiting for a faith: ${f.pending.map((t) => `\u201C${esc(t.text)}\u201D`).join(" ")}</div>`;
+    h3 += `<div class="sec">Faiths</div>` + (rs.length ? rs.map(religionHtml).join("") + `<div class="note">${none} follow no faith.</div>` : `<p class="note">${G.contacted ? "No faith yet: it forms when enough people have heard you and tell it on." : "No faith yet. Speak to someone at the shrine."}</p>`);
+    if (f.pending.length) h3 += `<div class="note">Teachings waiting for a faith: ${f.pending.map((t) => `\u201C${esc(t.text)}\u201D`).join(" ")}</div>`;
     const cm = Object.entries((G.society || {}).norms || {}).filter(([, n2]) => n2.src === "voice" || n2.voice);
-    if (cm.length) h2 += `<div class="sec">Commandments</div>` + cm.map(([k, n2]) => `<div class="ev"><b>${esc(NORMS[k].text)}</b><br><span class="note">held ${n2.w > 0.7 ? "strongly" : n2.w > 0.4 ? "fairly" : "weakly"} (${Math.round(n2.w * 100)}%)${n2.written ? " \xB7 written law" : ""}${n2.src !== "voice" ? " \xB7 also an old custom" : ""}</span></div>`).join("");
+    if (cm.length) h3 += `<div class="sec">Commandments</div>` + cm.map(([k, n2]) => `<div class="ev"><b>${esc(NORMS[k].text)}</b><br><span class="note">held ${n2.w > 0.7 ? "strongly" : n2.w > 0.4 ? "fairly" : "weakly"} (${Math.round(n2.w * 100)}%)${n2.written ? " \xB7 written law" : ""}${n2.src !== "voice" ? " \xB7 also an old custom" : ""}</span></div>`).join("");
     const sg = f.signs.slice(-8).reverse();
-    if (sg.length) h2 += `<div class="sec">Signs</div>` + sg.map((s) => `<div class="ev ${s.how === "doubt" ? "d1" : s.how === "punishment" ? "" : "b1"}"><time>${fmtT(s.t)}</time>${esc(SIGNS[s.what] || s.what)}: ${s.how === "punishment" ? "a punishment from you" : s.how === "blessing" ? "a blessing from you" : "a reason to doubt you"}${s.n > 1 ? ` <span class="note">(${s.n} people)</span>` : ""}</div>`).join("");
+    if (sg.length) h3 += `<div class="sec">Signs</div>` + sg.map((s) => `<div class="ev ${s.how === "doubt" ? "d1" : s.how === "punishment" ? "" : "b1"}"><time>${fmtT(s.t)}</time>${esc(SIGNS[s.what] || s.what)}: ${s.how === "punishment" ? "a punishment from you" : s.how === "blessing" ? "a blessing from you" : "a reason to doubt you"}${s.n > 1 ? ` <span class="note">(${s.n} people)</span>` : ""}</div>`).join("");
     const holy = ["altar", "stones", "temple"].map((k) => [k, (byType[k] || []).length]).filter(([, n2]) => n2);
-    h2 += `<div class="sec">Practice</div><div class="mem">Offerings: ${f.offerings || 0} \xB7 pilgrimages: ${f.pilgrims || 0}${holy.length ? " \xB7 " + holy.map(([k, n2]) => `${n2} ${k === "stones" ? "stone ring" : k}${n2 > 1 ? "s" : ""}`).join(", ") : ""}</div>`;
+    h3 += `<div class="sec">Practice</div><div class="mem">Offerings: ${f.offerings || 0} \xB7 pilgrimages: ${f.pilgrims || 0}${holy.length ? " \xB7 " + holy.map(([k, n2]) => `${n2} ${k === "stones" ? "stone ring" : k}${n2 > 1 ? "s" : ""}`).join(", ") : ""}</div>`;
     const rsAll = f.religions;
     if (rsAll.length) {
-      h2 += `<div class="sec">The family of faiths</div>${treeHtml(rsAll, 0)}`;
-      h2 += followersChart(f);
-      h2 += `<div class="sec">Holy places</div><canvas id="holyMap" width="560" height="560" style="width:100%;aspect-ratio:1;border-radius:8px"></canvas>
+      h3 += `<div class="sec">The family of faiths</div>${treeHtml(rsAll, 0)}`;
+      h3 += followersChart(f);
+      h3 += `<div class="sec">Holy places</div><canvas id="holyMap" width="560" height="560" style="width:100%;aspect-ratio:1;border-radius:8px"></canvas>
       <div class="note">\u26AA the shrine \xB7 \u25CF an altar (in its faith's colour) \xB7 \u25CE standing stones \xB7 \u{1F7E1} a temple \xB7 a ring and a name: a faith's holy place</div>`;
     }
     const ws = f.words.slice(-10).reverse();
-    if (ws.length) h2 += `<div class="sec">Your words, as they were understood</div>` + ws.map((w) => `<div class="ev"><time>${fmtT(w.t)}</time>${QUESTIONS[w.kind] ? QUESTIONS[w.kind].icon + " " : ""}To ${pl2(w.pid, w.name)}: \u201C${esc(w.said)}\u201D${w.understood ? `<br><span class="note">Understood: ${esc(w.understood)}</span>` : ""}</div>`).join("");
-    return h2;
+    if (ws.length) h3 += `<div class="sec">Your words, as they were understood</div>` + ws.map((w) => `<div class="ev"><time>${fmtT(w.t)}</time>${QUESTIONS[w.kind] ? QUESTIONS[w.kind].icon + " " : ""}To ${pl2(w.pid, w.name)}: \u201C${esc(w.said)}\u201D${w.understood ? `<br><span class="note">Understood: ${esc(w.understood)}</span>` : ""}</div>`).join("");
+    return h3;
   }
 
   // src/ui/history-panel.js
-  var pts = (k, f = (v) => v) => G.hist.map((h2) => [h2.y, f(h2[k] || 0)]);
+  var pts = (k, f = (v) => v) => G.hist.map((h3) => [h3.y, f(h3[k] || 0)]);
   var catChips = (sel, attr) => `<div class="chips">${[["all", "All", ""], ...Object.entries(CATS).map(([k, c]) => [k, c.label, c.icon])].map(([k, l, i]) => `<button class="chip2${sel === k ? " on" : ""}" ${attr}="${k}">${i ? i + " " : ""}${esc(l)}</button>`).join("")}</div>`;
   function renderHistory() {
     const H2 = G.hist || [], last3 = H2.at(-1);
     if (!last3) return '<p class="note">History begins at the start of the first year.</p>';
-    let h2 = `<div class="mem">Year ${yearOf(G.T)} \xB7 ${G.people.length} people \xB7 the ${esc(ERAS[last3.era])} \xB7 ${last3.known} of ${Object.keys(KNOWLEDGE).length} known \xB7 ${G.stats.births} born and ${G.stats.deaths} died since Adam and Eva</div>`;
-    h2 += `<div class="sec">The village over the years</div>`;
-    h2 += lineChart({ title: "People", series: [{ name: "people", color: SERIES[0], pts: pts("pop") }] });
-    h2 += lineChart({ title: "Births and deaths each year", series: [{ name: "births", color: SERIES[0], pts: pts("births") }, { name: "deaths", color: SERIES[1], pts: pts("deaths") }] });
-    h2 += lineChart({ title: "Knowledge the village holds", series: [{ name: "known", color: SERIES[2], pts: pts("known") }], note: "Knowledge is lost when the last who knows it dies, unless it is written down." });
-    h2 += lineChart({ title: "Food put by (years of eating)", series: [{ name: "years of food", color: SERIES[3], pts: pts("food") }], fmt: (v) => v.toFixed(1) });
-    h2 += lineChart({ title: "Faith (average, %)", series: [{ name: "faith", color: SERIES[6], pts: pts("faith", (v) => v * 100) }], fmt: (v) => Math.round(v) + "%" });
-    if (H2.some((x) => x.colonists || x.regions > 9)) h2 += lineChart({ title: "Beyond the sea: people in colonies", series: [{ name: "colonists", color: SERIES[5], pts: pts("colonists") }] });
+    let h3 = `<div class="mem">Year ${yearOf(G.T)} \xB7 ${G.people.length} people \xB7 the ${esc(ERAS[last3.era])} \xB7 ${last3.known} of ${Object.keys(KNOWLEDGE).length} known \xB7 ${G.stats.births} born and ${G.stats.deaths} died since Adam and Eva</div>`;
+    h3 += `<div class="sec">The village over the years</div>`;
+    h3 += lineChart({ title: "People", series: [{ name: "people", color: SERIES[0], pts: pts("pop") }] });
+    h3 += lineChart({ title: "Births and deaths each year", series: [{ name: "births", color: SERIES[0], pts: pts("births") }, { name: "deaths", color: SERIES[1], pts: pts("deaths") }] });
+    h3 += lineChart({ title: "Knowledge the village holds", series: [{ name: "known", color: SERIES[2], pts: pts("known") }], note: "Knowledge is lost when the last who knows it dies, unless it is written down." });
+    h3 += lineChart({ title: "Food put by (years of eating)", series: [{ name: "years of food", color: SERIES[3], pts: pts("food") }], fmt: (v) => v.toFixed(1) });
+    h3 += lineChart({ title: "Faith (average, %)", series: [{ name: "faith", color: SERIES[6], pts: pts("faith", (v) => v * 100) }], fmt: (v) => Math.round(v) + "%" });
+    if (H2.some((x) => x.colonists || x.regions > 9)) h3 += lineChart({ title: "Beyond the sea: people in colonies", series: [{ name: "colonists", color: SERIES[5], pts: pts("colonists") }] });
+    const S2 = snapsWithNow();
+    h3 += `<div class="sec">The village then and now</div><canvas id="thenNow" width="340" height="230"></canvas>
+  <input type="range" id="tnYear" min="0" max="${S2.length - 1}" value="${S2.length - 1}" step="1"><div class="note" id="tnCap"></div>`;
     const cat = ui.histCat || "all";
     const A2 = (G.annals || []).filter((a) => cat === "all" || a.cat === cat);
-    h2 += `<div class="sec">The history book</div>${catChips(cat, "data-hcat")}`;
-    if (!A2.length) h2 += '<p class="note">Nothing of this kind yet.</p>';
+    h3 += `<div class="sec">The history book</div>${catChips(cat, "data-hcat")}`;
+    if (!A2.length) h3 += '<p class="note">Nothing of this kind yet.</p>';
     let y = -1, n2 = 0;
     for (const a of A2.slice().reverse()) {
       if (n2++ > 220) {
-        h2 += '<p class="note">\u2026and earlier pages.</p>';
+        h3 += '<p class="note">\u2026and earlier pages.</p>';
         break;
       }
       const ay = yearOf(a.t);
       if (ay !== y) {
         y = ay;
-        h2 += `<div class="tlYear">Year ${ay}</div>`;
+        h3 += `<div class="tlYear">Year ${ay}</div>`;
       }
-      h2 += `<div class="ev ${a.kind === "era" ? "f1 tlEra" : a.kind}">${CATS[a.cat] ? CATS[a.cat].icon + " " : ""}${esc(a.text)}</div>`;
+      h3 += `<div class="ev ${a.kind === "era" ? "f1 tlEra" : a.kind}">${CATS[a.cat] ? CATS[a.cat].icon + " " : ""}${esc(a.text)}</div>`;
     }
-    return h2;
+    return h3;
+  }
+  var COL = { storage: "#c99a5b", fire: "#ff8a1f", field: "#c8b04a", market: "#e05a47", temple: "#f2efe6", well: "#4fa3d1", gate: "#9aa0a3", altar: "#b9c2c6", stones: "#a3aaae", shrine: "#ff7eb6", boat: "#8a5a2b" };
+  var HOME = ["#a9743f", "#d8b48a", "#c46a52"];
+  function drawThenNow() {
+    const c = document.getElementById("thenNow");
+    if (!c || !terrain.canvas) return;
+    const S2 = snapsWithNow(), sl = document.getElementById("tnYear");
+    let i = ui.tnIdx == null || ui.tnIdx >= S2.length ? S2.length - 1 : ui.tnIdx;
+    if (sl && +sl.value !== i) sl.value = i;
+    const all = S2.flatMap(decodeSnap);
+    if (!all.length) return;
+    let x0 = Math.min(...all.map((o) => o.x)) - 6, x1 = Math.max(...all.map((o) => o.x)) + 6, y0 = Math.min(...all.map((o) => o.y)) - 6, y1 = Math.max(...all.map((o) => o.y)) + 6;
+    const k = Math.min(c.width / ((x1 - x0) * TS), c.height / ((y1 - y0) * TS));
+    const cx2 = (x0 + x1) / 2 * TS, cy = (y0 + y1) / 2 * TS, g = c.getContext("2d");
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, c.width, c.height);
+    g.setTransform(k, 0, 0, k, c.width / 2 - cx2 * k, c.height / 2 - cy * k);
+    g.drawImage(terrain.canvas, 0, 0);
+    const s = S2[i], L4 = decodeSnap(s), sh = L4.find((o) => o.type === "shrine");
+    if (sh && s.sq) {
+      g.fillStyle = "rgba(201,184,154,.9)";
+      g.beginPath();
+      g.ellipse((sh.x + 0.5) * TS, (sh.y + 0.5) * TS, s.sq * TS, s.sq * TS * 0.8, 0, 0, 7);
+      g.fill();
+    }
+    if (sh && s.walls) {
+      g.strokeStyle = "#8a9093";
+      g.lineWidth = 10;
+      g.beginPath();
+      g.ellipse((sh.x + 0.5) * TS, (sh.y + 0.5) * TS, s.walls * TS, s.walls * TS * 0.9, 0, 0, 7);
+      g.stroke();
+    }
+    for (const o of L4) {
+      const X = o.x * TS, Y = o.y * TS;
+      if (o.type === "field") {
+        g.fillStyle = COL.field;
+        g.fillRect(X + 2, Y + 2, TS - 4, TS - 4);
+        continue;
+      }
+      if (o.type === "hut") {
+        g.fillStyle = HOME[o.lvl] || HOME[0];
+        g.fillRect(X - 4, Y + 6, TS + 8, TS - 6);
+        g.fillStyle = o.lvl === 2 ? "#a8402e" : "#d9a441";
+        g.beginPath();
+        g.moveTo(X - 8, Y + 8);
+        g.lineTo(X + TS / 2, Y - 10);
+        g.lineTo(X + TS + 8, Y + 8);
+        g.fill();
+        continue;
+      }
+      g.fillStyle = COL[o.type] || "#fff";
+      g.beginPath();
+      g.arc(X + TS / 2, Y + TS / 2, o.type === "shrine" || o.type === "temple" || o.type === "gate" ? 20 : 13, 0, 7);
+      g.fill();
+    }
+    const homes = L4.filter((o) => o.type === "hut"), lv = [0, 1, 2].map((l) => homes.filter((o) => o.lvl === l).length);
+    const cap2 = document.getElementById("tnCap");
+    if (cap2) cap2.textContent = `${i === S2.length - 1 ? "Now, year " + s.y : "Year " + s.y} \xB7 ${s.pop} people \xB7 ${homes.length} homes` + (lv[1] || lv[2] ? ` (${lv.map((n2, l) => n2 ? n2 + " " + HOME_LEVELS[l].label + (n2 > 1 ? "s" : "") : "").filter(Boolean).join(", ")})` : "") + (s.walls ? " \xB7 walled" : "");
   }
 
   // src/render/worldmap.js
@@ -12007,21 +12473,21 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   function renderWorld() {
     if (!G.world) return '<p class="note">Nothing yet.</p>';
     const W2 = G.world, st = worldStats(), boat = bestBoat(), boats = byType.boat || [];
-    let h2 = `<canvas id="wmini" width="560" height="560" style="width:100%;aspect-ratio:1;border-radius:8px;cursor:zoom-in" title="Open the world map (M)"></canvas>
+    let h3 = `<canvas id="wmini" width="560" height="560" style="width:100%;aspect-ratio:1;border-radius:8px;cursor:zoom-in" title="Open the world map (M)"></canvas>
     <div class="note" style="margin-top:3px">${RES_LEGEND()}</div>`;
-    h2 += `<div class="sec">Beyond the sea</div><div class="mem">`;
-    h2 += boat ? `The village can build ${BOATS[boat].label === "raft" ? "rafts" : BOATS[boat].label + "s"} (up to ${BOATS[boat].crew} people, ${BOATS[boat].deep ? "across open sea" : "along shallow water only"}).` : "Eden is an island and no one knows how to cross the sea yet. A raft needs cordage and fishing.";
-    h2 += `<br>Boats at the shore: ${boats.length ? boats.map((b) => BOATS[b.boat].label).join(", ") : "none"}${(byType.site || []).some((s) => s.kind === "boat") ? " \xB7 one being built" : ""}`;
-    h2 += `<br>Known: ${st.known} regions (${st.land} of them land)${Object.keys(W2.charted).length ? ` \xB7 ${Object.keys(W2.charted).length} drawn on maps` : " \xB7 not on any map: what the explorers saw dies with them"}`;
-    h2 += `<br>Voyages home: ${st.voyages} \xB7 trade voyages: ${st.trades}${st.coins ? ` \xB7 coins struck: ${st.coins}` : ""}`;
-    h2 += `<br>Trails on the island: ${roadInfo.trails} tiles${roadInfo.roads ? ` \xB7 paved road: ${roadInfo.roads} tiles` : ""}</div>`;
-    if (W2.parties.length) h2 += `<div class="sec">At sea</div>` + W2.parties.map((pt) => {
+    h3 += `<div class="sec">Beyond the sea</div><div class="mem">`;
+    h3 += boat ? `The village can build ${BOATS[boat].label === "raft" ? "rafts" : BOATS[boat].label + "s"} (up to ${BOATS[boat].crew} people, ${BOATS[boat].deep ? "across open sea" : "along shallow water only"}).` : "Eden is an island and no one knows how to cross the sea yet. A raft needs cordage and fishing.";
+    h3 += `<br>Boats at the shore: ${boats.length ? boats.map((b) => BOATS[b.boat].label).join(", ") : "none"}${(byType.site || []).some((s) => s.kind === "boat") ? " \xB7 one being built" : ""}`;
+    h3 += `<br>Known: ${st.known} regions (${st.land} of them land)${Object.keys(W2.charted).length ? ` \xB7 ${Object.keys(W2.charted).length} drawn on maps` : " \xB7 not on any map: what the explorers saw dies with them"}`;
+    h3 += `<br>Voyages home: ${st.voyages} \xB7 trade voyages: ${st.trades}${st.coins ? ` \xB7 coins struck: ${st.coins}` : ""}`;
+    h3 += `<br>Trails on the island: ${roadInfo.trails} tiles${roadInfo.roads ? ` \xB7 paved road: ${roadInfo.roads} tiles` : ""}</div>`;
+    if (W2.parties.length) h3 += `<div class="sec">At sea</div>` + W2.parties.map((pt) => {
       const crew = pt.state === "gather" ? pt.wait.length : pt.crew.length;
       const where = pt.state === "gather" ? "gathering at the boat" : pt.state === "stay" ? `ashore at ${esc(W2.names[pt.target] || "a far land")}` : pt.leg === "home" ? "sailing home" : `on the way${pt.toName ? " to " + esc(pt.toName) : W2.names[pt.target] ? " to " + esc(W2.names[pt.target]) : " to unknown land"}`;
       return `<div class="ev">\u26F5 <b>${PARTY_KINDS[pt.kind].label}</b> \xB7 ${crew} aboard a ${esc(BOATS[pt.boat].label)} \xB7 ${where}${pt.departed ? ` \xB7 ${Math.round((G.T - pt.departed) / DAY)} days out` : ""}${pt.dead.length ? `<br><span class="note">lost: ${esc(pt.dead.join(", "))}</span>` : ""}</div>`;
     }).join("");
     const L4 = liveSettlements(), gone = W2.settlements.filter((s) => s.gone);
-    if (L4.length || gone.length) h2 += `<div class="sec">Settlements</div>` + L4.map((s) => {
+    if (L4.length || gone.length) h3 += `<div class="sec">Settlements</div>` + L4.map((s) => {
       const reg = regionK(s.k), r = s.religion && religionById(s.religion);
       const kids = s.people.filter((x) => (G.T - x.born) / (36 * DAY) < 16).length;
       return `<div class="ev"><b>${esc(s.name)}</b> \xB7 ${s.people.length} people (${kids} children) \xB7 ${esc(BIOMES[reg.biome].label)}<br>
@@ -12029,8 +12495,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       ${s.events.length ? `<br><span class="note">Lately: ${esc(s.events.slice(-3).join("; "))}</span>` : ""}</div>`;
     }).join("") + (gone.length ? `<div class="note">Abandoned: ${gone.map((s) => `${esc(s.name)} (year ${yearOf(s.founded)}\u2013${yearOf(s.gone)})`).join(", ")}</div>` : "");
     const found2 = Object.entries(W2.found).filter(([k]) => W2.known[k]);
-    if (found2.length) h2 += `<div class="sec">Found</div>` + found2.map(([k, l]) => `<div class="ev">${l.map((r) => esc(RESOURCES[r].label)).join(", ")} in <b>${esc(W2.names[k] || "a far land")}</b> <span class="note">(${esc(BIOMES[regionK(k).biome].label)})</span></div>`).join("");
-    return h2;
+    if (found2.length) h3 += `<div class="sec">Found</div>` + found2.map(([k, l]) => `<div class="ev">${l.map((r) => esc(RESOURCES[r].label)).join(", ")} in <b>${esc(W2.names[k] || "a far land")}</b> <span class="note">(${esc(BIOMES[regionK(k).biome].label)})</span></div>`).join("");
+    return h3;
   }
   var miniSig = "";
   function drawMini(force) {
@@ -12493,7 +12959,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   var lastSeason = -1;
   function tickChrome() {
     if (!G) return;
-    const c = $("dial"), x = c.getContext("2d"), W2 = c.width, H2 = c.height, h2 = hourOf(G.T) + G.T % 60 / 60, n2 = G.set.night ? nightAmt(G.T) : 0;
+    const c = $("dial"), x = c.getContext("2d"), W2 = c.width, H2 = c.height, h3 = hourOf(G.T) + G.T % 60 / 60, n2 = G.set.night ? nightAmt(G.T) : 0;
     const day = [120, 200, 255], dusk = [255, 150, 90], night = [20, 28, 70];
     const mix = (a2, b, f) => a2.map((v, i) => Math.round(v + (b[i] - v) * f));
     const sky = n2 > 0.5 ? mix(dusk, night, (n2 - 0.5) * 2) : mix(day, dusk, n2 * 2);
@@ -12504,7 +12970,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     x.clip();
     x.fillStyle = `rgb(${sky})`;
     x.fillRect(0, 0, W2, H2);
-    const isNightNow = n2 > 0.5, a = (isNightNow ? (h2 + 6) % 12 : (h2 - 6 + 24) % 24) / 12 * Math.PI;
+    const isNightNow = n2 > 0.5, a = (isNightNow ? (h3 + 6) % 12 : (h3 - 6 + 24) % 24) / 12 * Math.PI;
     const bx = W2 / 2 - Math.cos(a) * W2 * 0.36, by = H2 * 0.78 - Math.sin(a) * H2 * 0.5;
     if (isNightNow) {
       x.fillStyle = "#f4f1d8";
@@ -12617,10 +13083,10 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     const p = personById(ui.sel);
     const e = $("tabBody");
     if (!p) {
-      const h3 = '<div class="vhead"><div class="vpic" style="display:grid;place-items:center;font-size:38px">\u{1F446}</div><div><div class="vname">Pick someone</div><div class="note">Click a villager on the map (they may jump), or open the People tab.</div></div></div><p class="note">Each one has needs, memories and opinions, and decides for themselves what to do. Double-click to follow one around.</p>';
-      if (lastHtml.vil !== h3) {
-        e.innerHTML = h3;
-        lastHtml.vil = h3;
+      const h4 = '<div class="vhead"><div class="vpic" style="display:grid;place-items:center;font-size:38px">\u{1F446}</div><div><div class="vname">Pick someone</div><div class="note">Click a villager on the map (they may jump), or open the People tab.</div></div></div><p class="note">Each one has needs, memories and opinions, and decides for themselves what to do. Double-click to follow one around.</p>';
+      if (lastHtml.vil !== h4) {
+        e.innerHTML = h4;
+        lastHtml.vil = h4;
         e.dataset.vp = "";
       }
       return;
@@ -12666,7 +13132,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     const part = personById(p.partner);
     const fr = Object.entries(p.rel).map(([k, v]) => [personById(+k), v]).filter(([q]) => q).sort((x, y) => y[1] - x[1]);
     const pl3 = (q) => `<span class="link" data-sel="${q.id}">${esc(q.name)}</span>`;
-    const h2 = `  <div class="sec">Family</div><div class="mem">Partner: ${part ? pl3(part) : "none"}<br>Children: ${p.kids.map(personById).filter(Boolean).map(pl3).join(", ") || "none"}<br>Parents: ${p.parents.map(personById).filter(Boolean).map(pl3).join(", ") || "\u2014"}</div>
+    const h3 = `  <div class="sec">Family</div><div class="mem">Partner: ${part ? pl3(part) : "none"}<br>Children: ${p.kids.map(personById).filter(Boolean).map(pl3).join(", ") || "none"}<br>Parents: ${p.parents.map(personById).filter(Boolean).map(pl3).join(", ") || "\u2014"}</div>
   ${villagerSociety(p)}
   ${villagerFaith(p)}
   <div class="sec">Carrying</div><div>${Object.entries(p.inv).map(([k, v]) => `<span class="tag">${esc(k)} ${v}</span>`).join("") || '<span class="note">nothing</span>'}</div>
@@ -12679,9 +13145,9 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   ${p.beliefs.length ? `<div class="sec">What they believe about the Voice</div>${p.beliefs.slice(-3).map((b) => `<div class="mem">${esc(b)}</div>`).join("")}` : ""}
   ${(p.past || []).length ? `<div class="sec">Life so far</div>${p.past.slice(-6).reverse().map((x) => `<div class="mem">${esc(x.text)}${x.lesson ? `<br><span class="note">Learned: ${esc(x.lesson)}</span>` : ""}</div>`).join("")}` : ""}
   <div class="sec">Memories</div>${p.mem.slice(-7).reverse().map((m) => `<div class="mem"${(m.imp || 0) >= 7 ? ' style="border-left:2px solid var(--acc)"' : ""}>${esc(memText(m))}</div>`).join("") || '<div class="note">\u2014</div>'}`;
-    if (lastHtml.vil !== h2) {
-      $("vRest").innerHTML = h2;
-      lastHtml.vil = h2;
+    if (lastHtml.vil !== h3) {
+      $("vRest").innerHTML = h3;
+      lastHtml.vil = h3;
     }
   }
   function drawPortrait(tm) {
@@ -12715,11 +13181,11 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     let list = G.people.filter((p) => !f || p.name.toLowerCase().includes(f)).sort((a, b) => age(b) - age(a));
     const tot = list.length;
     list = list.slice(0, 150);
-    const h2 = list.map((p) => `<div class="pr" data-sel="${p.id}"><span>${esc(p.name)} <small>${p.sex === "f" ? "\u2640" : "\u2642"} ${ageY(p)}</small></span><small>${esc(actText(p))}</small></div>`).join("") + (tot > 150 ? `<div class="note">\u2026and ${tot - 150} more. Use search.</div>` : "");
+    const h3 = list.map((p) => `<div class="pr" data-sel="${p.id}"><span>${esc(p.name)} <small>${p.sex === "f" ? "\u2640" : "\u2642"} ${ageY(p)}</small></span><small>${esc(actText(p))}</small></div>`).join("") + (tot > 150 ? `<div class="note">\u2026and ${tot - 150} more. Use search.</div>` : "");
     const pl3 = $("pl");
-    if (pl3 && lastHtml.ppl !== h2) {
-      pl3.innerHTML = h2;
-      lastHtml.ppl = h2;
+    if (pl3 && lastHtml.ppl !== h3) {
+      pl3.innerHTML = h3;
+      lastHtml.ppl = h3;
     }
   }
   function renderVillage() {
@@ -12734,7 +13200,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     }).join("") || '<p class="note">No open building tasks.</p>';
     const fires = (byType.fire || []).map((f) => f.fuel > 0 ? `lit (${Math.round(f.fuel)}h)` : "out").join(", ") || "none";
     const homeless = G.people.filter((p) => age(p) >= 16 && !homeOf(p)).length;
-    const h2 = `<div class="ev f1"><b>${SEASONS[sea]}</b>, day ${doyOf(T) % 9 + 1} of 9 \xB7 ${Math.round(tp)}\xB0C \xB7 ${isNight(T) ? "night" : "day"} (sun ${sunrise(T).toFixed(1)}\u2013${sunset(T).toFixed(1)}h)</div>
+    const h3 = `<div class="ev f1"><b>${SEASONS[sea]}</b>, day ${doyOf(T) % 9 + 1} of 9 \xB7 ${Math.round(tp)}\xB0C \xB7 ${isNight(T) ? "night" : "day"} (sun ${sunrise(T).toFixed(1)}\u2013${sunset(T).toFixed(1)}h)</div>
   <div class="ev">Population <b>${G.people.length}</b> \xB7 huts <b>${cnt("hut")}</b> \xB7 homeless adults <b>${homeless}</b><br>Fires: ${fires}<br>Fields ${cnt("field")} \xB7 storage ${cnt("storage")}<br>Stored: ${Object.entries(st).map(([k, v]) => k + " " + v).join(", ") || "nothing"}<br>Food put by: ${foodText()}</div>
   ${troubles()}
   <h4 style="margin:10px 0 4px">Work</h4>${work()}
@@ -12742,9 +13208,9 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   <h4 style="margin:10px 0 4px">Health and land</h4>${land()}
   <h4 style="margin:10px 0 4px">Building tasks</h4>${sites2}
   <h4 style="margin:12px 0 4px">Homes</h4>${huts()}`;
-    if (lastHtml.vg !== h2) {
-      e.innerHTML = h2;
-      lastHtml.vg = h2;
+    if (lastHtml.vg !== h3) {
+      e.innerHTML = h3;
+      lastHtml.vg = h3;
     }
   }
   function tradeSec() {
@@ -12774,10 +13240,10 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     return `<div class="ev d1"><b>Hard times:</b> ${ev.map((e) => esc(DISASTERS[e.kind].name) + ` (${Math.max(1, Math.ceil((e.until - G.T) / 1440))} more day${Math.ceil((e.until - G.T) / 1440) > 1 ? "s" : ""})`).join(", ")}</div>`;
   }
   function land() {
-    const h2 = healthCounts(), an = animalCounts(), fl = byType.field || [];
+    const h3 = healthCounts(), an = animalCounts(), fl = byType.field || [];
     const tired = fl.filter((f) => (f.fert ?? 1) < 0.4).length;
     const disc = (G.discoveries || []).slice(-4).reverse().map((d) => `${esc(d.name)}: ${esc((KNOWLEDGE[d.k] || { name: d.k }).name.toLowerCase())}`).join(" \xB7 ");
-    return `<div class="ev">Ill <b>${h2.ill}</b> \xB7 hurt <b>${h2.hurt}</b> \xB7 healers ${h2.healers} \xB7 herbs stored ${h2.herbs}<br>Deer ${an.deer} \xB7 rabbits ${an.rabbit}${herdGoal(G.T) ? ' <span class="note">(herds moving ' + (seasonIdx(G.T) === 3 ? "south" : "north") + ")</span>" : ""}<br>Worn-out fields: ${tired} of ${fl.length} \xB7 food spoiled so far: ${G.stats.spoiled || 0}${disc ? "<br>Discoveries: " + disc : ""}</div>`;
+    return `<div class="ev">Ill <b>${h3.ill}</b> \xB7 hurt <b>${h3.hurt}</b> \xB7 healers ${h3.healers} \xB7 herbs stored ${h3.herbs}<br>Deer ${an.deer} \xB7 rabbits ${an.rabbit}${herdGoal(G.T) ? ' <span class="note">(herds moving ' + (seasonIdx(G.T) === 3 ? "south" : "north") + ")</span>" : ""}<br>Worn-out fields: ${tired} of ${fl.length} \xB7 food spoiled so far: ${G.stats.spoiled || 0}${disc ? "<br>Discoveries: " + disc : ""}</div>`;
   }
   function work() {
     const v = G.village || {};
@@ -12792,9 +13258,9 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   }
   function huts() {
     const pl3 = (q) => `<span class="link" data-sel="${q.id}">${esc(q.name)}</span>`;
-    const rows = (byType.hut || []).map((h2) => {
-      const rs = residents(h2).sort((a, b) => age(b) - age(a));
-      const own = new Set(h2.owners || []);
+    const rows = (byType.hut || []).map((h3) => {
+      const rs = residents(h3).sort((a, b) => age(b) - age(a));
+      const own = new Set(h3.owners || []);
       return `<div class="ev"><b>${rs.length}/${HUT_CAP}</b> ${rs.length ? rs.map((q) => (own.has(q.id) ? "<b>" : "") + pl3(q) + (own.has(q.id) ? "</b>" : "") + ` <span class="note">${ageY(q)}</span>`).join(", ") : '<span class="note">empty</span>'}</div>`;
     }).join("");
     const out2 = G.people.filter((p) => age(p) >= 16 && !homeOf(p));
@@ -12832,19 +13298,19 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       return `<div class="sec">${name}</div><div>${items}</div>`;
     }).join("");
     const myths = (G.myths || []).slice(-3).reverse().map((m) => `<div class="ev pk"><time>${fmtT(m.t)}</time>${esc(m.name)} tells: \u201C${esc(m.text || "")}\u201D</div>`).join("");
-    const h2 = head + det + eras + (myths ? '<div class="sec">Myths</div>' + myths : "");
-    if (lastHtml.tree !== h2) {
-      e.innerHTML = h2;
-      lastHtml.tree = h2;
+    const h3 = head + det + eras + (myths ? '<div class="sec">Myths</div>' + myths : "");
+    if (lastHtml.tree !== h3) {
+      e.innerHTML = h3;
+      lastHtml.tree = h3;
     }
   }
   function renderChron() {
     const cat = ui.chrCat || "all";
     const e = $("tabBody");
-    const h2 = catChips(cat, "data-ccat") + G.chron.filter((c) => cat === "all" || catOf(c.text, c.kind) === cat).slice(-150).reverse().map((c) => `<div class="ev ${c.kind === "d1" ? "d1" : c.kind === "b1" ? "b1" : c.kind === "f1" ? "f1" : c.kind === "dv" ? "dv" : c.kind === "pk" ? "pk" : ""}"><time>${fmtT(c.t)}</time>${esc(c.text)}</div>`).join("") || '<p class="note">Nothing yet.</p>';
-    if (lastHtml.chr !== h2) {
-      e.innerHTML = h2;
-      lastHtml.chr = h2;
+    const h3 = catChips(cat, "data-ccat") + G.chron.filter((c) => cat === "all" || catOf(c.text, c.kind) === cat).slice(-150).reverse().map((c) => `<div class="ev ${c.kind === "d1" ? "d1" : c.kind === "b1" ? "b1" : c.kind === "f1" ? "f1" : c.kind === "dv" ? "dv" : c.kind === "pk" ? "pk" : ""}"><time>${fmtT(c.t)}</time>${esc(c.text)}</div>`).join("") || '<p class="note">Nothing yet.</p>';
+    if (lastHtml.chr !== h3) {
+      e.innerHTML = h3;
+      lastHtml.chr = h3;
     }
   }
   function renderOptions() {
@@ -12909,6 +13375,12 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     };
   }
   chartHover($("tabBody"));
+  $("tabBody").addEventListener("input", (e) => {
+    if (e.target.id === "tnYear") {
+      ui.tnIdx = +e.target.value;
+      drawThenNow();
+    }
+  });
   $("tabBody").addEventListener("pointerdown", (e) => {
     const hc = e.target.closest("[data-hcat]");
     if (hc) {
@@ -12956,10 +13428,10 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       ib.innerHTML = '<div class="note">Adam and Eva are raising a shrine of stones. When it is done, you may speak to them here.</div>';
     } else {
       const list = G.inbox.slice(-20).reverse();
-      const h2 = list.map((m) => `<div class="msg ${m.answered ? "done" : ""}"><span class="who">${m.kind && QUESTIONS[m.kind] && m.kind !== "other" ? `<span title="${QUESTIONS[m.kind].label}">${QUESTIONS[m.kind].icon}</span> ` : ""}${esc(m.name)}${m.at ? ` <span class="note">at ${esc(m.at)}</span>` : ""}</span><span class="when">${fmtT(m.t)}</span><div>\u201C${esc(m.text)}\u201D</div>${!m.answered && (personById(m.pid) || m.remote) ? `<div class="row"><button data-ans="${m.id}">Answer</button></div>` : ""}</div>`).join("") || '<div class="note">No prayers yet. You can call someone to the shrine below.</div>';
-      if (lastHtml.inbox !== h2) {
-        ib.innerHTML = h2;
-        lastHtml.inbox = h2;
+      const h3 = list.map((m) => `<div class="msg ${m.answered ? "done" : ""}"><span class="who">${m.kind && QUESTIONS[m.kind] && m.kind !== "other" ? `<span title="${QUESTIONS[m.kind].label}">${QUESTIONS[m.kind].icon}</span> ` : ""}${esc(m.name)}${m.at ? ` <span class="note">at ${esc(m.at)}</span>` : ""}</span><span class="when">${fmtT(m.t)}</span><div>\u201C${esc(m.text)}\u201D</div>${!m.answered && (personById(m.pid) || m.remote) ? `<div class="row"><button data-ans="${m.id}">Answer</button></div>` : ""}</div>`).join("") || '<div class="note">No prayers yet. You can call someone to the shrine below.</div>';
+      if (lastHtml.inbox !== h3) {
+        ib.innerHTML = h3;
+        lastHtml.inbox = h3;
       }
     }
     ib.style.display = G.convo ? "none" : "flex";
@@ -12998,10 +13470,10 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     }
     $("cvHead").textContent = c.arrived ? `${p.name} kneels at the shrine and listens.` : `${p.name} feels a pull toward the shrine and is walking there\u2026`;
     const log = $("cvLog");
-    const h2 = (c.arrived && !c.hist.length ? '<div class="b sys">Speak. They will tell you how they understood it.</div>' : "") + c.hist.map((m) => `<div class="b ${m.who === "lord" ? "lord" : "p"}">${m.who === "lord" ? "" : "<b>" + esc(p.name) + ":</b> "}${esc(m.text)}</div>`).join("") + (c.busy ? '<div class="b sys">\u2026</div>' : "");
-    if (lastHtml.cv !== h2) {
-      log.innerHTML = h2;
-      lastHtml.cv = h2;
+    const h3 = (c.arrived && !c.hist.length ? '<div class="b sys">Speak. They will tell you how they understood it.</div>' : "") + c.hist.map((m) => `<div class="b ${m.who === "lord" ? "lord" : "p"}">${m.who === "lord" ? "" : "<b>" + esc(p.name) + ":</b> "}${esc(m.text)}</div>`).join("") + (c.busy ? '<div class="b sys">\u2026</div>' : "");
+    if (lastHtml.cv !== h3) {
+      log.innerHTML = h3;
+      lastHtml.cv = h3;
       log.scrollTop = log.scrollHeight;
     }
     $("cvIn").disabled = !c.arrived || c.busy;
@@ -13026,8 +13498,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     if (ui.tab === "opt") {
       const u = $("aiUse");
       if (u) {
-        const h2 = aiUseText();
-        if (u.innerHTML !== h2) u.innerHTML = h2;
+        const h3 = aiUseText();
+        if (u.innerHTML !== h3) u.innerHTML = h3;
       }
     }
     if (ui.tab === "vil") renderVillager();
@@ -13036,29 +13508,30 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     else if (ui.tab === "chr") renderChron();
     else if (ui.tab === "tree") renderTree();
     else if (ui.tab === "soc") {
-      const h2 = renderSociety();
-      if (lastHtml.soc !== h2) {
-        $("tabBody").innerHTML = h2;
-        lastHtml.soc = h2;
+      const h3 = renderSociety();
+      if (lastHtml.soc !== h3) {
+        $("tabBody").innerHTML = h3;
+        lastHtml.soc = h3;
       }
     } else if (ui.tab === "fth") {
-      const h2 = renderFaith();
-      if (lastHtml.fth !== h2) {
-        $("tabBody").innerHTML = h2;
-        lastHtml.fth = h2;
+      const h3 = renderFaith();
+      if (lastHtml.fth !== h3) {
+        $("tabBody").innerHTML = h3;
+        lastHtml.fth = h3;
         drawHolyMap();
       }
     } else if (ui.tab === "his") {
-      const h2 = renderHistory();
-      if (lastHtml.his !== h2) {
-        $("tabBody").innerHTML = h2;
-        lastHtml.his = h2;
+      const h3 = renderHistory();
+      if (lastHtml.his !== h3) {
+        $("tabBody").innerHTML = h3;
+        lastHtml.his = h3;
+        drawThenNow();
       }
     } else if (ui.tab === "wld") {
-      const h2 = renderWorld();
-      if (lastHtml.wld !== h2) {
-        $("tabBody").innerHTML = h2;
-        lastHtml.wld = h2;
+      const h3 = renderWorld();
+      if (lastHtml.wld !== h3) {
+        $("tabBody").innerHTML = h3;
+        lastHtml.wld = h3;
       }
       drawMini();
     }
@@ -13123,8 +13596,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   function aim(id) {
     ui.aim = id;
     document.body.classList.toggle("aiming", !!id);
-    const h2 = $("aimHint");
-    h2.textContent = id ? MIRACLES[id].need === "person" ? `Click a villager to ${MIRACLES[id].name.toLowerCase()} \xB7 Esc cancels` : `Click where the ${MIRACLES[id].name.toLowerCase()} should strike \xB7 Esc cancels` : "";
+    const h3 = $("aimHint");
+    h3.textContent = id ? MIRACLES[id].need === "person" ? `Click a villager to ${MIRACLES[id].name.toLowerCase()} \xB7 Esc cancels` : `Click where the ${MIRACLES[id].name.toLowerCase()} should strike \xB7 Esc cancels` : "";
     bar.querySelectorAll(".pw").forEach((b) => b.classList.toggle("aim", b.dataset.pw === id));
   }
   function aimClick(person, tx, ty) {
@@ -13526,8 +13999,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     createWorld();
     begin();
   };
-  hasSave().then((h2) => {
-    if (h2) $("contBtn").style.display = "";
+  hasSave().then((h3) => {
+    if (h3) $("contBtn").style.display = "";
   });
   ui.restart = async () => {
     ui.resetting = true;
@@ -13599,7 +14072,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     fx: { poke, hop, fxCount },
     cast,
     usePower: use,
-    sound: { snd, soundState, play }
+    sound: { snd, soundState, play },
+    dev: { addObj, mkPerson, snapshot }
   };
   requestAnimationFrame(frame);
 })();

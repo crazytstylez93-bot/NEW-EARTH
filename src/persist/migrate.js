@@ -5,7 +5,7 @@
 import { START_KNOWLEDGE } from '../data/knowledge.js';
 import { fillSkills } from '../sim/skills.js';
 
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 export const OLDEST_SUPPORTED = 2;
 
 // Fields that only exist while the game runs.
@@ -119,6 +119,12 @@ export const MIGRATIONS = {
   12(g) {
     if (g.world && !g.world.camps) g.world.camps = {};
     g.v = 13;
+    return g;
+  },
+  // 13 → 14 (Phase 13): pictures of the village every ten years (from now on).
+  13(g) {
+    if (!Array.isArray(g.snaps)) g.snaps = [];
+    g.v = 14;
     return g;
   },
 };

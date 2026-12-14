@@ -30,7 +30,7 @@ import { drawPerson } from '../render/sprites.js';
 import { saveWorld } from './save.js';
 import { renderSociety, villagerSociety } from './society-panel.js';
 import { renderFaith, villagerFaith, drawHolyMap } from './faith-panel.js';
-import { renderHistory, catChips } from './history-panel.js';
+import { renderHistory, catChips, drawThenNow } from './history-panel.js';
 import { chartHover } from './charts.js';
 import { CATS, catOf } from '../sim/history.js';
 import { renderWorld, drawMini, drawBig, openMap } from './world-panel.js';
@@ -246,6 +246,7 @@ export function renderOptions(){
   $('resetW').onclick=async()=>{if(await ask({title:'Start over?',text:'The saved world and everyone in it will be gone for good. A new valley waits.',ok:'Delete and restart',cancel:'Keep my world',danger:true,icon:'🌋'})&&ui.restart)ui.restart()};
 }
 chartHover($('tabBody'));
+$('tabBody').addEventListener('input',e=>{if(e.target.id==='tnYear'){ui.tnIdx=+e.target.value;drawThenNow()}});
 $('tabBody').addEventListener('pointerdown',e=>{
   const hc=e.target.closest('[data-hcat]');if(hc){ui.histCat=hc.dataset.hcat;panel.force=true;return}
   const cc=e.target.closest('[data-ccat]');if(cc){ui.chrCat=cc.dataset.ccat;panel.force=true;return}
@@ -285,6 +286,6 @@ export function uiTick(now){
   $('clk').textContent=`Year ${yearOf(G.T)} · ${SEASONS[seasonIdx(G.T)]} ${doyOf(G.T)%9+1}/9`;$('clk2').textContent=`${String(hourOf(G.T)).padStart(2,'0')}:${String(Math.floor(G.T%60)).padStart(2,'0')}`;
   renderShrine();if(G.convo)renderConvo();
   if(ui.tab==='opt'){const u=$('aiUse');if(u){const h=aiUseText();if(u.innerHTML!==h)u.innerHTML=h}}
-  if(ui.tab==='vil')renderVillager();else if(ui.tab==='ppl')renderPeople();else if(ui.tab==='vg')renderVillage();else if(ui.tab==='chr')renderChron();else if(ui.tab==='tree')renderTree();else if(ui.tab==='soc'){const h=renderSociety();if(lastHtml.soc!==h){$('tabBody').innerHTML=h;lastHtml.soc=h}}else if(ui.tab==='fth'){const h=renderFaith();if(lastHtml.fth!==h){$('tabBody').innerHTML=h;lastHtml.fth=h;drawHolyMap()}}else if(ui.tab==='his'){const h=renderHistory();if(lastHtml.his!==h){$('tabBody').innerHTML=h;lastHtml.his=h}}else if(ui.tab==='wld'){const h=renderWorld();if(lastHtml.wld!==h){$('tabBody').innerHTML=h;lastHtml.wld=h}drawMini()}
+  if(ui.tab==='vil')renderVillager();else if(ui.tab==='ppl')renderPeople();else if(ui.tab==='vg')renderVillage();else if(ui.tab==='chr')renderChron();else if(ui.tab==='tree')renderTree();else if(ui.tab==='soc'){const h=renderSociety();if(lastHtml.soc!==h){$('tabBody').innerHTML=h;lastHtml.soc=h}}else if(ui.tab==='fth'){const h=renderFaith();if(lastHtml.fth!==h){$('tabBody').innerHTML=h;lastHtml.fth=h;drawHolyMap()}}else if(ui.tab==='his'){const h=renderHistory();if(lastHtml.his!==h){$('tabBody').innerHTML=h;lastHtml.his=h;drawThenNow()}}else if(ui.tab==='wld'){const h=renderWorld();if(lastHtml.wld!==h){$('tabBody').innerHTML=h;lastHtml.wld=h}drawMini()}
   drawBig();
 }

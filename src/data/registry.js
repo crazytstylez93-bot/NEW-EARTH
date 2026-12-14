@@ -83,11 +83,29 @@ export const BUILDINGS = {
     label: 'Marketplace', article: 'a marketplace', cost: { wood: 12, stone: 6 }, time: 480, requires: ['markets'],
     doc: 'stalls where goods change hands; market days are held here and prices are called out', init: () => ({}),
   },
+  // The village grows (Phase 13): a well among the houses, and a gatehouse when the village is walled.
+  well: {
+    label: 'Well', article: 'a well', cost: { stone: 8, wood: 2 }, time: 360, requires: ['mudbrick'],
+    doc: 'water in the middle of the village: nobody has to walk to the river to drink', init: () => ({}),
+  },
+  gate: {
+    label: 'Gatehouse', article: 'a gatehouse and walls', cost: { stone: 30, wood: 10 }, time: 1200, requires: ['walls'],
+    doc: 'walls of brick and stone around the village, with a gate: raiders think twice', init: () => ({}),
+  },
   temple: {
     label: 'Temple', article: 'a stone temple', cost: { stone: 30, wood: 10 }, time: 900, requires: ['temples'], holy: true,
     doc: 'a great house of stone for the Voice', init: () => ({ offer: 0 }),
   },
 };
+
+// What a home becomes as the village learns (Phase 13). Level 0 is the hut it was built as. A family's hut is
+// rebuilt beside the old one, they move in and the old one is pulled down. Still 1–8 people: only better.
+// sleep: how much faster they rest at home; ill: how much less often they fall ill by themselves.
+export const HOME_LEVELS = [
+  { label: 'hut', article: 'a hut', sleep: 1, ill: 1 },
+  { label: 'cottage', article: 'a mud-brick cottage', know: 'mudbrick', cost: { clay: 6, wood: 4, stone: 2 }, sleep: 1.15, ill: .8 },
+  { label: 'tiled house', article: 'a house of fired brick with a tiled roof', know: 'kiln', cost: { clay: 10, wood: 4, stone: 6 }, sleep: 1.3, ill: .6 },
+];
 
 // Things one person makes by hand. `unique`: a person carries at most one.
 export const RECIPES = {

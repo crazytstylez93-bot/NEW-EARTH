@@ -84,14 +84,30 @@ function leadsOut(x, y, need = 24) {
 // of thirst shut in by trees that had spread round them).
 export function keepsWaysOpen(x, y) {
   const i = y * W + x, was = occ[i]; occ[i] = -1;
-  let ok = true;
-  for (let dy = -1; dy <= 1 && ok; dy++) for (let dx = -1; dx <= 1; dx++) {
-    if ((dx || dy) && walk(x + dx, y + dy) && !leadsOut(x + dx, y + dy)) { ok = false; break; }
-  }
+  const around = [];
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && walk(x + dx, y + dy)) around.push((y + dy) * W + x + dx);
+  // Every open tile around it must still reach every other one, by any way round (Phase 13: a 24-tile pocket shut in
+  // by a new house passed the old test, which only asked for 24 tiles, and ten people in it died of thirst).
+  const ok = around.length < 2 || joined(around);
   occ[i] = was; return ok;
 }
-// Someone standing on (x, y) with no way out at all (the land grew shut round them).
-export const boxedIn = (x, y) => !leadsOut(x, y, 2);
+const stamp = new Int32Array(W * H); let stampN = 0;
+function joined(keys) {
+  const want = new Set(keys.slice(1)), q = [keys[0]]; stampN++; stamp[keys[0]] = stampN;
+  for (let h = 0; h < q.length; h++) {
+    const k = q[h], cx = k % W, cy = (k / W) | 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const nx = cx + dx, ny = cy + dy, nk = ny * W + nx;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H || stamp[nk] === stampN || !walk(nx, ny) || (dx && dy && (!walk(nx, cy) || !walk(cx, ny)))) continue;
+      stamp[nk] = stampN; if (want.delete(nk) && !want.size) return true; q.push(nk);
+    }
+  }
+  return false;
+}
+// Someone standing on (x, y) in a pocket too small to hold water or food (the land or the village grew shut round
+// them): paths may then push through.
+export const boxedIn = (x, y) => !leadsOut(x, y, 400);
 
 // A free tile for a new building: fields keep off the shrine, others keep a gap from other buildings.
 // Fields do not block walking, so `free` does not see them: nothing may be built on a field either.

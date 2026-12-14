@@ -126,7 +126,7 @@ test('saves: camps and prices survive; a save from Phase 11 gains them', () => {
   noteImport('camp', { wood: 30 });
   const g = deserialize(serialize(G)); restoreWorld(g);
   assert.equal(liveCamps().length, 1); assert.equal(G.market.imports.camp.wood, 30);
-  assert.equal(SAVE_VERSION, 13);
+  assert.ok(SAVE_VERSION >= 13);
   const old = JSON.parse(serialize(G)); old.version = 12; old.world.v = 12; delete old.world.market; delete old.world.world.camps;
   const g2 = deserialize(JSON.stringify(old)); restoreWorld(g2);
   assert.deepEqual(G.world.camps, {}); assert.ok(G.market && G.market.mult.wood > 0);

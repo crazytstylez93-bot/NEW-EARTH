@@ -29,6 +29,7 @@ import { cast, whyNot, graceCap } from '../src/sim/miracles.js';
 import { deedCount } from '../src/sim/deeds.js';
 import { activeEvents } from '../src/sim/disasters.js';
 import { forestThin } from '../src/sim/planner.js';
+import { refreshTech } from '../src/sim/tech.js';
 const jobsText = () => { const c = {}; for (const p of G.people) if (p.job) c[p.job] = (c[p.job] || 0) + 1; return Object.entries(c).map(([k, v]) => k[0] + k[1] + v).join(' '); };
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : def; };
@@ -36,6 +37,8 @@ const YEARS = +arg('years', 100), EVERY = +arg('every', 10), STEP = +arg('step',
 const SEEDS = String(arg('seeds', arg('seed', '1'))).split(',').map(Number);
 const SAVE = arg('save', null), LORD = +arg('lord', 0), POWERS = +arg('powers', 0);
 const SAVEAT = String(arg('saveat', '')).split(',').filter(Boolean).map(Number);   // write a save at these years (tests/out/save-seedS-yY.json)
+// --teach mudbrick,kiln@40: at year 40 every adult learns these (to try later-era features without waiting centuries).
+const [TEACH_KS, TEACH_Y] = (s => s ? [s.split('@')[0].split(','), +(s.split('@')[1] || 0)] : [[], 0])(arg('teach', ''));
 
 // A stand-in for the player: answers the oldest open prayer with words that carry a teaching or a verdict.
 const LORD_WORDS = ['Be kind to one another and share your food with the hungry.', 'Do not eat the pink fruit.', 'Do not steal; give back what you took.',
@@ -85,6 +88,7 @@ function snapshot() {
     trades: G.trades || 0,
     world: (() => { const w = worldStats(); return `${bestBoat() || '-'} ${w.known}k ${w.voyages}v ${w.found}f ${w.settlements}s/${w.colonists}c`; })(),
     roads: `${roadInfo.trails}/${roadInfo.roads}`,
+    homes: (() => { const h = G.objs.filter(o => o.type === 'hut'), l = [0, 1, 2].map(k => h.filter(o => (o.lvl || 0) === k).length); return `${l.join('/')} ${count('well')}w${count('gate') ? ' W' : ''}${count('market') ? ' M' : ''}`; })(),
     trade: (() => { const w = worldStats(), M = G.market; return `${w.camps}c ${w.imported}i w${M ? M.mult.wood.toFixed(1) : '-'} f${M ? M.mult.food.toFixed(1) : '-'}`; })(),
     minds: (() => { const t = tierCounts(), n = G.people.length || 1; return `${t.key}/${t.aware}/${t.routine} m${(G.people.reduce((s, p) => s + p.mem.length, 0) / n).toFixed(0)} y${(G.people.reduce((s, p) => s + (p.past || []).length, 0) / n).toFixed(1)}`; })(),
     faiths: G.faith ? `${liveReligions().length}r ${liveReligions().filter(r => r.parent).length}s ${G.people.filter(p => p.religion).length}f ${G.faith.signN || 0}g` : '-',
@@ -94,7 +98,7 @@ function snapshot() {
 }
 
 const causes = () => G.dead.reduce((m, d) => (m[d.cause] = (m[d.cause] || 0) + 1, m), {});
-const cols = ['year', 'pop', 'adults', 'births', 'deaths', 'huts', 'maxInHut', 'homeless', 'fields', 'storedFood', 'foodYears', 'wood', 'trees', 'health', 'faith', 'known', 'era', 'lost', 'rule', 'houses', 'cases', 'norms', 'trades', 'culture', 'faiths', 'world', 'roads', 'trade', 'minds', 'lord'];
+const cols = ['year', 'pop', 'adults', 'births', 'deaths', 'huts', 'maxInHut', 'homeless', 'fields', 'storedFood', 'foodYears', 'wood', 'trees', 'health', 'faith', 'known', 'era', 'lost', 'rule', 'houses', 'cases', 'norms', 'trades', 'culture', 'faiths', 'world', 'roads', 'homes', 'trade', 'minds', 'lord'];
 const pad = (v, w) => String(v).padStart(w);
 
 let failed = false;
@@ -102,18 +106,20 @@ fs.mkdirSync(new URL('./out/', import.meta.url), { recursive: true });
 for (const seed of SEEDS) {
   seedRandom(seed);
   if (SAVE) restoreWorld(deserialize(fs.readFileSync(SAVE, 'utf8'))); else createWorld();
-  console.log(`\n=== seed ${seed}${SAVE ? ' from ' + SAVE : ''}: ${YEARS} years, rules only${LORD ? `, the Lord speaks every ${LORD} days` : ''}${POWERS ? `, miracles every ${POWERS} days` : ''} ===`);
+  console.log(`\n=== seed ${seed}${SAVE ? ' from ' + SAVE : ''}: ${YEARS} years, rules only${TEACH_KS.length ? `, taught ${TEACH_KS.join(' ')} at year ${TEACH_Y}` : ''}${LORD ? `, the Lord speaks every ${LORD} days` : ''}${POWERS ? `, miracles every ${POWERS} days` : ''} ===`);
   console.log(cols.map(c => pad(c, Math.max(5, c.length))).join(' '));
   const rows = [], t0 = Date.now(), start = G.T, end = G.T + YEARS * YEAR;
   let next = start + EVERY * YEAR, nextLord = start + LORD * DAY, nextPow = start + POWERS * DAY;
   const print = r => console.log(cols.map(c => pad(r[c], Math.max(5, c.length))).join(' '));
   print(snapshot());
   const saveAt = SAVEAT.slice().sort((a, b) => a - b);
+  let teach = TEACH_KS.slice();
   while (G.T < end && G.people.length) {
     stepSim(Math.min(STEP, end - G.T));
     if (saveAt.length && G.T >= start + saveAt[0] * YEAR) fs.writeFileSync(new URL(`./out/save-seed${seed}-y${saveAt.shift()}.json`, import.meta.url), serialize(G));
     if (LORD && G.T >= nextLord) { lordSpeaks(); nextLord += LORD * DAY; }
     if (POWERS && G.T >= nextPow) { lordActs(); nextPow += POWERS * DAY; }
+    if (teach.length && G.T >= start + TEACH_Y * YEAR) { for (const p of G.people) for (const k of teach) if (!p.know.includes(k)) p.know.push(k); refreshTech(); teach = []; }
     if (G.T >= next || G.T >= end) { const r = snapshot(); rows.push(r); print(r); next += EVERY * YEAR; }
   }
   const ms = Date.now() - t0, yearsRun = (G.T - start) / YEAR;

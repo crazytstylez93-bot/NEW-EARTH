@@ -33,6 +33,7 @@ import { initHistory, restoreHistory, hourlyHistory } from './history.js';
 import { assignTiers } from '../ai/tiers.js';
 import { initLord, dailyGrace } from './miracles.js';
 import { initMarket, updatePrices } from './market.js';
+import { dailyGrowth } from './growth.js';
 import { checkDeeds } from './deeds.js';
 
 const BIRTH_GAP = 2 * YEAR;
@@ -60,7 +61,7 @@ export function createWorld(seed) {
   }
   remember(a, `${e.name} woke beside me. I feel close to her.`, 9); remember(e, `${a.name} woke beside me. I feel close to him.`, 9);
   initTech(); initClans(); initSociety(); initCulture(); initFaith(); initWorld(); initRoads();
-  initHistory(); initLord(); G.deeds = {}; G.deedsSeen = 1; initMarket();
+  initHistory(); initLord(); G.deeds = {}; G.deedsSeen = 1; initMarket(); G.snaps = [];
   chron('Adam and Eva wake in a green valley.', 'f1');
   rebuildIndex(); planVillage();
   return G;
@@ -83,6 +84,7 @@ export function restoreWorld(g) {
   for (const p of G.people) if (!p.past) p.past = [];
   if (!G.lord) initLord();
   if (!G.market) initMarket();
+  if (!G.snaps) G.snaps = [];
   if (!G.deeds) G.deeds = {};
   if (!G.deedsSeen) { checkDeeds(true); G.deedsSeen = 1; }
   G.devil.pend = false; G.devil.asked = false;
@@ -102,7 +104,7 @@ function hourly(h) {
   if (hod === 0 || !G.ds) G.ds = fmtT(T).slice(0, -6);
   const dry = droughtNow();
   const SM = [.8, 1.2, 1.5, .12][seasonIdx(T)] * (dry ? .4 : 1), tmp = temperature(T) + tempMod(); G.tmp = tmp;
-  if (hod === 1) { spoilDaily(); dailyEcology(); dailyDisasters(); dailyHealth(); dailyFaith(); dailyResearch(); dailyClans(); dailyCulture(); dailyGrace(); updatePrices(); checkDeeds(); }
+  if (hod === 1) { spoilDaily(); dailyEcology(); dailyDisasters(); dailyHealth(); dailyFaith(); dailyResearch(); dailyClans(); dailyCulture(); dailyGrace(); updatePrices(); dailyGrowth(); checkDeeds(); }
   if (hod === 6) { dailyFaithSystem(); if (Math.floor(h / 24) % 6 === 0) holyBuildings(); }
   if (hod === 8) dailySociety();
   if (hod === 9) { dailyWorld(); dailyRoads(); }

@@ -57,6 +57,17 @@ function nearestFreeTile(p, list) {
   for (const [x, y] of list) { if (occ[y * W + x]) continue; const d = (x + .5 - p.x) ** 2 + (y + .5 - p.y) ** 2; if (d < bd) { bd = d; best = [x, y]; } }
   return best;
 }
+// Where people can drink: the river bank, and beside every well (Phase 13). Kept as one list while the wells
+// stay the same, so the tile set for it is made once.
+let _wt = null, _wsig = '', _wshore = null;
+export function waterTiles() {
+  const ws = byType.well || []; if (!ws.length) return shore;
+  const sig = ws.map(o => o.id).join(',');
+  if (_wt && sig === _wsig && _wshore === shore) return _wt;
+  _wsig = sig; _wshore = shore;
+  _wt = shore.concat(ws.flatMap(o => [[o.x - 1, o.y], [o.x + 1, o.y], [o.x, o.y + 1], [o.x, o.y - 1]]).filter(([x, y]) => x >= 0 && y >= 0 && x < W && y < H));
+  return _wt;
+}
 // Walk to the nearest reachable tile in `list`. Sets a.s='go'; returns false if unreachable.
 // The nearest in a straight line is tried first (cheap); if there is no way there, the nearest by the way there.
 const onList = new WeakMap();
@@ -179,7 +190,7 @@ defineAction('drink', {
   run(p, a, dt) {
     if (!a.s) {
       if (inv(p, 'water') > 0) { a.s = 'work'; a.t = 0; }
-      else if (!goToShore(p, a, shore)) return fail(p, a, 'could not reach water');
+      else if (!goToShore(p, a, waterTiles())) return fail(p, a, 'could not reach water');
     }
     if (a.s === 'go') { if (moveAlong(p, dt)) a.s = 'work'; else return false; }
     if (a.s === 'work') {
@@ -194,7 +205,7 @@ defineAction('drink', {
 defineAction('collect_water', {
   doc: '{"a":"collect_water"}', label: () => 'Fetching water',
   run(p, a, dt) {
-    if (!a.s && !goToShore(p, a, shore)) return fail(p, a, 'could not reach water');
+    if (!a.s && !goToShore(p, a, waterTiles())) return fail(p, a, 'could not reach water');
     if (a.s === 'go') { if (moveAlong(p, dt)) { a.s = 'work'; a.t = 0; } else return false; }
     a.t += dt; if (a.t >= 15) { p.inv.water = 4; return true; }
     return false;

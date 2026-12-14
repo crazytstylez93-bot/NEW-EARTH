@@ -23,6 +23,9 @@ import { setSpeed, syncSpeeds, updateCamera, doSkip } from './ui/input.js';
 import { saveWorld } from './ui/save.js';
 import { catOf } from './sim/history.js';
 import { _t as explore, nameLand } from './sim/explore.js';
+import { addObj } from './world/objects.js';
+import { mkPerson } from './sim/people.js';
+import { snapshot } from './sim/growth.js';
 import { reachable, regionK } from './world/macro.js';
 
 // Pop-up news, unless that kind is turned off in Options (Phase 7, step 46). Prayers and your own actions always show.
@@ -94,6 +97,6 @@ tagline();
 window.__eden = {
   get G() { return G; }, step: stepSim, ui, ai, cam, storage, ACTIONS,
   begin, newWorld: () => { createWorld(); }, startConvo, sendToPerson, mindsTick, describe, worldRules, cleanPlan, fallbackPlan,
-  saveWorld, readSave, serialize, explore, nameLand, reachable, regionK, fx: { poke, hop, fxCount }, cast, usePower, sound: { snd, soundState, play },
+  saveWorld, readSave, serialize, explore, nameLand, reachable, regionK, fx: { poke, hop, fxCount }, cast, usePower, sound: { snd, soundState, play }, dev: { addObj, mkPerson, snapshot },
 };
 requestAnimationFrame(frame);

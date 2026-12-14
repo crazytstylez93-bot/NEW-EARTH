@@ -6,6 +6,7 @@ import { byType } from '../world/objects.js';
 import { eraIndex } from './research.js';
 import { liveReligions, followers } from './faith.js';
 import { feuds } from './clans.js';
+import { squareRadius } from './growth.js';
 import { emit } from './life.js';
 const camps = () => Object.values((G.world && G.world.camps) || {});
 
@@ -52,6 +53,13 @@ export const DEEDS = [
   { id: 'trade', group: 'The world', icon: '🤝', title: 'Trade Winds', text: 'The first trade was made.', grace: 15, test: () => !!(G.firsts.trade || G.firsts.colonyTrade || G.firsts.market) },
   { id: 'coin', group: 'The world', icon: '🪙', title: 'Show Me the Money', text: 'The first coins were struck.', grace: 20, test: () => !!G.firsts.coin },
   { id: 'road', group: 'The world', icon: '🛤️', title: 'Road Trip', text: 'The first road was paved.', grace: 10, test: () => !!G.firsts.road },
+  // The village grows (Phase 13).
+  { id: 'cottage', group: 'The village', icon: '🏠', title: 'Moving Up', text: 'A family moved into a mud-brick cottage.', grace: 15, test: () => (byType.hut || []).some(h => h.lvl >= 1) },
+  { id: 'tiled', group: 'The village', icon: '🏘️', title: 'Roof over Our Heads', text: 'A family moved into a house with a tiled roof.', grace: 20, test: () => (byType.hut || []).some(h => h.lvl >= 2) },
+  { id: 'well', group: 'The village', icon: '🪣', title: 'Well, Well, Well', text: 'A well was dug among the houses.', grace: 15, test: () => (byType.well || []).length > 0 },
+  { id: 'square', group: 'The village', icon: '⛲', title: 'Meet Me in the Square', text: 'The village has a square around the shrine.', grace: 10, test: () => squareRadius() > 0 },
+  { id: 'walls', group: 'The village', icon: '🏰', title: 'Good Fences', text: 'The village was walled, with a gatehouse.', grace: 25, test: () => (byType.gate || []).length > 0 },
+  { id: 'allbrick', group: 'The village', icon: '🧱', title: 'No More Mud Huts', text: 'Every family lives in a cottage or better (ten homes at least).', grace: 25, test: () => { const h = byType.hut || []; return h.length >= 10 && h.every(o => o.lvl >= 1); } },
   // Trade between the lands (Phase 12).
   { id: 'camp', group: 'Trade', icon: '🪓', title: 'Over the Water for Wood', text: 'A work crew brought goods home from a camp in the near lands.', grace: 15, test: () => camps().some(c => c.trips > 0) },
   { id: 'outpost', group: 'Trade', icon: '🏕️', title: 'Home Away from Home', text: 'A work camp grew into an outpost.', grace: 20, test: () => camps().some(c => c.level >= 3) },

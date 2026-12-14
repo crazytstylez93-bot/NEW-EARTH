@@ -33,6 +33,7 @@ import { createSite } from './sites.js';
 import { religionOf, religionById, mainReligion, followers, the } from './faith.js';
 import { foodYears } from './food.js';
 import { scarcity, priceOf, noteImport } from './market.js';
+import { walled } from './growth.js';
 import { forestThin } from './planner.js';
 
 const ADULT = 16, EDEN = '0,0';
@@ -601,7 +602,7 @@ function relations(s) {
   const target = 25 + (sameFaith ? 15 : -25) + (G.T - (s.lastTrade || 0) < 2 * YEAR ? 10 : -10) - (s.free ? 10 : 0);
   s.rel += (target - s.rel) * .004;
   // A quarrel turned bitter: raiders take food from Eden's stores (tame: goods, and at worst a wound).
-  if (s.rel < -40 && s.boats && s.people.length >= 8 && rnd() < .004) {
+  if (s.rel < -40 && s.boats && s.people.length >= 8 && rnd() < .004 * (walled() ? .3 : 1)) {   // walls make raiders think twice (Phase 13)
     const food = takeFood(Math.min(60, 4 * s.people.length));
     if (food) {
       s.food += food; chron(`Raiders from ${s.name} land by night and carry off ${food} food from the stores.`, 'd1');

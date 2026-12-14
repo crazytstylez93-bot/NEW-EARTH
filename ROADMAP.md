@@ -6,7 +6,7 @@ Technology stops at the classical (ancient) era: no gunpowder, printing or engin
 
 **Status:** ✅ done · 🔨 in progress · ⬜ not started · ★ essential
 
-**Now working on:** Phase 13 (the village grows visibly). Phases 0–12 are done.
+**Now working on:** nothing planned. All fourteen phases (0–13) are done; the owner chooses what comes next.
 
 **How we work:** one full phase at a time, not step by step. Each phase ends with tests, 100-year runs, both builds
 and a log entry, and every report says what is still left (phases and steps).
@@ -28,7 +28,7 @@ and a log entry, and every report says what is still left (phases and steps).
 | 10 | The Lord's hand: powers and the Book of Deeds | ✅ |
 | 11 | Sound: ambience, music and effects | ✅ |
 | 12 | Trade between areas | ✅ |
-| 13 | The village grows visibly | 🔨 |
+| 13 | The village grows visibly | ✅ |
 
 Each phase ends with a playable build, a test run and a short "what changed" note in the log at the bottom.
 
@@ -683,7 +683,64 @@ What was built:
   The sheds still run low at times in a village this size (78 of 240 wanted at year 131; Phase 8: 68 of 250),
   because the village keeps growing (408 people at year 136). Deaths over 135 years: 2 from cold, none from hunger.
 
+## Phase 13 – The village grows visibly ✅
+Asked for after Phase 9 (idea 6 of the list): the village visibly ages, from huts to houses, stone, walls.
+- ✅ 65. ★ Homes that improve with what the village knows: hut → mud-brick cottage → tiled house.
+- ✅ 66. Wells among the houses, walls with a gatehouse, a village square.
+- ✅ 67. Seeing it: new looks for homes, gardens, chimney smoke, fences round the fields, the square and the walls.
+- ✅ 68. Then and now: a picture of the village every ten years in the History tab; six deeds.
+
+What was built:
+- **Better homes (65).** Once the village knows mud brick, the family that has lived longest in a plain hut gets
+  a cottage (6 clay, 4 wood, 2 stone) built beside the old one; with the kiln it becomes a house of fired brick
+  with a tiled roof (10 clay, 4 wood, 6 stone). When it stands the family moves in, the old hut is pulled down and
+  the chronicle says so. A cottage rests people 15% better and keeps illness away 20% better; a tiled house 30%
+  and 40%. It is still a home for at most 8 people. Builders rebuild one home at a time (one per 50 people), never
+  while anyone has no home, and only when someone who can build also can get every material (clay needs pottery).
+  A new household's first home is built as well as the village can, not as a hut that is rebuilt at once.
+- **Wells, walls, the square (66).** With mud brick and 20 people a well (8 stone, 2 wood) is dug among the houses,
+  one per 40 people; people drink from it as from the river bank. With the knowledge of town walls and 80 people
+  the village builds a gatehouse (30 stone, 10 wood) and a ring wall around the houses, and raids from bitter
+  colonies become rare (a third as likely). Once there is a chief or council and 30 people the ground around the
+  shrine is paved as a square.
+- **Seeing it (67).** Cottages of mud brick with thatch, houses of red brick with tiles, windows that glow at night,
+  smoke from the chimneys when it is cold or dark, small gardens beside the homes, fences round the fields once
+  animals are kept, the paved square and a ring of stone wall with a gap at the gate (it does not cross the river).
+- **Then and now (68).** Every ten years (and in year 1) the village is remembered as it stood: homes and their
+  kind, sheds, fires, fields, the shrine and temple, wells, the gate, the market, the walls and the square. The
+  History tab draws it on the island map with a slider from the first picture to now, and a line such as "Year 41
+  · 32 people · 7 homes (1 hut, 6 tiled houses) · walled". Six deeds in a new group, The village: Moving Up, Roof
+  over Our Heads, Well, Well, Well, Meet Me in the Square, Good Fences (walls) and No More Mud Huts (ten homes or
+  more, all of brick).
+- **Two fixes found on the way** (in test runs that taught the village mud brick early):
+  - A building site that waits for something nobody can get (clay, when nobody knows pottery) drew people who
+    walked there and gave up again, over and over, until the village stopped farming and starved. Now nobody
+    picks a site they cannot supply, and the planner does not mark one.
+  - Nothing solid may be put where it shuts open ground in. The old test only asked that the ground around still
+    led to 24 tiles, and a new house closed a ring of buildings round exactly 24: ten people inside died of
+    thirst. Now every open tile round a new building, tree or rock must still reach every other one. Someone who is
+    shut in anyway (in fewer than 400 tiles) pushes through when no way is found.
+- Saves are now version 14 (the pictures, `G.snaps`). `tests/sim.mjs` has a `homes` column (huts/cottages/tiled
+  houses, wells, W for walls, M for a market) and `--teach k1,k2@Y` to give every adult some knowledge at year Y.
+- Tests: 7 new unit tests (`tests/unit/phase13.test.mjs`) and a browser check for the new looks and then-and-now.
+- **100-year runs** (five seeds, `--lord 4 --powers 2`): every village survives, with 67, 159, 96, 144 and 117
+  people at year 100 (Phase 12: 67–156), and nobody died of hunger, thirst or cold. No village learns mud brick in
+  its first century, so these runs look as before; the new homes come in the second century, or sooner when the
+  Lord teaches mud brick.
+- **The same runs with pottery, mud brick, the kiln and town walls taught at year 50** (`--teach`): every village
+  survives, with 49, 175, 110, 163 and 120 people at year 100. All homes are tiled houses within ten years (14, 45,
+  26, 39 and 29 of them at year 100), with 2–5 wells, and four of the five villages are walled by year 81–101. No
+  deaths from hunger, thirst or cold, and no shut-in pockets of ground on any of the five maps at year 100 (before
+  the fixes: ten thirst deaths in seed 3, and a village without pottery that starved).
+
 ## Log
+- **2026-12-14** – Phase 13 done (steps 65–68 as one piece): the village grows visibly. Homes are rebuilt as
+  mud-brick cottages and tiled houses as the village learns, and rest people better; wells, walls with a gatehouse
+  and a square; gardens, chimney smoke and fences; a picture every ten years in the History tab; six deeds. A site
+  nobody can supply no longer traps people, and no building may shut a pocket of ground. Saves are version 14.
+  Five 100-year runs all survive (67–159 people) with no deaths from hunger, thirst or cold; with the knowledge
+  taught at year 50 every home is a tiled house within ten years. Tests: 149 unit tests and 18 browser checks pass
+  on both builds.
 - **2026-12-14** – Phase 12 done (steps 61–64 as one piece): trade between areas. Prices follow what is scarce;
   crews sail to work camps in the near lands (timber, quarries, salt pans, fishing, grain, herbs, furs) when the
   village is short and bring home a boatload; camps grow into outposts; colonies ship what their land gives;

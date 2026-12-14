@@ -1,13 +1,14 @@
 // Construction sites: the village marks a place, anyone who knows how brings materials and labour.
 import { rnd } from '../core/util.js';
 import { G, age, personById, chron, remember } from '../state.js';
-import { BUILDINGS, GATHER_KNOW } from '../data/registry.js';
+import { BUILDINGS, GATHER_KNOW, HOME_LEVELS } from '../data/registry.js';
 import { knowsAll } from '../data/knowledge.js';
 import { byType, addObj, delObj, findSite } from '../world/objects.js';
 import { inv } from './people.js';
 import { settleNewHut } from './housing.js';
 import { villageFx, villageKnows } from './tech.js';
 import { BOATS, BOAT_ORDER } from '../data/world.js';
+import { rehouse } from './growth.js';
 import { emit } from './life.js';
 
 export const canBuild = (p, kind) => !!BUILDINGS[kind] && knowsAll(p, BUILDINGS[kind].requires);
@@ -41,11 +42,11 @@ export function completeSite(s, p) {
   const o = addObj(kind, s.x, s.y, b.init());
   if (s.extra) Object.assign(o, s.extra);
   else if (kind === 'boat') for (const k of BOAT_ORDER) if (villageKnows(BOATS[k].know)) o.boat = k;   // the best boat they know how to make
-  if (kind === 'hut') settleNewHut(o, s.forIds);
+  if (kind === 'hut') { if (s.replaces) rehouse(s, o); else settleNewHut(o, s.forIds); }
   emit('built', o, p);
   if (p) { remember(p, `I helped build a ${kind}.`); p.mood += 6; }
   if (!G.firsts[kind]) { G.firsts[kind] = 1; chron(`${p ? p.name : 'The villagers'} finished the first ${(b.label || kind).toLowerCase()}.`, b.holy ? 'pk' : 'f1'); }
-  else if (kind === 'hut' || kind === 'storage') chron(`A new ${kind} stands: ${b.article}.`, 'f1');
+  else if ((kind === 'hut' && !s.replaces) || kind === 'storage') chron(`A new ${kind === 'hut' && o.lvl ? 'home' : kind} stands: ${kind === 'hut' && o.lvl ? HOME_LEVELS[o.lvl].article : b.article}.`, 'f1');
   for (const q of G.people) if (q.siteId === s.id) { q.siteId = 0; q.siteKind = null; q.missing = null; }
 }
 
@@ -74,11 +75,19 @@ export function siteWorkPlan(p, s) {
   return out;
 }
 
+// Can this person get what the site still lacks (from a shed, or by gathering it)? A site waiting for clay is no
+// use to someone who does not know pottery: they would only walk there and give up (Phase 13, seed 3).
+export function canSupply(p, s) {
+  const m = siteMissing(p, s);
+  for (const k in m) if (!(byType.storage || []).some(z => (z.inv[k] || 0) >= 1) && !(GATHER_KNOW[k] && knowsAll(p, GATHER_KNOW[k]))) return false;
+  return true;
+}
+
 export function pickSite(p) {
   const ss = byType.site || []; if (!ss.length) return null;
   let best = null, bd = 1e9;
   for (const s of ss) {
-    if (!canBuild(p, s.kind)) continue;
+    if (!canBuild(p, s.kind) || !canSupply(p, s)) continue;
     const mine = s.forIds.includes(p.id) || s.forIds.some(i => personById(i) && (personById(i).partner === p.id || personById(i).parents.includes(p.id)));
     if (s.kind === 'hut' && !mine && rnd() < .5) continue;
     const d = Math.hypot(s.x - p.x, s.y - p.y) - (mine ? 30 : 0);

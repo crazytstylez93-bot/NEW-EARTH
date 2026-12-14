@@ -106,6 +106,8 @@ body.nopanel #top{right:12px}
 .pr small{color:var(--mut)}
 .ev{font-size:12.5px;margin:4px 0;color:#dbe7dc}.ev time{color:var(--mut);font-size:11px;margin-right:6px}
 .ev.b1{color:var(--grn)}.ev.d1{color:#ff9a8c}.ev.f1{color:var(--acc)}.ev.dv{color:#c58bff}.ev.pk{color:var(--pink)}.ev.tk{color:#9fb3a3}
+/* then and now (Phase 13) */
+#thenNow{width:100%;height:auto;border-radius:12px;background:#1d4f86;display:block;margin:6px 0}#tnYear{width:100%}
 /* trade (Phase 12) */
 .prices{display:flex;flex-wrap:wrap;gap:5px}.price{font-size:12px;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
 .price b{font-weight:600;margin-right:3px}.price.short{background:rgba(255,120,100,.18);border-color:rgba(255,120,100,.45)}.price.plenty{background:rgba(110,210,120,.16);border-color:rgba(110,210,120,.4)}
