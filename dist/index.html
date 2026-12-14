@@ -3,96 +3,240 @@
 <head>
 <meta charset="utf-8">
 <title>Eden — a living world</title>
-<meta name="claude:search" content="A top-down cartoon world simulation and god game. Two people, Adam and Eva, begin in a lush valley and build a village on their own. Every villager has an AI mind, needs, friendships, children and a death. You are The Lord: read prayers at the shrine, speak to one person at a time, and speed time up or skip years. A pink tree and a dark purple shadow test their faith.">
+<meta name="claude:search" content="A top-down cartoon world simulation and god game. Two people, Adam and Eva, begin in a lush valley and build a village on their own. Every villager has an AI mind, needs, friendships, children and a death. You are The Lord: read prayers at the shrine, speak to one person at a time, poke villagers to make them hop, and speed time up or skip years. Hearts, ghosts, light bulbs and confetti mark the big moments. A pink tree and a dark purple shadow test their faith.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0d1711;--panel:rgba(12,22,17,.94);--line:rgba(255,255,255,.1);--ink:#eef3e8;--mut:#98ae9d;--acc:#f2b84b;--pink:#ff7ab8;--grn:#6fcf7a;--red:#ff6b5b;--blue:#6ab7ff}
+:root{--bg:#0d1711;--panel:rgba(14,26,19,.92);--panel2:#13241a;--line:rgba(255,255,255,.1);--ink:#f1f5ea;--mut:#a3b8a7;--acc:#f2b84b;--acc2:#ffd77a;--pink:#ff7ab8;--grn:#6fcf7a;--red:#ff6b5b;--blue:#6ab7ff;
+  --head:Fredoka,"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--body:Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--spring:cubic-bezier(.34,1.56,.64,1)}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#0b140f;color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b140f;color:var(--ink);font:14px/1.45 var(--body)}
 #cv{position:fixed;left:0;top:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
 #cv.drag{cursor:grabbing}
 button,select,input{font:inherit;color:inherit}
-button{background:#1d3126;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
-button:hover{background:#27402f}
-button.on{background:var(--acc);color:#1a1405;border-color:var(--acc);font-weight:600}
-button:disabled{opacity:.4;cursor:default}
-#top{position:fixed;left:12px;top:12px;right:412px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none}
+button{font-family:var(--head);font-weight:500;background:linear-gradient(#22392b,#1b2f23);border:1px solid var(--line);border-radius:10px;padding:6px 11px;cursor:pointer;transition:transform .15s var(--spring),background .2s,box-shadow .2s;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+button:hover{background:linear-gradient(#2c4a37,#22392b);transform:translateY(-1px)}
+button:active{transform:translateY(1px) scale(.95);box-shadow:0 0 0 rgba(0,0,0,.35)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+button.on{background:linear-gradient(var(--acc2),var(--acc));color:#2a1c04;border-color:var(--acc);font-weight:700;box-shadow:0 2px 0 #a8741c,0 0 14px rgba(242,184,75,.35)}
+button:disabled{opacity:.4;cursor:default;transform:none}
+select{background:#1b2f23;border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+
+/* top bar */
+#top{position:fixed;left:12px;top:12px;right:412px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none;z-index:3;transition:right .35s ease}
 #top>*{pointer-events:auto}
-.chip{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 12px;display:flex;gap:10px;align-items:center}
-#clock b{font-size:16px;letter-spacing:.3px}
-#clock span{color:var(--mut)}
-#speeds{display:flex;gap:4px;padding:5px}
-#speeds button{min-width:42px}
-#skipwrap{display:flex;gap:6px;align-items:center}
-#skipSel{background:#1d3126;border:1px solid var(--line);border-radius:8px;padding:6px}
+.chip{background:var(--panel);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:16px;padding:6px 10px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 18px rgba(0,0,0,.25);animation:drop .6s var(--spring) both}
+#top>.chip:nth-child(2){animation-delay:.05s}#top>.chip:nth-child(3){animation-delay:.1s}#top>.chip:nth-child(4){animation-delay:.15s}#top>.chip:nth-child(5){animation-delay:.2s}#top>.chip:nth-child(6){animation-delay:.25s}
+@keyframes drop{from{opacity:0;transform:translateY(-18px) scale(.9)}}
+#clock{padding:5px 10px 5px 5px}
+#dial{width:38px;height:38px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.18)}
+#clock .ct{display:flex;flex-direction:column;line-height:1.15}
+#clock b{font:600 15px var(--head);letter-spacing:.2px}
+#clock .ct>span{color:var(--mut);font-size:12px}
+#temp.cold{color:#9fd8ff}#temp.hot{color:#ffab6b}
+.badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 9px;background:rgba(255,255,255,.07);font:600 12px var(--head);position:relative}
+#season{--sc:#ffd24a;color:var(--sc);background:color-mix(in srgb,var(--sc) 16%,transparent)}
+.bump{animation:bump .5s var(--spring)}
+@keyframes bump{30%{transform:scale(1.35)}}
+.popfly{position:absolute;left:50%;top:-4px;font:700 13px var(--head);pointer-events:none;animation:fly 1.2s ease-out forwards}
+.popfly.up{color:var(--grn)}.popfly.down{color:var(--red)}
+@keyframes fly{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-26px)}}
+#speeds{gap:3px;padding:4px}
+#speeds button{min-width:38px;padding:5px 8px;font-size:13px}
+#speeds button.on{animation:glow 2.4s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 2px 0 #a8741c,0 0 22px rgba(242,184,75,.6)}}
+#skipwrap{gap:6px}
 #ai{font-size:12px}
-#ai i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#888;margin-right:6px}
-#ai.on i{background:var(--grn)}#ai.off i{background:var(--red)}#ai.busy i{background:var(--acc)}
-#side{position:fixed;right:0;top:0;bottom:0;width:400px;background:#0c1611;border-left:1px solid var(--line);display:flex;flex-direction:column}
-#shrine{padding:12px 14px;border-bottom:1px solid var(--line);max-height:50%;display:flex;flex-direction:column;gap:8px;min-height:190px}
-#shrine h2{margin:0;font-size:15px;color:var(--acc);display:flex;justify-content:space-between;align-items:center}
-#shrine h2 small{color:var(--mut);font-weight:400;font-size:12px}
-#inbox{overflow:auto;display:flex;flex-direction:column;gap:6px;min-height:48px}
-.msg{background:rgba(255,255,255,.05);border-radius:10px;padding:8px 10px;font-size:13px}
-.msg .who{color:var(--acc);font-weight:600}.msg .when{color:var(--mut);font-size:11px;margin-left:6px}
+#ai i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#888;margin-right:2px}
+#ai.on i{background:var(--grn);animation:pulse 2s infinite}#ai.off i{background:var(--red)}#ai.busy i{background:var(--acc);animation:pulse .7s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 5px rgba(111,207,122,0)}0%{box-shadow:0 0 0 0 rgba(111,207,122,.6)}}
+#viewBtns{padding:4px;gap:3px}
+#viewBtns button{min-width:36px;font-size:16px;padding:3px 8px}
+
+/* the side panel */
+#side{position:fixed;right:0;top:0;bottom:0;width:400px;background:linear-gradient(180deg,#112018,#0c1611 40%);border-left:1px solid var(--line);display:flex;flex-direction:column;z-index:2;transition:transform .4s cubic-bezier(.6,0,.3,1);box-shadow:-10px 0 30px rgba(0,0,0,.3)}
+body.nopanel #side{transform:translateX(105%)}
+body.nopanel #top{right:12px}
+#shrine{padding:12px 14px;border-bottom:1px solid var(--line);max-height:50%;display:flex;flex-direction:column;gap:8px;min-height:190px;background:radial-gradient(ellipse at 15% 0,rgba(242,184,75,.12),transparent 60%)}
+#shrine h2{margin:0;font:600 17px var(--head);color:var(--acc2);display:flex;justify-content:space-between;align-items:center}
+#shrine h2>span{display:flex;align-items:center;gap:8px}
+#shrine h2 small{color:var(--mut);font:400 12px var(--body)}
+.candle{position:relative;width:10px;height:20px;display:inline-block}
+.candle::before{content:"";position:absolute;bottom:0;left:1px;width:8px;height:11px;border-radius:2px;background:linear-gradient(#fff6dc,#e9d3a0)}
+.candle i{position:absolute;left:1px;bottom:10px;width:8px;height:11px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 50% 70%,#fff8c8,#ffb43d 60%,rgba(255,120,40,.2));transform-origin:50% 100%;animation:flicker 1.3s infinite alternate;box-shadow:0 0 10px 3px rgba(255,190,80,.45)}
+@keyframes flicker{0%{transform:rotate(-4deg) scaleY(1)}35%{transform:rotate(3deg) scaleY(1.12)}70%{transform:rotate(-2deg) scaleY(.92)}100%{transform:rotate(4deg) scaleY(1.06)}}
+#inbox{overflow:auto;display:flex;flex-direction:column;gap:7px;min-height:48px}
+.msg{background:linear-gradient(135deg,rgba(255,236,180,.09),rgba(255,255,255,.04));border:1px solid rgba(242,184,75,.18);border-radius:12px;padding:8px 10px;font-size:13px;animation:msgIn .5s var(--spring) both}
+.msg:not(.done){box-shadow:0 0 0 0 rgba(242,184,75,.5);animation:msgIn .5s var(--spring) both,halo 2.6s 1s infinite}
+@keyframes msgIn{from{opacity:0;transform:translateX(20px) scale(.96)}}
+@keyframes halo{50%{box-shadow:0 0 0 4px rgba(242,184,75,.0),0 0 16px rgba(242,184,75,.25)}}
+.msg .who{color:var(--acc2);font:600 13px var(--head)}.msg .when{color:var(--mut);font-size:11px;margin-left:6px}
 .msg .row{display:flex;justify-content:flex-end;margin-top:4px}
-.msg.done{opacity:.55}
+.msg.done{opacity:.55;border-color:var(--line);background:rgba(255,255,255,.03)}
 #convo{display:none;flex-direction:column;gap:6px;min-height:0}
-#convo.show{display:flex}
+#convo.show{display:flex;animation:msgIn .4s var(--spring)}
 #cvHead{font-size:13px;color:var(--mut)}
 #cvLog{overflow:auto;max-height:200px;display:flex;flex-direction:column;gap:5px;padding-right:4px}
-.b{padding:7px 10px;border-radius:10px;font-size:13px;max-width:92%;white-space:pre-wrap}
-.b.lord{align-self:flex-end;background:#4b3a12;color:#ffe9a8}
-.b.p{align-self:flex-start;background:#1f3a2b}
+.b{padding:7px 11px;border-radius:14px;font-size:13px;max-width:92%;white-space:pre-wrap;animation:msgIn .35s var(--spring) both}
+.b.lord{align-self:flex-end;background:linear-gradient(135deg,#6b5217,#4b3a12);color:#ffe9a8;border-bottom-right-radius:4px}
+.b.p{align-self:flex-start;background:#1f3a2b;border-bottom-left-radius:4px}
 .b.sys{align-self:center;color:var(--mut);font-size:12px;background:none}
 #cvForm{display:flex;gap:6px}
-#cvIn{flex:1;background:#0a120d;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+#cvIn{flex:1;background:#0a120d;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:16px}
 .callrow{display:flex;gap:6px}
-.callrow select{flex:1;background:#1d3126;border:1px solid var(--line);border-radius:8px;padding:6px;min-width:0}
-#tabs{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line)}
-#tabs button{flex:1;border:0;border-radius:0;background:none;padding:8px 7px;flex:1 1 auto;font-size:12px;color:var(--mut)}
-#tabs button.on{color:var(--acc);background:rgba(255,255,255,.04);box-shadow:inset 0 -2px var(--acc);font-weight:600}
+.callrow select{flex:1;min-width:0}
+#tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid var(--line);padding:4px 4px 0;gap:2px}
+@media (max-width:900px){#tabs{grid-template-columns:repeat(10,minmax(0,1fr))}}
+#tabs button{min-width:0;border:0;border-radius:10px 10px 0 0;background:none;box-shadow:none;padding:6px 5px 7px;font:500 12px var(--head);color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:1px;position:relative}
+#tabs button i{font-style:normal;font-size:16px;line-height:1;transition:transform .25s var(--spring)}
+#tabs button:hover{background:rgba(255,255,255,.05);transform:none}
+#tabs button:hover i{transform:translateY(-2px) scale(1.15) rotate(-6deg)}
+#tabs button.on{color:var(--acc2);background:rgba(255,255,255,.06);font-weight:600;box-shadow:none}
+#tabs button.on::after{content:"";position:absolute;left:18%;right:18%;bottom:0;height:3px;border-radius:3px;background:var(--acc);animation:grow .3s var(--spring)}
+#tabs button.on i{animation:wiggle .5s ease}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes wiggle{25%{transform:rotate(-14deg) scale(1.2)}60%{transform:rotate(10deg) scale(1.1)}}
 #tabBody{flex:1;overflow:auto;padding:12px 14px}
-.bar{height:7px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden;margin:3px 0 7px}
-.bar i{display:block;height:100%;border-radius:4px}
+#tabBody.enter{animation:enter .35s ease both}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}}
+#tabBody h4{font:600 14px var(--head);color:var(--acc2)}
+.bar{height:9px;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden;margin:3px 0 7px}
+.bar i{display:block;height:100%;border-radius:6px;transition:width .6s ease;background-image:linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,0) 60%)}
+.bar.low i{animation:low 1s ease-in-out infinite}
+@keyframes low{50%{filter:brightness(1.6)}}
 .lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
-.sec{margin:12px 0 4px;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.8px}
-.tag{display:inline-block;background:rgba(255,255,255,.08);border-radius:999px;padding:1px 8px;margin:2px 3px 2px 0;font-size:12px}
+.sec{margin:14px 0 5px;color:var(--acc2);font:600 12px var(--head);letter-spacing:.3px}
+.tag{display:inline-block;background:rgba(255,255,255,.08);border-radius:999px;padding:1px 9px;margin:2px 3px 2px 0;font-size:12px;transition:transform .15s var(--spring)}
+.tag[data-tech]:hover,.tag[data-sel]:hover{transform:scale(1.07)}
 .mem{font-size:12.5px;color:#d5e2d6;margin:3px 0}
 .link{color:var(--blue);cursor:pointer;text-decoration:underline}
-.pr{display:flex;justify-content:space-between;gap:8px;padding:5px 6px;border-radius:7px;cursor:pointer;font-size:13px}
-.pr:hover{background:rgba(255,255,255,.07)}
+.pr{display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:9px;cursor:pointer;font-size:13px;transition:background .15s,transform .15s}
+.pr:hover{background:rgba(255,255,255,.07);transform:translateX(3px)}
 .pr small{color:var(--mut)}
 .ev{font-size:12.5px;margin:4px 0;color:#dbe7dc}.ev time{color:var(--mut);font-size:11px;margin-right:6px}
 .ev.b1{color:var(--grn)}.ev.d1{color:#ff9a8c}.ev.f1{color:var(--acc)}.ev.dv{color:#c58bff}.ev.pk{color:var(--pink)}.ev.tk{color:#9fb3a3}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:13px}
-.opt input[type=range]{width:150px}
+.opt input[type=range]{width:150px;accent-color:var(--acc)}
+.opt input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
 .note{color:var(--mut);font-size:12px}
-#toast{position:fixed;left:50%;transform:translateX(-50%);top:70px;background:var(--panel);border:1px solid var(--acc);border-radius:12px;padding:10px 16px;opacity:0;transition:opacity .4s;pointer-events:none;max-width:520px;text-align:center;z-index:5}
-#toast.show{opacity:1}
-#skipbar{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:var(--panel);border:1px solid var(--acc);border-radius:14px;padding:12px 18px;display:none;gap:14px;align-items:center;z-index:5;min-width:360px}
-#skipbar.show{display:flex}
-#skipbar .p{flex:1}#skipbar .pb{height:8px;background:rgba(255,255,255,.12);border-radius:4px;overflow:hidden;margin-top:6px}#skipbar .pb i{display:block;height:100%;background:var(--acc)}
-#start{position:fixed;inset:0;background:radial-gradient(ellipse at center,#1a3a24 0,#0a140d 75%);display:flex;align-items:center;justify-content:center;z-index:10}
-#start .card{max-width:560px;padding:32px;text-align:center}
-#start h1{font-size:54px;margin:0;letter-spacing:6px;color:#9ce08a}
-#start p{color:#c4d6c6;line-height:1.55}
-#start .btns{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap}
-#start button{padding:12px 22px;font-size:16px}
-#start button.main{background:var(--acc);color:#1a1405;font-weight:700;border-color:var(--acc)}
-#start small{display:block;margin-top:18px;color:var(--mut)}
-@media (max-width:900px){#side{top:auto;height:48%;width:100%;border-left:0;border-top:1px solid var(--line)}#top{right:12px}}
+.danger{background:linear-gradient(#a8443a,#83302a)!important;border-color:#c55!important;color:#fff!important;box-shadow:0 2px 0 #5a1d18!important}
+
+/* the villager card */
+.vhead{display:flex;gap:12px;align-items:center}
+.vpic{width:84px;height:84px;border-radius:18px;background:radial-gradient(circle at 50% 35%,#4f9c58,#2c6a36 70%);box-shadow:inset 0 -6px 0 rgba(0,0,0,.18),0 4px 12px rgba(0,0,0,.3);flex:none}
+.vname{font:700 19px var(--head)}
+.vact{display:inline-block;margin-top:4px;background:rgba(255,255,255,.07);border-radius:999px;padding:2px 10px;font-size:12px;color:#dfeadf}
+.vbtns{display:flex;gap:6px;margin-top:6px}
+.needs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;margin-top:6px}
+.mood{font-size:22px;display:inline-block;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-3px) rotate(4deg)}}
+
+/* news cards */
+#news{position:fixed;left:12px;bottom:14px;display:flex;flex-direction:column;gap:8px;z-index:6;max-width:min(430px,calc(100% - 24px));pointer-events:none;transition:bottom .4s}
+#news .card{pointer-events:auto;cursor:pointer;display:flex;gap:10px;align-items:center;background:var(--panel);backdrop-filter:blur(6px);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:14px;padding:8px 12px 10px 8px;box-shadow:0 8px 22px rgba(0,0,0,.35);position:relative;overflow:hidden;animation:cardIn .55s var(--spring) both}
+#news .card.out{animation:cardOut .38s ease forwards}
+#news .ic{font-style:normal;font-size:20px;width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);animation:pop .6s .15s var(--spring) both}
+#news .tx{font-size:13px}
+#news .tm{position:absolute;left:0;bottom:0;height:3px;width:100%;background:currentColor;opacity:.35;transform-origin:left;animation:tm var(--life) linear forwards}
+#news .k-life{border-left-color:var(--pink);color:#ffd2e6}#news .k-life .tx{color:var(--ink)}
+#news .k-faith{border-left-color:var(--acc);color:var(--acc)}#news .k-faith .tx{color:var(--ink)}
+#news .k-knowledge{border-left-color:#ffe36b;color:#ffe36b}#news .k-knowledge .tx{color:var(--ink)}
+#news .k-world{border-left-color:var(--blue);color:var(--blue)}#news .k-world .tx{color:var(--ink)}
+#news .k-disaster{border-left-color:var(--red);color:var(--red)}#news .k-disaster .tx{color:var(--ink)}
+#news .k-society{border-left-color:#c58bff;color:#c58bff}#news .k-society .tx{color:var(--ink)}
+@keyframes cardIn{from{opacity:0;transform:translateX(-40px) scale(.9)}}
+@keyframes cardOut{to{opacity:0;transform:translateX(-30px) scale(.95);margin-top:-46px}}
+@keyframes pop{from{transform:scale(0) rotate(-30deg)}}
+@keyframes tm{to{transform:scaleX(0)}}
+
+/* the question dialog */
+#dlg{position:fixed;inset:0;background:rgba(4,10,7,.6);backdrop-filter:blur(3px);display:grid;place-items:center;z-index:20;animation:fade .2s ease}
+#dlg.out{animation:fade .2s ease reverse forwards}
+#dlg .box{background:linear-gradient(180deg,#183024,#10201a);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:22px 24px 18px;max-width:min(420px,calc(100% - 32px));text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:dlgIn .45s var(--spring)}
+#dlg .dic{font-size:38px;animation:wiggle 1s .2s ease}
+#dlg h3{margin:6px 0 4px;font:700 20px var(--head)}
+#dlg p{margin:0 0 16px;color:#cfe0d2}
+#dlg .btns{display:flex;gap:10px;justify-content:center}
+#dlg button{min-width:110px;padding:9px 16px;font-size:15px}
+@keyframes fade{from{opacity:0}}
+@keyframes dlgIn{from{opacity:0;transform:scale(.8) translateY(20px)}}
+
+#skipbar{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:var(--panel);border:1px solid var(--acc);border-radius:16px;padding:12px 18px;display:none;gap:14px;align-items:center;z-index:7;min-width:360px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#skipbar.show{display:flex;animation:msgIn .4s var(--spring)}
+#skipbar .p{flex:1}#skipbar .pb{height:10px;background:rgba(255,255,255,.12);border-radius:6px;overflow:hidden;margin-top:6px}
+#skipbar .pb i{display:block;height:100%;background:repeating-linear-gradient(-45deg,var(--acc) 0 10px,var(--acc2) 10px 20px);background-size:28px 28px;animation:stripes .6s linear infinite;transition:width .2s}
+@keyframes stripes{to{background-position:28px 0}}
+
+/* the start screen */
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:10;overflow:hidden;background:linear-gradient(180deg,#7fc8f0 0,#b9e4f7 45%,#dff3d0 70%)}
+#start .sky{position:absolute;inset:0}
+#start .sun{position:absolute;right:12%;top:9%;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,#fff6b0,#ffd84a 60%,#ffc23a);box-shadow:0 0 60px 20px rgba(255,220,90,.55);animation:sun 6s ease-in-out infinite}
+@keyframes sun{50%{transform:scale(1.06);box-shadow:0 0 90px 30px rgba(255,220,90,.6)}}
+#start .cloud{position:absolute;height:38px;border-radius:40px;background:#fff;opacity:.92;filter:drop-shadow(0 6px 0 rgba(160,200,230,.45))}
+#start .cloud::before,#start .cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+#start .cloud::before{width:52px;height:52px;left:18px;top:-26px}#start .cloud::after{width:40px;height:40px;left:58px;top:-18px}
+#start .c1{width:130px;top:14%;animation:drift 48s linear infinite;left:-160px}
+#start .c2{width:100px;top:26%;animation:drift 64s -20s linear infinite;left:-160px;transform:scale(.8)}
+#start .c3{width:150px;top:6%;animation:drift 80s -50s linear infinite;left:-160px}
+@keyframes drift{to{left:110%}}
+#start .hill{position:absolute;border-radius:50%;left:50%}
+#start .h1{width:160%;height:60%;bottom:-38%;transform:translateX(-62%);background:#8fd47e}
+#start .h2{width:130%;height:52%;bottom:-36%;transform:translateX(-28%);background:#6cc063}
+#start .h3{width:150%;height:40%;bottom:-28%;transform:translateX(-50%);background:#4fa94f}
+#start .tree{position:absolute;bottom:16%;width:16px;height:40px;background:#7a4e2b;border-radius:4px;transform-origin:50% 100%;animation:sway 4s ease-in-out infinite}
+#start .tree::before{content:"";position:absolute;left:50%;bottom:28px;width:74px;height:66px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 40% 35%,#86dc92,#3aa152 65%)}
+#start .tree.pink::before{background:radial-gradient(circle at 40% 35%,#ffc4e1,#ff6fb2 65%)}
+#start .t1{left:12%}#start .t2{left:22%;bottom:13%;animation-delay:-1.3s}#start .t3{right:15%;bottom:18%;animation-delay:-2.2s}
+@keyframes sway{50%{transform:rotate(2.5deg)}}
+#start .walker{position:absolute;bottom:9%;left:-40px;width:16px;height:24px;border-radius:6px 6px 3px 3px;animation:walk 26s linear infinite,hopw .3s ease-in-out infinite alternate}
+#start .walker::before{content:"";position:absolute;left:50%;top:-15px;width:16px;height:16px;transform:translateX(-50%);border-radius:50%;background:#f3d2b5;box-shadow:inset 0 5px 0 #6b3f22}
+#start .w1{background:#3c8dde;animation-delay:-4s,0s}
+#start .w2{background:#e36aa6;animation-delay:-5.6s,-.15s}
+@keyframes walk{from{left:-40px}to{left:105%}}
+@keyframes hopw{to{translate:0 -4px}}
+#start .fly{position:absolute;width:12px;height:8px;animation:butter 9s ease-in-out infinite}
+#start .fly::before,#start .fly::after{content:"";position:absolute;top:0;width:7px;height:8px;border-radius:50%;background:#ffd24a;animation:flap .18s infinite alternate}
+#start .fly::before{left:0;transform-origin:right}#start .fly::after{right:0;transform-origin:left}
+#start .f1{left:30%;top:55%}#start .f2{left:68%;top:48%;animation-delay:-3s}#start .f2::before,#start .f2::after{background:#ff8ac0}#start .f3{left:48%;top:70%;animation-delay:-6s}#start .f3::before,#start .f3::after{background:#8ad0ff}
+@keyframes flap{to{transform:scaleX(.3)}}
+@keyframes butter{25%{transform:translate(40px,-30px)}50%{transform:translate(80px,10px)}75%{transform:translate(30px,30px)}}
+#start .card{position:relative;max-width:580px;margin:16px;padding:28px 30px 22px;text-align:center;color:#1d3524;background:rgba(255,255,255,.82);backdrop-filter:blur(8px);border-radius:28px;box-shadow:0 20px 60px rgba(30,70,50,.25);animation:dlgIn .8s .2s var(--spring) both}
+#start h1{font:700 clamp(48px,11vw,84px)/1 var(--head);margin:0;letter-spacing:6px;color:#3f9b48;text-shadow:0 4px 0 #2b6e33,0 10px 24px rgba(40,110,50,.3)}
+#start h1 span{display:inline-block;animation:letter .8s var(--spring) both,float 3s ease-in-out infinite}
+#start h1 span:nth-child(1){animation-delay:.35s,1.2s}#start h1 span:nth-child(2){animation-delay:.45s,1.5s;color:#ff7ab8;text-shadow:0 4px 0 #c24a85,0 10px 24px rgba(200,70,130,.3)}#start h1 span:nth-child(3){animation-delay:.55s,1.8s}#start h1 span:nth-child(4){animation-delay:.65s,2.1s;color:#f2a93b;text-shadow:0 4px 0 #b57419,0 10px 24px rgba(200,140,40,.3)}
+@keyframes letter{from{opacity:0;transform:translateY(-60px) rotate(-20deg) scale(.4)}}
+@keyframes float{50%{transform:translateY(-6px) rotate(2deg)}}
+#start .tag{font:600 16px var(--head);color:#c1508a;margin:8px 0 4px;min-height:1.4em;transition:opacity .4s}
+#start .tag.swap{opacity:0}
+#start p{color:#2e4a36;line-height:1.55}
+#start .btns{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+#start button{padding:12px 24px;font-size:17px;color:#1d3524;background:linear-gradient(#fff,#e8f3e4);border-color:rgba(0,0,0,.1);box-shadow:0 3px 0 rgba(0,0,0,.15)}
+#start button.main{background:linear-gradient(#ffd77a,#f2b84b);color:#3a2604;font-weight:700;border-color:#e0a033;box-shadow:0 4px 0 #b57a1f;animation:nudge 3s 2s ease-in-out infinite}
+#start button.main:hover{transform:translateY(-2px) scale(1.04)}
+@keyframes nudge{0%,88%,100%{transform:none}91%{transform:rotate(-4deg) scale(1.05)}94%{transform:rotate(4deg) scale(1.05)}97%{transform:rotate(-2deg)}}
+#start small{display:block;margin-top:16px;color:#4b6a52}
+
+@media (max-width:900px){
+  #side{top:auto;height:48%;width:100%;border-left:0;border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.3)}
+  body.nopanel #side{transform:translateY(105%)}
+  #top{right:12px}
+  #news{bottom:calc(48% + 12px)}
+  body.nopanel #news{bottom:14px}
+}
+@media (max-width:600px){#tabs button span{display:none}#tabs button i{font-size:19px}#tabs button{padding:8px 4px}#clock .ct>span{display:none}.chip{padding:4px 7px}#speeds button{min-width:32px;padding:4px 6px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* the world map (Phase 5) */
 #worldmap{position:fixed;inset:0;background:rgba(5,10,16,.92);z-index:8;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px}
-#worldmap.show{display:flex}
-#worldmap .wmHead{display:flex;gap:14px;align-items:center;color:#e8f0e8}
-#worldmap canvas{border-radius:10px;box-shadow:0 8px 40px rgba(0,0,0,.6)}
+#worldmap.show{display:flex;animation:fade .3s ease}
+#worldmap .wmHead{display:flex;gap:14px;align-items:center;color:#e8f0e8;font-family:var(--head)}
+#worldmap canvas{border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,.6)}
 
 /* following along (Phase 7): charts, filter chips, the family of faiths, the history book */
 .chart{position:relative;margin:8px 0 12px}
-.chTitle{font-weight:600;font-size:13px;margin-bottom:2px}
+.chTitle{font:600 13px var(--head);margin-bottom:2px}
 .chart svg{display:block;overflow:visible}
 .chAx{fill:var(--mut);font-size:10px}
 .chLab{fill:var(--ink);font-size:10px}
@@ -115,24 +259,30 @@ button:disabled{opacity:.4;cursor:default}
 <canvas id="cv"></canvas>
 
 <div id="top">
-  <div class="chip" id="clock"><b id="clk">Year 1 · Day 1</b><span id="clk2">06:00</span><span id="pop">Pop 2</span></div>
+  <div class="chip" id="clock">
+    <canvas id="dial" width="38" height="38" aria-hidden="true"></canvas>
+    <div class="ct"><b id="clk">Year 1 · Day 1</b><span><span id="clk2">06:00</span> <span id="temp"></span></span></div>
+    <span id="season" class="badge"></span>
+    <span id="pop" class="badge" title="Population">👥 <b id="popN">2</b></span>
+  </div>
   <div class="chip" id="speeds">
     <button data-s="0" title="Pause (Space)">⏸</button>
-    <button data-s="1">×1</button><button data-s="2">×2</button><button data-s="4">×4</button><button data-s="8">×8</button><button data-s="16">×16</button>
+    <button data-s="1" title="Speed ×1 (key 1)">▶</button><button data-s="2" title="Speed ×2 (key 2)">▶▶</button><button data-s="4" title="Speed ×4 (key 3)">×4</button><button data-s="8" title="Speed ×8 (key 4)">×8</button><button data-s="16" title="Speed ×16 (key 5)">×16</button>
   </div>
   <div class="chip" id="skipwrap">
-    <select id="skipSel">
+    <select id="skipSel" aria-label="How far to skip">
       <option value="1">1 day</option><option value="9">1 season</option><option value="36" selected>1 year</option><option value="180">5 years</option><option value="360">10 years</option><option value="1800">50 years</option>
     </select>
     <button id="skipBtn">Skip ⏩</button>
   </div>
   <div class="chip" id="mapwrap"><button id="mapBtn" title="The world beyond the sea (M)">🗺 World</button></div>
   <div class="chip" id="ai"><i></i><span id="aiTxt">minds</span></div>
+  <div class="chip" id="viewBtns"><button id="panelBtn" title="Hide the panel (H)" aria-label="Hide or show the panel">◧</button><button id="fullBtn" title="Full screen (Shift+F)" aria-label="Full screen">⛶</button></div>
 </div>
 
 <aside id="side">
   <section id="shrine">
-    <h2><span>🕯 The Shrine</span><small id="shrineState"></small></h2>
+    <h2><span><span class="candle" aria-hidden="true"><i></i></span>The Shrine</span><small id="shrineState"></small></h2>
     <div id="inbox"></div>
     <div id="convo">
       <div id="cvHead"></div>
@@ -140,25 +290,36 @@ button:disabled{opacity:.4;cursor:default}
       <form id="cvForm" autocomplete="off"><input id="cvIn" placeholder="Speak as The Lord…" maxlength="400"><button id="cvSend">Speak</button></form>
       <button id="cvEnd">Let them go</button>
     </div>
-    <div class="callrow"><select id="callSel"></select><button id="callBtn">Call to shrine</button></div>
+    <div class="callrow"><select id="callSel" aria-label="Who to call"></select><button id="callBtn">Call to shrine</button></div>
   </section>
   <nav id="tabs">
-    <button data-t="vil" class="on">Villager</button><button data-t="ppl">People</button><button data-t="vg">Village</button><button data-t="soc">Society</button><button data-t="fth">Faith</button><button data-t="wld">World</button><button data-t="tree">Knowledge</button><button data-t="his">History</button><button data-t="chr">Chronicle</button><button data-t="opt">Options</button>
+    <button data-t="vil" class="on"><i>🙂</i><span>Villager</span></button><button data-t="ppl"><i>👥</i><span>People</span></button><button data-t="vg"><i>🏡</i><span>Village</span></button><button data-t="soc"><i>⚖️</i><span>Society</span></button><button data-t="fth"><i>🕯️</i><span>Faith</span></button><button data-t="wld"><i>🌍</i><span>World</span></button><button data-t="tree"><i>💡</i><span>Knowledge</span></button><button data-t="his"><i>📜</i><span>History</span></button><button data-t="chr"><i>📖</i><span>Chronicle</span></button><button data-t="opt"><i>⚙️</i><span>Options</span></button>
   </nav>
   <div id="tabBody"></div>
 </aside>
 
 <div id="worldmap"><div class="wmHead"><b>The world as Eden knows it</b><span id="wmInfo" class="note"></span><button id="wmClose">Close (M)</button></div><canvas id="wmCanvas"></canvas></div>
-<div id="toast"></div>
+<div id="news" aria-live="polite"></div>
 <div id="skipbar"><div class="p"><div id="skipTxt">Skipping…</div><div class="pb"><i id="skipFill" style="width:0%"></i></div></div><button id="skipCancel">Stop</button></div>
 
-<div id="start"><div class="card">
-  <h1>EDEN</h1>
-  <p>Two people wake in a green valley. They have needs, memories and minds of their own. They will build a shrine, raise a family, and decide for themselves what to believe.</p>
-  <p>You are <b>The Lord</b>. You can watch, read their prayers, speak to one person at a time at the shrine, and move time forward.</p>
-  <div class="btns"><button class="main" id="newBtn">New world</button><button id="contBtn" style="display:none">Continue saved world</button></div>
-  <small>Drag to move · wheel to zoom · click a person · Space pauses · keys 1–5 set speed</small>
-</div></div>
+<div id="start">
+  <div class="sky" aria-hidden="true">
+    <div class="sun"></div>
+    <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+    <div class="hill h1"></div><div class="hill h2"></div><div class="hill h3"></div>
+    <div class="tree t1"></div><div class="tree t2"></div><div class="tree t3 pink"></div>
+    <div class="walker w1"></div><div class="walker w2"></div>
+    <div class="fly f1"></div><div class="fly f2"></div><div class="fly f3"></div>
+  </div>
+  <div class="card">
+    <h1 aria-label="Eden"><span>E</span><span>D</span><span>E</span><span>N</span></h1>
+    <p class="tag" id="tagline">A living world, one prayer at a time.</p>
+    <p>Two people wake in a green valley. They have needs, memories and minds of their own. They will build a shrine, raise a family, and decide for themselves what to believe.</p>
+    <p>You are <b>The Lord</b>. Watch, read their prayers, speak to one person at a time at the shrine, and move time forward. (Poking them is allowed. They will notice.)</p>
+    <div class="btns"><button class="main" id="newBtn">🌱 New world</button><button id="contBtn" style="display:none">Continue saved world</button></div>
+    <small>Drag to move · wheel to zoom · click a person to poke them · double-click to follow · Space pauses · H hides the panel</small>
+  </div>
+</div>
 
 <script>
 (() => {
@@ -251,9 +412,9 @@ button:disabled{opacity:.4;cursor:default}
   }
   var ageY = (p) => Math.floor(age(p));
   var personById = (id) => G.pmap.get(id);
-  function chron(text, kind) {
-    G.chron.push({ t: G.T, text, kind: kind || "" });
-    if ((kind === "f1" || kind === "pk" || kind === "d1") && hooks.annal) hooks.annal(text, kind);
+  function chron(text2, kind) {
+    G.chron.push({ t: G.T, text: text2, kind: kind || "" });
+    if ((kind === "f1" || kind === "pk" || kind === "d1") && hooks.annal) hooks.annal(text2, kind);
     if (G.chron.length > 500) G.chron.splice(0, G.chron.length - 500);
   }
   var IMP = [
@@ -265,17 +426,17 @@ button:disabled{opacity:.4;cursor:default}
     [5, /\b(learned|discovered|worked out|taught|read about|festival|feast|story|pilgrimage)\b/i],
     [4, /\b(built|helped build|traded|moved|hut)\b/i]
   ];
-  function importance(text) {
-    for (const [n, re] of IMP) if (re.test(text)) return n;
+  function importance(text2) {
+    for (const [n, re] of IMP) if (re.test(text2)) return n;
     return 3;
   }
   var MEM_MAX = 24;
   var memText = (m) => typeof m === "string" ? m : `${m.d}: ${m.text}`;
-  function remember(p, text, imp) {
-    text = String(text);
+  function remember(p, text2, imp) {
+    text2 = String(text2);
     const last3 = p.mem[p.mem.length - 1];
-    if (last3 && (last3.text || last3) === text) return;
-    p.mem.push({ t: G.T, d: G.ds || fmtT(G.T).slice(0, -6), text, imp: imp || importance(text) });
+    if (last3 && (last3.text || last3) === text2) return;
+    p.mem.push({ t: G.T, d: G.ds || fmtT(G.T).slice(0, -6), text: text2, imp: imp || importance(text2) });
     if (p.mem.length > MEM_MAX) forgetOne(p);
   }
   function forgetOne(p) {
@@ -620,8 +781,8 @@ button:disabled{opacity:.4;cursor:default}
       for (const p of g.people || []) {
         p.mem = (p.mem || []).map((m, i, a) => {
           if (typeof m !== "string") return m;
-          const c = m.indexOf(": "), text = c > 0 ? m.slice(c + 2) : m;
-          return { t: (g.T || 0) - (a.length - i) * 60, d: c > 0 ? m.slice(0, c) : "", text, imp: imp(text) };
+          const c = m.indexOf(": "), text2 = c > 0 ? m.slice(c + 2) : m;
+          return { t: (g.T || 0) - (a.length - i) * 60, d: c > 0 ? m.slice(0, c) : "", text: text2, imp: imp(text2) };
         });
         if (!Array.isArray(p.past)) p.past = [];
       }
@@ -682,8 +843,8 @@ button:disabled{opacity:.4;cursor:default}
     ter.fill(T_SEA);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const dx = x + 0.5 - 40, dy = y + 0.5 - 40, an = Math.atan2(dy, dx);
-      const R2 = 31 + 2.6 * Math.sin(3 * an + 1) + 2 * Math.sin(5 * an + 2.3) + 1.5 * Math.sin(2 * an + 4) + 1.2 * Math.sin(x * 0.4 + y * 0.3);
-      if (Math.hypot(dx, dy) < R2) ter[y * W + x] = T_GRASS;
+      const R3 = 31 + 2.6 * Math.sin(3 * an + 1) + 2 * Math.sin(5 * an + 2.3) + 1.5 * Math.sin(2 * an + 4) + 1.2 * Math.sin(x * 0.4 + y * 0.3);
+      if (Math.hypot(dx, dy) < R3) ter[y * W + x] = T_GRASS;
     }
     const carve = (cx2, cy, r) => {
       for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++) for (let x = Math.floor(cx2 - r - 1); x <= cx2 + r + 1; x++) {
@@ -707,7 +868,7 @@ button:disabled{opacity:.4;cursor:default}
         if (x >= 0 && y >= 0 && x < W && y < H && ter[y * W + x] === T_WATER && Math.hypot(dx, dy) <= 2.4) ter[y * W + x] = T_FORD;
       }
     }
-    const ring = (pred) => {
+    const ring2 = (pred) => {
       const s = [];
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         if (ter[y * W + x] !== T_GRASS) continue;
@@ -720,7 +881,7 @@ button:disabled{opacity:.4;cursor:default}
       }
       for (const i of s) ter[i] = T_SAND;
     };
-    ring(isWat);
+    ring2(isWat);
     const s2 = [];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (ter[y * W + x] !== T_GRASS) continue;
@@ -1058,19 +1219,19 @@ button:disabled{opacity:.4;cursor:default}
   function wildfire() {
     const trees = (byType.tree || []).filter((t) => Math.hypot(t.x - G.shrinePos.x, t.y - G.shrinePos.y) > 6);
     if (!trees.length) return;
-    const c = pick(trees), R2 = 5;
+    const c = pick(trees), R3 = 5;
     start("wildfire", 1, { x: c.x, y: c.y });
     let burnt = 0, huts2 = 0;
-    for (const t of byType.tree || []) if (Math.hypot(t.x - c.x, t.y - c.y) <= R2) {
+    for (const t of byType.tree || []) if (Math.hypot(t.x - c.x, t.y - c.y) <= R3) {
       t.wood = 0;
       t.regrow = G.T + YEAR;
       burnt++;
     }
-    for (const o of (byType.fruit || []).concat(byType.bush || [])) if (Math.hypot(o.x - c.x, o.y - c.y) <= R2) {
+    for (const o of (byType.fruit || []).concat(byType.bush || [])) if (Math.hypot(o.x - c.x, o.y - c.y) <= R3) {
       o.fruit = 0;
       o.berries = 0;
     }
-    for (const h2 of (byType.hut || []).slice()) if (Math.hypot(h2.x - c.x, h2.y - c.y) <= R2 && rnd() < 0.3) {
+    for (const h2 of (byType.hut || []).slice()) if (Math.hypot(h2.x - c.x, h2.y - c.y) <= R3 && rnd() < 0.3) {
       for (const p of G.people) if (p.home === h2.id) {
         remember(p, "The fire burned our hut down.");
         p.urgent = true;
@@ -1240,7 +1401,7 @@ button:disabled{opacity:.4;cursor:default}
     }
   }
   function genObjects() {
-    const R2 = mulberry32(G.seed || 1337), rx = (a, b) => a + R2() * (b - a);
+    const R3 = mulberry32(G.seed || 1337), rx = (a, b) => a + R3() * (b - a);
     const rp = riverPt(0.5);
     const S2 = findClear(rp.x - 9, rp.y + 1, 3);
     G.shrinePos = { x: S2[0], y: S2[1] };
@@ -1257,7 +1418,7 @@ button:disabled{opacity:.4;cursor:default}
     const centers = [];
     for (let i = 0; i < 8; i++) centers.push([rx(10, 70), rx(10, 70)]);
     for (const [cx2, cy] of centers) for (let k = 0; k < 17; k++) {
-      const x = Math.round(cx2 + (R2() + R2() + R2() - 1.5) * 7), y = Math.round(cy + (R2() + R2() + R2() - 1.5) * 7);
+      const x = Math.round(cx2 + (R3() + R3() + R3() - 1.5) * 7), y = Math.round(cy + (R3() + R3() + R3() - 1.5) * 7);
       if (free(x, y) && !near2(x, y)) addObj("tree", x, y, { wood: 4 });
     }
     for (let i = 0; i < 26; i++) tryPlace("tree", () => ({ wood: 4 }));
@@ -1927,6 +2088,7 @@ button:disabled{opacity:.4;cursor:default}
       for (const k of BOAT_ORDER) if (villageKnows(BOATS[k].know)) o.boat = k;
     }
     if (kind === "hut") settleNewHut(o, s.forIds);
+    emit("built", o, p);
     if (p) {
       remember(p, `I helped build a ${kind}.`);
       p.mood += 6;
@@ -2486,8 +2648,8 @@ button:disabled{opacity:.4;cursor:default}
   function jobPlan(p) {
     const job = p.job;
     if (!job || !JOBS[job]) return null;
-    const store = (byType.storage || []).length && knowsAll(p, ["storage"]);
-    const deposit = store ? [{ a: "deposit" }] : [];
+    const store2 = (byType.storage || []).length && knowsAll(p, ["storage"]);
+    const deposit = store2 ? [{ a: "deposit" }] : [];
     switch (job) {
       case "farmer": {
         const f = byType.field || [];
@@ -2495,7 +2657,7 @@ button:disabled{opacity:.4;cursor:default}
         if (f.some((z) => z.state === "ripe")) return [{ a: "farm", task: "harvest" }, ...foodCount(p) > 8 ? deposit : []];
         if (f.some((z) => z.state === "empty")) {
           if (inv(p, "seeds") > 0) return [{ a: "farm", task: "plant" }];
-          if (store && stored("seeds") > 0) return [{ a: "withdraw", what: "seeds" }, { a: "farm", task: "plant" }];
+          if (store2 && stored("seeds") > 0) return [{ a: "withdraw", what: "seeds" }, { a: "farm", task: "plant" }];
           return [{ a: "gather", what: "seeds", n: 3 }, { a: "farm", task: "plant" }];
         }
         return foodCount(p) > 6 ? deposit.length ? deposit : null : null;
@@ -2521,8 +2683,8 @@ button:disabled{opacity:.4;cursor:default}
         const how = ["smoke", "salt", "dry"].find((h2) => knowsAll(p, PRESERVE[h2].requires) && (h2 !== "dry" || seasonIdx(G.T) !== 3) && (h2 !== "smoke" || (byType.fire || []).some((f) => f.fuel > 0)) && (h2 !== "salt" || inv(p, "salt") > 0 || stored("salt") > 0 || rnd() < 0.3));
         if (!how) return null;
         const out = [];
-        if (how === "salt" && inv(p, "salt") < 2) out.push(stored("salt") >= 2 && store ? { a: "withdraw", what: "salt" } : { a: "gather", what: "salt", n: 3 });
-        out.push(store && rawInStorage() ? { a: "withdraw", what: "raw" } : how === "dry" ? { a: "gather", what: "fruit", n: 6 } : { a: "fish" });
+        if (how === "salt" && inv(p, "salt") < 2) out.push(stored("salt") >= 2 && store2 ? { a: "withdraw", what: "salt" } : { a: "gather", what: "salt", n: 3 });
+        out.push(store2 && rawInStorage() ? { a: "withdraw", what: "raw" } : how === "dry" ? { a: "gather", what: "fruit", n: 6 } : { a: "fish" });
         out.push({ a: "preserve", how }, ...deposit);
         return out;
       }
@@ -2535,7 +2697,7 @@ button:disabled{opacity:.4;cursor:default}
             patient = q;
           }
         }
-        const herbs = inv(p, "herbs") > 0 ? [] : store && stored("herbs") > 0 ? [{ a: "withdraw", what: "herbs" }] : [{ a: "gather", what: "herbs", n: 3 }];
+        const herbs = inv(p, "herbs") > 0 ? [] : store2 && stored("herbs") > 0 ? [{ a: "withdraw", what: "herbs" }] : [{ a: "gather", what: "herbs", n: 3 }];
         if (patient) return [...herbs, { a: "heal", to: patient.id }];
         return inv(p, "herbs") < 4 ? [{ a: "gather", what: "herbs", n: 3 }, ...deposit] : null;
       }
@@ -2548,7 +2710,7 @@ button:disabled{opacity:.4;cursor:default}
         const relight = fireWanted(), low = (byType.fire || []).some((f) => (f.fuel || 0) < 20 && (relight || f.fuel > 0));
         if (!low) return null;
         if (inv(p, "wood") >= 2) return [{ a: "tend_fire" }];
-        if (store && stored("wood") >= 3) return [{ a: "withdraw", what: "wood" }, { a: "tend_fire" }];
+        if (store2 && stored("wood") >= 3) return [{ a: "withdraw", what: "wood" }, { a: "tend_fire" }];
         return [{ a: "gather", what: "wood", n: 6 }, { a: "tend_fire" }];
       }
     }
@@ -3025,15 +3187,15 @@ button:disabled{opacity:.4;cursor:default}
       q.urgent = true;
     }
   }
-  function speak(p, text, tone, toId) {
-    text = String(text || "").slice(0, 160);
-    if (!text) return;
-    p.bubble = { text, until: G.T + 80 };
+  function speak(p, text2, tone, toId) {
+    text2 = String(text2 || "").slice(0, 160);
+    if (!text2) return;
+    p.bubble = { text: text2, until: G.T + 80 };
     const tg = toId ? personById(toId) : null;
     for (const q of nearbyPeople(p, 6)) {
       if (!q.alive || q.asleep) continue;
       const isT = tg && q === tg;
-      remember(q, `${p.name}${tg && !isT ? " (to " + tg.name + ")" : ""} said: "${text.slice(0, 110)}"`);
+      remember(q, `${p.name}${tg && !isT ? " (to " + tg.name + ")" : ""} said: "${text2.slice(0, 110)}"`);
       if (isT || !tg) {
         const d = { friendly: 4, kind: 6, neutral: 1, hostile: -8, flirt: isFertile(q) || isFertile(p) ? 5 : 2 }[tone || "neutral"] ?? 1;
         bumpRel(q, p.id, isT ? d : d / 2);
@@ -3764,6 +3926,7 @@ button:disabled{opacity:.4;cursor:default}
         remember(p, `${q.name} and I are partners now.`);
         remember(q, `${p.name} and I are partners now.`);
         chron(`${p.name} and ${q.name} became partners.`, "b1");
+        emit("partners", p, q);
         p.urgent = q.urgent = true;
       } else if (ok) bumpRel(q, p.id, 3);
     }
@@ -3856,6 +4019,7 @@ button:disabled{opacity:.4;cursor:default}
         s.built = true;
         s.prog = 1;
         G.shrineBuilt = true;
+        emit("built", s, p);
         chron("Adam and Eva finished the shrine of stones. The Lord may now speak.", "f1");
         hooks.toast("The shrine is built. You may now speak to them.");
         remember(p, "We raised a shrine of stones. It hums quietly.");
@@ -4366,8 +4530,8 @@ button:disabled{opacity:.4;cursor:default}
     c.jt = G.T;
     c.by = s.stage === 2 ? "council" : s.stage === 1 ? "chief" : "elders";
     if (!a) return;
-    const P = PUNISH[v];
-    bumpRep(a, P.rep);
+    const P2 = PUNISH[v];
+    bumpRep(a, P2.rep);
     if (c.proven && v !== "none") {
       const nk = { theft: "steal", violence: "violence", cheating: "cheat", sacrilege: "pink" }[c.kind];
       if (nk && s.norms[nk]) s.norms[nk].w = Math.min(1, s.norms[nk].w + 0.08);
@@ -4402,15 +4566,15 @@ button:disabled{opacity:.4;cursor:default}
       bumpRel(b, a.id, 5);
       if (a.clan && b.clan && a.clan !== b.clan) bumpClanRel(a.clan, b.clan, 8);
     }
-    remember(a, `The ${c.by} judged me for ${c.kind}: I was ${P.label}.`);
+    remember(a, `The ${c.by} judged me for ${c.kind}: I was ${P2.label}.`);
     a.urgent = true;
-    if (b) remember(b, `The ${c.by} judged ${a.name} for what they did to me: ${P.label}.`);
+    if (b) remember(b, `The ${c.by} judged ${a.name} for what they did to me: ${P2.label}.`);
     const what = c.kind === "theft" ? `stealing ${c.item} from ${c.bn}` : c.kind === "violence" ? `striking ${c.bn}` : c.kind === "cheating" ? `cheating ${c.bn}` : c.kind === "sacrilege" ? "eating the forbidden pink fruit" : `what ${c.bn} accused them of`;
     if (v === "exile") {
       chron(`${a.name} is driven out of the village for ${what}, after ${priorOffences(a.id)} earlier offences.`, "d1");
       emitStory("exile", { who: a.name });
       leaveVillage(a, "driven out of the village");
-    } else if (v !== "warn" || s.cases.filter((x) => !x.open).length <= 3) chron(`${a.name} is ${P.label} for ${what}.`, "");
+    } else if (v !== "warn" || s.cases.filter((x) => !x.open).length <= 3) chron(`${a.name} is ${P2.label} for ${what}.`, "");
   }
   function mediate() {
     const f = feuds().sort((a, b) => a.v - b.v)[0];
@@ -4474,33 +4638,33 @@ button:disabled{opacity:.4;cursor:default}
     fields: "Fields"
   };
   function landmarks() {
-    const P = C().places;
-    const add = (k, kind, x, y) => P.push({ k, kind, x: Math.round(x), y: Math.round(y), name: "", by: "", t: 0 });
+    const P2 = C().places;
+    const add2 = (k, kind, x, y) => P2.push({ k, kind, x: Math.round(x), y: Math.round(y), name: "", by: "", t: 0 });
     const r = riverPt(0.45);
-    add("river", "river", r.x, r.y);
-    add("lake", "lake", 56, 50);
-    add("pond", "pond", 24, 52);
+    add2("river", "river", r.x, r.y);
+    add2("lake", "lake", 56, 50);
+    add2("pond", "pond", 24, 52);
     const s = riverPt(0);
-    add("spring", "spring", s.x, s.y);
+    add2("spring", "spring", s.x, s.y);
     [0.3, 0.55, 0.74].forEach((u, i) => {
       const f = riverPt(u);
-      add("ford" + i, "ford", f.x, f.y);
+      add2("ford" + i, "ford", f.x, f.y);
     });
-    add("shoreN", "shore", 40, 11);
-    add("shoreS", "shore", 40, 69);
-    add("shoreW", "shore", 11, 40);
-    add("shoreE", "shore", 69, 34);
+    add2("shoreN", "shore", 40, 11);
+    add2("shoreS", "shore", 40, 69);
+    add2("shoreW", "shore", 11, 40);
+    add2("shoreE", "shore", 69, 34);
   }
   function newLandmarks() {
-    const P = C().places, has = (k) => P.some((p) => p.k === k);
+    const P2 = C().places, has = (k) => P2.some((p) => p.k === k);
     const sh = (byType.shrine || [])[0];
-    if (sh && sh.built && !has("shrine")) P.push({ k: "shrine", kind: "shrine", x: sh.x, y: sh.y, name: "", by: "", t: 0 });
+    if (sh && sh.built && !has("shrine")) P2.push({ k: "shrine", kind: "shrine", x: sh.x, y: sh.y, name: "", by: "", t: 0 });
     const pk = (byType.pinktree || [])[0];
-    if (pk && !has("pink")) P.push({ k: "pink", kind: "pink", x: pk.x, y: pk.y, name: "", by: "", t: 0 });
+    if (pk && !has("pink")) P2.push({ k: "pink", kind: "pink", x: pk.x, y: pk.y, name: "", by: "", t: 0 });
     const gr = byType.grave || [];
-    if (gr.length >= 3 && !has("graves")) P.push({ k: "graves", kind: "graves", x: gr[0].x, y: gr[0].y, name: "", by: "", t: 0 });
+    if (gr.length >= 3 && !has("graves")) P2.push({ k: "graves", kind: "graves", x: gr[0].x, y: gr[0].y, name: "", by: "", t: 0 });
     const fl = byType.field || [];
-    if (fl.length >= 6 && !has("fields")) P.push({ k: "fields", kind: "fields", x: fl[0].x, y: fl[0].y, name: "", by: "", t: 0 });
+    if (fl.length >= 6 && !has("fields")) P2.push({ k: "fields", kind: "fields", x: fl[0].x, y: fl[0].y, name: "", by: "", t: 0 });
     const tr = byType.tree || [];
     if (tr.length > 20 && !has("wood")) {
       let best = null, bn = 0;
@@ -4511,7 +4675,7 @@ button:disabled{opacity:.4;cursor:default}
           best = t;
         }
       }
-      if (best && bn >= 8) P.push({ k: "wood", kind: "wood", x: best.x, y: best.y, name: "", by: "", t: 0 });
+      if (best && bn >= 8) P2.push({ k: "wood", kind: "wood", x: best.x, y: best.y, name: "", by: "", t: 0 });
     }
   }
   function placeName(pl3) {
@@ -4924,11 +5088,11 @@ button:disabled{opacity:.4;cursor:default}
   };
   var OBS_LIST = Object.entries(KNOWLEDGE).filter(([, d]) => d.observe).map(([k, d]) => [k, d.observe[0], d.observe[1]]);
   function observeDaily() {
-    const now3 = {};
-    for (const w of Object.keys(OBSERVE)) now3[w] = OBSERVE[w]();
+    const now4 = {};
+    for (const w of Object.keys(OBSERVE)) now4[w] = OBSERVE[w]();
     for (const p of G.people) {
       if (age(p) < 12) continue;
-      for (const [k, w, ch] of OBS_LIST) if (now3[w] && canDiscover(p, k) && rnd() < ch * boost(p, k)) {
+      for (const [k, w, ch] of OBS_LIST) if (now4[w] && canDiscover(p, k) && rnd() < ch * boost(p, k)) {
         discover(p, k, "observing");
         break;
       }
@@ -4973,8 +5137,8 @@ button:disabled{opacity:.4;cursor:default}
     (p.hints || (p.hints = {}))[k] = Math.max(h2, 0.15);
     return false;
   }
-  function matchWords(text) {
-    const t = " " + String(text).toLowerCase() + " ";
+  function matchWords(text2) {
+    const t = " " + String(text2).toLowerCase() + " ";
     let best = null, bs = 0;
     for (const [k, d] of Object.entries(KNOWLEDGE)) {
       const s = (d.words || []).reduce((n, w) => n + (t.includes(w) ? w.length : 0), 0);
@@ -5118,8 +5282,8 @@ button:disabled{opacity:.4;cursor:default}
     const site = namedPlaces().find((pl3) => pl3.kind === "shrine");
     return pick(RELIGION_FORMS).replace("{w}", site && rnd() < 0.5 ? site.name : word(2));
   }
-  function mkTenet(k, text, by, strict, isFalse) {
-    return { k, text, base: text, strict: strict || 0, w: 0.4, by: by ? by.name : "", t: G.T, drift: 0, false: !!isFalse };
+  function mkTenet(k, text2, by, strict, isFalse) {
+    return { k, text: text2, base: text2, strict: strict || 0, w: 0.4, by: by ? by.name : "", t: G.T, drift: 0, false: !!isFalse };
   }
   function foundReligion(founder, tenets, parent, isFalse) {
     const f = F();
@@ -5144,7 +5308,7 @@ button:disabled{opacity:.4;cursor:default}
     chron(parent ? `${founder.name} breaks with ${the(parent)} and founds ${the(r)}${isFalse ? ", claiming the Voice spoke to them in the night" : ""}.` : `${founder.name} gathers those who listen to the Voice: ${the(r)} is founded.`, "pk");
     return r;
   }
-  function addTenet(r, k, text, by, w) {
+  function addTenet(r, k, text2, by, w) {
     const d = TENETS[k] || FALSE_TENETS[k];
     if (!r || !d) return null;
     let t = tenetOf(r, k);
@@ -5152,7 +5316,7 @@ button:disabled{opacity:.4;cursor:default}
       t.w = Math.min(1, t.w + (w || 0.15));
       return t;
     }
-    t = mkTenet(k, text || (d.readings ? d.readings[0][0] : d.text), by, d.readings ? 0 : 0, !!FALSE_TENETS[k]);
+    t = mkTenet(k, text2 || (d.readings ? d.readings[0][0] : d.text), by, d.readings ? 0 : 0, !!FALSE_TENETS[k]);
     t.w = w || 0.4;
     r.tenets.push(t);
     chron(`${the(r).replace(/^t/, "T")} now teaches: \u201C${t.text}\u201D${by ? ` (as ${by.name} understood the Voice)` : ""}`, "pk");
@@ -5212,12 +5376,12 @@ button:disabled{opacity:.4;cursor:default}
   function driftTenet(r, t) {
     const rd = (TENETS[t.k] || {}).readings;
     if (!rd || rd.length < 2) return false;
-    const opts = rd.filter(([text2]) => text2 !== t.text);
-    const [text, strict] = pick(opts);
-    t.text = text;
+    const opts = rd.filter(([text3]) => text3 !== t.text);
+    const [text2, strict] = pick(opts);
+    t.text = text2;
     t.strict = strict;
     t.drift++;
-    chron(`In the telling, the teaching \u201C${t.base}\u201D has become \u201C${text}\u201D.`, "pk");
+    chron(`In the telling, the teaching \u201C${t.base}\u201D has become \u201C${text2}\u201D.`, "pk");
     return true;
   }
   function schisms() {
@@ -5234,12 +5398,12 @@ button:disabled{opacity:.4;cursor:default}
       const tenets = r.tenets.map((t2) => ({ ...t2 }));
       const t = pick(tenets.filter((x) => (TENETS[x.k] || {}).readings && TENETS[x.k].readings.length > 1));
       if (!t) continue;
-      const [text, strict] = pick(TENETS[t.k].readings.filter(([x]) => x !== t.text));
-      t.text = text;
+      const [text2, strict] = pick(TENETS[t.k].readings.filter(([x]) => x !== t.text));
+      t.text = text2;
       t.strict = strict;
       const s = foundReligion(lead, tenets, r);
       r.split = G.T;
-      chron(`They part over one teaching: ${the(r)} says \u201C${tenetOf(r, t.k).text}\u201D, ${the(s)} says \u201C${text}\u201D.`, "pk");
+      chron(`They part over one teaching: ${the(r)} says \u201C${tenetOf(r, t.k).text}\u201D, ${the(s)} says \u201C${text2}\u201D.`, "pk");
       let n = 0;
       for (const q of fs) if (q !== lead && n < fs.length * 0.4 && (q.clan && q.clan === lead.clan || rel(q, lead) > 30) && rnd() < 0.6) {
         q.religion = s.id;
@@ -5299,12 +5463,12 @@ button:disabled{opacity:.4;cursor:default}
     if (n.src === "voice" || n.voice) return Math.min(1, n.w * (holds(p, k) ? 0.5 + 0.6 * p.faith : 0.4));
     return n.w;
   }
-  function sign(what, how, n, quiet) {
+  function sign(what, how, n, quiet2) {
     const f = F();
     f.signs.push({ t: G.T, what, how, n });
     f.signN = (f.signN || 0) + 1;
     if (f.signs.length > 60) f.signs.shift();
-    if (!quiet) chron(how === "punishment" ? `The faithful say ${SIGNS[what] || what} was the Voice's anger at our wrongs.` : how === "blessing" ? `The faithful give thanks to the Voice for ${SIGNS[what] || what}.` : `After ${SIGNS[what] || what}, some say the Voice does not care for us.`, "pk");
+    if (!quiet2) chron(how === "punishment" ? `The faithful say ${SIGNS[what] || what} was the Voice's anger at our wrongs.` : how === "blessing" ? `The faithful give thanks to the Voice for ${SIGNS[what] || what}.` : `After ${SIGNS[what] || what}, some say the Voice does not care for us.`, "pk");
   }
   on("disaster", (kind) => {
     if (!liveReligions().length) return;
@@ -5380,21 +5544,21 @@ button:disabled{opacity:.4;cursor:default}
     if (k && KNOWLEDGE[k]) opts.push({ kind: "discovery", ref: k, text: `Voice, I keep wondering: could we ${lower(KNOWLEDGE[k].desc)}? How?` });
     return opts.length && rnd() < 0.7 ? pick(opts) : null;
   }
-  function matchTenets(text) {
-    const t = " " + String(text).toLowerCase() + " ", out = [];
+  function matchTenets(text2) {
+    const t = " " + String(text2).toLowerCase() + " ", out = [];
     for (const [k, d] of Object.entries(TENETS)) {
       const n = d.words.filter((w) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(s|es)?\\b`).test(t)).length;
       if (n >= (d.words.length > 5 ? 2 : 1) || n && /\b(be|must|should|do not|don't|never|always)\b/.test(t)) out.push({ k, text: d.readings[0][0] });
     }
     return out.slice(0, 3);
   }
-  function verdictFromWords(text) {
-    const t = String(text).toLowerCase();
+  function verdictFromWords(text2) {
+    const t = String(text2).toLowerCase();
     for (const [v, ws] of VERDICT_WORDS) if (ws.some((w) => t.includes(w))) return v;
     return null;
   }
-  function projectFromWords(text, options) {
-    const t = String(text).toLowerCase();
+  function projectFromWords(text2, options) {
+    const t = String(text2).toLowerCase();
     const sc = options.map((k) => [k, (PROJECTS[k].label + " " + PROJECTS[k].text).toLowerCase().split(/\W+/).filter((w) => w.length > 3 && t.includes(w)).length + (t.includes(k) ? 3 : 0)]);
     sc.sort((a, b) => b[1] - a[1]);
     return sc[0] && sc[0][1] > 0 ? sc[0][0] : null;
@@ -5553,12 +5717,12 @@ button:disabled{opacity:.4;cursor:default}
   function isNearLand(x, y) {
     if (dist(x, y) !== 2) return false;
     const a = Math.floor(h(0, 0, 21) * 16), b = (a + 5 + Math.floor(h(0, 0, 22) * 6)) % 16;
-    const ring = [];
-    for (let i = -2; i <= 2; i++) ring.push([i, -2]);
-    for (let i = -1; i <= 2; i++) ring.push([2, i]);
-    for (let i = 1; i >= -2; i--) ring.push([i, 2]);
-    for (let i = 1; i >= -1; i--) ring.push([-2, i]);
-    return [a, b].some((i) => ring[i][0] === x && ring[i][1] === y);
+    const ring2 = [];
+    for (let i = -2; i <= 2; i++) ring2.push([i, -2]);
+    for (let i = -1; i <= 2; i++) ring2.push([2, i]);
+    for (let i = 1; i >= -2; i--) ring2.push([i, 2]);
+    for (let i = 1; i >= -1; i--) ring2.push([-2, i]);
+    return [a, b].some((i) => ring2[i][0] === x && ring2[i][1] === y);
   }
   function baseBiome(x, y) {
     if (x === 0 && y === 0) return "eden";
@@ -5962,8 +6126,8 @@ button:disabled{opacity:.4;cursor:default}
     if (r && r.level) c *= r.level >= 2 ? 0.5 : 0.75;
     return c;
   }
-  function anim(at, boat, dir) {
-    Wd().anims.push({ x: at.x, y: at.y, boat, dir, t: G.T });
+  function anim(at2, boat, dir) {
+    Wd().anims.push({ x: at2.x, y: at2.y, boat, dir, t: G.T });
     if (Wd().anims.length > 6) Wd().anims.shift();
   }
   function updateParties() {
@@ -6105,8 +6269,8 @@ button:disabled{opacity:.4;cursor:default}
     return (seaShore.filter(([x, y]) => ok(x, y)).sort((a, b) => Math.hypot(a[0] - sh.x, a[1] - sh.y) - Math.hypot(b[0] - sh.x, b[1] - sh.y))[0] || [sh.x, sh.y + 2]).reduce((o, v, i) => (i ? o.y = v : o.x = v, o), {});
   }
   function returnHome(pt) {
-    const W_ = Wd(), at = landingTile(pt.boatAt);
-    const b = addObj("boat", at.x, at.y, { boat: pt.boat });
+    const W_ = Wd(), at2 = landingTile(pt.boatAt);
+    const b = addObj("boat", at2.x, at2.y, { boat: pt.boat });
     const land2 = landingTile(null), ids = pt.crew.map((p) => p.id);
     for (const p of pt.crew) {
       landPerson(p, land2.x, land2.y);
@@ -6119,7 +6283,7 @@ button:disabled{opacity:.4;cursor:default}
       p.y = land2.y + 0.5;
       remember(p, `I came to Eden from ${r.from}.`);
     }
-    anim(at, pt.boat, 1);
+    anim(at2, pt.boat, 1);
     const newly = Object.keys(pt.seen).filter((k) => !W_.known[k]);
     for (const k of Object.keys(pt.seen)) {
       see(k, ids, 0);
@@ -6218,15 +6382,15 @@ button:disabled{opacity:.4;cursor:default}
     return G.people.filter(ready).sort((a, b) => b.traits.brave + b.traits.curious + (b.partner ? 0 : 0.5) - (a.traits.brave + a.traits.curious + (a.partner ? 0 : 0.5))).slice(0, n);
   }
   function settlers(n, lead, religion) {
-    const out = [], add = (p) => {
+    const out = [], add2 = (p) => {
       if (p && !out.includes(p) && out.length < n && !p.voyage) out.push(p);
     };
     const fam = (p) => {
-      add(p);
-      add(personById(p.partner));
+      add2(p);
+      add2(personById(p.partner));
       for (const id of p.kids) {
         const k = personById(id);
-        if (k && age(k) < ADULT6) add(k);
+        if (k && age(k) < ADULT6) add2(k);
       }
     };
     if (lead) fam(lead);
@@ -6397,17 +6561,17 @@ button:disabled{opacity:.4;cursor:default}
   var liveSettlements = () => G.world ? G.world.settlements.filter((s) => !s.gone) : [];
   function dailySettlements() {
     for (const s of liveSettlements()) {
-      const reg = regionK(s.k), b = biomeOf(reg), P = s.people;
-      const ad = P.filter((r) => ageAt(r) >= ADULT6);
+      const reg = regionK(s.k), b = biomeOf(reg), P2 = s.people;
+      const ad = P2.filter((r) => ageAt(r) >= ADULT6);
       const farm = s.know.includes("farming") ? 1.3 : 1, seasonF = [1, 1.2, 1.3, 0.3][seasonIdx(G.T)];
-      s.food = Math.min(P.length * 60, s.food + ad.length * 2.1 * Math.max(0.15, b.food) * farm * seasonF * (s.know.includes("storage") ? 1.05 : 1) - P.length * 1.4);
+      s.food = Math.min(P2.length * 60, s.food + ad.length * 2.1 * Math.max(0.15, b.food) * farm * seasonF * (s.know.includes("storage") ? 1.05 : 1) - P2.length * 1.4);
       const hungry = s.food < 0;
       if (hungry) s.food = 0;
-      const cap2 = 25 + 70 * b.food * farm, crowd = clamp(1.4 - P.length / cap2, 0.05, 1);
-      for (const m of P) {
+      const cap2 = 25 + 70 * b.food * farm, crowd = clamp(1.4 - P2.length / cap2, 0.05, 1);
+      for (const m of P2) {
         const a = ageAt(m);
         if (m.sex !== "f" || a < ADULT6 || a > 42 || !m.partner || G.T - (m.lastBirth || -1e12) < 2 * YEAR) continue;
-        const f = P.find((r) => r.id === m.partner);
+        const f = P2.find((r) => r.id === m.partner);
         if (!f) continue;
         if (rnd() < 35e-4 * G.set.fert * (hungry ? 0.2 : 1) * crowd) {
           m.lastBirth = G.T;
@@ -6434,20 +6598,20 @@ button:disabled{opacity:.4;cursor:default}
           };
           m.kids.push(kid.id);
           f.kids.push(kid.id);
-          P.push(kid);
+          P2.push(kid);
         }
       }
       if (Math.floor(G.T / DAY) % 9 === 0) {
-        for (const r of P) {
+        for (const r of P2) {
           if (r.partner || ageAt(r) < ADULT6) continue;
-          const c = P.find((q) => q !== r && !q.partner && q.sex !== r.sex && ageAt(q) >= ADULT6 && Math.abs(ageAt(q) - ageAt(r)) < 15 && kinship(r, q) < 2 && (kinship(r, q) === 0 || G.set.kin));
+          const c = P2.find((q) => q !== r && !q.partner && q.sex !== r.sex && ageAt(q) >= ADULT6 && Math.abs(ageAt(q) - ageAt(r)) < 15 && kinship(r, q) < 2 && (kinship(r, q) === 0 || G.set.kin));
           if (c && rnd() < 0.3) {
             r.partner = c.id;
             c.partner = r.id;
           }
         }
       }
-      for (const r of P.slice()) {
+      for (const r of P2.slice()) {
         const a = ageAt(r);
         const p = a > r.life ? 6e-4 * (a - r.life + 1) * 24 : hungry ? a < 5 || a > 60 ? 4e-3 : 15e-4 : a < 2 ? 2e-4 : 0;
         if (rnd() < p) colonistDies(s, r, a > r.life ? "old age" : "hunger");
@@ -6466,7 +6630,7 @@ button:disabled{opacity:.4;cursor:default}
           s.events.push(`learned ${KNOWLEDGE[k].name.toLowerCase()}`);
         }
       }
-      if (!s.altar && s.religion && P.length >= 8) {
+      if (!s.altar && s.religion && P2.length >= 8) {
         s.altar = true;
         chron(`${s.name} raises an altar to the Voice.`, "pk");
       }
@@ -6608,13 +6772,13 @@ button:disabled{opacity:.4;cursor:default}
     if (!r) return;
     if (G.inbox.some((m) => m.remote === s.id && !m.answered)) return;
     const reg = regionK(s.k), b = biomeOf(reg);
-    const text = pick([
+    const text2 = pick([
       `Voice, we are far from Eden in ${s.name}. Do you still see us here?`,
       s.food < s.people.length * 5 ? `Voice, the ${b.label} gives us little. Will you help ${s.name} through the winter?` : `Voice, ${s.name} grows. Thank you for this land.`,
       `Voice, should ${s.name} keep the ways of Eden, or find our own?`,
       s.rel < 0 ? `Voice, Eden has wronged us. Must we forgive them?` : `Voice, bless the boats between Eden and ${s.name}.`
     ]);
-    G.inbox.push({ id: G.nextId++, pid: r.id, name: r.name, text, t: G.T, answered: false, kind: "other", remote: s.id, at: `the altar of ${s.name}` });
+    G.inbox.push({ id: G.nextId++, pid: r.id, name: r.name, text: text2, t: G.T, answered: false, kind: "other", remote: s.id, at: `the altar of ${s.name}` });
     if (G.inbox.length > 60) G.inbox.shift();
     hooks.prayer(r);
   }
@@ -6717,8 +6881,8 @@ button:disabled{opacity:.4;cursor:default}
   function ruleReflection(p, y, mems) {
     const top = mems.slice().sort((a, b) => b.imp - a.imp || b.t - a.t).slice(0, 2);
     if (!top.length || top[0].imp < 5) return { y, text: `Year ${y} passed quietly.`, imp: 2, by: "rules" };
-    const text = top.length > 1 && top[1].imp >= 5 ? `In year ${y}: ${clean(top[0].text)}; and ${lc(clean(top[1].text))}.` : `In year ${y}: ${clean(top[0].text)}.`;
-    return { y, text, imp: top[0].imp, by: "rules" };
+    const text2 = top.length > 1 && top[1].imp >= 5 ? `In year ${y}: ${clean(top[0].text)}; and ${lc(clean(top[1].text))}.` : `In year ${y}: ${clean(top[0].text)}.`;
+    return { y, text: text2, imp: top[0].imp, by: "rules" };
   }
   function reflectYear() {
     const y = yearOf(G.T) - 1, from = G.T - YEAR;
@@ -6746,8 +6910,8 @@ button:disabled{opacity:.4;cursor:default}
     lastYear = doyOf(G.T) === 0 ? yearOf(G.T) : -1;
   }
   function keyMemories(p, n = 8) {
-    const now3 = G.T;
-    return p.mem.filter((m) => typeof m === "object").map((m, i) => [m, m.imp - (now3 - m.t) / YEAR * 1.5 + (i >= p.mem.length - 3 ? 4 : 0)]).sort((a, b) => b[1] - a[1]).slice(0, n).map(([m]) => m).sort((a, b) => a.t - b.t);
+    const now4 = G.T;
+    return p.mem.filter((m) => typeof m === "object").map((m, i) => [m, m.imp - (now4 - m.t) / YEAR * 1.5 + (i >= p.mem.length - 3 ? 4 : 0)]).sort((a, b) => b[1] - a[1]).slice(0, n).map(([m]) => m).sort((a, b) => a.t - b.t);
   }
 
   // src/ai/plan.js
@@ -7058,12 +7222,12 @@ The world rules decide whether an action works; you may try anything, including 
   // src/ai/judge.js
   var on2 = () => !!(ai.sample && G && G.set.ai);
   var line = (k) => `${k}: ${KNOWLEDGE[k].name} \u2013 ${KNOWLEDGE[k].desc}`;
-  async function judgeHint(p, text, understood) {
+  async function judgeHint(p, text2, understood) {
     let k = null, clarity = 0.5;
     if (on2()) {
       try {
         const cands = Object.keys(KNOWLEDGE).filter((id) => !p.know.includes(id));
-        const prompt = `In a village simulation the Voice (the player) said to ${p.name}: "${String(text).slice(0, 400)}"
+        const prompt = `In a village simulation the Voice (the player) said to ${p.name}: "${String(text2).slice(0, 400)}"
 ${p.name} understood it as: "${String(understood || "").slice(0, 200)}"
 
 Does this teach or hint at ONE of these pieces of knowledge? Only say yes if the words clearly point at it.
@@ -7079,9 +7243,9 @@ OUTPUT JSON only: {"k":"<id from the list, or none>","clarity":0.0-1.0 (how clea
         k = null;
       }
     }
-    if (!k) k = matchWords(text);
+    if (!k) k = matchWords(text2);
     if (!k || !G.people.includes(p)) return "none";
-    return hearHint(p, k, clarity, understood || text);
+    return hearHint(p, k, clarity, understood || text2);
   }
   var busy = false;
   var last = 0;
@@ -7158,7 +7322,7 @@ OUTPUT JSON only: {"outcome":"one short first-person sentence by ${p.name} about
     if (on3()) {
       try {
         const list = Object.entries(TENETS).map(([k, t]) => `${k}: ${t.readings[0][0]}`).join("\n");
-        const ask = q && q.kind === "dispute" ? `
+        const ask2 = q && q.kind === "dispute" ? `
 The villager had asked about a dispute. Which verdict do the Lord's words point to? One of: ${PUNISH_ORDER.join(", ")}, or null if none.` : q && q.kind === "decision" ? `
 The villager had asked which way the village should go: ${q.ref.map((k) => `${k} (${PROJECTS[k].label})`).join(" or ")}. Which do the Lord's words choose? One of those ids, or null.` : "";
         const prompt = `In a village simulation the Voice (the player, whom the villagers take for a god) said to ${p.name}: "${String(said).slice(0, 400)}"
@@ -7166,7 +7330,7 @@ ${p.name} understood it as: "${String(understood || "").slice(0, 200)}"
 ${q ? `${p.name} had asked: "${String(q.text).slice(0, 200)}"
 ` : ""}
 Which of these teachings, if any, would ${p.name} take from it and tell the others? Only those the words clearly carry (0 to 3). Put each in ${p.name}'s own simple words (at most 20 words), as they would retell it; they may misread it a little.
-${list}${ask}
+${list}${ask2}
 
 OUTPUT JSON only: {"tenets":[{"k":"<id from the list>","text":"..."}],"verdict":null,"project":null}`;
         const r = parseJ(await callAI(prompt, "quick", "faith"));
@@ -7255,13 +7419,13 @@ OUTPUT JSON only: {"tenets":[{"k":"<id from the list>","text":"..."}],"verdict":
     hooks.convoChanged();
     if (!silent) hooks.toast("You let them go.");
   }
-  async function sendToPerson(text) {
+  async function sendToPerson(text2) {
     const c = G.convo;
     if (!c || c.busy || !c.arrived) return;
     const p = personById(c.pid);
     if (!p) return;
-    text = text.trim().slice(0, 400);
-    if (!text) return;
+    text2 = text2.trim().slice(0, 400);
+    if (!text2) return;
     if (!G.contacted) {
       G.contacted = true;
       G.contactT = G.T;
@@ -7270,7 +7434,7 @@ OUTPUT JSON only: {"tenets":[{"k":"<id from the list>","text":"..."}],"verdict":
       chron("The Lord spoke for the first time. A pink tree sprouted in the valley.", "pk");
       setTimeout(() => hooks.toast("A pink tree begins to grow near the shrine."), 1500);
     }
-    c.hist.push({ who: "lord", text });
+    c.hist.push({ who: "lord", text: text2 });
     c.busy = true;
     c.lastT = G.T;
     hooks.convoChanged();
@@ -7286,7 +7450,7 @@ ${JSON.stringify(describe(p))}
 ${c.q && c.hist.length <= 1 ? `${p.name} HAD COME TO ASK (${QUESTIONS[c.q.kind].label}): "${c.q.text}"
 ` : ""}CONVERSATION SO FAR:
 ${lines || "(this is the first thing the voice has ever said)"}
-The Lord says now: "${text}"
+The Lord says now: "${text2}"
 
 OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person, at most 60 words, beginning with how they understood the Lord's words in their own terms, and ending with a NEW question or request of their own that has not been asked before","will_tell":"what ${p.name} intends to tell the other villagers about this, in their own version, at most 30 words","feeling":"one or two words","trust":-10 to 10}`;
         res = parseJ(await callAI(prompt, "default", "lord"));
@@ -7294,7 +7458,7 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
         res = null;
       }
     }
-    if (!res || !res.reply) res = { reply: fallbackReply(text), will_tell: `The voice at the shrine said something about "${text.slice(0, 50)}".`, feeling: "uncertain", trust: rr(-2, 4) };
+    if (!res || !res.reply) res = { reply: fallbackReply(text2), will_tell: `The voice at the shrine said something about "${text2.slice(0, 50)}".`, feeling: "uncertain", trust: rr(-2, 4) };
     c.busy = false;
     if (!G.convo || G.convo.pid !== p.id) return;
     c.hist.push({ who: "p", text: String(res.reply).slice(0, 500) });
@@ -7310,13 +7474,13 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
     hooks.convoChanged();
     const q = c.q;
     if (q && q.kind !== "discovery") c.q = null;
-    faithFromWords(p, text, will || res.reply, q).then(({ tenets, outcome }) => {
+    faithFromWords(p, text2, will || res.reply, q).then(({ tenets, outcome }) => {
       if (tenets.length) hooks.toast(`${p.name} takes it as a teaching: \u201C${tenets[0].text}\u201D`);
       const msg = { comforted: `${p.name} is comforted.`, judged: `The leaders follow your word on the dispute.`, ignored: `The leaders would not listen to ${p.name}.`, decided: `The village turns to a new work, as you said.`, kept: `The village keeps to its work, as you said.` }[outcome];
       if (msg) setTimeout(() => hooks.toast(msg), tenets.length ? 2500 : 0);
     });
     const before = p.know.length;
-    judgeHint(p, text, will).then((out) => {
+    judgeHint(p, text2, will).then((out) => {
       if (out === "discovered" && p.know.length > before) hooks.toast(`${p.name} understood you: ${KNOWLEDGE[p.know[p.know.length - 1]].name.toLowerCase()}!`);
       else if (out === "hint") hooks.toast(`${p.name} is thinking hard about what you said.`);
       else if (out === "myth") hooks.toast(`What you said is beyond ${p.name}; it will be told as a myth.`);
@@ -7462,8 +7626,8 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
   }
   function nearbyPeople(p, r) {
     if (gridT !== G.T || gridWorld !== G || gridN !== G.people.length) buildGrid();
-    const out = [], R2 = r + SLACK;
-    const x0 = Math.floor((p.x - R2) / CELL), x1 = Math.floor((p.x + R2) / CELL), y0 = Math.floor((p.y - R2) / CELL), y1 = Math.floor((p.y + R2) / CELL);
+    const out = [], R3 = r + SLACK;
+    const x0 = Math.floor((p.x - R3) / CELL), x1 = Math.floor((p.x + R3) / CELL), y0 = Math.floor((p.y - R3) / CELL), y1 = Math.floor((p.y + R3) / CELL);
     for (let cy = y0; cy <= y1; cy++) for (let cx2 = x0; cx2 <= x1; cx2++) {
       const l = grid.get((cy + 1) * 64 + cx2 + 1);
       if (!l) continue;
@@ -7712,8 +7876,8 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
       if (a.t < 25) return false;
       const listeners = nearbyPeople(p, 6).filter((q) => q.alive && !q.asleep);
       const t = rulePlans.sermon ? rulePlans.sermon(p, listeners) : null;
-      const text = a.say || (t && rnd() < 0.7 ? t.text : pick(p.beliefs.length ? p.beliefs.slice(-3) : ["The Voice at the shrine watches over us.", "Let us thank the Voice for the harvest.", "Pray at the shrine, and the Voice will hear you."]));
-      speak(p, text, "kind");
+      const text2 = a.say || (t && rnd() < 0.7 ? t.text : pick(p.beliefs.length ? p.beliefs.slice(-3) : ["The Voice at the shrine watches over us.", "Let us thank the Voice for the harvest.", "Pray at the shrine, and the Voice will hear you."]));
+      speak(p, text2, "kind");
       for (const q of nearbyPeople(p, 6)) if (q.alive && !q.asleep) q.faith = Math.min(1, q.faith + (3e-3 + 6e-3 * skill(p, "lore")) * (1 + villageFx("preach")) * (1 - q.faith));
       return true;
     }
@@ -7837,29 +8001,29 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
   function importanceOf(p) {
     if (age(p) < 8) return [-10, "a child"];
     let s = 0, why = "";
-    const add = (n, w) => {
+    const add2 = (n, w) => {
       s += n;
       if (!why || n >= 6) why = w;
     };
-    if (G.convo && G.convo.pid === p.id) add(30, "speaking with you");
-    if (ui.sel === p.id || ui.follow === p.id) add(20, "you are watching");
+    if (G.convo && G.convo.pid === p.id) add2(30, "speaking with you");
+    if (ui.sel === p.id || ui.follow === p.id) add2(20, "you are watching");
     const role = roleOf(p);
-    if (role === "chief") add(12, "the chief");
-    else if (role === "council") add(7, "on the council");
-    else if (role === "elder") add(4, "an elder");
+    if (role === "chief") add2(12, "the chief");
+    else if (role === "council") add2(7, "on the council");
+    else if (role === "elder") add2(4, "an elder");
     const r = religionOf(p);
-    if (r && r.high === p.id) add(9, "high priest");
-    else if (p.prophet) add(7, "a prophet");
-    else if (p.job === "priest") add(3, "a priest");
-    if (r && r.founder === p.id) add(4, "founder of a faith");
-    if (p.heard) add(Math.min(p.heard, 5) * 1.5, "has heard your voice");
-    if (G.inbox && G.inbox.some((m) => m.pid === p.id && !m.answered)) add(4, "praying to you");
-    if (openCases().some((c) => c.a === p.id || c.b === p.id)) add(6, "in a dispute before the leaders");
-    if (p.voyage) add(5, "about to sail");
-    if (p.tempted && p.tempted.until > G.T) add(3, "tempted by the shadow");
-    if (p.whispered) add(Math.min(p.whispered, 4), "the shadow whispers to them");
+    if (r && r.high === p.id) add2(9, "high priest");
+    else if (p.prophet) add2(7, "a prophet");
+    else if (p.job === "priest") add2(3, "a priest");
+    if (r && r.founder === p.id) add2(4, "founder of a faith");
+    if (p.heard) add2(Math.min(p.heard, 5) * 1.5, "has heard your voice");
+    if (G.inbox && G.inbox.some((m) => m.pid === p.id && !m.answered)) add2(4, "praying to you");
+    if (openCases().some((c) => c.a === p.id || c.b === p.id)) add2(6, "in a dispute before the leaders");
+    if (p.voyage) add2(5, "about to sail");
+    if (p.tempted && p.tempted.until > G.T) add2(3, "tempted by the shadow");
+    if (p.whispered) add2(Math.min(p.whispered, 4), "the shadow whispers to them");
     const sel = personById(ui.sel);
-    if (sel && sel !== p && (sel.partner === p.id || sel.kids.includes(p.id) || p.kids.includes(sel.id))) add(5, "family of the one you watch");
+    if (sel && sel !== p && (sel.partner === p.id || sel.kids.includes(p.id) || p.kids.includes(sel.id))) add2(5, "family of the one you watch");
     s += (p.traits.curious + p.traits.social) * 1.2 + (age(p) >= 16 && age(p) <= 60 ? 1 : 0);
     return [s, why || "ordinary life"];
   }
@@ -7901,11 +8065,11 @@ OUTPUT JSON only: {"reflection":"...","lesson":"...","importance":1-10}`;
   }
   function readReflection(r) {
     if (!r || typeof r.reflection !== "string") return null;
-    const text = r.reflection.replace(/\s+/g, " ").trim().slice(0, 240);
-    if (text.length < 8) return null;
+    const text2 = r.reflection.replace(/\s+/g, " ").trim().slice(0, 240);
+    if (text2.length < 8) return null;
     const lesson = typeof r.lesson === "string" ? r.lesson.replace(/\s+/g, " ").trim().slice(0, 120) : "";
     const imp = Math.max(1, Math.min(10, Math.round(+r.importance || 6)));
-    return { text, lesson: lesson || void 0, imp };
+    return { text: text2, lesson: lesson || void 0, imp };
   }
   async function reflectTick() {
     if (busy2 || !queue.length || !ai.sample || !G.set.ai || !canSpend("reflect")) return false;
@@ -7925,8 +8089,8 @@ OUTPUT JSON only: {"reflection":"...","lesson":"...","importance":1-10}`;
   // src/ai/minds.js
   async function mindsTick() {
     if (!ai.sample || !G || !G.set.ai || ai.busy || ui.skip || ui.paused || ui.speed === 0) return;
-    const now3 = performance.now();
-    if (now3 < ai.backoff || now3 - ai.last < 2200) return;
+    const now4 = performance.now();
+    if (now4 < ai.backoff || now4 - ai.last < 2200) return;
     const T = G.T, cd = G.set.think * 60;
     if (G.tiersAt === void 0 || T - G.tiersAt > 360 || ui.sel !== ai.tierSel) {
       ai.tierSel = ui.sel;
@@ -7950,7 +8114,7 @@ OUTPUT JSON only: {"reflection":"...","lesson":"...","importance":1-10}`;
     const sig2 = knowSig(c[0]);
     const batch = c.filter((p) => knowSig(p) === sig2 && (kind === "mind2" || p.tier === "key")).slice(0, 4);
     ai.busy = true;
-    ai.last = now3;
+    ai.last = now4;
     batch.forEach((p) => p.aiBusy = true);
     setAI("busy", "Minds thinking\u2026");
     try {
@@ -8112,11 +8276,11 @@ OUTPUT JSON only: {"whisper":"..."}`;
     }
     return c[0];
   }
-  function deliverWhisper(t, text) {
+  function deliverWhisper(t, text2) {
     const d = G.devil;
-    d.hist.push({ to: t.name, text });
+    d.hist.push({ to: t.name, text: text2 });
     if (d.hist.length > 6) d.hist.shift();
-    remember(t, `A dark purple shadow with glowing eyes whispered to me: "${String(text).slice(0, 140)}"`);
+    remember(t, `A dark purple shadow with glowing eyes whispered to me: "${String(text2).slice(0, 140)}"`);
     t.urgent = true;
     t.mood -= 6;
     t.bubble = { text: "\u2026?", until: G.T + 40 };
@@ -8221,8 +8385,8 @@ OUTPUT JSON only: {"whisper":"..."}`;
     m = Math.min(m, spare(q, want) || inv(q, want));
     if (n <= 0) return "had nothing to give";
     if (m <= 0) return `${q.name} had no ${want} to spare`;
-    const offer = worth(q, give, n), ask = worth(q, want, m) * (1 - Math.max(-30, Math.min(60, rel(q, p))) / 200);
-    if (offer < ask * 0.85) {
+    const offer = worth(q, give, n), ask2 = worth(q, want, m) * (1 - Math.max(-30, Math.min(60, rel(q, p))) / 200);
+    if (offer < ask2 * 0.85) {
       remember(p, `${q.name} would not give ${m} ${want} for ${n} ${give}.`);
       return "refused";
     }
@@ -8651,15 +8815,15 @@ OUTPUT JSON only: {"whisper":"..."}`;
     world: { label: "Beyond the sea and roads", icon: "\u26F5", re: /\b(sea|voyage|boat|raft|canoe|colony|settlement|trade|traders|coin|road|trail|land|island|map)\b/i },
     disaster: { label: "Disasters and hardship", icon: "\u26A0", re: /\b(drought|flood|storm|fire|plague|sickness|illness|famine|hunger|starv|raid|cold snap|blight|wolves)\b/i }
   };
-  function catOf(text, kind) {
-    const t = String(text);
+  function catOf(text2, kind) {
+    const t = String(text2);
     if (kind === "d1" && CATS.disaster.re.test(t)) return "disaster";
     if (kind === "pk") return "faith";
     for (const [k, c] of Object.entries(CATS)) if (c.re.test(t)) return k;
     return "other";
   }
   function sampleYear() {
-    const P = G.people, n = P.length || 1, adults2 = P.filter((p) => age(p) >= 16);
+    const P2 = G.people, n = P2.length || 1, adults2 = P2.filter((p) => age(p) >= 16);
     const prev = G.hist.at(-1) || { births: 0, deaths: 0, bT: 0, dT: 0 };
     const w = worldStats();
     const rel2 = {};
@@ -8668,7 +8832,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     const rec2 = {
       y: yearOf(G.T),
       t: G.T,
-      pop: P.length,
+      pop: P2.length,
       adults: adults2.length,
       births: G.stats.births - (prev.bT || 0),
       deaths: G.stats.deaths - (prev.dT || 0),
@@ -8677,9 +8841,9 @@ OUTPUT JSON only: {"whisper":"..."}`;
       known: Object.keys(KNOWLEDGE).filter((k) => villageKnows(k)).length,
       era: e.e,
       food: +foodYears().toFixed(2),
-      health: Math.round(P.reduce((s, p) => s + p.health, 0) / n),
-      faith: +(P.reduce((s, p) => s + p.faith, 0) / n).toFixed(2),
-      believers: P.filter((p) => p.religion).length,
+      health: Math.round(P2.reduce((s, p) => s + p.health, 0) / n),
+      faith: +(P2.reduce((s, p) => s + p.faith, 0) / n).toFixed(2),
+      believers: P2.filter((p) => p.religion).length,
       rel: rel2,
       regions: w.known,
       colonies: w.settlements,
@@ -8692,11 +8856,11 @@ OUTPUT JSON only: {"whisper":"..."}`;
     if (G.hist.length > 1 && rec2.era > (G.hist.at(-2).era || 0)) annal(`The village enters the ${ERAS[rec2.era].name}.`, "era");
     return rec2;
   }
-  function annal(text, kind) {
+  function annal(text2, kind) {
     if (!G.annals) G.annals = [];
     const last3 = G.annals.at(-1);
-    if (last3 && last3.text === text) return;
-    G.annals.push({ t: G.T, text, kind: kind || "", cat: catOf(text, kind) });
+    if (last3 && last3.text === text2) return;
+    G.annals.push({ t: G.T, text: text2, kind: kind || "", cat: catOf(text2, kind) });
     if (G.annals.length > 1500) G.annals.shift();
   }
   function initHistory() {
@@ -8712,8 +8876,8 @@ OUTPUT JSON only: {"whisper":"..."}`;
   function hourlyHistory() {
     if (doyOf(G.T) === 0 && hourOf(G.T) === 3) sampleYear();
   }
-  hooks.annal = (text, kind) => {
-    if (kind !== "d1" || catOf(text, kind) === "disaster" || /chief|priest|prophet|founder|lost at sea|never came back|No one lives/.test(text)) annal(text, kind);
+  hooks.annal = (text2, kind) => {
+    if (kind !== "d1" || catOf(text2, kind) === "disaster" || /chief|priest|prophet|founder|lost at sea|never came back|No one lives/.test(text2)) annal(text2, kind);
   };
 
   // src/sim/world.js
@@ -9941,10 +10105,10 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       c.fill();
     }
   }
-  function bubble(c, x, y, text, z) {
+  function bubble(c, x, y, text2, z) {
     const fs = 12 / z;
     c.font = `${fs}px system-ui,sans-serif`;
-    const t = text.length > 70 ? text.slice(0, 68) + "\u2026" : text;
+    const t = text2.length > 70 ? text2.slice(0, 68) + "\u2026" : text2;
     const w = Math.min(c.measureText(t).width, 220 / z);
     const lines = [];
     let line2 = "";
@@ -10026,9 +10190,228 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     }
   }
 
-  // src/render/scene.js
+  // src/render/fx.js
   var mr = Math.random;
-  var mrr = (a, b) => a + mr() * (b - a);
+  var R2 = (a, b) => a + mr() * (b - a);
+  var P = [];
+  var pokes = /* @__PURE__ */ new Map();
+  var shake = { t: -9, amp: 0 };
+  var now3 = 0;
+  var reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var quiet = () => !G || ui.skip || reduced();
+  function add(p) {
+    if (P.length < 500) P.push({ vx: 0, vy: 0, g: 0, t: now3, life: 1.5, size: 16, spin: 0, ...p });
+  }
+  var at = (o) => ({ x: o.x * TS, y: o.y * TS });
+  function text(o, txt, opt = {}) {
+    const { x, y } = at(o);
+    add({ kind: "txt", x, y: y - (opt.dy ?? 54), vy: -(opt.rise ?? 26), txt, life: opt.life ?? 2.2, size: opt.size ?? 13, col: opt.col ?? "#fff" });
+  }
+  function burst(o, chars, n, opt = {}) {
+    const { x, y } = at(o);
+    for (let i = 0; i < n; i++) {
+      const a = R2(-Math.PI * 0.9, -Math.PI * 0.1), sp = R2(40, 110) * (opt.speed ?? 1);
+      add({ kind: "emo", x: x + R2(-6, 6), y: y - (opt.dy ?? 30), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: opt.g ?? 90, txt: chars[i % chars.length], life: R2(1.1, 1.9), size: R2(12, 20) });
+    }
+  }
+  function confetti(o, n, dy = 30) {
+    const { x, y } = at(o), cols = ["#ffd24a", "#ff7ab8", "#6ab7ff", "#6fcf7a", "#ff8a3d", "#c58bff"];
+    for (let i = 0; i < n; i++) {
+      const a = R2(-Math.PI, 0), sp = R2(60, 170);
+      add({ kind: "conf", x, y: y - dy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, g: 260, col: cols[i % cols.length], life: R2(1.2, 2), size: R2(3, 6), spin: R2(-12, 12) });
+    }
+  }
+  function dust(o, n) {
+    const { x, y } = at(o);
+    for (let i = 0; i < n; i++) add({ kind: "dust", x: x + R2(-22, 22), y: y + R2(-4, 8), vx: R2(-30, 30), vy: R2(-22, -6), life: R2(0.7, 1.3), size: R2(5, 11) });
+  }
+  function ring(o, col, dy = 20) {
+    const { x, y } = at(o);
+    add({ kind: "ring", x, y: y - dy, col, life: 0.9, size: 60 });
+  }
+  on("birth", (kid) => {
+    if (quiet()) return;
+    ring(kid, "rgba(255,170,215,.9)");
+    burst(kid, ["\u{1F496}", "\u2B50", "\u2728"], 9);
+    text(kid, `\u{1F476} Welcome, ${kid.name}!`, { col: "#ffe1f0", size: 14 });
+  });
+  on("death", (p, cause) => {
+    if (quiet()) return;
+    const { x, y } = at(p);
+    add({ kind: "ghost", x, y: y - 30, vy: -14, life: 3.6, size: 22 });
+    text(p, `Farewell, ${p.name}`, { col: "#dfe6ff", dy: 66, rise: 10, life: 3, size: 12 });
+  });
+  on("partners", (p, q) => {
+    if (quiet()) return;
+    const m = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+    burst(m, ["\u2764\uFE0F", "\u{1F495}", "\u{1F497}"], 10, { g: -10, speed: 0.6, dy: 40 });
+    text(m, `${p.name} \u{1F49E} ${q.name}`, { col: "#ffd0e4", dy: 70 });
+  });
+  on("discovery", (p, k, first) => {
+    if (quiet()) return;
+    const { x, y } = at(p);
+    add({ kind: "bulb", x, y: y - 62, life: first ? 2.4 : 1.4, size: first ? 26 : 18 });
+    if (first) {
+      confetti(p, 26, 60);
+      text(p, `Eureka! ${KNOWLEDGE[k] ? KNOWLEDGE[k].name : ""}`, { col: "#ffe9a8", dy: 92, size: 14 });
+    }
+  });
+  on("built", (o) => {
+    if (quiet()) return;
+    const c = { x: o.x + 0.5, y: o.y + 0.8 };
+    dust(c, 14);
+    confetti(c, 18, 40);
+    text(c, ["Ta-da!", "Built!", "Look at that!", "Sturdy!"][Math.floor(mr() * 4)], { col: "#fff4c8", dy: 70 });
+  });
+  on("disaster", () => {
+    if (quiet()) return;
+    shake.t = now3;
+    shake.amp = 7;
+  });
+  var QUIPS = {
+    asleep: ["Zzz\u2026 five more minutes\u2026", "Mmm\u2026 berries\u2026", "Zzz\u2026 *snore*"],
+    child: ["Hehe! Again!", "Who said that?", "Mama! The sky poked me!", "Tag, you're it!"],
+    thirsty: ["Water\u2026 please\u2026", "Is that a river? Is it?"],
+    hungry: ["Was that a snack?", "My tummy is louder than you."],
+    ill: ["Not now\u2026 I feel awful.", "*cough* \u2026hello?"],
+    any: ["Huh? Who's there?", "Did the sky just poke me?", "I felt that!", "Hey! I'm working here.", "Is that\u2026 you, Voice?", "Oh! A sign?", "Hello up there!", "Stop it, that tickles!", "Was that the wind?", "I knew someone was watching."],
+    again: ["Yes, yes, I see you.", "Okay, that's enough poking.", "Do you need something?", "I'm starting to think this is a test."]
+  };
+  function poke(p) {
+    const prev = pokes.get(p.id), n = prev && now3 - prev.t < 4 ? (prev.n || 1) + 1 : 1;
+    const kind = n > 2 ? "again" : p.asleep ? "asleep" : age(p) < 12 ? "child" : p.ill ? "ill" : p.needs.thirst < 25 ? "thirsty" : p.needs.food < 25 ? "hungry" : "any";
+    const list = QUIPS[kind];
+    pokes.set(p.id, { t: now3, n, text: list[Math.floor(mr() * list.length)] });
+    if (!reduced()) burst(p, ["\u2728"], 4, { speed: 0.5, dy: 40 });
+  }
+  function hop(p) {
+    const k = pokes.get(p.id);
+    if (!k || reduced()) return 0;
+    const f = (now3 - k.t) / 0.45;
+    return f < 0 || f > 1 ? 0 : Math.sin(f * Math.PI) * 14;
+  }
+  function pokeLine(p) {
+    const k = pokes.get(p.id);
+    return k && now3 - k.t < 2.6 ? k.text : null;
+  }
+  var born = /* @__PURE__ */ new WeakMap();
+  function popScale(b) {
+    if (!born.has(b)) born.set(b, now3);
+    const f = Math.min(1, (now3 - born.get(b)) / 0.28);
+    return reduced() ? 1 : f >= 1 ? 1 : 1 + Math.sin(f * Math.PI) * 0.25 - (1 - f) * 0.9;
+  }
+  function mood(p) {
+    if (p.asleep) return null;
+    if (p.ill) return "\u{1F912}";
+    if (p.needs.thirst < 18) return "\u{1F4A7}";
+    if (p.needs.food < 15) return "\u{1F356}";
+    if (p.needs.energy < 10) return "\u{1F971}";
+    if (p.needs.social < 12) return "\u{1F4AD}";
+    return null;
+  }
+  function tickFx(t) {
+    now3 = t;
+    for (let i = P.length - 1; i >= 0; i--) if (t - P[i].t > P[i].life) P.splice(i, 1);
+  }
+  function shakeOffset() {
+    const f = now3 - shake.t;
+    if (f > 0.8 || reduced()) return [0, 0];
+    const a = shake.amp * (1 - f / 0.8);
+    return [Math.sin(now3 * 61) * a, Math.cos(now3 * 47) * a];
+  }
+  function drawFx(c) {
+    for (const p of P) {
+      const f = (now3 - p.t) / p.life, dt = now3 - p.t, x = p.x + p.vx * dt, y = p.y + p.vy * dt + p.g * dt * dt / 2;
+      const fade = f > 0.7 ? 1 - (f - 0.7) / 0.3 : 1;
+      c.globalAlpha = Math.max(0, fade);
+      if (p.kind === "txt") {
+        c.font = `700 ${p.size}px Fredoka, system-ui, sans-serif`;
+        c.textAlign = "center";
+        const s = Math.min(1, dt / 0.18);
+        c.save();
+        c.translate(x, y);
+        c.scale(s, s);
+        c.lineWidth = 3;
+        c.strokeStyle = "rgba(20,30,25,.7)";
+        c.strokeText(p.txt, 0, 0);
+        c.fillStyle = p.col;
+        c.fillText(p.txt, 0, 0);
+        c.restore();
+        c.textAlign = "left";
+      } else if (p.kind === "emo") {
+        c.font = `${p.size}px system-ui, sans-serif`;
+        c.textAlign = "center";
+        c.fillText(p.txt, x, y);
+        c.textAlign = "left";
+      } else if (p.kind === "conf") {
+        c.save();
+        c.translate(x, y);
+        c.rotate(p.spin * dt);
+        c.fillStyle = p.col;
+        c.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+        c.restore();
+      } else if (p.kind === "dust") {
+        c.fillStyle = "rgba(214,196,160,.75)";
+        c.beginPath();
+        c.arc(x, y, p.size * (1 + f * 0.8), 0, 7);
+        c.fill();
+      } else if (p.kind === "ring") {
+        c.strokeStyle = p.col;
+        c.lineWidth = 3 * (1 - f);
+        c.beginPath();
+        c.ellipse(x, y, p.size * f + 6, (p.size * f + 6) * 0.5, 0, 0, 7);
+        c.stroke();
+      } else if (p.kind === "ghost") {
+        const w = Math.sin(dt * 3) * 8;
+        c.save();
+        c.translate(x + w, y);
+        c.fillStyle = "rgba(240,244,255,.9)";
+        c.beginPath();
+        c.arc(0, -10, 11, Math.PI, 0);
+        c.lineTo(11, 8);
+        for (let i = 0; i < 4; i++) c.lineTo(11 - (i + 0.5) * 5.5, 8 + (i % 2 ? 0 : 5) + Math.sin(dt * 8 + i) * 1.5);
+        c.lineTo(-11, 8);
+        c.closePath();
+        c.fill();
+        c.fillStyle = "#2b2f45";
+        c.beginPath();
+        c.arc(-4, -11, 2, 0, 7);
+        c.arc(4, -11, 2, 0, 7);
+        c.fill();
+        c.beginPath();
+        c.ellipse(0, -4, 2.2, 3, 0, 0, 7);
+        c.fill();
+        c.restore();
+      } else if (p.kind === "bulb") {
+        const s = Math.min(1, dt / 0.2) * (1 + Math.sin(dt * 9) * 0.06);
+        c.save();
+        c.translate(x, y - dt * 6);
+        c.scale(s, s);
+        c.strokeStyle = "rgba(255,230,120,.9)";
+        c.lineWidth = 2.5;
+        for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI / 4 + dt;
+          c.beginPath();
+          c.moveTo(Math.cos(a) * 17, Math.sin(a) * 17);
+          c.lineTo(Math.cos(a) * 25, Math.sin(a) * 25);
+          c.stroke();
+        }
+        c.font = `${p.size}px system-ui, sans-serif`;
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        c.fillText("\u{1F4A1}", 0, 0);
+        c.textBaseline = "alphabetic";
+        c.textAlign = "left";
+        c.restore();
+      }
+    }
+    c.globalAlpha = 1;
+  }
+  var fxCount = () => P.length;
+
+  // src/render/scene.js
+  var mr2 = Math.random;
+  var mrr = (a, b) => a + mr2() * (b - a);
   var cv = document.getElementById("cv");
   var cx = cv.getContext("2d");
   var view = { DPR: 1, CW: 0, CH: 0 };
@@ -10036,11 +10419,12 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   var CW = 0;
   var CH = 0;
   var cam = { x: 0, y: 0, z: 1.5 };
-  var sideWidth = () => CW > 900 ? 400 : 0;
+  var sideWidth = () => CW > 900 && ui.panel !== false ? 400 : 0;
+  var sideHeight = () => CW <= 900 && ui.panel !== false ? Math.round(CH * 0.48) : 0;
   function resize() {
     DPR = Math.min(2, window.devicePixelRatio || 1);
-    CW = innerWidth;
-    CH = innerHeight;
+    CW = Math.max(1, innerWidth);
+    CH = Math.max(1, innerHeight);
     cv.width = CW * DPR;
     cv.height = CH * DPR;
     Object.assign(view, { DPR, CW, CH });
@@ -10053,8 +10437,10 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     cam.z = 1.5;
   }
   var butterflies = Array.from({ length: 14 }, (_, i) => ({ x: hash2(i, 1) * W, y: hash2(i, 2) * H, a: hash2(i, 3) * 6, c: ["#ffd24a", "#ff8ac0", "#8ad0ff", "#ffffff"][i % 4] }));
-  function render(now3) {
-    const tm = now3, z = cam.z;
+  function render(now4) {
+    if (innerWidth && innerHeight && (innerWidth !== CW || innerHeight !== CH || Math.min(2, devicePixelRatio || 1) !== DPR)) resize();
+    tickFx(now4);
+    const tm = now4, z = cam.z, [shx, shy] = shakeOffset();
     cx.setTransform(DPR, 0, 0, DPR, 0, 0);
     cx.fillStyle = "#1b5f96";
     cx.fillRect(0, 0, CW, CH);
@@ -10072,12 +10458,12 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         if (a && a.s === "work" && a.oid && a.a === "gather") RS.WORKOBJ.set(a.oid, 1);
       }
     }
-    const sideW = sideWidth();
+    const sideW = sideWidth(), sideH = sideHeight(), VH = CH - sideH;
     cx.save();
-    cx.translate((CW - sideW) / 2, CH / 2);
+    cx.translate((CW - sideW) / 2 + shx, VH / 2 + shy);
     cx.scale(z, z);
     cx.translate(-cam.x, -cam.y);
-    const vx0 = cam.x - (CW - sideW) / 2 / z - 40, vx1 = cam.x + (CW - sideW) / 2 / z + 40, vy0 = cam.y - CH / 2 / z - 60, vy1 = cam.y + CH / 2 / z + 40;
+    const vx0 = cam.x - (CW - sideW) / 2 / z - 40, vx1 = cam.x + (CW - sideW) / 2 / z + 40, vy0 = cam.y - VH / 2 / z - 60, vy1 = cam.y + VH / 2 / z + 40;
     cx.drawImage(terrain.canvas, 0, 0);
     {
       const s0 = G._si, s1 = (s0 + 1) % 4, f = G._sf;
@@ -10125,8 +10511,15 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     dr.sort((a, b) => a[0] - b[0]);
     for (const [, k, e] of dr) {
       if (k === 0) drawObj(cx, e, tm);
-      else if (k === 1) drawPerson(cx, e, tm, e.id === ui.sel);
-      else drawAnimal(cx, e, tm);
+      else if (k === 1) {
+        const h2 = hop(e);
+        if (h2) {
+          cx.save();
+          cx.translate(0, -h2);
+          drawPerson(cx, e, tm, e.id === ui.sel);
+          cx.restore();
+        } else drawPerson(cx, e, tm, e.id === ui.sel);
+      } else drawAnimal(cx, e, tm);
     }
     for (const b of butterflies) {
       b.a += 0.02;
@@ -10140,6 +10533,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       cx.fill();
     }
     drawDevil(cx, G.devil, tm);
+    drawFx(cx);
     if (G.culture && z <= 1.6) {
       cx.font = `italic ${13 / z}px Georgia,serif`;
       cx.textAlign = "center";
@@ -10171,15 +10565,37 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
           cx.fillText(nm, e.x * TS - w / 2, yy);
         }
       }
+      cx.font = `${15 / Math.max(z, 0.9)}px system-ui,sans-serif`;
+      cx.textAlign = "center";
+      let ne = 0;
+      for (const [, k, e] of dr) {
+        if (k !== 1 || ne > 60) continue;
+        const m = mood(e);
+        if (!m) continue;
+        ne++;
+        const yy = e.y * TS - (age(e) < 16 ? 44 : 58) - hop(e) + Math.sin(tm * 3 + e.id) * 2.5;
+        cx.fillText(m, e.x * TS + 12, yy);
+      }
+      cx.textAlign = "left";
       let nb = 0;
       for (const [, k, e] of dr) {
-        if (k !== 1 || !e.bubble || nb > 10) continue;
+        if (k !== 1 || nb > 10) continue;
+        const pl3 = pokeLine(e), b = pl3 ? null : e.bubble;
+        if (!pl3 && !b) continue;
         nb++;
-        bubble(cx, e.x * TS, e.y * TS - 58 * (age(e) < 16 ? 0.7 : 1), e.bubble.text, z);
+        const bx = e.x * TS, by = e.y * TS - 58 * (age(e) < 16 ? 0.7 : 1) - hop(e), sc = b ? popScale(b) : 1;
+        if (sc !== 1) {
+          cx.save();
+          cx.translate(bx, by);
+          cx.scale(sc, sc);
+          cx.translate(-bx, -by);
+          bubble(cx, bx, by, pl3 || b.text, z);
+          cx.restore();
+        } else bubble(cx, bx, by, pl3 || b.text, z);
       }
     }
     cx.restore();
-    weather(cx, tm, sideW);
+    weather(cx, tm, sideW, VH);
     if (G.world) for (const a of G.world.anims) {
       const f = (G.T - a.t) / 360;
       if (f < 0 || f > 1) continue;
@@ -10190,7 +10606,15 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       dy /= L2;
       const d = (a.dir < 0 ? f : 1 - f) * 7;
       cx.globalAlpha = Math.min(1, (1 - (a.dir < 0 ? f : 1 - f)) * 1.6);
-      drawBoat(cx, (a.x + 0.5 + dx * d) * TS, (a.y + 0.9 + dy * d) * TS, a.boat, tm, false);
+      {
+        cx.save();
+        cx.translate((CW - sideW) / 2, VH / 2);
+        cx.scale(z, z);
+        cx.translate(-cam.x, -cam.y);
+        drawBoat(cx, (a.x + 0.5 + dx * d) * TS, (a.y + 0.9 + dy * d) * TS, a.boat, tm, false);
+        cx.restore();
+      }
+      ;
       cx.globalAlpha = 1;
     }
     const na = G.set.night ? nightAmt(G.T) : 0;
@@ -10203,7 +10627,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       n.fillRect(0, 0, CW, CH);
       n.globalCompositeOperation = "destination-out";
       const light = (wx, wy, r, a) => {
-        const sx = (wx * TS - cam.x) * z + (CW - sideW) / 2, sy = (wy * TS - cam.y) * z + CH / 2;
+        const sx = (wx * TS - cam.x) * z + (CW - sideW) / 2, sy = (wy * TS - cam.y) * z + VH / 2;
         const g = n.createRadialGradient(sx, sy, 0, sx, sy, r * z);
         g.addColorStop(0, `rgba(0,0,0,${a})`);
         g.addColorStop(1, "rgba(0,0,0,0)");
@@ -10213,7 +10637,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         n.fill();
       };
       for (const o of byType.fire || []) if (o.fuel > 0) light(o.x + 0.5, o.y + 0.3, 130, 0.9);
-      for (const o of byType.hut || []) if (INHUT.get(o.id)) light(o.x + 0.5, o.y, 60, 0.55);
+      for (const o of byType.hut || []) if (RS.INHUT.get(o.id)) light(o.x + 0.5, o.y, 60, 0.55);
       const sh = byType.shrine && byType.shrine[0];
       if (sh && sh.built) light(sh.x + 0.5, sh.y - 0.3, 150, 0.85);
       for (const o of byType.pinktree || []) light(o.x + 0.5, o.y - 0.6, 60, 0.35);
@@ -10222,20 +10646,20 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   }
   var PART = [];
   var lastW = 0;
-  function weather(c, tm, sideW) {
+  function weather(c, tm, sideW, VH) {
     const dt = Math.min(0.05, Math.max(0, tm - lastW));
     lastW = tm;
     const si = RS.SEAI, vw = CW - sideW;
     const want = si === 3 ? 160 : si === 2 ? 26 : si === 0 ? 30 : 0;
-    while (PART.length < want && PART.length < 260) PART.push({ x: mr() * vw, y: -10 - mr() * CH * 0.3, vx: mrr(-12, 12), vy: si === 3 ? mrr(30, 60) : mrr(18, 34), r: mrr(0.8, 1.8) + (si === 3 ? 0 : 1.3), ph: mr() * 6 });
+    while (PART.length < want && PART.length < 260) PART.push({ x: mr2() * vw, y: -10 - mr2() * CH * 0.3, vx: mrr(-12, 12), vy: si === 3 ? mrr(30, 60) : mrr(18, 34), r: mrr(0.8, 1.8) + (si === 3 ? 0 : 1.3), ph: mr2() * 6 });
     while (PART.length > want) PART.pop();
     for (const q of PART) {
       q.ph += dt * 2;
       q.x += (q.vx + Math.sin(q.ph) * 14) * dt;
       q.y += q.vy * dt;
-      if (q.y > CH + 10 || q.x < -20 || q.x > vw + 20) {
+      if (q.y > VH + 10 || q.x < -20 || q.x > vw + 20) {
         q.y = -10;
-        q.x = mr() * vw;
+        q.x = mr2() * vw;
       }
       if (si === 3) {
         c.fillStyle = "rgba(255,255,255,.85)";
@@ -10302,13 +10726,63 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
 
   // src/ui/dom.js
   var $ = (id) => document.getElementById(id);
-  var toastTimer = 0;
-  function toast(t) {
-    const e = $("toast");
-    e.textContent = t;
-    e.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => e.classList.remove("show"), 4200);
+  var NEWS_MAX = 4;
+  var NEWS_MS = 6500;
+  function toast(t, icon) {
+    const box = $("news");
+    if (!box) return;
+    const k = catOf(t), ic = icon || (CATS[k] ? CATS[k].icon : "\u2728");
+    const c = document.createElement("div");
+    c.className = "card k-" + k;
+    c.innerHTML = '<i class="ic"></i><span class="tx"></span><b class="tm"></b>';
+    c.querySelector(".ic").textContent = ic;
+    c.querySelector(".tx").textContent = t;
+    c.style.setProperty("--life", NEWS_MS + "ms");
+    const gone = () => {
+      if (c.classList.contains("out")) return;
+      c.classList.add("out");
+      setTimeout(() => c.remove(), 380);
+    };
+    c.onclick = gone;
+    box.appendChild(c);
+    const live = [...box.children].filter((x) => !x.classList.contains("out"));
+    if (live.length > NEWS_MAX) live.slice(0, live.length - NEWS_MAX).forEach((x) => x.click());
+    setTimeout(gone, NEWS_MS);
+  }
+  function ask({ title, text: text2, ok = "Yes", cancel = "Cancel", danger = false, icon = "\u2753" }) {
+    return new Promise((resolve) => {
+      const bg = document.createElement("div");
+      bg.id = "dlg";
+      bg.setAttribute("role", "dialog");
+      bg.setAttribute("aria-modal", "true");
+      bg.innerHTML = `<div class="box"><div class="dic"></div><h3></h3><p></p><div class="btns"><button class="no"></button><button class="yes${danger ? " danger" : ""}"></button></div></div>`;
+      bg.querySelector(".dic").textContent = icon;
+      bg.querySelector("h3").textContent = title;
+      bg.querySelector("p").textContent = text2;
+      bg.querySelector(".no").textContent = cancel;
+      bg.querySelector(".yes").textContent = ok;
+      const done = (v) => {
+        removeEventListener("keydown", key2, true);
+        bg.classList.add("out");
+        setTimeout(() => bg.remove(), 220);
+        resolve(v);
+      };
+      const key2 = (e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          done(false);
+        }
+      };
+      bg.querySelector(".no").onclick = () => done(false);
+      bg.querySelector(".yes").onclick = () => done(true);
+      bg.addEventListener("pointerdown", (e) => {
+        if (e.target === bg) done(false);
+      });
+      addEventListener("keydown", key2, true);
+      document.body.appendChild(bg);
+      bg.querySelector(".no").focus();
+    });
   }
 
   // src/ui/save.js
@@ -10483,15 +10957,15 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     c.drawImage(terrain.canvas, 0, 0, cv2.width, cv2.height);
     c.fillStyle = "rgba(8,14,10,.35)";
     c.fillRect(0, 0, cv2.width, cv2.height);
-    const at = (x, y) => [(x + 0.5) * TS * s, (y + 0.5) * TS * s];
-    const mark = (x, y, color, r, ring) => {
-      const [X, Y] = at(x, y);
+    const at2 = (x, y) => [(x + 0.5) * TS * s, (y + 0.5) * TS * s];
+    const mark = (x, y, color, r, ring2) => {
+      const [X, Y] = at2(x, y);
       c.beginPath();
       c.arc(X, Y, r, 0, 7);
       c.fillStyle = color;
       c.fill();
       c.lineWidth = 2;
-      c.strokeStyle = ring || "#0c1611";
+      c.strokeStyle = ring2 || "#0c1611";
       c.stroke();
     };
     for (const o of byType.altar || []) {
@@ -10510,7 +10984,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     for (const r of G.faith.religions.filter((q) => !q.gone)) {
       const hs = holySite(r);
       if (!hs) continue;
-      const [X, Y] = at(hs.x, hs.y);
+      const [X, Y] = at2(hs.x, hs.y);
       c.beginPath();
       c.arc(X, Y, 11, 0, 7);
       c.lineWidth = 2;
@@ -10684,10 +11158,10 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     c.fill();
     label("Eden", px(0), py(0) - cs * 0.75);
     for (const s of liveSettlements()) {
-      const [x, y] = unkey(s.k), R2 = Math.max(3, cs * (0.22 + Math.min(0.2, s.people.length / 200)));
+      const [x, y] = unkey(s.k), R3 = Math.max(3, cs * (0.22 + Math.min(0.2, s.people.length / 200)));
       c.fillStyle = s.rel < -30 ? "#e74c3c" : s.free ? "#f5b041" : "#fff";
       c.beginPath();
-      c.arc(px(x), py(y), R2, 0, 7);
+      c.arc(px(x), py(y), R3, 0, 7);
       c.fill();
       c.strokeStyle = "#000";
       c.lineWidth = 1;
@@ -10810,6 +11284,12 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   var lastUI = 0;
   var lastHtml = {};
   function setTab(t) {
+    const tb = $("tabBody");
+    if (ui.tab !== t && tb) {
+      tb.classList.remove("enter");
+      void tb.offsetWidth;
+      tb.classList.add("enter");
+    }
     ui.tab = t;
     document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
     panel.force = true;
@@ -10817,7 +11297,6 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     if (t === "opt") renderOptions();
   }
   document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => setTab(b.dataset.t));
-  var bar = (v, col) => `<div class="bar"><i style="width:${clamp(v, 0, 100)}%;background:${col}"></i></div>`;
   function actText(p) {
     if (p.asleep) return "Sleeping";
     if (p.held) return "Speaking with The Lord";
@@ -10825,21 +11304,31 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     if (!a) return "Thinking";
     return actLabel(a);
   }
+  var NEEDS = [["food", "Food", "#e0a040", "\u{1F34E}"], ["thirst", "Water", "#4aa8e8", "\u{1F4A7}"], ["energy", "Energy", "#9a7be0", "\u26A1"], ["social", "Company", "#e87aa8", "\u{1F4AC}"], ["health", "Health", "#6fcf7a", "\u2764\uFE0F"], ["mood", "Mood", "#f2b84b", "\u2728"]];
+  var moodFace = (p) => p.asleep ? "\u{1F634}" : p.ill ? "\u{1F912}" : p.held ? "\u{1F64F}" : p.mood > 75 ? "\u{1F604}" : p.mood > 50 ? "\u{1F642}" : p.mood > 28 ? "\u{1F610}" : "\u{1F622}";
+  function needVal(p, k) {
+    return k === "health" ? p.health : k === "mood" ? p.mood : p.needs[k];
+  }
   function renderVillager() {
     const p = personById(ui.sel);
     const e = $("tabBody");
     if (!p) {
-      const h3 = '<p class="note">Click a villager on the map, or open the People tab.</p><p class="note">Each one has needs, memories and opinions, and decides for themselves what to do.</p>';
+      const h3 = '<div class="vhead"><div class="vpic" style="display:grid;place-items:center;font-size:38px">\u{1F446}</div><div><div class="vname">Pick someone</div><div class="note">Click a villager on the map (they may jump), or open the People tab.</div></div></div><p class="note">Each one has needs, memories and opinions, and decides for themselves what to do. Double-click to follow one around.</p>';
       if (lastHtml.vil !== h3) {
         e.innerHTML = h3;
         lastHtml.vil = h3;
+        e.dataset.vp = "";
       }
       return;
     }
-    const a = ageY(p), n = p.needs, T = G.T;
-    const part = personById(p.partner);
-    const fr = Object.entries(p.rel).map(([k, v]) => [personById(+k), v]).filter(([q]) => q).sort((x, y) => y[1] - x[1]);
-    const pl3 = (q) => `<span class="link" data-sel="${q.id}">${esc(q.name)}</span>`;
+    if (e.dataset.vp !== String(p.id) || !e.querySelector("#vRest")) {
+      e.dataset.vp = String(p.id);
+      lastHtml.vil = null;
+      e.innerHTML = `<div class="vhead"><canvas class="vpic" id="vpic" width="168" height="168" aria-hidden="true"></canvas><div style="min-width:0;flex:1"><div class="vname"><span id="vName"></span> <span class="mood" id="vMood"></span></div><div class="note" id="vWho"></div><span class="vact" id="vAct"></span><div class="vbtns"><button data-act="follow" id="vFollow">Follow</button><button data-act="call">\u{1F56F} Call</button></div></div></div>
+    <div class="mem" id="vThought" style="margin-top:8px"></div><div class="note" id="vMind" style="margin-top:4px"></div>
+    <div class="sec">Needs</div><div class="needs">${NEEDS.map(([k, l, c, ic]) => `<div><div class="lbl"><span>${ic} ${l}</span><span id="vn_${k}"></span></div><div class="bar" id="vb_${k}"><i style="width:0%;background-color:${c}"></i></div></div>`).join("")}</div><div id="vRest"></div>`;
+    }
+    const a = ageY(p), T = G.T;
     const st = [];
     if (p.ill) st.push("ill with " + ILLNESSES[p.ill.kind].name);
     else if (T < p.sickUntil) st.push("sick");
@@ -10849,18 +11338,31 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     if (p.curse) st.push("cursed");
     if (p.frail) st.push("frail");
     if (p.preg) st.push("pregnant");
-    let h2 = `<div style="display:flex;justify-content:space-between;align-items:center"><div><b style="font-size:17px">${esc(p.name)}</b> <span class="note">${p.sex === "f" ? "woman" : "man"}${a < 16 ? " (child)" : ""}, age ${a}</span></div><div><button data-act="follow">${ui.follow === p.id ? "Unfollow" : "Follow"}</button> <button data-act="call">Call</button></div></div>
-  <div class="note" style="margin-top:4px">${esc(actText(p))}${st.length ? " \xB7 " + st.join(", ") : ""}</div>
-  ${p.thought ? `<div class="mem" style="margin-top:6px"><i>\u201C${esc(p.thought)}\u201D</i></div>` : ""}
-  <div class="note" style="margin-top:4px">Mind: <b>${{ key: "key mind", aware: "aware", routine: "routine" }[p.tier || "routine"]}</b>${p.tierWhy && p.tier !== "routine" ? " \xB7 " + esc(p.tierWhy) : ""}${p.tier === "routine" ? " \xB7 follows the rules (AI goes to the people who matter most now)" : ""}</div>
-  <div class="sec">Needs</div>
-  <div class="lbl"><span>Food</span><span>${Math.round(n.food)}</span></div>${bar(n.food, "#e0a040")}
-  <div class="lbl"><span>Water</span><span>${Math.round(n.thirst)}</span></div>${bar(n.thirst, "#4aa8e8")}
-  <div class="lbl"><span>Energy</span><span>${Math.round(n.energy)}</span></div>${bar(n.energy, "#9a7be0")}
-  <div class="lbl"><span>Company</span><span>${Math.round(n.social)}</span></div>${bar(n.social, "#e87aa8")}
-  <div class="lbl"><span>Health</span><span>${Math.round(p.health)}</span></div>${bar(p.health, "#6fcf7a")}
-  <div class="lbl"><span>Mood</span><span>${Math.round(p.mood)}</span></div>${bar(p.mood, "#f2b84b")}
-  <div class="sec">Family</div><div class="mem">Partner: ${part ? pl3(part) : "none"}<br>Children: ${p.kids.map(personById).filter(Boolean).map(pl3).join(", ") || "none"}<br>Parents: ${p.parents.map(personById).filter(Boolean).map(pl3).join(", ") || "\u2014"}</div>
+    const set = (id, v) => {
+      const x = $(id);
+      if (x && x.textContent !== v) x.textContent = v;
+    };
+    set("vName", p.name);
+    set("vMood", moodFace(p));
+    set("vWho", `${p.sex === "f" ? "woman" : "man"}${a < 16 ? " (child)" : ""}, age ${a}`);
+    set("vAct", actText(p) + (st.length ? " \xB7 " + st.join(", ") : ""));
+    set("vFollow", ui.follow === p.id ? "Unfollow" : "\u{1F441} Follow");
+    set("vThought", p.thought ? `\u201C${p.thought}\u201D` : "");
+    $("vThought").style.fontStyle = "italic";
+    set("vMind", `Mind: ${{ key: "key mind", aware: "aware", routine: "routine" }[p.tier || "routine"]}${p.tierWhy && p.tier !== "routine" ? " \xB7 " + p.tierWhy : ""}${p.tier === "routine" ? " \xB7 follows the rules (AI goes to the people who matter most now)" : ""}`);
+    for (const [k] of NEEDS) {
+      const v = clamp(needVal(p, k), 0, 100), b = $("vb_" + k);
+      set("vn_" + k, String(Math.round(v)));
+      if (b) {
+        const w = v.toFixed(0) + "%";
+        if (b.firstChild.style.width !== w) b.firstChild.style.width = w;
+        b.classList.toggle("low", v < 20);
+      }
+    }
+    const part = personById(p.partner);
+    const fr = Object.entries(p.rel).map(([k, v]) => [personById(+k), v]).filter(([q]) => q).sort((x, y) => y[1] - x[1]);
+    const pl3 = (q) => `<span class="link" data-sel="${q.id}">${esc(q.name)}</span>`;
+    const h2 = `  <div class="sec">Family</div><div class="mem">Partner: ${part ? pl3(part) : "none"}<br>Children: ${p.kids.map(personById).filter(Boolean).map(pl3).join(", ") || "none"}<br>Parents: ${p.parents.map(personById).filter(Boolean).map(pl3).join(", ") || "\u2014"}</div>
   ${villagerSociety(p)}
   ${villagerFaith(p)}
   <div class="sec">Carrying</div><div>${Object.entries(p.inv).map(([k, v]) => `<span class="tag">${esc(k)} ${v}</span>`).join("") || '<span class="note">nothing</span>'}</div>
@@ -10874,9 +11376,22 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   ${(p.past || []).length ? `<div class="sec">Life so far</div>${p.past.slice(-6).reverse().map((x) => `<div class="mem">${esc(x.text)}${x.lesson ? `<br><span class="note">Learned: ${esc(x.lesson)}</span>` : ""}</div>`).join("")}` : ""}
   <div class="sec">Memories</div>${p.mem.slice(-7).reverse().map((m) => `<div class="mem"${(m.imp || 0) >= 7 ? ' style="border-left:2px solid var(--acc)"' : ""}>${esc(memText(m))}</div>`).join("") || '<div class="note">\u2014</div>'}`;
     if (lastHtml.vil !== h2) {
-      e.innerHTML = h2;
+      $("vRest").innerHTML = h2;
       lastHtml.vil = h2;
     }
+  }
+  function drawPortrait(tm) {
+    if (ui.tab !== "vil") return;
+    const c = $("vpic");
+    if (!c) return;
+    const p = personById(ui.sel);
+    if (!p) return;
+    const x = c.getContext("2d"), k = 2.7;
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.clearRect(0, 0, c.width, c.height);
+    x.setTransform(k, 0, 0, k, c.width / 2 - p.x * TS * k, c.height * 0.9 - p.y * TS * k);
+    drawPerson(x, p, tm, false);
+    x.setTransform(1, 0, 0, 1, 0, 0);
   }
   var pplFilter = "";
   function renderPeople() {
@@ -11049,11 +11564,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       if (i) i.textContent = ok ? "saved in " + storage.backend : "";
     };
     $("resetW").onclick = async () => {
-      if (confirm("Delete the saved world and start over?")) {
-        ui.resetting = true;
-        await deleteSave();
-        location.reload();
-      }
+      if (await ask({ title: "Start over?", text: "The saved world and everyone in it will be gone for good. A new valley waits.", ok: "Delete and restart", cancel: "Keep my world", danger: true, icon: "\u{1F30B}" }) && ui.restart) ui.restart();
     };
   }
   chartHover($("tabBody"));
@@ -11163,13 +11674,12 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     sendToPerson(v);
   };
   $("cvEnd").onclick = () => endConvo();
-  function uiTick(now3) {
-    if (now3 - lastUI < 250 && !panel.force) return;
-    lastUI = now3;
+  function uiTick(now4) {
+    if (now4 - lastUI < 250 && !panel.force) return;
+    lastUI = now4;
     panel.force = false;
     $("clk").textContent = `Year ${yearOf(G.T)} \xB7 ${SEASONS[seasonIdx(G.T)]} ${doyOf(G.T) % 9 + 1}/9`;
     $("clk2").textContent = `${String(hourOf(G.T)).padStart(2, "0")}:${String(Math.floor(G.T % 60)).padStart(2, "0")}`;
-    $("pop").textContent = `Pop ${G.people.length} \xB7 ${Math.round(temperature(G.T))}\xB0C`;
     renderShrine();
     if (G.convo) renderConvo();
     if (ui.tab === "opt") {
@@ -11214,6 +11724,138 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     drawBig();
   }
 
+  // src/ui/chrome.js
+  var store = { get(k) {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  }, set(k, v) {
+    try {
+      localStorage.setItem(k, v);
+    } catch {
+    }
+  } };
+  function setPanel(show) {
+    ui.panel = show;
+    document.body.classList.toggle("nopanel", !show);
+    const b = $("panelBtn");
+    if (b) {
+      b.classList.toggle("on", !show);
+      b.title = show ? "Hide the panel (H)" : "Show the panel (H)";
+      b.setAttribute("aria-pressed", String(!show));
+    }
+    store.set("eden.panel", show ? "1" : "0");
+  }
+  var togglePanel = () => setPanel(ui.panel === false);
+  function toggleFull() {
+    const d = document;
+    if (d.fullscreenElement) {
+      d.exitFullscreen().catch(() => {
+      });
+      return;
+    }
+    const el = d.documentElement;
+    if (!el.requestFullscreen) {
+      refused();
+      return;
+    }
+    try {
+      el.requestFullscreen({ navigationUI: "hide" }).catch(refused);
+    } catch {
+      refused();
+    }
+  }
+  function refused() {
+    if (ui.panel !== false) setPanel(false);
+    toast("This viewer does not allow full screen from inside the page, so the panel is hidden instead (H brings it back). The viewer\u2019s own expand button makes it bigger still.", "\u26F6");
+  }
+  document.addEventListener("fullscreenchange", () => {
+    const on4 = !!document.fullscreenElement;
+    document.body.classList.toggle("full", on4);
+    const b = $("fullBtn");
+    if (b) b.classList.toggle("on", on4);
+  });
+  $("panelBtn").onclick = togglePanel;
+  $("fullBtn").onclick = toggleFull;
+  setPanel(store.get("eden.panel") !== "0");
+  var SEASON = [["Spring", "\u{1F338}", "#ff9ccc"], ["Summer", "\u2600\uFE0F", "#ffd24a"], ["Autumn", "\u{1F342}", "#ff8a3d"], ["Winter", "\u2744\uFE0F", "#9fd8ff"]];
+  var lastPop = -1;
+  var lastSeason = -1;
+  function tickChrome() {
+    if (!G) return;
+    const c = $("dial"), x = c.getContext("2d"), W2 = c.width, H2 = c.height, h2 = hourOf(G.T) + G.T % 60 / 60, n = G.set.night ? nightAmt(G.T) : 0;
+    const day = [120, 200, 255], dusk = [255, 150, 90], night = [20, 28, 70];
+    const mix = (a2, b, f) => a2.map((v, i) => Math.round(v + (b[i] - v) * f));
+    const sky = n > 0.5 ? mix(dusk, night, (n - 0.5) * 2) : mix(day, dusk, n * 2);
+    x.clearRect(0, 0, W2, H2);
+    x.save();
+    x.beginPath();
+    x.arc(W2 / 2, H2 / 2, W2 / 2, 0, 7);
+    x.clip();
+    x.fillStyle = `rgb(${sky})`;
+    x.fillRect(0, 0, W2, H2);
+    const isNightNow = n > 0.5, a = (isNightNow ? (h2 + 6) % 12 : (h2 - 6 + 24) % 24) / 12 * Math.PI;
+    const bx = W2 / 2 - Math.cos(a) * W2 * 0.36, by = H2 * 0.78 - Math.sin(a) * H2 * 0.5;
+    if (isNightNow) {
+      x.fillStyle = "#f4f1d8";
+      x.beginPath();
+      x.arc(bx, by, 5, 0, 7);
+      x.fill();
+      x.fillStyle = `rgb(${sky})`;
+      x.beginPath();
+      x.arc(bx + 2.5, by - 1.5, 4.2, 0, 7);
+      x.fill();
+      x.fillStyle = "rgba(255,255,255,.8)";
+      for (let i = 0; i < 5; i++) x.fillRect((i * 13 + 5) % W2, (i * 7 + 4) % (H2 * 0.6), 1.2, 1.2);
+    } else {
+      x.fillStyle = "rgba(255,220,90,.35)";
+      x.beginPath();
+      x.arc(bx, by, 8, 0, 7);
+      x.fill();
+      x.fillStyle = "#ffd94a";
+      x.beginPath();
+      x.arc(bx, by, 5, 0, 7);
+      x.fill();
+    }
+    x.fillStyle = ["#7fd37a", "#62c25e", "#d08a3c", "#eef5fb"][seasonIdx(G.T)];
+    x.beginPath();
+    x.ellipse(W2 / 2, H2 * 0.98, W2 * 0.7, H2 * 0.26, 0, 0, 7);
+    x.fill();
+    x.restore();
+    const si = seasonIdx(G.T), sb = $("season");
+    if (si !== lastSeason) {
+      lastSeason = si;
+      const [nm, ic, col] = SEASON[si];
+      sb.textContent = ic + " " + nm;
+      sb.style.setProperty("--sc", col);
+      sb.classList.remove("bump");
+      void sb.offsetWidth;
+      sb.classList.add("bump");
+    }
+    const t = Math.round(temperature(G.T)), te = $("temp");
+    te.textContent = `${t}\xB0C`;
+    te.className = t <= 0 ? "cold" : t >= 26 ? "hot" : "";
+    const pop = G.people.length, pe = $("pop");
+    $("popN").textContent = String(pop);
+    if (lastPop >= 0 && pop !== lastPop && !ui.skip) {
+      pe.classList.remove("bump");
+      void pe.offsetWidth;
+      pe.classList.add("bump");
+      const f = document.createElement("span");
+      f.className = "popfly " + (pop > lastPop ? "up" : "down");
+      f.textContent = (pop > lastPop ? "+" : "") + (pop - lastPop);
+      pe.appendChild(f);
+      setTimeout(() => f.remove(), 1300);
+    }
+    lastPop = pop;
+  }
+  function resetChrome() {
+    lastPop = -1;
+    lastSeason = -1;
+  }
+
   // src/ui/input.js
   var drag = null;
   cv.addEventListener("pointerdown", (e) => {
@@ -11238,26 +11880,58 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     if (drag && !drag.moved) clickWorld(e.clientX, e.clientY);
     drag = null;
   });
+  var zoom = { to: null, sx: 0, sy: 0 };
   cv.addEventListener("wheel", (e) => {
     e.preventDefault();
-    const f = e.deltaY < 0 ? 1.12 : 1 / 1.12;
-    cam.z = clamp(cam.z * f, 0.45, 3.2);
+    const f = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    zoom.to = clamp((zoom.to ?? cam.z) * f, 0.45, 3.2);
+    zoom.sx = e.clientX;
+    zoom.sy = e.clientY;
   }, { passive: false });
-  function clickWorld(sx, sy) {
-    const sideW = sideWidth();
-    const wx = (sx - (view.CW - sideW) / 2) / cam.z + cam.x, wy = (sy - view.CH / 2) / cam.z + cam.y;
+  cv.addEventListener("dblclick", (e) => {
+    const p = personAt(e.clientX, e.clientY);
+    if (p) {
+      ui.follow = p.id;
+      zoom.to = Math.max(cam.z, 2);
+      zoom.sx = (view.CW - sideWidth()) / 2;
+      zoom.sy = (view.CH - sideHeight()) / 2;
+    }
+  });
+  var toWorld = (sx, sy) => [(sx - (view.CW - sideWidth()) / 2) / cam.z + cam.x, (sy - (view.CH - sideHeight()) / 2) / cam.z + cam.y];
+  function personAt(sx, sy) {
+    const [wx, wy] = toWorld(sx, sy);
     let best = null, bd = 28 * 28;
     for (const p of G.people) {
+      if (p.inside) continue;
       const d = (p.x * TS - wx) ** 2 + (p.y * TS - 18 - wy) ** 2;
       if (d < bd) {
         bd = d;
         best = p;
       }
     }
-    if (best) selectP(best.id);
-    else ui.sel = null;
+    return best;
+  }
+  function clickWorld(sx, sy) {
+    const p = personAt(sx, sy);
+    if (p) {
+      selectP(p.id);
+      poke(p);
+    } else ui.sel = null;
   }
   function updateCamera(dt) {
+    if (zoom.to != null) {
+      const [wx, wy] = toWorld(zoom.sx, zoom.sy), z0 = cam.z;
+      cam.z += (zoom.to - cam.z) * Math.min(1, dt * 12);
+      if (Math.abs(cam.z - zoom.to) < 2e-3) {
+        cam.z = zoom.to;
+        zoom.to = null;
+      }
+      if (!ui.follow && cam.z !== z0) {
+        const [wx2, wy2] = toWorld(zoom.sx, zoom.sy);
+        cam.x += wx - wx2;
+        cam.y += wy - wy2;
+      }
+    }
     if (ui.follow) {
       const p = personById(ui.follow);
       if (p) {
@@ -11280,6 +11954,17 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       ui.sel = null;
       ui.follow = null;
     } else if (e.key === "f" && ui.sel) ui.follow = ui.follow ? null : ui.sel;
+    else if (e.key === "h" || e.key === "H") togglePanel();
+    else if (e.key === "F") toggleFull();
+    else if (e.key === "+" || e.key === "=") {
+      zoom.to = clamp((zoom.to ?? cam.z) * 1.25, 0.45, 3.2);
+      zoom.sx = (view.CW - sideWidth()) / 2;
+      zoom.sy = (view.CH - sideHeight()) / 2;
+    } else if (e.key === "-") {
+      zoom.to = clamp((zoom.to ?? cam.z) / 1.25, 0.45, 3.2);
+      zoom.sx = (view.CW - sideWidth()) / 2;
+      zoom.sy = (view.CH - sideHeight()) / 2;
+    }
     const m = 14 / cam.z;
     if (e.key === "ArrowLeft" || e.key === "a") {
       cam.x -= m;
@@ -11369,16 +12054,19 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     if (ui.skip) return;
     if (G.set.autoSlow && ui.speed > 1) {
       setSpeed(1);
-      toast(`${p.name} is praying at the shrine.`);
-    } else toast(`${p.name} prays at the shrine.`);
+      toast(`${p.name} is praying at the shrine.`, "\u{1F64F}");
+    } else toast(`${p.name} prays at the shrine.`, "\u{1F64F}");
   };
   var started = false;
   var last2 = performance.now();
   var saveAt = 0;
-  function frame(now3) {
-    const dtR = Math.min(0.1, (now3 - last2) / 1e3);
-    last2 = now3;
-    if (G && started) {
+  var failed2 = 0;
+  function frame(now4) {
+    requestAnimationFrame(frame);
+    const dtR = Math.min(0.1, (now4 - last2) / 1e3);
+    last2 = now4;
+    if (!G || !started) return;
+    try {
       if (ui.skip) doSkip();
       else if (!ui.paused && ui.speed > 0) {
         let gm = 24 * ui.speed * dtR;
@@ -11389,19 +12077,25 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         }
       }
       updateCamera(dtR);
-      render(now3 / 1e3);
-      uiTick(now3);
-      if (G.set.autosave && now3 - saveAt > 3e4) {
-        saveAt = now3;
+      render(now4 / 1e3);
+      uiTick(now4);
+      tickChrome();
+      drawPortrait(now4 / 1e3);
+      if (G.set.autosave && now4 - saveAt > 3e4) {
+        saveAt = now4;
         saveWorld();
       }
       if (!G.people.length && !ui.skip && !G._ended) {
         G._ended = true;
-        toast("Everyone has died. The island is quiet.");
+        toast("Everyone has died. The island is quiet.", "\u{1F54A}");
         chron("The last villager died. The valley falls silent.", "d1");
       }
+    } catch (e) {
+      if (!failed2++) {
+        console.error(e);
+        toast(`Something went wrong in the world (${e.message}). It keeps running; a save and reload may help.`, "\u{1F6E0}");
+      }
     }
-    requestAnimationFrame(frame);
   }
   setInterval(() => {
     if (G && started) mindsTick();
@@ -11413,8 +12107,13 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     renderTerrain();
     centerOnShrine();
     resetPanels();
+    resetChrome();
+    ui.resetting = false;
+    ui.sel = null;
+    ui.follow = null;
     $("start").style.display = "none";
     started = true;
+    failed2 = 0;
     syncSpeeds();
     setTab("vil");
     initAI();
@@ -11442,6 +12141,45 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   hasSave().then((h2) => {
     if (h2) $("contBtn").style.display = "";
   });
+  ui.restart = async () => {
+    ui.resetting = true;
+    started = false;
+    ui.skip = null;
+    $("skipbar").classList.remove("show");
+    await deleteSave();
+    $("contBtn").style.display = "none";
+    $("start").style.display = "";
+    tagline();
+  };
+  var TAGS = [
+    "A living world, one prayer at a time.",
+    "Now with 100% more free will.",
+    "Contains: one shrine, two humans, zero instructions.",
+    "Results may vary. Prayers may go unanswered.",
+    "They will name the stars. They may name one after you.",
+    "Warning: villagers may develop opinions.",
+    "No villagers were harmed in the making of this world. Yet.",
+    "Berries not included. Actually, berries included."
+  ];
+  var tagI = 0;
+  var tagTimer = 0;
+  function tagline() {
+    clearInterval(tagTimer);
+    const e = $("tagline");
+    tagTimer = setInterval(() => {
+      if ($("start").style.display === "none") {
+        clearInterval(tagTimer);
+        return;
+      }
+      e.classList.add("swap");
+      setTimeout(() => {
+        tagI = (tagI + 1) % TAGS.length;
+        e.textContent = TAGS[tagI];
+        e.classList.remove("swap");
+      }, 400);
+    }, 3600);
+  }
+  tagline();
   window.__eden = {
     get G() {
       return G;
@@ -11469,7 +12207,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     explore: _t,
     nameLand,
     reachable,
-    regionK
+    regionK,
+    fx: { poke, hop, fxCount }
   };
   requestAnimationFrame(frame);
 })();

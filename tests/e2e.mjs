@@ -157,13 +157,21 @@ const years = (pg, n) => pg.evaluate(n => { const E = __eden, G = E.G, end = G.T
     assert.ok(now.T >= saved.T && now.T - saved.T < 600, `time jumped: ${saved.T} -> ${now.T}`);
     assert.deepEqual(pg.errors, []);
   });
-  await check('delete save and restart leaves no save behind', async () => {
-    pg.once('dialog', d => d.accept());
+  await check('delete save and restart asks in the page and leaves no save behind', async () => {
+    let native = false; pg.once('dialog', d => { native = true; d.dismiss(); });
     await pg.click('#tabs button[data-t=opt]');
     await pg.click('#resetW');
-    await pg.waitForLoadState('load');
-    await pg.waitForTimeout(500);
+    await pg.click('#dlg .no');                      // "Keep my world": nothing happens
+    await pg.waitForTimeout(300);
+    assert.equal(await pg.isVisible('#start'), false);
+    await pg.click('#resetW');
+    await pg.click('#dlg .yes');
+    await pg.waitForSelector('#start', { state: 'visible' });
+    assert.equal(native, false, 'no browser pop-up (the viewer refuses them)');
     assert.equal(await pg.isVisible('#contBtn'), false);
+    assert.equal(await pg.evaluate(async () => !!(await window.__eden.readSave())), false, 'the save is gone');
+    await pg.click('#newBtn'); await pg.waitForTimeout(400);
+    assert.equal(await pg.evaluate(() => window.__eden.G.people.length), 2);
   });
   await ctx.close();
 }
@@ -245,6 +253,33 @@ const years = (pg, n) => pg.evaluate(n => { const E = __eden, G = E.G, end = G.T
     assert.match(await pg.textContent('#cvLog'), /Will you stay with us/);
     await pg.screenshot({ path: shot('e2e-shrine.png') });
     await pg.click('#cvEnd');
+    assert.deepEqual(pg.errors, []);
+  });
+  await ctx.close();
+}
+
+// 4. Phase 9: the frame keeps going at night with huts standing, the panel hides, villagers hop when poked,
+//    big moments leave something on screen, and fullscreen falls back quietly when it is refused.
+{
+  const ctx = await browser.newContext();
+  const pg = await page(ctx);
+  await check('play and feel: nights with huts, hiding the panel, poking, effects', async () => {
+    await pg.click('#newBtn');
+    await pg.waitForFunction(() => __eden.G);
+    await years(pg, 3);
+    assert.ok(await pg.evaluate(() => (__eden.G.objs.filter(o => o.type === 'hut').length) > 0), 'a hut stands after three years');
+    await pg.evaluate(() => { const G = __eden.G; G.T = Math.floor(G.T / 1440) * 1440 + 23 * 60; G.set.night = true; });
+    const t0 = await pg.evaluate(() => __eden.G.T);
+    await pg.waitForTimeout(1500);
+    assert.ok(await pg.evaluate(t0 => __eden.G.T > t0, t0), 'time still moves at night');
+    await pg.keyboard.press('h');
+    assert.equal(await pg.evaluate(() => document.body.classList.contains('nopanel')), true);
+    await pg.click('#panelBtn');
+    assert.equal(await pg.evaluate(() => document.body.classList.contains('nopanel')), false);
+    const hopped = await pg.evaluate(async () => { const p = __eden.G.people[0]; __eden.fx.poke(p); await new Promise(r => setTimeout(r, 120)); return __eden.fx.hop(p); });
+    assert.ok(hopped > 0, 'a poked villager hops');
+    assert.ok(await pg.evaluate(() => __eden.fx.fxCount() > 0), 'poking leaves sparkles');
+    await pg.screenshot({ path: shot('e2e-night.png') });
     assert.deepEqual(pg.errors, []);
   });
   await ctx.close();

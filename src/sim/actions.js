@@ -21,6 +21,7 @@ import { skillFor, practice, workSpeed, skill } from './skills.js';
 import { rulePlans, afterWork } from './work.js';
 import { householdsNeedingHuts } from './housing.js';
 import { personFx, villageFx } from './tech.js';
+import { emit } from './life.js';
 
 export const ACTIONS = {};
 export function defineAction(verb, def) {
@@ -540,7 +541,7 @@ function socialRun(p, a, dt) {
     if (ok && rel(p, q) >= 20 && rel(q, p) >= 15 && rnd() < .45 + rel(q, p) / 200) {
       p.partner = q.id; q.partner = p.id; bumpRel(p, q.id, 15); bumpRel(q, p.id, 15); p.mood += 15; q.mood += 15;
       remember(p, `${q.name} and I are partners now.`); remember(q, `${p.name} and I are partners now.`);
-      chron(`${p.name} and ${q.name} became partners.`, 'b1');
+      chron(`${p.name} and ${q.name} became partners.`, 'b1'); emit('partners', p, q);
       p.urgent = q.urgent = true;   // where they live together is decided by sim/housing.js
     } else if (ok) bumpRel(q, p.id, 3);
   }
@@ -610,7 +611,7 @@ defineAction('raise', {
     if (a.s === 'go') { if (moveAlong(p, dt)) a.s = 'work'; else return false; }
     s.prog += dt / 360;
     if (s.prog >= 1) {
-      s.built = true; s.prog = 1; G.shrineBuilt = true;
+      s.built = true; s.prog = 1; G.shrineBuilt = true; emit('built', s, p);
       chron('Adam and Eva finished the shrine of stones. The Lord may now speak.', 'f1');
       hooks.toast('The shrine is built. You may now speak to them.');
       remember(p, 'We raised a shrine of stones. It hums quietly.'); p.mood += 10; p.urgent = true;

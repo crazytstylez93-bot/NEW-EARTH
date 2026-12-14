@@ -3,8 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Eden — a living world</title>
-<meta name="claude:search" content="A top-down cartoon world simulation and god game. Two people, Adam and Eva, begin in a lush valley and build a village on their own. Every villager has an AI mind, needs, friendships, children and a death. You are The Lord: read prayers at the shrine, speak to one person at a time, and speed time up or skip years. A pink tree and a dark purple shadow test their faith.">
+<meta name="claude:search" content="A top-down cartoon world simulation and god game. Two people, Adam and Eva, begin in a lush valley and build a village on their own. Every villager has an AI mind, needs, friendships, children and a death. You are The Lord: read prayers at the shrine, speak to one person at a time, poke villagers to make them hop, and speed time up or skip years. Hearts, ghosts, light bulbs and confetti mark the big moments. A pink tree and a dark purple shadow test their faith.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /*CSS*/
 </style>
@@ -13,24 +16,30 @@
 <canvas id="cv"></canvas>
 
 <div id="top">
-  <div class="chip" id="clock"><b id="clk">Year 1 · Day 1</b><span id="clk2">06:00</span><span id="pop">Pop 2</span></div>
+  <div class="chip" id="clock">
+    <canvas id="dial" width="38" height="38" aria-hidden="true"></canvas>
+    <div class="ct"><b id="clk">Year 1 · Day 1</b><span><span id="clk2">06:00</span> <span id="temp"></span></span></div>
+    <span id="season" class="badge"></span>
+    <span id="pop" class="badge" title="Population">👥 <b id="popN">2</b></span>
+  </div>
   <div class="chip" id="speeds">
     <button data-s="0" title="Pause (Space)">⏸</button>
-    <button data-s="1">×1</button><button data-s="2">×2</button><button data-s="4">×4</button><button data-s="8">×8</button><button data-s="16">×16</button>
+    <button data-s="1" title="Speed ×1 (key 1)">▶</button><button data-s="2" title="Speed ×2 (key 2)">▶▶</button><button data-s="4" title="Speed ×4 (key 3)">×4</button><button data-s="8" title="Speed ×8 (key 4)">×8</button><button data-s="16" title="Speed ×16 (key 5)">×16</button>
   </div>
   <div class="chip" id="skipwrap">
-    <select id="skipSel">
+    <select id="skipSel" aria-label="How far to skip">
       <option value="1">1 day</option><option value="9">1 season</option><option value="36" selected>1 year</option><option value="180">5 years</option><option value="360">10 years</option><option value="1800">50 years</option>
     </select>
     <button id="skipBtn">Skip ⏩</button>
   </div>
   <div class="chip" id="mapwrap"><button id="mapBtn" title="The world beyond the sea (M)">🗺 World</button></div>
   <div class="chip" id="ai"><i></i><span id="aiTxt">minds</span></div>
+  <div class="chip" id="viewBtns"><button id="panelBtn" title="Hide the panel (H)" aria-label="Hide or show the panel">◧</button><button id="fullBtn" title="Full screen (Shift+F)" aria-label="Full screen">⛶</button></div>
 </div>
 
 <aside id="side">
   <section id="shrine">
-    <h2><span>🕯 The Shrine</span><small id="shrineState"></small></h2>
+    <h2><span><span class="candle" aria-hidden="true"><i></i></span>The Shrine</span><small id="shrineState"></small></h2>
     <div id="inbox"></div>
     <div id="convo">
       <div id="cvHead"></div>
@@ -38,25 +47,36 @@
       <form id="cvForm" autocomplete="off"><input id="cvIn" placeholder="Speak as The Lord…" maxlength="400"><button id="cvSend">Speak</button></form>
       <button id="cvEnd">Let them go</button>
     </div>
-    <div class="callrow"><select id="callSel"></select><button id="callBtn">Call to shrine</button></div>
+    <div class="callrow"><select id="callSel" aria-label="Who to call"></select><button id="callBtn">Call to shrine</button></div>
   </section>
   <nav id="tabs">
-    <button data-t="vil" class="on">Villager</button><button data-t="ppl">People</button><button data-t="vg">Village</button><button data-t="soc">Society</button><button data-t="fth">Faith</button><button data-t="wld">World</button><button data-t="tree">Knowledge</button><button data-t="his">History</button><button data-t="chr">Chronicle</button><button data-t="opt">Options</button>
+    <button data-t="vil" class="on"><i>🙂</i><span>Villager</span></button><button data-t="ppl"><i>👥</i><span>People</span></button><button data-t="vg"><i>🏡</i><span>Village</span></button><button data-t="soc"><i>⚖️</i><span>Society</span></button><button data-t="fth"><i>🕯️</i><span>Faith</span></button><button data-t="wld"><i>🌍</i><span>World</span></button><button data-t="tree"><i>💡</i><span>Knowledge</span></button><button data-t="his"><i>📜</i><span>History</span></button><button data-t="chr"><i>📖</i><span>Chronicle</span></button><button data-t="opt"><i>⚙️</i><span>Options</span></button>
   </nav>
   <div id="tabBody"></div>
 </aside>
 
 <div id="worldmap"><div class="wmHead"><b>The world as Eden knows it</b><span id="wmInfo" class="note"></span><button id="wmClose">Close (M)</button></div><canvas id="wmCanvas"></canvas></div>
-<div id="toast"></div>
+<div id="news" aria-live="polite"></div>
 <div id="skipbar"><div class="p"><div id="skipTxt">Skipping…</div><div class="pb"><i id="skipFill" style="width:0%"></i></div></div><button id="skipCancel">Stop</button></div>
 
-<div id="start"><div class="card">
-  <h1>EDEN</h1>
-  <p>Two people wake in a green valley. They have needs, memories and minds of their own. They will build a shrine, raise a family, and decide for themselves what to believe.</p>
-  <p>You are <b>The Lord</b>. You can watch, read their prayers, speak to one person at a time at the shrine, and move time forward.</p>
-  <div class="btns"><button class="main" id="newBtn">New world</button><button id="contBtn" style="display:none">Continue saved world</button></div>
-  <small>Drag to move · wheel to zoom · click a person · Space pauses · keys 1–5 set speed</small>
-</div></div>
+<div id="start">
+  <div class="sky" aria-hidden="true">
+    <div class="sun"></div>
+    <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+    <div class="hill h1"></div><div class="hill h2"></div><div class="hill h3"></div>
+    <div class="tree t1"></div><div class="tree t2"></div><div class="tree t3 pink"></div>
+    <div class="walker w1"></div><div class="walker w2"></div>
+    <div class="fly f1"></div><div class="fly f2"></div><div class="fly f3"></div>
+  </div>
+  <div class="card">
+    <h1 aria-label="Eden"><span>E</span><span>D</span><span>E</span><span>N</span></h1>
+    <p class="tag" id="tagline">A living world, one prayer at a time.</p>
+    <p>Two people wake in a green valley. They have needs, memories and minds of their own. They will build a shrine, raise a family, and decide for themselves what to believe.</p>
+    <p>You are <b>The Lord</b>. Watch, read their prayers, speak to one person at a time at the shrine, and move time forward. (Poking them is allowed. They will notice.)</p>
+    <div class="btns"><button class="main" id="newBtn">🌱 New world</button><button id="contBtn" style="display:none">Continue saved world</button></div>
+    <small>Drag to move · wheel to zoom · click a person to poke them · double-click to follow · Space pauses · H hides the panel</small>
+  </div>
+</div>
 
 <script>
 /*APP*/

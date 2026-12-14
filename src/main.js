@@ -13,7 +13,9 @@ import { serialize } from './persist/migrate.js';
 import { renderTerrain } from './render/terrain.js';
 import { render, cam, centerOnShrine } from './render/scene.js';
 import { $, toast } from './ui/dom.js';
-import { setTab, renderConvo, uiTick, resetPanels, lastHtml } from './ui/panels.js';
+import { setTab, renderConvo, uiTick, resetPanels, lastHtml, drawPortrait } from './ui/panels.js';
+import { tickChrome, resetChrome } from './ui/chrome.js';
+import { poke, hop, fxCount } from './render/fx.js';
 import { setSpeed, syncSpeeds, updateCamera, doSkip } from './ui/input.js';
 import { saveWorld } from './ui/save.js';
 import { catOf } from './sim/history.js';
@@ -27,28 +29,33 @@ hooks.convoChanged = fresh => { if (fresh) lastHtml.cv = null; renderConvo(true)
 hooks.prayer = p => {
   ui.newPrayer = (ui.newPrayer || 0) + 1;
   if (ui.skip) return;
-  if (G.set.autoSlow && ui.speed > 1) { setSpeed(1); toast(`${p.name} is praying at the shrine.`); }
-  else toast(`${p.name} prays at the shrine.`);
+  if (G.set.autoSlow && ui.speed > 1) { setSpeed(1); toast(`${p.name} is praying at the shrine.`, '🙏'); }
+  else toast(`${p.name} prays at the shrine.`, '🙏');
 };
 
-let started = false, last = performance.now(), saveAt = 0;
+let started = false, last = performance.now(), saveAt = 0, failed = 0;
+// One frame. An error in one part is reported once and the loop goes on (before Phase 9 one bad frame stopped
+// the game for good: the world froze on the first night after a hut was built).
 function frame(now) {
+  requestAnimationFrame(frame);
   const dtR = Math.min(.1, (now - last) / 1000); last = now;
-  if (G && started) {
+  if (!G || !started) return;
+  try {
     if (ui.skip) doSkip();
     else if (!ui.paused && ui.speed > 0) { let gm = 24 * ui.speed * dtR; while (gm > 0) { const d = Math.min(10, gm); stepSim(d); gm -= d; } }
-    updateCamera(dtR); render(now / 1000); uiTick(now);
+    updateCamera(dtR); render(now / 1000); uiTick(now); tickChrome(); drawPortrait(now / 1000);
     if (G.set.autosave && now - saveAt > 30000) { saveAt = now; saveWorld(); }
-    if (!G.people.length && !ui.skip && !G._ended) { G._ended = true; toast('Everyone has died. The island is quiet.'); chron('The last villager died. The valley falls silent.', 'd1'); }
+    if (!G.people.length && !ui.skip && !G._ended) { G._ended = true; toast('Everyone has died. The island is quiet.', '🕊'); chron('The last villager died. The valley falls silent.', 'd1'); }
+  } catch (e) {
+    if (!failed++) { console.error(e); toast(`Something went wrong in the world (${e.message}). It keeps running; a save and reload may help.`, '🛠'); }
   }
-  requestAnimationFrame(frame);
 }
 setInterval(() => { if (G && started) mindsTick(); }, 1000);
 document.addEventListener('visibilitychange', () => { if (document.hidden && G && started) saveWorld(); });
 
 function begin() {
-  renderTerrain(); centerOnShrine(); resetPanels();
-  $('start').style.display = 'none'; started = true;
+  renderTerrain(); centerOnShrine(); resetPanels(); resetChrome(); ui.resetting = false; ui.sel = null; ui.follow = null;
+  $('start').style.display = 'none'; started = true; failed = 0;
   syncSpeeds(); setTab('vil'); initAI();
 }
 
@@ -60,10 +67,29 @@ $('contBtn').onclick = async () => {
 };
 hasSave().then(h => { if (h) $('contBtn').style.display = ''; });
 
+// Delete the save and go back to the start screen, without reloading the page (Options, Phase 9).
+ui.restart = async () => {
+  ui.resetting = true; started = false; ui.skip = null; $('skipbar').classList.remove('show');
+  await deleteSave();
+  $('contBtn').style.display = 'none'; $('start').style.display = ''; tagline();
+};
+
+// Lines under the title on the start screen, one after another.
+const TAGS = ['A living world, one prayer at a time.', 'Now with 100% more free will.', 'Contains: one shrine, two humans, zero instructions.',
+  'Results may vary. Prayers may go unanswered.', 'They will name the stars. They may name one after you.', 'Warning: villagers may develop opinions.',
+  'No villagers were harmed in the making of this world. Yet.', 'Berries not included. Actually, berries included.'];
+let tagI = 0, tagTimer = 0;
+function tagline() {
+  clearInterval(tagTimer); const e = $('tagline');
+  tagTimer = setInterval(() => { if ($('start').style.display === 'none') { clearInterval(tagTimer); return; }
+    e.classList.add('swap'); setTimeout(() => { tagI = (tagI + 1) % TAGS.length; e.textContent = TAGS[tagI]; e.classList.remove('swap'); }, 400); }, 3600);
+}
+tagline();
+
 // Debug and test hooks.
 window.__eden = {
   get G() { return G; }, step: stepSim, ui, ai, cam, storage, ACTIONS,
   begin, newWorld: () => { createWorld(); }, startConvo, sendToPerson, mindsTick, describe, worldRules, cleanPlan, fallbackPlan,
-  saveWorld, readSave, serialize, explore, nameLand, reachable, regionK,
+  saveWorld, readSave, serialize, explore, nameLand, reachable, regionK, fx: { poke, hop, fxCount },
 };
 requestAnimationFrame(frame);

@@ -6,7 +6,7 @@ Technology stops at the classical (ancient) era: no gunpowder, printing or engin
 
 **Status:** ✅ done · 🔨 in progress · ⬜ not started · ★ essential
 
-**Now working on:** nothing: all nine phases (0–8) are done. Next is whatever you want to add.
+**Now working on:** nothing: all ten phases (0–9) are done. Next is whatever you want to add.
 
 **How we work:** one full phase at a time, not step by step. Each phase ends with tests, 100-year runs, both builds
 and a log entry, and every report says what is still left (phases and steps).
@@ -24,6 +24,7 @@ and a log entry, and every report says what is still left (phases and steps).
 | 6 | AI architecture at scale | ✅ |
 | 7 | Following along (history, faith panel) | ✅ |
 | 8 | Open threads: couples, wood, thirst, speed | ✅ |
+| 9 | Play and feel: a livelier, funnier screen | ✅ |
 
 Each phase ends with a playable build, a test run and a short "what changed" note in the log at the bottom.
 
@@ -507,7 +508,52 @@ What was found and built:
 
 ---
 
+## Phase 9 – Play and feel ✅
+Asked for after Phase 8: restarting showed a pop-up in the corner of the viewer instead of a question, there was
+no way to play full screen, and the screen should be better, funnier and more animated.
+- ✅ 51. ★ Nothing on the page may stop the game: questions are asked in the page, one bad frame no longer stops it.
+- ✅ 52. Full screen, and the whole screen for the world.
+- ✅ 53. A livelier screen: start screen, top bar, panel, news.
+- ✅ 54. Big moments show in the world, and villagers react when you poke them.
+
+What was found and built:
+- **Questions in the page (51).** The viewer runs the page in a sandbox that refuses the browser's own question
+  boxes, so "Delete save and restart" only showed a notice in the corner and did nothing. Every question is now a
+  dialog inside the page (Esc or a click outside says no), and starting over goes back to the start screen without
+  reloading. Two more faults turned up: the night lighting used a name that did not exist (`INHUT`), so on the first
+  night after a hut was built the frame loop stopped for good and the world froze; and on narrow screens the world
+  was centred behind the lower panel. Both are fixed, and the frame loop now reports an error once and keeps going.
+  The canvas also checks its size every frame, for viewers that open the page before it has a size.
+- **Full screen (52).** A full-screen button (Shift+F). If the viewer refuses full screen, the panel is hidden
+  instead. The panel button (H) slides the panel away and gives the world the whole screen; the choice is
+  remembered.
+- **A livelier screen (53).** An animated start screen (drifting clouds, a breathing sun, two little villagers
+  walking past, butterflies, the title dropping in letter by letter, a changing joke line under it). The top bar
+  has a small sky that shows the sun or the moon moving with the hour, a season badge, the temperature in colour,
+  and a population counter that bumps and shows +1 or −1. Buttons squish when pressed; the speed in use glows.
+  The tabs have icons, a sliding marker and a little wiggle; their content fades in. The villager card has a
+  moving portrait, a face for their mood, and need bars that glide and pulse when low. The shrine has a candle
+  that flickers, and unanswered prayers glow. News comes as cards that slide in, stack up to four, carry the icon
+  and colour of their kind, and show how long they will stay; click one to send it away. Time skipping has a
+  striped progress bar. Rounded fonts (Fredoka and Nunito) where the viewer can load them.
+- **Moments in the world (54).** Hearts when two become partners, a burst and "Welcome!" at a birth, a small
+  ghost that drifts up when someone dies, a light bulb (and confetti for a first discovery) over a new idea, dust
+  and confetti when a building stands, a shake when disaster strikes. People in a bad way show a sign over their
+  head (thirsty, hungry, ill, worn out, lonely). Speech bubbles pop in. Click a villager to poke them: they hop and
+  say something that depends on how they are (asleep, a child, thirsty, poked too often…). Double-click follows
+  someone; zoom glides toward the pointer (wheel, + and −). All of this is drawing only: the seeded world is the
+  same as before (checked over 30 years), and it all stops for people who ask their system for less motion.
+- Tests: the restart check now answers the dialog in the page and makes sure no browser box appears; a new
+  browser check plays three years, runs a night with huts, hides and shows the panel and pokes a villager.
+
 ## Log
+- **2026-12-14** – Phase 9 done (steps 51–54 as one piece): play and feel. Questions are asked inside the page (the
+  viewer refuses browser pop-ups, so restarting did nothing), restarting goes back to the start screen, the world
+  no longer freezes on the first night after a hut is built, and on narrow screens it is no longer hidden behind
+  the panel. Full screen and a panel that slides away (H). A livelier screen throughout: animated start screen,
+  sun-and-moon clock, season badge, population counter, news cards, tab icons, a living portrait and gliding need
+  bars, a flickering candle. Hearts, births, ghosts, bulbs, confetti and dust in the world; villagers hop and
+  answer when poked. The simulation is unchanged. Tests: 120 unit tests and 14 browser checks pass on both builds.
 - **2026-12-14** – Phase 8 done (steps 47–50 as one piece): the four open threads. Seed 3 was not chance: single
   adults never courted while they carried no food, and its first generation was mostly sons; courtship now comes
   first, small villages lean toward the sex that is short, and the only possible mother rarely dies in childbirth.

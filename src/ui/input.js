@@ -3,8 +3,10 @@ import { W, H, TS, clamp } from '../core/util.js';
 import { DAY, YEAR, fmtT } from '../core/time.js';
 import { G, ui, personById, chron } from '../state.js';
 import { stepSim } from '../sim/world.js';
-import { cv, cam, view, sideWidth } from '../render/scene.js';
+import { cv, cam, view, sideWidth, sideHeight } from '../render/scene.js';
+import { poke } from '../render/fx.js';
 import { $, toast } from './dom.js';
+import { togglePanel, toggleFull } from './chrome.js';
 import { selectP } from './panels.js';
 import { saveWorld } from './save.js';
 import { toggleMap, closeMap } from './world-panel.js';
@@ -18,17 +20,27 @@ cv.addEventListener('pointermove', e => {
   if (drag.moved) { cam.x = drag.cx - dx / cam.z; cam.y = drag.cy - dy / cam.z; }
 });
 cv.addEventListener('pointerup', e => { cv.classList.remove('drag'); if (drag && !drag.moved) clickWorld(e.clientX, e.clientY); drag = null; });
-cv.addEventListener('wheel', e => { e.preventDefault(); const f = e.deltaY < 0 ? 1.12 : 1 / 1.12; cam.z = clamp(cam.z * f, .45, 3.2); }, { passive: false });
+// Zoom glides toward its target, keeping the spot under the pointer where it is (Phase 9).
+const zoom = { to: null, sx: 0, sy: 0 };
+cv.addEventListener('wheel', e => { e.preventDefault(); const f = e.deltaY < 0 ? 1.15 : 1 / 1.15; zoom.to = clamp((zoom.to ?? cam.z) * f, .45, 3.2); zoom.sx = e.clientX; zoom.sy = e.clientY; }, { passive: false });
+cv.addEventListener('dblclick', e => { const p = personAt(e.clientX, e.clientY); if (p) { ui.follow = p.id; zoom.to = Math.max(cam.z, 2); zoom.sx = (view.CW - sideWidth()) / 2; zoom.sy = (view.CH - sideHeight()) / 2; } });
 
-function clickWorld(sx, sy) {
-  const sideW = sideWidth();
-  const wx = (sx - (view.CW - sideW) / 2) / cam.z + cam.x, wy = (sy - view.CH / 2) / cam.z + cam.y;
+const toWorld = (sx, sy) => [(sx - (view.CW - sideWidth()) / 2) / cam.z + cam.x, (sy - (view.CH - sideHeight()) / 2) / cam.z + cam.y];
+function personAt(sx, sy) {
+  const [wx, wy] = toWorld(sx, sy);
   let best = null, bd = 28 * 28;
-  for (const p of G.people) { const d = (p.x * TS - wx) ** 2 + (p.y * TS - 18 - wy) ** 2; if (d < bd) { bd = d; best = p; } }
-  if (best) selectP(best.id); else ui.sel = null;
+  for (const p of G.people) { if (p.inside) continue; const d = (p.x * TS - wx) ** 2 + (p.y * TS - 18 - wy) ** 2; if (d < bd) { bd = d; best = p; } }
+  return best;
 }
+function clickWorld(sx, sy) { const p = personAt(sx, sy); if (p) { selectP(p.id); poke(p); } else ui.sel = null; }
 
 export function updateCamera(dt) {
+  if (zoom.to != null) {
+    const [wx, wy] = toWorld(zoom.sx, zoom.sy), z0 = cam.z;
+    cam.z += (zoom.to - cam.z) * Math.min(1, dt * 12);
+    if (Math.abs(cam.z - zoom.to) < .002) { cam.z = zoom.to; zoom.to = null; }
+    if (!ui.follow && cam.z !== z0) { const [wx2, wy2] = toWorld(zoom.sx, zoom.sy); cam.x += wx - wx2; cam.y += wy - wy2; }
+  }
   if (ui.follow) {
     const p = personById(ui.follow);
     if (p) { cam.x += (p.x * TS - cam.x) * Math.min(1, dt * 4); cam.y += (p.y * TS - 18 - cam.y) * Math.min(1, dt * 4); } else ui.follow = null;
@@ -43,6 +55,10 @@ addEventListener('keydown', e => {
   else if (e.key === 'm' || e.key === 'M') toggleMap();
   else if (e.key === 'Escape') { if (ui.map) closeMap(); ui.sel = null; ui.follow = null; }
   else if (e.key === 'f' && ui.sel) ui.follow = ui.follow ? null : ui.sel;
+  else if (e.key === 'h' || e.key === 'H') togglePanel();
+  else if (e.key === 'F') toggleFull();
+  else if (e.key === '+' || e.key === '=') { zoom.to = clamp((zoom.to ?? cam.z) * 1.25, .45, 3.2); zoom.sx = (view.CW - sideWidth()) / 2; zoom.sy = (view.CH - sideHeight()) / 2; }
+  else if (e.key === '-') { zoom.to = clamp((zoom.to ?? cam.z) / 1.25, .45, 3.2); zoom.sx = (view.CW - sideWidth()) / 2; zoom.sy = (view.CH - sideHeight()) / 2; }
   const m = 14 / cam.z;
   if (e.key === 'ArrowLeft' || e.key === 'a') { cam.x -= m; ui.follow = null; }
   if (e.key === 'ArrowRight' || e.key === 'd') { cam.x += m; ui.follow = null; }

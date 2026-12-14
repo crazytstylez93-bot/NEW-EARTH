@@ -19,7 +19,9 @@ import { actLabel } from '../sim/actions.js';
 import { ai, initAI } from '../ai/client.js';
 import { startConvo, endConvo, sendToPerson } from '../ai/shrine.js';
 import { storage, deleteSave } from '../persist/storage.js';
-import { $, toast } from './dom.js';
+import { $, toast, ask } from './dom.js';
+import { TS as TS_ } from '../core/util.js';
+import { drawPerson } from '../render/sprites.js';
 import { saveWorld } from './save.js';
 import { renderSociety, villagerSociety } from './society-panel.js';
 import { renderFaith, villagerFaith, drawHolyMap } from './faith-panel.js';
@@ -48,29 +50,36 @@ export function selectP(id){ui.sel=id;setTab('vil');panel.force=true}
 export function resetPanels(){lastHtml={};panel.force=true}
 
 export const panel={force:true};let lastUI=0;export let lastHtml={};
-export function setTab(t){ui.tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));panel.force=true;lastHtml={};if(t==='opt')renderOptions()}
+export function setTab(t){const tb=$('tabBody');if(ui.tab!==t&&tb){tb.classList.remove('enter');void tb.offsetWidth;tb.classList.add('enter')}ui.tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));panel.force=true;lastHtml={};if(t==='opt')renderOptions()}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
 const bar=(v,col)=>`<div class="bar"><i style="width:${clamp(v,0,100)}%;background:${col}"></i></div>`;
 export function actText(p){if(p.asleep)return'Sleeping';if(p.held)return'Speaking with The Lord';const a=p.cur;if(!a)return'Thinking';return actLabel(a)}
+// The villager card (Phase 9): a living portrait and need bars that glide, kept between updates so they can move;
+// the rest of the card is redrawn only when it changes.
+const NEEDS=[['food','Food','#e0a040','🍎'],['thirst','Water','#4aa8e8','💧'],['energy','Energy','#9a7be0','⚡'],['social','Company','#e87aa8','💬'],['health','Health','#6fcf7a','❤️'],['mood','Mood','#f2b84b','✨']];
+const moodFace=p=>p.asleep?'😴':p.ill?'🤒':p.held?'🙏':p.mood>75?'😄':p.mood>50?'🙂':p.mood>28?'😐':'😢';
+function needVal(p,k){return k==='health'?p.health:k==='mood'?p.mood:p.needs[k]}
 function renderVillager(){
   const p=personById(ui.sel);const e=$('tabBody');
-  if(!p){const h='<p class="note">Click a villager on the map, or open the People tab.</p><p class="note">Each one has needs, memories and opinions, and decides for themselves what to do.</p>';if(lastHtml.vil!==h){e.innerHTML=h;lastHtml.vil=h}return}
-  const a=ageY(p),n=p.needs,T=G.T;const part=personById(p.partner);
+  if(!p){const h='<div class="vhead"><div class="vpic" style="display:grid;place-items:center;font-size:38px">👆</div><div><div class="vname">Pick someone</div><div class="note">Click a villager on the map (they may jump), or open the People tab.</div></div></div><p class="note">Each one has needs, memories and opinions, and decides for themselves what to do. Double-click to follow one around.</p>';if(lastHtml.vil!==h){e.innerHTML=h;lastHtml.vil=h;e.dataset.vp=''}return}
+  if(e.dataset.vp!==String(p.id)||!e.querySelector('#vRest')){
+    e.dataset.vp=String(p.id);lastHtml.vil=null;
+    e.innerHTML=`<div class="vhead"><canvas class="vpic" id="vpic" width="168" height="168" aria-hidden="true"></canvas><div style="min-width:0;flex:1"><div class="vname"><span id="vName"></span> <span class="mood" id="vMood"></span></div><div class="note" id="vWho"></div><span class="vact" id="vAct"></span><div class="vbtns"><button data-act="follow" id="vFollow">Follow</button><button data-act="call">🕯 Call</button></div></div></div>
+    <div class="mem" id="vThought" style="margin-top:8px"></div><div class="note" id="vMind" style="margin-top:4px"></div>
+    <div class="sec">Needs</div><div class="needs">${NEEDS.map(([k,l,c,ic])=>`<div><div class="lbl"><span>${ic} ${l}</span><span id="vn_${k}"></span></div><div class="bar" id="vb_${k}"><i style="width:0%;background-color:${c}"></i></div></div>`).join('')}</div><div id="vRest"></div>`;
+  }
+  const a=ageY(p),T=G.T;
+  const st=[];if(p.ill)st.push('ill with '+ILLNESSES[p.ill.kind].name);else if(T<p.sickUntil)st.push('sick');if(p.injury)st.push('hurt');if(T<p.angryUntil)st.push('angry');if(T<p.dreadUntil)st.push('nightmares');if(p.curse)st.push('cursed');if(p.frail)st.push('frail');if(p.preg)st.push('pregnant');
+  const set=(id,v)=>{const x=$(id);if(x&&x.textContent!==v)x.textContent=v};
+  set('vName',p.name);set('vMood',moodFace(p));set('vWho',`${p.sex==='f'?'woman':'man'}${a<16?' (child)':''}, age ${a}`);
+  set('vAct',actText(p)+(st.length?' · '+st.join(', '):''));set('vFollow',ui.follow===p.id?'Unfollow':'👁 Follow');
+  set('vThought',p.thought?`“${p.thought}”`:'');$('vThought').style.fontStyle='italic';
+  set('vMind',`Mind: ${{key:'key mind',aware:'aware',routine:'routine'}[p.tier||'routine']}${p.tierWhy&&p.tier!=='routine'?' · '+p.tierWhy:''}${p.tier==='routine'?' · follows the rules (AI goes to the people who matter most now)':''}`);
+  for(const[k]of NEEDS){const v=clamp(needVal(p,k),0,100),b=$('vb_'+k);set('vn_'+k,String(Math.round(v)));if(b){const w=v.toFixed(0)+'%';if(b.firstChild.style.width!==w)b.firstChild.style.width=w;b.classList.toggle('low',v<20)}}
+  const part=personById(p.partner);
   const fr=Object.entries(p.rel).map(([k,v])=>[personById(+k),v]).filter(([q])=>q).sort((x,y)=>y[1]-x[1]);
   const pl=q=>`<span class="link" data-sel="${q.id}">${esc(q.name)}</span>`;
-  const st=[];if(p.ill)st.push('ill with '+ILLNESSES[p.ill.kind].name);else if(T<p.sickUntil)st.push('sick');if(p.injury)st.push('hurt');if(T<p.angryUntil)st.push('angry');if(T<p.dreadUntil)st.push('nightmares');if(p.curse)st.push('cursed');if(p.frail)st.push('frail');if(p.preg)st.push('pregnant');
-  let h=`<div style="display:flex;justify-content:space-between;align-items:center"><div><b style="font-size:17px">${esc(p.name)}</b> <span class="note">${p.sex==='f'?'woman':'man'}${a<16?' (child)':''}, age ${a}</span></div><div><button data-act="follow">${ui.follow===p.id?'Unfollow':'Follow'}</button> <button data-act="call">Call</button></div></div>
-  <div class="note" style="margin-top:4px">${esc(actText(p))}${st.length?' · '+st.join(', '):''}</div>
-  ${p.thought?`<div class="mem" style="margin-top:6px"><i>“${esc(p.thought)}”</i></div>`:''}
-  <div class="note" style="margin-top:4px">Mind: <b>${{key:'key mind',aware:'aware',routine:'routine'}[p.tier||'routine']}</b>${p.tierWhy&&p.tier!=='routine'?' · '+esc(p.tierWhy):''}${p.tier==='routine'?' · follows the rules (AI goes to the people who matter most now)':''}</div>
-  <div class="sec">Needs</div>
-  <div class="lbl"><span>Food</span><span>${Math.round(n.food)}</span></div>${bar(n.food,'#e0a040')}
-  <div class="lbl"><span>Water</span><span>${Math.round(n.thirst)}</span></div>${bar(n.thirst,'#4aa8e8')}
-  <div class="lbl"><span>Energy</span><span>${Math.round(n.energy)}</span></div>${bar(n.energy,'#9a7be0')}
-  <div class="lbl"><span>Company</span><span>${Math.round(n.social)}</span></div>${bar(n.social,'#e87aa8')}
-  <div class="lbl"><span>Health</span><span>${Math.round(p.health)}</span></div>${bar(p.health,'#6fcf7a')}
-  <div class="lbl"><span>Mood</span><span>${Math.round(p.mood)}</span></div>${bar(p.mood,'#f2b84b')}
-  <div class="sec">Family</div><div class="mem">Partner: ${part?pl(part):'none'}<br>Children: ${p.kids.map(personById).filter(Boolean).map(pl).join(', ')||'none'}<br>Parents: ${p.parents.map(personById).filter(Boolean).map(pl).join(', ')||'—'}</div>
+  const h=`  <div class="sec">Family</div><div class="mem">Partner: ${part?pl(part):'none'}<br>Children: ${p.kids.map(personById).filter(Boolean).map(pl).join(', ')||'none'}<br>Parents: ${p.parents.map(personById).filter(Boolean).map(pl).join(', ')||'—'}</div>
   ${villagerSociety(p)}
   ${villagerFaith(p)}
   <div class="sec">Carrying</div><div>${Object.entries(p.inv).map(([k,v])=>`<span class="tag">${esc(k)} ${v}</span>`).join('')||'<span class="note">nothing</span>'}</div>
@@ -83,7 +92,13 @@ function renderVillager(){
   ${p.beliefs.length?`<div class="sec">What they believe about the Voice</div>${p.beliefs.slice(-3).map(b=>`<div class="mem">${esc(b)}</div>`).join('')}`:''}
   ${(p.past||[]).length?`<div class="sec">Life so far</div>${p.past.slice(-6).reverse().map(x=>`<div class="mem">${esc(x.text)}${x.lesson?`<br><span class="note">Learned: ${esc(x.lesson)}</span>`:''}</div>`).join('')}`:''}
   <div class="sec">Memories</div>${p.mem.slice(-7).reverse().map(m=>`<div class="mem"${(m.imp||0)>=7?' style="border-left:2px solid var(--acc)"':''}>${esc(memText(m))}</div>`).join('')||'<div class="note">—</div>'}`;
-  if(lastHtml.vil!==h){e.innerHTML=h;lastHtml.vil=h}
+  if(lastHtml.vil!==h){$('vRest').innerHTML=h;lastHtml.vil=h}
+}
+// The portrait moves every frame (called from main.js).
+export function drawPortrait(tm){
+  if(ui.tab!=='vil')return;const c=$('vpic');if(!c)return;const p=personById(ui.sel);if(!p)return;
+  const x=c.getContext('2d'),k=2.7;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);
+  x.setTransform(k,0,0,k,c.width/2-p.x*TS_*k,c.height*.9-p.y*TS_*k);drawPerson(x,p,tm,false);x.setTransform(1,0,0,1,0,0);
 }
 let pplFilter='';
 function renderPeople(){
@@ -201,7 +216,7 @@ export function renderOptions(){
   e.querySelectorAll('[data-o]').forEach(i=>i.oninput=()=>{const k=i.dataset.o;if(i.type==='checkbox')G.set[k]=i.checked;else if(k==='aiBudgetI'){G.set.aiBudget=BUDGETS[+i.value];$('o_aiBudgetI').textContent=G.set.aiBudget+'/min'}else{G.set[k]=+i.value;const lab=$('o_'+k);if(lab)lab.textContent=k==='fert'?i.value+'×':k==='keyMinds'?i.value:i.value+'h';if(k==='keyMinds')assignTiers()}if(k==='ai'&&G.set.ai&&!ai.sample)initAI()});
   e.querySelectorAll('[data-mute]').forEach(i=>i.onchange=()=>{const k=i.dataset.mute,m=(G.set.mute||[]).filter(x=>x!==k);if(!i.checked)m.push(k);G.set.mute=m});
   $('saveNow').onclick=async()=>{const ok=await saveWorld();toast(ok?'World saved.':'Could not save the world.');const i=$('saveInfo');if(i)i.textContent=ok?'saved in '+storage.backend:''};
-  $('resetW').onclick=async()=>{if(confirm('Delete the saved world and start over?')){ui.resetting=true;await deleteSave();location.reload()}};
+  $('resetW').onclick=async()=>{if(await ask({title:'Start over?',text:'The saved world and everyone in it will be gone for good. A new valley waits.',ok:'Delete and restart',cancel:'Keep my world',danger:true,icon:'🌋'})&&ui.restart)ui.restart()};
 }
 chartHover($('tabBody'));
 $('tabBody').addEventListener('pointerdown',e=>{
@@ -240,7 +255,7 @@ $('cvForm').onsubmit=e=>{e.preventDefault();const v=$('cvIn').value;if(!v.trim()
 $('cvEnd').onclick=()=>endConvo();
 export function uiTick(now){
   if(now-lastUI<250&&!panel.force)return;lastUI=now;panel.force=false;
-  $('clk').textContent=`Year ${yearOf(G.T)} · ${SEASONS[seasonIdx(G.T)]} ${doyOf(G.T)%9+1}/9`;$('clk2').textContent=`${String(hourOf(G.T)).padStart(2,'0')}:${String(Math.floor(G.T%60)).padStart(2,'0')}`;$('pop').textContent=`Pop ${G.people.length} · ${Math.round(temperature(G.T))}°C`;
+  $('clk').textContent=`Year ${yearOf(G.T)} · ${SEASONS[seasonIdx(G.T)]} ${doyOf(G.T)%9+1}/9`;$('clk2').textContent=`${String(hourOf(G.T)).padStart(2,'0')}:${String(Math.floor(G.T%60)).padStart(2,'0')}`;
   renderShrine();if(G.convo)renderConvo();
   if(ui.tab==='opt'){const u=$('aiUse');if(u){const h=aiUseText();if(u.innerHTML!==h)u.innerHTML=h}}
   if(ui.tab==='vil')renderVillager();else if(ui.tab==='ppl')renderPeople();else if(ui.tab==='vg')renderVillage();else if(ui.tab==='chr')renderChron();else if(ui.tab==='tree')renderTree();else if(ui.tab==='soc'){const h=renderSociety();if(lastHtml.soc!==h){$('tabBody').innerHTML=h;lastHtml.soc=h}}else if(ui.tab==='fth'){const h=renderFaith();if(lastHtml.fth!==h){$('tabBody').innerHTML=h;lastHtml.fth=h;drawHolyMap()}}else if(ui.tab==='his'){const h=renderHistory();if(lastHtml.his!==h){$('tabBody').innerHTML=h;lastHtml.his=h}}else if(ui.tab==='wld'){const h=renderWorld();if(lastHtml.wld!==h){$('tabBody').innerHTML=h;lastHtml.wld=h}drawMini()}

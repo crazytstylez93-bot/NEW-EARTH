@@ -79,7 +79,7 @@ node tests/e2e.mjs && node tests/e2e.mjs ../release/index.html
 
 ## Phases and what each one built
 
-All nine phases are done ✅.
+All ten phases are done ✅.
 
 ### Phase 0: Foundation (steps 0.1–0.8)
 - Committed the original single-file v2 game in `legacy/`. Its baseline: 10 people after 21 years.
@@ -222,9 +222,19 @@ All nine phases are done ✅.
   sites nobody can reach are given up.
 - **Speed:** about 1.8× faster at 800+ people (98 s → 55 s per game year).
 
-## Results at the end (2026-12-14, after Phase 8)
+### Phase 9: Play and feel (steps 51–54)
+- **Questions in the page:** the viewer refuses browser pop-ups, so restarting did nothing; questions are now a
+  dialog in the page, and restarting goes back to the start screen. Fixed on the way: the world froze for good on
+  the first night after a hut stood, and on narrow screens the world sat behind the panel.
+- **Full screen** (Shift+F, or the panel is hidden if the viewer refuses) and **H** to slide the panel away.
+- **A livelier screen:** animated start screen, sun-and-moon clock, season badge, population counter, news cards,
+  tab icons, a living portrait with gliding need bars, a flickering shrine candle.
+- **Moments in the world:** hearts, births, ghosts, bulbs, confetti, dust, a shake for disasters; signs over people
+  in trouble; poke a villager and they hop and answer. Drawing only: the seeded world is unchanged.
 
-- **Tests:** 120 unit tests and 13 browser checks pass on both builds.
+## Results at the end (2026-12-14, after Phase 9)
+
+- **Tests:** 120 unit tests and 14 browser checks pass on both builds.
 - **100-year runs** (five seeds, with the stand-in Lord answering every 4 days):
   - every village survives with 233–300 people (seed 3: 233, was 51)
   - no thirst deaths (11 before), 2 cold deaths (7 before)
@@ -240,4 +250,4 @@ All nine phases are done ✅.
 
 - **Wood in the sheds** is low at the end of each winter in villages of 250+ (the forest itself stays full).
   The five 100-year runs had 2 deaths from cold in all; it is the thing to watch.
-- **Ideas for later:** none planned yet. Anything new would become Phase 9 in `ROADMAP.md`.
+- **Ideas for later:** none planned yet. Anything new would become Phase 10 in `ROADMAP.md`.
