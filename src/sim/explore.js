@@ -194,8 +194,13 @@ function advance(pt) {
   hardships(pt, reg); if (pt.state === 'done') return;
   const rad = reg.biome === 'mountains' || reg.biome === 'hills' ? 2 : 1;
   const [x, y] = unkey(k);
-  for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) { const n = regionK(key(x + dx, y + dy)); if (n) pt.seen[n.k] = 1; }
-  if (reg.land && reg.res.length) for (const res of reg.res) if (!pt.found.some(f => f.k === k && f.res === res) && !(W_.found[k] || []).includes(res)) pt.found.push({ res, k });
+  const spot = (n, res) => { if (!pt.found.some(f => f.k === n.k && f.res === res) && !(W_.found[n.k] || []).includes(res)) pt.found.push({ res, k: n.k }); };
+  for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) {
+    const n = regionK(key(x + dx, y + dy)); if (!n) continue;
+    pt.seen[n.k] = 1;
+    // Ore is found where they land, and sometimes spotted in the land they can see from there.
+    if (n.land && n.res.length && (n === reg ? reg.land : rnd() < .25)) for (const res of n.res) spot(n, res);
+  }
   if (pt.step >= pt.path.length - 1) arrive(pt);
   else pt.nextT += stepDays(pt, pt.step) * DAY;
 }
@@ -363,16 +368,17 @@ export function planVoyages() {
   const proj = G.society && G.society.project && PROJECTS[G.society.project.k] || {}, push = proj.explore || 1;
   if (away >= (BOATS[boat].deep ? 2 : 1)) return;
   // Trade with a colony.
-  const tradeTo = W_.settlements.find(s => !s.gone && s.rel > -30 && G.T - (s.lastTrade || s.founded) > YEAR);
-  if (tradeTo && rnd() < .03 * push) { const b = idleBoat(2); const crew = b && explorers(Math.min(4, BOATS[b.boat].crew)); if (b && crew.length >= 2 && macroPath(EDEN, tradeTo.k, b.boat, W_.routes)) return loadTrade(newParty('trade', b, crew, tradeTo.k, { to: tradeTo.id, toName: tradeTo.name }), tradeTo); }
+  const tradeTo = W_.settlements.find(s => !s.gone && s.rel > -30 && G.T - (s.lastTrade || s.founded) > YEAR && !W_.parties.some(pt => pt.to === s.id));
+  if (tradeTo && rnd() < .03 * push) { const b = idleBoat(2); const crew = b && explorers(Math.min(4, BOATS[b.boat].crew)); if (b && crew.length >= 2 && macroPath(EDEN, tradeTo.k, b.boat, W_.routes)) return tradeTo.lastTrade = G.T, loadTrade(newParty('trade', b, crew, tradeTo.k, { to: tradeTo.id, toName: tradeTo.name }), tradeTo); }
   // Fetch ore the village needs.
   const ore = oreTarget(boat);
   if (ore && rnd() < .02 * push) { const b = idleBoat(3); const crew = b && explorers(Math.min(BOATS[b.boat].crew, 5)); if (crew && crew.length >= 3) return newParty('ore', b, crew, ore.k, { res: ore.res }); }
   // Found a colony when the village is crowded.
   const homeless = G.people.filter(p => age(p) >= ADULT && !p.home).length;
-  if ((G.people.length > 80 || (G.people.length > 40 && homeless >= 3)) && rnd() < .006 * push) {
+  // One new colony every few years at most: a crowded village sends its young families out.
+  if ((G.people.length > 80 || (G.people.length > 40 && homeless >= 3)) && G.T - (W_.lastColony || -1e12) > 3 * YEAR && rnd() < .006 * push) {
     const b = idleBoat(6); const site = b && colonySite(b.boat, BOATS[b.boat].crew);
-    if (site) { const crew = settlers(BOATS[b.boat].crew, null, 0); if (crew.filter(p => age(p) >= ADULT).length >= 4) return newParty('colony', b, crew, site); }
+    if (site) { const crew = settlers(BOATS[b.boat].crew, null, 0); if (crew.filter(p => age(p) >= ADULT).length >= 4) { W_.lastColony = G.T; return newParty('colony', b, crew, site); } }
   }
   // Go and see what lies beyond.
   const L = G.people.filter(p => age(p) >= ADULT);
@@ -392,7 +398,7 @@ export function sectExodus() {
     const site = colonySite(b.boat, BOATS[b.boat].crew); if (!site) return;
     const lead = personById(r.high) || fs[0];
     const crew = settlers(BOATS[b.boat].crew, lead, r.id); if (crew.filter(p => age(p) >= ADULT).length < 4) return;
-    r.left = G.T; newParty('colony', b, crew, site, { religion: r.id });
+    r.left = G.T; Wd().lastColony = G.T; newParty('colony', b, crew, site, { religion: r.id });
     chron(`${the(r)[0].toUpperCase() + the(r).slice(1)} will leave Eden to live by their own teaching beyond the sea.`, 'pk');
     return;
   }
