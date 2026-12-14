@@ -19,12 +19,12 @@ function world(seed = 7) { seedRandom(seed); createWorld(); G.T = 20 * YEAR + 3 
 const adult = (know = START_KNOWLEDGE, extra = {}) => mkPerson(Object.assign({ name: 'P' + G.nextId, sex: G.nextId % 2 ? 'm' : 'f', born: G.T - 30 * YEAR, x: G.shrinePos.x + .5, y: G.shrinePos.y + 3.5, know: know.slice() }, extra));
 const onlyThese = (...ps) => { G.people = ps; G.pmap = new Map(ps.map(p => [p.id, p])); refreshTech(); };
 
-test('the tree: prerequisites exist and come no later, no cycles, nothing past the Classical era', () => {
-  const FX = new Set(['speed', 'yield', 'teach', 'warm', 'spoil', 'illness', 'soil', 'forest', 'herds', 'preach', 'life', 'hutWood', 'irrigation', 'written']);
-  assert.equal(ERAS.length, 5);
+test('the tree: prerequisites exist and come no later, no cycles, nothing past the Starfaring era (Phase 17)', () => {
+  const FX = new Set(['speed', 'yield', 'teach', 'warm', 'spoil', 'illness', 'soil', 'forest', 'herds', 'preach', 'life', 'hutWood', 'irrigation', 'written', 'power', 'oraCost']);
+  assert.equal(ERAS.length, 9);
   assert.ok(Object.keys(KNOWLEDGE).length >= 50);
   for (const [k, d] of Object.entries(KNOWLEDGE)) {
-    assert.ok(d.era >= 0 && d.era <= 4, k);
+    assert.ok(d.era >= 0 && d.era <= 8, k);
     for (const q of d.prereq) { assert.ok(KNOWLEDGE[q], `${k} needs unknown ${q}`); assert.ok(KNOWLEDGE[q].era <= d.era, `${k} before ${q}`); }
     if (d.observe) assert.ok(OBSERVE[d.observe[0]], `${k} observes ${d.observe[0]}`);
     for (const kind of Object.keys(d.fx || {})) assert.ok(FX.has(kind), `${k}: effect ${kind}`);

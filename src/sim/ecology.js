@@ -13,9 +13,9 @@ import { ter, walk, free, T_GRASS } from '../world/terrain.js';
 import { byType, addObj, keepsWaysOpen } from '../world/objects.js';
 import { villageFx } from './tech.js';
 
-export const CARRY = { deer: 16 * K * K, rabbit: 22 * K * K };   // how many the land can feed
-const BREED = { deer: .03, rabbit: .06 };               // chance per pair per day in the breeding seasons
-const MEAT = { deer: 4, rabbit: 2 };
+export const CARRY = { deer: 16 * K * K, rabbit: 22 * K * K, shellback: 5 * K * K, stalker: 2 * K * K };   // how many the land can feed
+const BREED = { deer: .03, rabbit: .06, shellback: .012, stalker: .01 };   // chance per pair per day in the breeding seasons
+const MEAT = { deer: 4, rabbit: 2, shellback: 10, stalker: 5 };
 
 export function addAnimal(kind, x, y) {
   const a = { id: G.nextId++, kind, x: x + .5, y: y + .5, meat: MEAT[kind], flee: 0, fx: 0, fy: 0, dir: rnd() * 6.28 };
@@ -93,4 +93,4 @@ export function steerAnimal(an) {
   if (dx * dx + dy * dy > 15 * 15 && rnd() < .3) an.dir = Math.atan2(dy, dx) + rr(-.5, .5);
 }
 
-export const animalCounts = () => { const c = { deer: 0, rabbit: 0 }; for (const a of G.animals) c[a.kind] = (c[a.kind] || 0) + 1; return c; };
+export const animalCounts = () => { const c = { deer: 0, rabbit: 0, shellback: 0, stalker: 0 }; for (const a of G.animals) c[a.kind] = (c[a.kind] || 0) + 1; return c; };

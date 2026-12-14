@@ -26,7 +26,7 @@ test('buildings, recipes and gathering need real knowledge and real items', () =
     for (const m in { ...r.in, ...r.out }) assert.ok(ITEMS[m], `recipe ${k} uses unknown item ${m}`);
   }
   for (const [k, req] of Object.entries(GATHER_KNOW)) { assert.ok(allKnow(req), `gather ${k}`); assert.ok(k in GATHER, `no gather source for ${k}`); }
-  assert.deepEqual(FOOD, ['cooked', 'meat', 'fish', 'berries', 'fruit', 'crop', 'smoked', 'dried', 'salted']);
+  assert.deepEqual(FOOD, ['cooked', 'meat', 'fish', 'berries', 'fruit', 'roots', 'crop', 'smoked', 'dried', 'salted']);
   // Every food spoils at some rate, and preserved food keeps far longer than raw.
   for (const k of FOOD) assert.ok(ITEMS[k].spoil > 0, `${k} has no spoil rate`);
   for (const [how, m] of Object.entries(PRESERVE)) {

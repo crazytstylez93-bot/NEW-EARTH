@@ -6,6 +6,7 @@ import { G, ui, age, ageY, personById, memText } from '../state.js';
 import { BUILDINGS } from '../data/registry.js';
 import { KNOWLEDGE, ERAS } from '../data/knowledge.js';
 import { techStatus, eraReached, eraIndex } from '../sim/research.js';
+import { earthWord } from '../sim/earth.js';
 import { fxText } from '../sim/tech.js';
 import { villageKnows } from '../sim/tech.js';
 import { liveCamps, campTitle, bestBoat } from '../sim/explore.js';
@@ -211,6 +212,7 @@ function renderTree(){
   const n=s=>all.filter(([,t])=>t.s===s).length;
   const ei=eraIndex();
   const head=`<div class="ev">Era reached: <b>${eraReached()}</b>${ei.first>ei.e?` <span class="note">(first steps into the ${ERAS[ei.first]})</span>`:''} · known <b>${n('known')}</b> of ${all.length} · within reach ${n('reach')} · lost ${n('lost')} · rumoured ${n('rumour')}</div>
+  <div class="ev">Memory of Earth: <b>${earthWord()}</b>${G.earthBooks&&Object.keys(G.earthBooks).length?` · written down: ${Object.keys(G.earthBooks).map(k=>esc(KNOWLEDGE[k].name)).join(', ')}`:''}</div>
   <div class="note">${Object.values(TS).map(([w,c])=>`<span style="color:${c}">●</span> ${w}`).join(' &nbsp;')}. Tap one for details.</div>`;
   const det=ui.tech&&KNOWLEDGE[ui.tech]?techDetail(ui.tech):'';
   const eras=ERAS.map((name,i)=>{

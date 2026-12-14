@@ -22,6 +22,7 @@ import { PROJECTS } from '../data/society.js';
 import { planGrowth, bestHomeFor } from './growth.js';
 import { treeCap } from './ecology.js';
 import { fuelCap } from './power.js';
+import { safeRoots } from './codex.js';
 
 const ADULT = 16, OLD = 65;
 const WOOD_PER_FIRE_WINTER = 30;   // a fire burns about 3 wood a day; winter lasts 9 days
@@ -41,13 +42,13 @@ export const JOBS = {
   priest: { label: 'priest', requires: [], skill: 'lore', faith: .5, why: 'to call ORA at the terminal and speak of ORA to the others' },
   crafter: { label: 'crafter', requires: ['pottery'], skill: 'craft', trait: 'curious', why: 'to make clay jars that keep the food in the sheds' },
   // Phase 15: someone has to keep ORA's reactor fed.
-  tender: { label: 'reactor tender', requires: [], why: 'to cut biomass and feed the reactor that powers ORA and the lights' },
+  tender: { label: 'reactor tender', requires: [], trust: true, why: 'to cut biomass and feed the reactor that powers ORA and the lights' },
 };
 // Which trait makes someone suited to a job (on top of skill).
 const TRAIT = { hunter: 'brave', builder: 'brave', healer: 'kind', crafter: 'curious', keeper: 'curious', priest: null };
-const canDo = (p, job) => {
+export const canDo = (p, job) => {
   const j = JOBS[job];
-  return knowsAll(p, j.requires) && (!j.anyOf || j.anyOf.some(k => p.know.includes(k))) && (!j.faith || p.faith >= j.faith);
+  return knowsAll(p, j.requires) && (!j.anyOf || j.anyOf.some(k => p.know.includes(k))) && (!j.faith || p.faith >= j.faith) && !(j.trust && p.faction === 'free' && !(G.power && G.power.brown));   // the Free tend only in a brownout (Phase 18)
 };
 
 const someoneCanBuild = kind => G.people.some(p => age(p) >= ADULT && canBuild(p, kind));
@@ -253,7 +254,7 @@ export function jobPlan(p) {
       return foodCount(p) > 6 ? deposit.length ? deposit : null : null;
     }
     case 'tender': return inv(p, 'biomass') >= 6 ? [{ a: 'fuel_reactor' }] : [{ a: 'gather', what: 'biomass', n: 8 }, { a: 'fuel_reactor' }];
-    case 'forager': return [pick([{ a: 'gather', what: 'fruit', n: 6 }, { a: 'gather', what: 'berries', n: 8 }]), ...deposit];
+    case 'forager': return [pick([{ a: 'gather', what: 'fruit', n: 6 }, { a: 'gather', what: 'berries', n: 8 }, ...(safeRoots() ? [{ a: 'gather', what: 'roots', n: 6 }] : [])]), ...deposit];
     case 'fisher': return [{ a: 'fish' }, { a: 'fish' }, ...deposit];
     case 'hunter':
       if (!inv(p, 'spear')) return inv(p, 'wood') >= 2 && inv(p, 'stone') >= 1 ? [{ a: 'craft', what: 'spear' }] : [{ a: 'gather', what: 'wood', n: 2 }, { a: 'gather', what: 'stone', n: 1 }, { a: 'craft', what: 'spear' }];

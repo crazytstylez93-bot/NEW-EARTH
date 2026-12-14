@@ -16,6 +16,7 @@ import { runAct } from './actions.js';
 import { endConvo } from '../ai/shrine.js';
 import { cut } from './tech.js';
 import { rulePlans } from './work.js';
+import { safeRoots } from './codex.js';
 import { homeLevel } from './growth.js';
 import { PROJECTS } from '../data/society.js';
 
@@ -61,7 +62,9 @@ export function prayerText(p) {
 // Who to court: someone free to marry, the one you are fondest of rather than whoever happens to be nearest,
 // so that liking can grow into a bond instead of being spread thin over everyone who walks past.
 export function courtPlan(p) {
-  const all = G.people.filter(q => q !== p && age(q) >= 16 && q.sex !== p.sex && !q.partner && kinship(p, q) < 2), unrelated = all.filter(q => kinship(p, q) === 0);
+  // Not more than 15 years apart (as in the colonies over the sea): a young man wed to a woman past bearing leaves a
+  // small colony with no children (seed 4 died out that way in the Phase 16 runs).
+  const all = G.people.filter(q => q !== p && age(q) >= 16 && q.sex !== p.sex && !q.partner && kinship(p, q) < 2 && Math.abs(age(q) - age(p)) < 15), unrelated = all.filter(q => kinship(p, q) === 0);
   // A commandment against marrying kin binds the faithful, but only once there is someone else to marry.
   const taboo = unrelated.length && rulePlans.kinTaboo && rnd() < rulePlans.kinTaboo(p);
   const score = q => rel(p, q) + rel(q, p) / 2 - Math.hypot(q.x - p.x, q.y - p.y) / 2;
@@ -88,6 +91,8 @@ export function fallbackPlan(p) {
     }
     if (ad && inv(p, 'spear') && G.animals.length && knows(p, 'hunting')) opts.push(knows(p, 'cooking') ? [{ a: 'hunt' }, { a: 'cook' }, { a: 'eat' }] : [{ a: 'hunt' }, { a: 'eat' }]);
     if (knows(p, 'fishing') && (p.sex === 'f' || rnd() < .5)) opts.push([{ a: 'fish' }, { a: 'eat' }]);
+    if (knows(p, 'foraging') && safeRoots()) opts.push([{ a: 'gather', what: 'roots', n: 4 }, { a: 'eat' }]);
+    if (!opts.length || rnd() < .2) { const tp = rulePlans.taste && rulePlans.taste(p, true); if (tp) return tp; }   // nothing to eat: try something new
     return pick(opts.length ? opts : [knows(p, 'fishing') ? [{ a: 'fish' }, { a: 'eat' }] : [{ a: 'wander' }]]);
   }
   if (n.energy < 28 || (night && n.energy < 80)) return [{ a: 'sleep' }];
@@ -102,6 +107,8 @@ export function fallbackPlan(p) {
   const proj = (G.society && G.society.project && PROJECTS[G.society.project.k]) || {};
   const fp = rulePlans.faith && rulePlans.faith(p); if (fp) return fp;
   const sp = rulePlans.society && rulePlans.society(p); if (sp) return sp;
+  if (a >= 14) { const tp = rulePlans.taste && rulePlans.taste(p, false); if (tp) return tp; }
+  if (a >= 16) { const fp2 = rulePlans.frontier && rulePlans.frontier(p); if (fp2) return fp2; }   // study the ruins (Phase 19)
   if (G.shrineBuilt && G.T - (p.lastPray || -1e9) > 1.5 * DAY / troubled && !G.inbox.some(m => m.pid === p.id && !m.answered) && G.inbox.filter(m => !m.answered).length < 6 && rnd() < (.05 + p.faith * .12) * troubled * (proj.pray || 1)) return [{ a: 'pray' }];
   if (a < 16) {
     const c = personById(p.carer) || personById(p.parents[0]);

@@ -18,6 +18,7 @@ import { tickChrome, resetChrome } from './ui/chrome.js';
 import { poke, hop, fxCount } from './render/fx.js';
 import { tickSound, play, snd, soundState } from './audio/sound.js';
 import { tickPowers, use as usePower } from './ui/powers.js';
+import { tickCodex } from './ui/codex.js';
 import { cast } from './sim/miracles.js';
 import { setSpeed, syncSpeeds, updateCamera, doSkip } from './ui/input.js';
 import { saveWorld } from './ui/save.js';
@@ -50,7 +51,7 @@ function frame(now) {
   try {
     if (ui.skip) doSkip();
     else if (!ui.paused && ui.speed > 0) { let gm = 24 * ui.speed * dtR; while (gm > 0) { const d = Math.min(10, gm); stepSim(d); gm -= d; } }
-    updateCamera(dtR); render(now / 1000); uiTick(now); tickChrome(); tickPowers(now); drawPortrait(now / 1000); tickSound(now, cam.z);
+    updateCamera(dtR); render(now / 1000); uiTick(now); tickChrome(); tickPowers(now); tickCodex(); drawPortrait(now / 1000); tickSound(now, cam.z);
     if (G.set.autosave && now - saveAt > 30000) { saveAt = now; saveWorld(); }
     if (!G.people.length && !ui.skip && !G._ended) { G._ended = true; toast('Everyone has died. Only ORA is left, humming in the wreck.', '🕊'); chron('The last colonist died. The landing zone falls silent.', 'd1'); }
   } catch (e) {

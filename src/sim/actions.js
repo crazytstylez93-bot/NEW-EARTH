@@ -20,9 +20,13 @@ import { convoArrived } from '../ai/shrine.js';
 import { skillFor, practice, workSpeed, skill } from './skills.js';
 import { rulePlans, afterWork } from './work.js';
 import { householdsNeedingHuts } from './housing.js';
+import { hum } from './factions.js';
 import { personFx, villageFx } from './tech.js';
 import { emit } from './life.js';
 import { feed } from './power.js';
+import { isSafe, note } from './codex.js';
+import { ANIMAL_SPECIES, SPECIES } from '../data/species.js';
+import { injure } from './health.js';
 
 export const ACTIONS = {};
 export function defineAction(verb, def) {
@@ -99,7 +103,7 @@ export function eatPink(p) {
   else if (r < .6) { p.angryUntil = G.T + ri(1, 3) * DAY; p.mood -= 25; remember(p, 'I ate the glowfruit. A hot anger rose in me that I cannot explain.'); chron(`${nm} ate the glowfruit and was seized by anger.`, 'pk'); }
   else if (r < .85) { p.dreadUntil = G.T + ri(2, 5) * DAY; p.mood -= 15; remember(p, 'I ate the glowfruit. Since then my sleep is full of terrible dreams.'); chron(`${nm} ate the glowfruit and is plagued by nightmares.`, 'pk'); }
   else { if (!p.curse) { p.curse = 1; p.life -= 10; } p.mood -= 20; remember(p, 'I ate the glowfruit and felt something cold settle in me, as if I were marked.'); chron(`${nm} ate the glowfruit and was marked by a curse.`, 'pk'); }
-  p.urgent = true;
+  p.urgent = true; hum(p, .15, 'since I ate the glowfruit');
   for (const q of nearbyPeople(p, 8)) if (q.alive) { remember(q, `I saw ${nm} eat the glowfruit.`); q.urgent = true; }
 }
 
@@ -127,8 +131,13 @@ export const GATHER = {
   wood: { type: 'tree', ok: o => o.wood > 0, coppice: o => o.wood > 1, time: 35, n: 4, label: 'tree', take(p, o) { o.wood--; addInv(p, 'wood', 1); if (o.wood <= 0) { o.cuts = (o.cuts || 0) + 1; o.regrow = G.T + Math.min(15, 3 * (1 + .6 * o.cuts)) / (1 + villageFx('forest')) * DAY; } } },
   stone: { type: 'rock', ok: o => o.stone > 0, time: 45, n: 2, label: 'rock', take(p, o) { o.stone--; addInv(p, 'stone', 1); } },
   // Salvage (Phase 14): hull plates cut from the wreck; now and then a part worth keeping comes loose.
-  metal: { type: 'wreck', ok: o => o.metal > 0, time: 30, n: 3, label: 'wreck', take(p, o) { o.metal--; addInv(p, 'metal', 1); if (o.parts > 0 && rnd() < .15) { o.parts--; addInv(p, 'parts', 1); } salvaged(p, o); } },
+  metal: { type: 'wreck', ok: o => o.metal > 0 && o.found !== false, time: 30, n: 3, label: 'wreck', take(p, o) { o.metal--; addInv(p, 'metal', 1); if (o.parts > 0 && rnd() < .15) { o.parts--; addInv(p, 'parts', 1); } salvaged(p, o); } },
+  // Phase 17: once the colony knows mechanics it can take the ship's parts out on purpose (for the shipyard).
+  parts: { type: 'wreck', ok: o => o.parts > 0 && o.found !== false, time: 60, n: 1, label: 'wreck', take(p, o) { o.parts--; addInv(p, 'parts', 1); salvaged(p, o); } },
   pink_fruit: { type: 'pinktree', ok: o => o.fruit > 0 && (G.T - o.bornT) > 180, time: 8, n: 1, label: 'glowfruit tree', take(p, o) { o.fruit--; eatPink(p); } },
+  // Phase 16: plants of Eden the colony has learned are safe (sim/codex.js): only once somebody has tasted them.
+  roots: { type: 'plant', codex: 'sweetroot', ok: o => o.sp === 'sweetroot' && o.n > 0, time: 20, n: 4, label: 'sweetroot', take(p, o) { o.n--; addInv(p, 'roots', 1); } },
+  bloodcap: { type: 'plant', codex: 'bloodcap', ok: o => o.sp === 'bloodcap' && o.n > 0, time: 15, n: 2, label: 'bloodcap', take(p, o) { o.n--; addInv(p, 'herbs', 1); } },
   // Found in a place rather than on an object: in the grass anywhere, on the sea shore, at the river bank.
   seeds: { spot: 'grass', item: 'seeds', time: 20, n: 3 },
   biomass: { spot: 'grass', item: 'biomass', time: 6, n: 8 },
@@ -136,7 +145,7 @@ export const GATHER = {
   salt: { spot: 'sea', item: 'salt', time: 30, n: 2 },
   clay: { spot: 'river', item: 'clay', time: 25, n: 3 },
 };
-const canGather = (p, what) => what in GATHER && knowsAll(p, GATHER_KNOW[what]);
+const canGather = (p, what) => what in GATHER && knowsAll(p, GATHER_KNOW[what]) && (!GATHER[what].codex || isSafe(GATHER[what].codex));
 
 /* ---------- parameter shapes reused by several actions ---------- */
 const TONE = { type: 'enum', values: ['friendly', 'kind', 'neutral', 'hostile', 'flirt'], default: 'neutral' };
@@ -263,7 +272,7 @@ defineAction('hunt', {
   run(p, a, dt) {
     if (!a.s) {
       let best = null, bd = 1e9;
-      for (const an of G.animals) { const d = (an.x - p.x) ** 2 + (an.y - p.y) ** 2; if (d < bd) { bd = d; best = an; } }
+      for (const an of G.animals) { if (an.kind === 'stalker') continue; const d = (an.x - p.x) ** 2 + (an.y - p.y) ** 2; if (d < bd) { bd = d; best = an; } }   // nobody goes after a stalker on purpose
       if (!best) return fail(p, a, 'saw no animals');
       a.aid = best.id; a.s = 'go'; a.t = 0; a.rp = 0;
       if (!setPathTo(p, Math.floor(best.x), Math.floor(best.y), true)) return fail(p, a, 'could not reach the animal');
@@ -282,12 +291,16 @@ defineAction('hunt', {
     a.t += dt;
     if (a.t >= 30) {
       const sp = inv(p, 'spear') > 0;
-      const ch = (sp ? .55 : .2) + skill(p, 'hunt') * .3 - (an.kind === 'rabbit' ? .05 : 0) + (age(p) < 16 ? -.15 : 0);
+      const ch = (sp ? .55 : .2) + skill(p, 'hunt') * .3 - (an.kind === 'rabbit' ? .05 : an.kind === 'shellback' ? .25 : 0) + (age(p) < 16 ? -.15 : 0);
+      const kind = ANIMAL_SPECIES[an.kind], name = kind ? SPECIES[kind].name.toLowerCase() : an.kind;
       if (rnd() < ch) {
         G.animals.splice(G.animals.indexOf(an), 1); const meat = Math.round(an.meat * (1 + personFx(p, 'yield', 'hunt'))); addInv(p, 'meat', meat);
-        remember(p, `I hunted a ${an.kind} and got ${meat} meat.`);
+        remember(p, `I hunted a ${name} and got ${meat} meat.`); if (kind) { note(kind, SPECIES[kind].desc, p.name); note(kind, `Hunted for ${SPECIES[kind].food || 'meat'}.`); }
         if (!G.firsts.hunt) { G.firsts.hunt = 1; chron(`${p.name} made the first kill with a hunt.`, 'f1'); }
-      } else { an.flee = G.T + 240; an.fx = an.x - p.x; an.fy = an.y - p.y; remember(p, `The ${an.kind} escaped me.`); }
+      } else {
+        an.flee = G.T + 240; an.fx = an.x - p.x; an.fy = an.y - p.y; remember(p, `The ${name} escaped me.`);
+        if (an.kind === 'shellback' && rnd() < .3) { injure(p, 3, 'The shellback swung its tail and struck me down.'); note('shellback', 'Its tail can break a hunter\'s leg: hunt it with care.'); }
+      }
       return true;
     }
     return false;
@@ -557,7 +570,7 @@ function socialRun(p, a, dt) {
     if (a.say) speak(p, a.say, 'kind', q.id);
   } else {
     speak(p, a.say || 'I enjoy being near you.', 'flirt', q.id);
-    const ka = kinship(p, q), ok = !p.partner && !q.partner && age(p) >= 16 && age(q) >= 16 && p.sex !== q.sex && ka < 2 && (ka === 0 || G.set.kin);
+    const ka = kinship(p, q), ok = !p.partner && !q.partner && age(p) >= 16 && age(q) >= 16 && Math.abs(age(p) - age(q)) < 20 && p.sex !== q.sex && ka < 2 && (ka === 0 || G.set.kin);
     if (ok && rel(p, q) >= 20 && rel(q, p) >= 15 && rnd() < .45 + rel(q, p) / 200) {
       p.partner = q.id; q.partner = p.id; bumpRel(p, q.id, 15); bumpRel(q, p.id, 15); p.mood += 15; q.mood += 15;
       remember(p, `${q.name} and I are partners now.`); remember(q, `${p.name} and I are partners now.`);

@@ -8,7 +8,8 @@ colony may work its way back up to rebuilding ships.
 
 **Status:** ✅ done · 🔨 in progress · ⬜ not started · ★ essential
 
-**Now working on:** Phase 16 (the alien world) is next. Phases 0–15 are done; Phases 16–19 are left in the colony plan below.
+**Now working on:** nothing: the colony plan (Phases 14–19) is done. Phases 0–19 are done. Open threads are listed in
+`HANDOVER.md`; publishing the new build to the claude.ai page waits for the owner's yes.
 
 **How we work:** one full phase at a time, not step by step. Each phase ends with tests, 100-year runs, both builds
 and a log entry, and every report says what is still left (phases and steps).
@@ -33,10 +34,10 @@ and a log entry, and every report says what is still left (phases and steps).
 | 13 | The village grows visibly | ✅ |
 | 14 | Landfall: the alien planet, five crew, ORA, the wreck | ✅ |
 | 15 | Power: the bioreactor, energy and ORA's new powers | ✅ |
-| 16 | The alien world: species, food, the encyclopedia, art and sound | ⬜ |
-| 17 | What we remember: knowledge up to rebuilding ships; Earth fading | ⬜ |
-| 18 | Trust in the machine: trust, factions, ORA as myth, the alien influence | ⬜ |
-| 19 | Beyond the landing zone: rovers, other drop pods, ruins, the beacon | ⬜ |
+| 16 | The alien world: species, food, the encyclopedia, art and sound | ✅ |
+| 17 | What we remember: knowledge up to rebuilding ships; Earth fading | ✅ |
+| 18 | Trust in the machine: trust, factions, ORA as myth, the alien influence | ✅ |
+| 19 | Beyond the landing zone: rovers, other drop pods, ruins, the beacon | ✅ |
 
 Each phase ends with a playable build, a test run and a short "what changed" note in the log at the bottom.
 
@@ -860,7 +861,204 @@ What was built:
 - **100-year runs** (five seeds, `--lord 4`): every colony survives, with 68, 85, 134, 201 and 82 people at year 101 (Phase 14: 117, 97, 122, 65, 94; 570 in all against 495). Nobody died of hunger or thirst (Phase 14: 11 "hunger" deaths in seed 1, see step 78); 2 died of cold in seed 4, the biggest colony. The reactor was kept fed without help: a 40-year check of seed 4 had 4,656 fuel fed in and no brownout.
 - **With the stand-in ORA using its powers** (`--lord 4 --powers 2`, seeds 1 and 2): both survive, with 131 and 153 people at year 101 (Phase 14: 78 and 118), and nobody died of hunger, thirst or cold. The stand-in woke 4 and 6 sleepers, fabricated 9–10 sets of tools and flew 10 drones; it gives the storm warning whenever it can (356 times), which is more than a player would. No brownouts (40-year check of seed 1: none). The run report now shows fuel fed, brownouts and sleepers woken.
 
+## Phase 16 – The alien world ✅
+- ✅ 79. ★ Species: shellbacks and night stalkers join the frillbacks and puffhops; four new plants.
+- ✅ 80. ★ Untested food: sweetroot, ashpod and bloodcap must be tasted (or scanned by ORA) before anyone knows
+  whether they feed, poison or heal.
+- ✅ 81. ★ ORA's encyclopedia: every species met, who saw it first and what the colony learned.
+- ✅ 82. Dangers: night stalkers, glowmite swarms and snarevines.
+- ✅ 83. Art and sound for all of it.
+
+What was built:
+- **Species (79).** Every living thing of Eden is described in `src/data/species.js`: the frillback (the old deer)
+  and the puffhop (the old rabbit), the **shellback** (a slow grazer under a violet shell: 10 meat, but harder to
+  bring down, and its tail can break a hunter's leg) and the **night stalker** (a predator); the spire trees, lantern
+  trees, coral bushes and glowfruit of Phase 14; and four new plants: **sweetroot**, **ashpod**, **bloodcap** and
+  **snarevine**. The animals breed up to what the land carries, and come back from the wild parts when hunted out;
+  a plant that is gone comes back the same way.
+- **Untested food (80).** Nobody knows what the new plants do until somebody tastes one (the new action `taste`;
+  the AI minds can choose it, a curious colonist now and then tries one, and a hungry one with nothing to eat
+  tries one sooner). Sweetroot is filling and keeps for weeks: once it is known, foragers dig it (`gather roots`).
+  Ashpod is poison: a few days of belly flux and a fifth of one's health. Bloodcap is a bitter medicine: once
+  known, it is gathered as healing herbs. ORA's **scan** now also reads the plants it covers and says which are
+  safe, so the player can spare someone the poison.
+- **ORA's encyclopedia (81).** `G.codex` (`src/sim/codex.js`): a species goes in when somebody first sees it (with
+  their name and the year), and its entry grows as people hunt it, taste it, are bitten or attacked, or watch ORA
+  scan it. ORA keeps it, so it is not forgotten when those who learned it die. The AI minds are told what it holds
+  (`colonyKnows`: safe to eat, poison, dangerous, never tasted). The **🧬 button** (or E) opens it: every species
+  drawn as it looks in the world, with tags (safe to eat, poison, medicine, dangerous, never tasted) and notes;
+  species nobody has seen are shadows.
+- **Dangers (82).** **Night stalkers** hunt the grazers (about four a year each) and, at night, anyone alone in
+  the dark: not inside, not near a lit fire, not in the electric light round the wreck. An attack wounds; a badly
+  hurt victim can die. With a spear one may be killed instead (5 meat). Once the colony knows them, people are more
+  wary. ORA's defence field drives them out of the colony and the arc strike kills one. **Glowmite swarms** rise
+  from the water on summer evenings, drift to the food stores and eat fruit, berries, roots and dried food, and
+  bite; smoke from a fire drives them off. **Snarevines** cut the legs of those who walk through them, much less
+  often once the colony knows.
+- **Art and sound (83).** Drawn in the style of Phase 14: the shellback's domed shell, the stalker's red eyes (they
+  glow at night), the four plants, glowing clouds of glowmites. Sounds for a stalker's attack, a far howl at
+  night, tasting (good or bad) and a new encyclopedia entry. Five deeds (Nature).
+- **Fixed on the way:** the AI rules were cached by what a person knows, so a plant learned safe did not reach
+  the prompts; a browser check read the save time after the save had finished, while the game ran on.
+- Saves are version 17: older saves gain the encyclopedia, and their land gets the new plants.
+- Tests: 11 new unit tests (`tests/unit/phase16.test.mjs`); a browser check opens the encyclopedia. 179 unit tests
+  and 18 browser checks pass on both builds.
+- **100-year runs** (five seeds, `--lord 4`): four survive, with 91, 122, 53 and 38 people at year 101; **seed 4
+  died out** in year 100 (see Phase 17, step 88: the only young man had partnered a crew woman 29 years older, so no
+  children were born after year 20; fixed). Nobody died of hunger or thirst. The encyclopedia filled to 13 of 13
+  species in every run, and 3 plants were tasted. Stalkers attacked 25–373 times a century (after halving the
+  chance once), killing nobody; colonists killed 10–23 stalkers; glowmites ate 4,600–11,400 food.
+- **With the stand-in ORA using its powers** (`--lord 4 --powers 2`, seeds 1 and 2): both survive, with 141 and 135
+  people at year 101, and one death from thirst in seed 2. Sleepers woken: 4.
+
+## Phase 17 – What we remember ✅
+- ✅ 84. ★ A knowledge tree up to rebuilding ships: four new eras (Machine Age, Electric Age, Space Age,
+  Starfaring) and fourteen new things to learn, ending with the starship.
+- ✅ 85. ★ What the crew knew of Earth: memory and lore that fade over the generations.
+- ✅ 86. ORA's archive: a new power that reads the next step to the colony's best learners.
+- ✅ 87. The shipyard: when the colony knows how, it builds a starship beside the wreck.
+- ✅ 88. Fixed: nobody courts someone fifteen or more years older or younger.
+
+What was built:
+- **The tree (84).** `src/data/knowledge.js` goes on past the Classical age: **Machine Age** (forging, mechanics,
+  printing, chemistry, steam), **Electric Age** (electricity, vaccines, engines, radio), **Space Age** (computing,
+  alloys, rocketry) and **Starfaring** (star charts, the starship). Each era needs longer to mature (`MATURE` in
+  `research.js`: 140 to 200 years from its prerequisites, half with a hint), a bigger society (a council and 80 to
+  150 people: `SOCIETY`) and is harder to work out (`HARD`). New effects: printing teaches faster, chemistry and
+  vaccines cut spoilage and illness, **electricity** doubles the reach of the lights and the energy from each unit
+  of fuel, **computing** makes ORA's powers a quarter cheaper (`costOf()` in `miracles.js`).
+- **Memory of Earth (85).** `src/sim/earth.js`. The crew (and every sleeper ORA wakes) were born on Earth
+  (`p.earth = 1`); a child knows it from its parents (×.6), so the grandchildren know it from stories and the
+  great-grandchildren as a legend. The colony's memory passes through five stages (remembered, told, stories,
+  legend, forgotten), each in the chronicle, and shows at the head of the Knowledge tab. Each crew member also
+  remembers what Earth knew of their trade (`LORE`: the engineer steam, electricity, engines; the pilot rocketry and
+  star charts...). Lore cannot build what the colony has no ground for, but it works like half a hint from ORA:
+  whoever holds it works the thing out sooner. Once a year parents tell their children what they remember (×.6,
+  forgotten below .15); once the colony can write, the literate write it down (`G.earthBooks`) and readers keep
+  some of it (more once there is printing). When nobody holds a piece of lore and it was never written down, the
+  chronicle says it is lost (`G.loreLost`). The AI minds are told what each person knows of Earth and what they
+  remember of its knowledge.
+- **ORA's archive (86).** A sixteenth power (📚, 30 energy, every 18 days): the three most curious colonists hear
+  what the ship's archive says of the next thing the colony could learn; they may work it out at once or keep it
+  as a hint.
+- **The shipyard (87).** Once someone knows how to build a starship, and the colony has 120 hull metal, 20 ship
+  parts, 60 stone and 60 wood (ship parts can now be taken from the wreck on purpose, once the colony knows
+  mechanics), a shipyard is laid out beside the wreck (`growth.js`). When it stands, the chronicle says that a new
+  starship stands beside the Asterion (`G.firsts.starship`), and whether anyone still knows where Earth is.
+- **Fixed (88).** Seed 4 of the Phase 16 runs died out: the crew had five children, only one of them a boy; at 18
+  he partnered Nadia of the crew, then 47, and no child was born after year 20. Courting now looks only at people
+  less than fifteen years apart (as the colonies over the sea already did), and `court` refuses a gap of twenty.
+  Seed 4 now ends with 56 people.
+- Five deeds (The long road): the Machine Age, electricity, the archive opened, lore written down, the starship.
+  A sound for the archive. The run report shows the memory of Earth, lore held, written and lost, and the era.
+- Saves are version 18: older saves learn of Earth (the crew remember it and their trade's lore; others by
+  generation).
+- Tests: 11 new unit tests (`tests/unit/phase17.test.mjs`); the knowledge-tree test now allows nine eras and the
+  power tests sixteen powers. 190 unit tests and 18 browser checks pass on both builds.
+- **100-year runs** (five seeds, `--lord 4`): every colony survives, with 168, 146, 127, 56 and 129 people at year
+  101 (Phase 16: 91, 122, 53, died out, 38). No deaths from hunger or thirst; 2 from cold. At year 101 Earth is
+  "told" or "stories" (the grandchildren of the crew are alive), 12 pieces of lore are still held and 3 are lost;
+  nobody has learned writing yet, so nothing is written down. No colony gets past the Neolithic in a century: the
+  new eras are for later centuries, or for an ORA that teaches.
+- **With the stand-in ORA using its powers** (`--lord 4 --powers 2`, seeds 1 and 2): both survive, with 197 and
+  218 people at year 101 (Phase 16: 141 and 135); one death from thirst and two from cold in seed 2, no brownouts;
+  3 and 4 sleepers woken. (The stand-in did not open the archive yet; it does from Phase 18 on.)
+
+## Phase 18 – Trust in the machine ✅
+- ✅ 89. ★ Trust in ORA: the colony's trust, and two factions: the Keepers of ORA and the Free.
+- ✅ 90. ★ The Hum of Eden: the alien influence the Whisperer speaks for, in place of a devil.
+- ✅ 91. ★ ORA as a myth: what the colony calls ORA as those who knew it die.
+- ✅ 92. The Beliefs tab, the Colonist tab, the AI minds, deeds and sounds.
+
+What was built (`src/sim/factions.js`):
+- **Trust and factions (89).** A colonist's faith is how far they trust ORA; ORA's standing is the mean of all
+  over 14 (shown as "trusted by nearly all" ... "scorned"). Those who trust it most (.65 and up) are the **Keepers of
+  ORA**; those who have turned from it and listen to the land (faith .2 or less with some of the Hum, or .35 or
+  less and attuned) are **the Free**. Each is founded, with a leader, once it has three members and the colony
+  twelve people. The Free will not tend the reactor (unless it is in a brownout: they need light too), and now and
+  then a Free colonist and a Keeper quarrel. ORA can win trust back: its help (heal, rain, manna, calm, the
+  fabricator, the archive...) raises the trust of the Free who see it.
+- **The Hum (90).** The Whisperer is now the voice of the **Hum**, the slow mind of Eden itself (`p.hum`, 0–1). It
+  grows in those who give in to a whisper, eat the glowfruit or live by the glowfruit trees, and fades away from
+  them. At .5 a colonist is **attuned**: the chronicle says they hear the Hum of Eden; night stalkers pass them by
+  and snarevines let them through; but their trust in ORA wanes day by day. The AI minds hear it as part of who
+  they are, and the Whisperer's prompt speaks for the Hum.
+- **ORA as a myth (91).** While any of the crew lives, ORA is "the ship's AI"; then "the machine of the first five";
+  once Earth is only the grandparents' stories, "the Voice in the wreck"; when Earth is a legend, "Mother ORA, of
+  the old stories". Each change is in the chronicle; the AI minds are told what each person thinks ORA is.
+- **Interface (92).** The Beliefs tab opens with *Trust in ORA*: what the colony calls you, how far it trusts you,
+  how many hear the Hum, the two factions with their leaders and quarrels. The Colonist tab shows a person's faction
+  and whether they hear the Hum. Five deeds (Trust); sounds for a faction founded, the Hum and the myth.
+- **Tuned with the runs:** at first the Hum grew too fast (half of each colony was attuned by year 100) and in a
+  small colony most were Free, so nobody fed the reactor (8–12 brownouts a century). The Hum now grows a quarter as
+  fast near the glowfruit and fades faster; joining the Free takes more; and the Free help in a brownout.
+- Saves are version 19 (older saves gain the factions; they are sorted at the next dawn).
+- Tests: 7 new unit tests (`tests/unit/phase18.test.mjs`); a browser check opens the Beliefs tab (197 unit tests).
+- **100-year runs** (five seeds, `--lord 4`, before the tuning): all survive with 164, 152, 101, 122 and 98 people;
+  trust in ORA 85–96%; 26–66 Keepers, 0–8 Free, but 48–66 attuned (too many: tuned, see above) and 2–12 brownouts.
+  After the tuning seed 3 ends with 185 people. The final runs are with Phase 19 below.
+
+## Phase 19 – Beyond the landing zone ✅
+- ✅ 93. ★ The Asterion's lost drop pods: one with a living sleeper, one with the flight recorder, one with supplies.
+- ✅ 94. ★ Ruins of Eden's first people, to be found and studied.
+- ✅ 95. The rover (with engines).
+- ✅ 96. ★ The beacon (with radio), and an answer from beyond the sky.
+- ✅ 97. Art, sound and deeds; the shipyard of Phase 17 is drawn too.
+
+What was built (`src/sim/frontier.js`):
+- **Drop pods (93).** Three pods lie far out on the land (38+ tiles from the wreck), hidden until found: by someone
+  who comes within eight tiles, by ORA's **survey drone** (it now finds them all), by a rover trip or by the beacon.
+  One holds a **sleeper still alive** (Oskar the mechanic or Selin the navigator, who joins the colony with Earth's
+  lore); one holds the **flight recorder**, which shows where the ruins are and gives its finder an idea of the next
+  step; one holds extra metal and parts. Found pods are salvaged like the wreck; hidden ones are not counted.
+- **Ruins (94).** Two sets of worn stone shapes, older than any tree: someone lived on Eden before. Once found, a
+  curious colonist now and then goes to **study** them (a new action the AI minds can choose too; three times for
+  each ruin): they come back with a hint of the next thing to learn, and with a little of the Hum.
+- **The rover (95).** Once the colony knows engines (era 6) it builds a rover shed by the wreck (30 metal, 6 parts,
+  10 wood). Colonists more than 25 tiles from the wreck move half again as fast, and now and then a rover trip finds
+  a pod or ruin nobody has walked to.
+- **The beacon (96).** With radio, a beacon mast (40 metal, 12 parts, 20 stone). When it stands the lost pods answer
+  (all are found); 5–12 years later something answers from beyond the sky in Solvane's old code, and a supply pod
+  (40 metal, 20 parts) comes down near the colony.
+- **Art and sound (97).** Drawn: the drop pods (the sleeper's window glows until it is found), the ruins (they
+  shimmer violet once found), the rover shed, the beacon's blinking mast, and the shipyard with its starship.
+  Sounds for a find and for the signal. Seven deeds (Beyond). The run report shows pods and ruins found and studies.
+- Saves are version 20 (an older world gets its pods and ruins when it is loaded).
+- **Fixed on the way**, found with a run taught everything at year 30 (`--teach`): a sect could sail away with 28
+  of 32 people on a galley and leave Eden almost empty; settlers are now never more than a third of the village
+  (at least six). And once a village had galleys, the search for a far ore deposit ran on every check and took
+  most of the run time (236 s for 55 years); it now runs only when a trip is due (50 s). The taught run builds the
+  rover, the beacon and the starship: seed 1 taught everything at year 30
+  has a rover, a beacon (answered from the sky), the starship in its shipyard and 16 pieces of Earth's lore
+  written down, and 69 people at year 101.
+- Tests: 8 new unit tests (`tests/unit/phase19.test.mjs`); a browser check counts the ruins. 205 unit tests and 18
+  browser checks pass on both builds.
+- **100-year runs** (five seeds, `--lord 4`): every colony survives, with 251, 41, 176, 77 and 161 people at year 101
+  (seed 2 lost three colonists at sea in its first decades and grew slowly after). No deaths from hunger or thirst
+  in Eden; 1 from cold. Every colony found its three pods (seed 2: two) and both ruins, and studied each ruin three
+  times; the pod sleeper joined each. Trust in ORA 89–96%; 21–150 Keepers, 0–2 Free, 8–23 attuned; brownouts 0–8
+  a century (short: the Free help, and the tenders are back within days). Stalkers attacked 245–452 times and
+  killed nobody; colonists killed 15–34 stalkers.
+- **With the stand-in ORA using its powers** (`--lord 4 --powers 2`, seeds 1 and 2): both survive, with 218 and 167 people at year 101; no deaths
+  from hunger, thirst or cold in Eden. The stand-in opened the archive 179–199 times, woke 2 sleepers each; 0 and 7
+  brownouts.
+
 ## Log
+- **2026-12-14** – Phases 17, 18 and 19 done, finishing the colony plan. **17 (steps 84–88):** the knowledge tree goes
+  on to the starship (four new eras), the crew's memory of Earth and their trade's lore fade over the generations
+  and can be written down, ORA's archive (a 16th power), the shipyard; fixed: courting within fifteen years of age
+  (seed 4 had died out). **18 (89–92):** trust in ORA, the Keepers of ORA and the Free, the Hum of Eden as the alien
+  influence the Whisperer speaks for, ORA becoming a myth; tuned once with the runs. **19 (93–97):** three lost drop
+  pods (a living sleeper, the flight recorder, supplies), ruins to study, the rover, the beacon and an answer from
+  the sky; fixed: settlers never more than a third of the village, and the far-ore search no longer slows a run
+  with galleys. Saves are version 20. 100-year runs: all five survive (251, 41, 176, 77, 161 people); with powers
+  218 and 167. 205 unit tests and 18 browser checks pass on both builds. Not published yet.
+- **2026-12-14** – Phase 16 done (steps 79–83 as one piece): the alien world. Shellbacks and night stalkers;
+  sweetroot, ashpod, bloodcap and snarevine; plants nobody has eaten must be tasted (or scanned) first; ORA's
+  encyclopedia records every species and what the colony learned, with pictures; night stalkers, glowmite swarms and
+  snarevines are dangers; art, sounds and five deeds. Saves are version 17. 100-year runs: four of five survive
+  (91, 122, 53, 38 people); seed 4 died out, fixed in Phase 17 (step 88).
+  Tests: 179 unit tests and 18 browser checks pass on both builds. Not published yet.
 - **2026-12-14** – Phase 15 done (steps 74–78 as one piece): Power. ORA runs on a bioreactor fed with biomass
   from the alien grass; energy comes from the reactor instead of faith; brownouts darken the terminal until it is
   fed again; reactor tenders; electric light near the wreck; seven new powers (scan, analyse, storm warning,

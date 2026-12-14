@@ -37,9 +37,11 @@ const curiosity = p => .5 + (p.traits.curious || .5);
 // Later eras also need an organised society (sim/society.js): specialists, a chief, a council. Together these
 // spread the tree over centuries: the Stone Age over the first ~100 years, the Neolithic after that, the
 // Bronze Age only after several generations, the Classical era after centuries (or sooner with the Voice).
-export const MATURE = [0, 15, 40, 80, 120];
-export const SOCIETY = [null, null, null, { stage: 1, pop: 30, text: 'a chief and at least 30 people' }, { stage: 2, pop: 60, text: 'a council and at least 60 people' }];
-const hintOf = (p, k) => (p && p.hints && p.hints[k]) || 0;
+export const MATURE = [0, 15, 40, 80, 120, 140, 160, 180, 200];
+export const SOCIETY = [null, null, null, { stage: 1, pop: 30, text: 'a chief and at least 30 people' }, { stage: 2, pop: 60, text: 'a council and at least 60 people' },
+  { stage: 2, pop: 80, text: 'a council and at least 80 people' }, { stage: 2, pop: 100, text: 'a council and at least 100 people' }, { stage: 2, pop: 120, text: 'a council and at least 120 people' }, { stage: 2, pop: 150, text: 'a council and at least 150 people' }];
+// A hint from ORA, or what someone remembers of Earth's knowledge (Phase 17, sim/earth.js), worth half a hint.
+const hintOf = (p, k) => Math.max((p && p.hints && p.hints[k]) || 0, p && p.lore ? (p.lore[k] || 0) * .5 : 0);
 // Years still to wait before k can be worked out (0 = ready), and what it waits for.
 export function ripeIn(k, hinted) {
   const d = KNOWLEDGE[k], need = MATURE[d.era] * (hinted ? .5 : 1);
@@ -63,10 +65,10 @@ export function canDiscover(p, k) {
 // Later eras are harder to work out; RATE scales all discovery by doing and observing (tuned with the
 // 100-year runs: the Neolithic fills in over the first century, writing comes late, the Classical era needs
 // generations or the help of the Voice).
-const HARD = [1, .8, .5, .2, .08], RATE = .3;
+const HARD = [1, .8, .5, .2, .08, .06, .05, .04, .03], RATE = .3;
 // How much likelier a discovery is for this person: a hint from the Voice, a rumour or myth, curiosity.
 function boost(p, k) {
-  const h = (p.hints && p.hints[k]) || 0, r = G.tech && G.tech[k] && G.tech[k].rumour ? 2 : 1;
+  const h = hintOf(p, k), r = G.tech && G.tech[k] && G.tech[k].rumour ? 2 : 1;
   return RATE * curiosity(p) * HARD[KNOWLEDGE[k].era] * (1 + 30 * h) * r;
 }
 

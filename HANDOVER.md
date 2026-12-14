@@ -8,9 +8,9 @@ Paste this into a new chat to pick the project up where we left off. The full de
 | What | Where |
 |---|---|
 | Repository | `crazytstylez93-bot/new-earth` on GitHub |
-| Branches | `claude/loving-einstein-crk307` (Phases 8–15), `claude/gifted-bohr-rnkxvk` (Phases 0–7, GitHub default) and `main` (Phases 0–7) |
-| Playable page with AI minds | "Eden - A New World": https://claude.ai/artifact/UoymDf4GRZwvviyZ5iRR5t (private to the owner; artifact slug `e135f034-7fcf-4ce8-b646-f6ce19e8014b`). Runs the Phase 14 build (published 2026-12-14, renamed with the owner's yes); Phase 15 is not published yet |
-| Standalone file | `release/index.html` (about 470 KB). It opens in any browser, but outside claude.ai the colonists run on rules only, with no AI |
+| Branches | `claude/loving-einstein-crk307` (Phases 8–19), `claude/gifted-bohr-rnkxvk` (Phases 0–7, GitHub default) and `main` (Phases 0–7) |
+| Playable page with AI minds | "Eden - A New World": https://claude.ai/artifact/UoymDf4GRZwvviyZ5iRR5t (private to the owner; artifact slug `e135f034-7fcf-4ce8-b646-f6ce19e8014b`). Runs the Phase 14 build (published 2026-12-14, renamed with the owner's yes); Phases 15–19 are not published yet |
+| Standalone file | `release/index.html` (about 510 KB). It opens in any browser, but outside claude.ai the colonists run on rules only, with no AI |
 | Plan and log | `ROADMAP.md` |
 | Code map and how to add things | `README.md` |
 
@@ -83,7 +83,7 @@ node tests/e2e.mjs && node tests/e2e.mjs ../release/index.html
 - The simulation never touches the page, so it runs in Node.
 - Random numbers come from the world seed.
 - A day is 1440 minutes and a year is 36 days.
-- Saves are versioned (now **version 14**) and migrated step by step, so even the original v2 saves still
+- Saves are versioned (now **version 20**) and migrated step by step, so even the original v2 saves still
   load. They are kept in IndexedDB, with localStorage as a fallback.
 
 ## Phases and what each one built
@@ -309,9 +309,54 @@ Phases 0–13 are done ✅. Nothing further is planned yet.
 - **The Phase 14 hunger deaths** were in a far colony; colony deaths are now named correctly and reported apart.
 - Saves are version 16 (version 15 saves gain the reactor).
 
-## Results at the end (2026-12-14, after Phase 15)
+### Phase 16: The alien world (steps 79–83)
+- **Species** in `src/data/species.js`: shellbacks (grazers with a shell) and night stalkers join the frillbacks
+  and puffhops; four new plants: sweetroot (food), ashpod (poison), bloodcap (medicine), snarevine (danger).
+- **Untested food:** nobody knows what a new plant does until someone tastes it (`taste`) or ORA scans it.
+- **ORA's encyclopedia** (`G.codex`, `src/sim/codex.js`; 🧬 or E opens it): who first saw each species, and what
+  the colony learned. The AI minds are told what it holds.
+- **Dangers** (`src/sim/wildlife.js`): stalkers attack people alone in the dark (fire, light and company keep
+  them off; a spear may kill one), glowmite swarms eat the stores in summer, snarevines cut legs.
+- Saves version 17.
 
-- **Tests:** 168 unit tests and 18 browser checks pass on both builds.
+### Phase 17: What we remember (steps 84–88)
+- **Knowledge up to the starship:** eras 5–8 (Machine, Electric, Space, Starfaring): steam, electricity (lights
+  reach twice as far, fuel gives twice the energy), computing (powers cost a quarter less), rocketry, the starship.
+  A **shipyard** by the wreck builds it (120 metal, 20 parts); ship parts can be taken on purpose with mechanics.
+- **Memory of Earth** (`src/sim/earth.js`): the crew remember Earth and their trade's lore; children ×.6 each
+  generation; lore works like half a hint; the literate write it down. The Knowledge tab shows the memory's stage.
+- **ORA's archive:** a 16th power that reads the next step to the three most curious.
+- **Fixed:** courting only within 15 years of age (seed 4 died out when the only young man partnered a 47-year-old).
+- Saves version 18.
+
+### Phase 18: Trust in the machine (steps 89–92)
+- **Trust and factions** (`src/sim/factions.js`): faith is trust in ORA; the Keepers of ORA (trust it) and the
+  Free (turned from it; they will not tend the reactor except in a brownout). They quarrel. ORA's help wins back
+  some of the Free.
+- **The Hum of Eden:** the alien influence the Whisperer speaks for (`p.hum`): whispers given in to, glowfruit and
+  living by the glowfruit trees. The attuned are spared by stalkers and vines but trust ORA less.
+- **ORA as a myth:** "the ship's AI" → "the machine of the first five" → "the Voice in the wreck" → "Mother ORA".
+- The Beliefs tab opens with *Trust in ORA*. Saves version 19.
+
+### Phase 19: Beyond the landing zone (steps 93–97)
+- **Drop pods** (`src/sim/frontier.js`): three, far out on the land; one has a living sleeper, one the flight
+  recorder (shows the ruins), one supplies. Found by walking near, the drone, a rover trip or the beacon.
+- **Ruins** of Eden's first people: studied (`study`) for hints and a little of the Hum.
+- **Rover** (engines): faster far from the wreck; **beacon** (radio): finds every pod, and years later an answer
+  from the sky with a supply pod.
+- Art for pods, ruins, rover, beacon and the shipyard. Saves version 20.
+
+## Results at the end (2026-12-14, after Phase 19)
+
+- **Tests:** 205 unit tests and 18 browser checks pass on both builds.
+- **Phase 19 runs (the final code):** all five survive with 251, 41, 176, 77 and 161 people at year 101 (seed 2 lost three
+  at sea early); with powers 218 and 167. No deaths from hunger or thirst in Eden. Every colony found the pods and
+  ruins; trust in ORA ends at 89–96%. A run taught everything at year 30 builds the rover, the beacon and the starship.
+- **Phase 18 runs** (before tuning the Hum): all five survive with 98–164 people; too many attuned and 2–12
+  brownouts a century, so the Hum and the Free were tuned (see ROADMAP step 92).
+- **Phase 17 runs:** all five survive with 56–168 people (seed 4, which died out in Phase 16, now 56); with powers
+  197 and 218.
+- **Phase 16 runs:** four of five survive with 38–122 people; seed 4 died out (fixed in Phase 17).
 - **Phase 15 runs:** all five survive with 68–201 people at year 101, no deaths from hunger or thirst, 2 from cold (seed 4). With powers (seeds 1 and 2): 131 and 153 people, no deaths from hunger, thirst or cold. No brownouts: the tenders keep the reactor fed.
 
 - **Phase 14 runs** (five seeds, 100 years): all five colonies survive with 65–122 people at year 101. Seed 1 had
@@ -345,7 +390,11 @@ Phases 0–13 are done ✅. Nothing further is planned yet.
 - **Mud brick comes late.** In the five 100-year runs no village learns mud brick before year 100, so the new
   homes, wells and walls show in the second century (or sooner if the Lord teaches it). `--teach` in
   `tests/sim.mjs` tries them earlier.
-- **Next: Phase 16 (the alien world).** Many species (grazers, predators, swarms, plants that help or harm),
-  untested food, the colony's encyclopedia, art and sound. Then Phases 17–19 (see the colony plan in `ROADMAP.md`).
+- **The new eras come late.** In 100 years no colony gets past the Neolithic, so electricity, the archive's later
+  steps, the rover, the beacon and the starship are for later centuries or an ORA that teaches. `--teach` in
+  `tests/sim.mjs` tries them sooner; the unit tests cover each.
+- **The Hum and the Free** were tuned once (Phase 18). Watch for brownouts in small colonies where the Free are many.
+- **Stalker attacks** are 150–700 a century in big colonies; deaths from them are rare (0–3). Watch.
+- **Next:** the colony plan (Phases 14–19) is done. Ask the owner what comes next.
 - The live page runs the Phase 14 build, titled "Eden - A New World" (published 2026-12-14 with the owner's yes).
-  Ask the owner before publishing Phase 15.
+  Ask the owner before publishing Phases 15–19.

@@ -11,6 +11,7 @@ import { the, religionOf, religionById, followers, holySite, heldBy } from '../s
 import { W, H, TS } from '../core/util.js';
 import { terrain } from '../render/terrain.js';
 import { lineChart } from './charts.js';
+import { FACTIONS, members, leaderOf, oraTrust, trustWord, oraName, attuned } from '../sim/factions.js';
 
 // ---- Phase 7, step 45: the family of faiths, followers over time, the holy places on the land ----
 function treeHtml(rs, parent) {
@@ -54,13 +55,15 @@ const TEMPT = { greed: 'greed', drink: 'drink', pride: 'pride', envy: 'envy', sl
 
 export function villagerFaith(p) {
   const r = religionOf(p), t = p.tempted && p.tempted.until > G.T ? p.tempted.kind : null;
-  if (!r && !t && !p.heard && !p.whispered) return '';
+  if (!r && !t && !p.heard && !p.whispered && !p.faction && !attuned(p)) return '';
   const role = r && r.high === p.id ? 'high priest' : p.prophet ? 'prophet' : p.job === 'priest' ? 'priest' : '';
   const keeps = Object.keys((G.society || {}).norms || {}).filter(k => { const n = G.society.norms[k]; return (n.src === 'voice' || n.voice) && heldBy(p, k) > .5; });
   return `<div class="sec">Faith</div><div class="mem">
     ${r ? `${dot(r.color)} follows <b>${esc(the(r))}</b>${role ? ` · <b>${role}</b>` : ''}` : '<span class="note">follows no faith</span>'}
     ${p.heard ? `<br>Has heard you ${p.heard} time${p.heard > 1 ? 's' : ''}` : ''}
     ${keeps.length ? `<br>Keeps: ${keeps.map(k => esc(NORMS[k].text)).join(' ')}` : ''}
+    ${p.faction ? `<br><span style="color:${FACTIONS[p.faction].color}">${FACTIONS[p.faction].icon} One of ${esc(FACTIONS[p.faction].name)}</span>` : ''}
+    ${attuned(p) ? '<br><span style="color:#d86bff">Hears the Hum of Eden</span>' : ''}
     ${p.whispered ? `<br><span class="note">The shadow has whispered to them ${p.whispered} time${p.whispered > 1 ? 's' : ''}</span>` : ''}
     ${t ? `<br><span style="color:var(--red)">Tempted: ${TEMPT[t]}</span>` : ''}</div>`;
 }
@@ -75,9 +78,17 @@ function religionHtml(r) {
   return h + '</div>';
 }
 
+// Phase 18: trust in ORA, its name in the colony's mouth, the factions and the Hum.
+function trustHtml() {
+  if (!G.people.length) return '';
+  const t = oraTrust(), hum = G.people.filter(attuned).length;
+  const fac = Object.entries(FACTIONS).map(([k, f]) => { const ms = members(k), l = leaderOf(k);
+    return `<div class="ev"><span style="color:${f.color}">${f.icon}</span> <b>${esc(f.name[0].toUpperCase() + f.name.slice(1))}</b>: ${ms.length}${G.factions && G.factions[k] ? `${l ? `, led by <span class="tag" data-sel="${l.id}">${esc(l.name)}</span>` : ''}` : ' <span class="note">(not founded)</span>'}<br><span class="note">They ${esc(f.about)}.</span></div>`; }).join('');
+  return `<div class="sec">Trust in ORA</div><div class="ev">The colony calls you <b>${esc(oraName())}</b>. You are <b>${trustWord(t)}</b> (${Math.round(t * 100)}%).${hum ? ` <span style="color:#d86bff">${hum} hear${hum === 1 ? 's' : ''} the Hum of Eden.</span>` : ''}${G.factions && G.factions.quarrels ? ` <span class="note">${G.factions.quarrels} quarrels between the factions.</span>` : ''}</div>${fac}`;
+}
 export function renderFaith() {
-  const f = G.faith; if (!f) return '<p class="note">Nothing yet.</p>';
-  let h = '';
+  const f = G.faith; if (!f) return trustHtml() || '<p class="note">Nothing yet.</p>';
+  let h = trustHtml();
   const rs = f.religions.slice().sort((a, b) => !!a.gone - !!b.gone || followers(b.id).length - followers(a.id).length);
   const none = G.people.filter(p => !p.religion).length;
   h += `<div class="sec">Faiths</div>` + (rs.length ? rs.map(religionHtml).join('') + `<div class="note">${none} follow no faith.</div>`

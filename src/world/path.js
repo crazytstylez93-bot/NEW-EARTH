@@ -2,7 +2,7 @@
 import { W, H, K } from '../core/util.js';
 import { G, age } from '../state.js';
 import { ter, occ, T_SEA, T_WATER } from './terrain.js';
-import { boxedIn } from './objects.js';
+import { boxedIn, byType } from './objects.js';
 
 // walk() for a tile index known to be on the map (the search's inner loop).
 const open = j => { const t = ter[j]; return t !== T_SEA && t !== T_WATER && !occ[j]; };
@@ -97,10 +97,12 @@ export function setPathToNearest(p, goal) {
   p.path = path; return true;
 }
 
+// Phase 19: with a rover in its shed, the far parts of the land are nearer (more than 25 tiles from the wreck).
+const roverBoost = p => (byType.rover || []).length && G.shrinePos && Math.abs(p.x - G.shrinePos.x) + Math.abs(p.y - G.shrinePos.y) > 25 ? 1.5 : 1;
 export function spd(p) { const a = age(p); let s = a < 16 ? .6 + .4 * a / 16 : a > 60 ? .8 : 1; if (G.T < p.sickUntil) s *= .6; if (p.injury) s *= .7; return s; }
 
 export function moveAlong(p, dt) {
-  let d = .15 * dt * spd(p) * ROAD_SPEED[roadLvl[Math.floor(p.y) * W + Math.floor(p.x)] || 0];
+  let d = .15 * dt * spd(p) * ROAD_SPEED[roadLvl[Math.floor(p.y) * W + Math.floor(p.x)] || 0] * roverBoost(p);
   while (d > 0 && p.path.length) {
     const n = p.path[0], nx = n[0] + .5, ny = n[1] + .5, dx = nx - p.x, dy = ny - p.y, L = Math.hypot(dx, dy);
     if (dx) p.face = dx < 0 ? -1 : 1;

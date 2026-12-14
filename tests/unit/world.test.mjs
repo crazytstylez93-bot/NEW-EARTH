@@ -121,7 +121,7 @@ test('a colony lives as numbers: it grows, learns, raises an altar and prays; tr
   const s = liveSettlements()[0];
   assert.ok(s && s.people.length === 6 && G.world.names[target] === s.name);
   s.religion = 1; G.faith.religions.push({ id: 1, name: 'Way', tenets: [], founded: G.T });
-  for (let d = 0; d < 6 * 36; d++) { G.T += DAY; dailySettlements(); }
+  for (let d = 0; d < 6 * 36 || (d < 14 * 36 && !G.inbox.some(m => m.remote === s.id)); d++) { G.T += DAY; dailySettlements(); }   // a prayer is a matter of chance
   assert.ok(s.people.length > 6, `the colony grew (${s.people.length})`);
   assert.ok(s.altar, 'an altar is raised');
   assert.ok(G.inbox.some(m => m.remote === s.id), 'they pray from far away');

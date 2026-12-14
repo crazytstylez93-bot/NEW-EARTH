@@ -12,6 +12,7 @@ export const ITEMS = {
   fish: { label: 'raw fish', food: 30, raw: true, spoil: .18 },
   berries: { label: 'berries', food: 12, spoil: .08 },
   fruit: { label: 'fruit', food: 25, spoil: .05 },
+  roots: { label: 'sweetroot', food: 22, spoil: .01 },   // Phase 16: once somebody has tasted it
   crop: { label: 'crops', food: 30, spoil: .006 },
   smoked: { label: 'smoked meat and fish', food: 40, spoil: .006 },
   dried: { label: 'dried food', food: 22, spoil: .004 },
@@ -97,6 +98,20 @@ export const BUILDINGS = {
     label: 'Gatehouse', article: 'a gatehouse and walls', cost: { stone: 30, wood: 10 }, time: 1200, requires: ['walls'],
     doc: 'walls of brick and stone around the village, with a gate: raiders think twice', init: () => ({}),
   },
+  // Phase 17: the end of the long road. A shipyard by the wreck, where a new starship is built from the Asterion.
+  shipyard: {
+    label: 'Shipyard', article: 'a shipyard with a new starship', cost: { metal: 120, parts: 20, stone: 60, wood: 60 }, time: 24000, requires: ['starship'],
+    doc: 'a new starship, built from the wreck of the Asterion: years of work for the whole colony', init: () => ({ launched: 0 }),
+  },
+  // Phase 19: beyond the landing zone. A rover in its shed, and a beacon that calls into the sky.
+  rover: {
+    label: 'Rover shed', article: 'a rover and its shed', cost: { metal: 30, parts: 6, wood: 10 }, time: 3000, requires: ['engines'],
+    doc: 'a rover with a motor: the far parts of the land are nearer, and its trips find what lies out there', init: () => ({}),
+  },
+  beacon: {
+    label: 'Beacon', article: 'a radio beacon', cost: { metal: 40, parts: 12, stone: 20 }, time: 4000, requires: ['radio'],
+    doc: 'a mast that calls into the sky: the lost pods answer, and maybe someone beyond', init: () => ({}),
+  },
   temple: {
     label: 'Temple', article: 'a stone temple', cost: { stone: 30, wood: 10 }, time: 900, requires: ['temples'], holy: true,
     doc: 'a great house of stone for ORA', init: () => ({ offer: 0 }),
@@ -120,7 +135,7 @@ export const RECIPES = {
 
 // Which raw materials can be gathered, and what they need (the gathering logic is in sim/actions.js).
 export const GATHER_KNOW = {
-  fruit: ['foraging'], berries: ['foraging'], seeds: ['foraging'], wood: [], stone: [], pink_fruit: [], metal: [], biomass: [],
+  fruit: ['foraging'], berries: ['foraging'], seeds: ['foraging'], wood: [], stone: [], pink_fruit: [], metal: [], biomass: [], roots: ['foraging'], bloodcap: [], parts: ['mechanics'],
   herbs: ['herbalism'], clay: ['pottery'], salt: ['salting'],
 };
 

@@ -141,7 +141,7 @@ const years = (pg, n) => pg.evaluate(n => { const E = __eden, G = E.G, end = G.T
     assert.deepEqual(pg.errors, []);
   });
   await check('save goes to IndexedDB', async () => {
-    saved = await pg.evaluate(async () => { const ok = await __eden.saveWorld(); return { ok, backend: __eden.storage.backend, T: __eden.G.T, pop: __eden.G.people.length }; });
+    saved = await pg.evaluate(async () => { const T = __eden.G.T, pop = __eden.G.people.length; const ok = await __eden.saveWorld(); return { ok, backend: __eden.storage.backend, T, pop }; });   // the world is written when the save starts; the game runs on while it is stored
     assert.equal(saved.ok, true);
     assert.equal(saved.backend, 'indexedDB');
   });
@@ -298,9 +298,19 @@ const years = (pg, n) => pg.evaluate(n => { const E = __eden, G = E.G, end = G.T
     await years(pg, 1);
     await pg.evaluate(() => { __eden.G.lord.grace = 150; });
     await pg.waitForTimeout(400);
-    // Phase 15: the reactor line, and all fifteen powers in the bar.
-    assert.equal(await pg.locator('#powers [data-pw]').count(), 15);
+    // Phase 15: the reactor line, and all the powers (sixteen since Phase 17's archive) in the bar.
+    assert.equal(await pg.locator('#powers [data-pw]').count(), 16);
     assert.match(await pg.textContent('#reactor'), /⚛ \d+\/(120|240)/);
+    // Phase 16: ORA's encyclopedia opens with E and shows what the colony has met.
+    await pg.keyboard.press('e'); assert.ok(await pg.isVisible('#codex'));
+    assert.match(await pg.textContent('#codexBody'), /Lantern tree/); assert.ok(await pg.locator('#codexBody canvas').count() >= 13);
+    await pg.keyboard.press('Escape'); assert.equal(await pg.isVisible('#codex'), false);
+    // Phase 17–19: the memory of Earth in the Knowledge tab; trust in ORA in the Beliefs tab; the pods and ruins out on the land.
+    await pg.click('#tabs button[data-t=tree]'); await pg.waitForTimeout(300);
+    assert.match(await pg.textContent('#tabBody'), /Memory of Earth: (remembered|told)/);
+    await pg.click('#tabs button[data-t=fth]'); await pg.waitForTimeout(300);
+    assert.match(await pg.textContent('#tabBody'), /Trust in ORA/); assert.match(await pg.textContent('#tabBody'), /Keepers of ORA/);
+    assert.equal(await pg.evaluate(() => __eden.G.objs.filter(o => o.type === 'ruin').length), 2);
     await pg.click('#powers [data-pw=warn]');
     assert.ok(await pg.evaluate(() => __eden.G.lord.used.warn === 1), 'the storm warning was given');
     await pg.click('#powers [data-pw=sign]');

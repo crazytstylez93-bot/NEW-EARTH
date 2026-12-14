@@ -400,7 +400,10 @@ function workers(n) {
   return G.people.filter(p => ready(p) && p.job !== 'healer' && p.job !== 'priest').sort((a, b) => (b.traits.brave + (b.partner ? 0 : .3) + (b.job === 'woodcutter' ? .5 : 0)) - (a.traits.brave + (a.partner ? 0 : .3) + (a.job === 'woodcutter' ? .5 : 0))).slice(0, n);
 }
 // Settlers: families, led by someone with a reason to go.
+// Never more than a third of the village (at least six): a galley holds 30, and a sect that took 28 of 32 people
+// left Eden almost empty (found with a taught run in Phase 19).
 function settlers(n, lead, religion) {
+  n = Math.min(n, Math.max(6, Math.floor(G.people.length / 3)));
   const out = [], add = p => { if (p && !out.includes(p) && out.length < n && !p.voyage) out.push(p); };
   const fam = p => { add(p); add(personById(p.partner)); for (const id of p.kids) { const k = personById(id); if (k && age(k) < ADULT) add(k); } };
   if (lead) fam(lead);
@@ -434,8 +437,10 @@ export function planVoyages() {
   const tradeTo = W_.settlements.find(s => !s.gone && s.rel > -30 && G.T - (s.lastTrade || s.founded) > (colonyHasWanted(s) ? .5 : 1) * YEAR && !W_.parties.some(pt => pt.to === s.id));
   if (tradeTo && rnd() < (colonyHasWanted(tradeTo) ? .1 : .03) * push) { const b = idleBoat(2); const crew = b && explorers(Math.min(4, BOATS[b.boat].crew)); if (b && crew.length >= 2 && macroPath(EDEN, tradeTo.k, b.boat, W_.routes)) return tradeTo.lastTrade = G.T, loadTrade(newParty('trade', b, crew, tradeTo.k, { to: tradeTo.id, toName: tradeTo.name }), tradeTo); }
   // Fetch ore the village needs.
-  const ore = oreTarget(boat);
-  if (ore && rnd() < .02 * push) { const b = idleBoat(3); const crew = b && explorers(Math.min(BOATS[b.boat].crew, 5)); if (crew && crew.length >= 3) return newParty('ore', b, crew, ore.k, { res: ore.res }); }
+  // (Roll first: finding the target searches the whole known sea, which was most of the run time once a village
+  // had galleys; found in Phase 19.)
+  const ore = rnd() < .02 * push ? oreTarget(boat) : null;
+  if (ore) { const b = idleBoat(3); const crew = b && explorers(Math.min(BOATS[b.boat].crew, 5)); if (crew && crew.length >= 3) return newParty('ore', b, crew, ore.k, { res: ore.res }); }
   // Found a colony when the village is crowded.
   const homeless = G.people.filter(p => age(p) >= ADULT && !p.home).length;
   // One new colony every few years at most: a crowded village sends its young families out.

@@ -18,7 +18,7 @@ export const PLATE = { metal: 6, wood: 2 };
 export const METAL_RESERVE = 100;
 export function wreckLeft() {
   let metal = 0, parts = 0;
-  for (const o of byType.wreck || []) { metal += o.metal || 0; parts += o.parts || 0; }
+  for (const o of byType.wreck || []) { if (o.found === false) continue; metal += o.metal || 0; parts += o.parts || 0; }
   return { metal, parts };
 }
 export function metalToSpare() {

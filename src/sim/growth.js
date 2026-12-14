@@ -4,6 +4,7 @@
 //   family moves in and the old hut is pulled down. Better homes rest people better and keep illness away.
 // - A well among the houses once the village knows mud brick, so nobody walks to the river to drink.
 // - Walls and a gatehouse once the village knows how to build town walls: raiders from bitter colonies think twice.
+// - A shipyard by the wreck once the colony knows how to build a starship (Phase 17).
 // - A village square around the shrine once there is a chief or council and enough people to gather.
 // - Every ten years the village is remembered as it stood (G.snaps), for the History tab's "then and now".
 import { rr, W, H, K } from '../core/util.js';
@@ -47,6 +48,14 @@ export function planGrowth(v) {
     createSite('well', [], cx + rr(-4, 4), cy + rr(-4, 4));
   }
   // Walls and a gate when the village is big enough to be worth raiding.
+  // A rover shed and a radio beacon by the wreck (Phase 19).
+  if (villageKnows('engines') && canMake(BUILDINGS.rover.cost, 'rover') && !(byType.rover || []).length && !openSites('rover').length)
+    createSite('rover', [], sh.x - 8, sh.y + 5);
+  if (villageKnows('radio') && canMake(BUILDINGS.beacon.cost, 'beacon') && !(byType.beacon || []).length && !openSites('beacon').length)
+    createSite('beacon', [], sh.x + 2, sh.y - 7);
+  // A shipyard beside the wreck once the colony knows how to build a starship (Phase 17): the long road home.
+  if (villageKnows('starship') && canMake(BUILDINGS.shipyard.cost, 'shipyard') && !(byType.shipyard || []).length && !openSites('shipyard').length)
+    createSite('shipyard', [], sh.x + 8, sh.y + 5);
   if (villageKnows('walls') && canMake(BUILDINGS.gate.cost, 'gate') && pop >= 80 && !(byType.gate || []).length && !openSites('gate').length) createSite('gate', [], sh.x + rr(-2, 2), sh.y + wallRadius() - 1);
 }
 // Somebody who can build it can also get every material: from the sheds, or by gathering it (clay needs pottery).

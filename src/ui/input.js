@@ -9,6 +9,7 @@ import { play, toggleSound } from '../audio/sound.js';
 import { $, toast } from './dom.js';
 import { togglePanel, toggleFull, syncSoundBtn } from './chrome.js';
 import { aim, aimClick, openBook, closeBook } from './powers.js';
+import { openCodex, closeCodex } from './codex.js';
 import { selectP } from './panels.js';
 import { saveWorld } from './save.js';
 import { toggleMap, closeMap } from './world-panel.js';
@@ -59,8 +60,9 @@ addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); ui.paused ? setSpeed(ui.speed || 1) : setSpeed(0); }
   else if ('12345'.includes(e.key) && e.key.length === 1) setSpeed([1, 2, 4, 8, 16][+e.key - 1]);
   else if (e.key === 'm' || e.key === 'M') toggleMap();
-  else if (e.key === 'Escape') { if (ui.aim) { aim(null); return; } if (ui.book) { closeBook(); return; } if (ui.map) closeMap(); ui.sel = null; ui.follow = null; }
+  else if (e.key === 'Escape') { if (ui.aim) { aim(null); return; } if (ui.book) { closeBook(); return; } if (ui.codex) { closeCodex(); return; } if (ui.map) closeMap(); ui.sel = null; ui.follow = null; }
   else if (e.key === 'b' || e.key === 'B') (ui.book ? closeBook() : openBook());
+  else if (e.key === 'e' || e.key === 'E') (ui.codex ? closeCodex() : openCodex());
   else if (e.key === 'f' && ui.sel) ui.follow = ui.follow ? null : ui.sel;
   else if (e.key === 'h' || e.key === 'H') togglePanel();
   else if (e.key === 'F') toggleFull();

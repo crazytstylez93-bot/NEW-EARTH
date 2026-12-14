@@ -4,8 +4,10 @@
 // Every change to the shape of the world bumps SAVE_VERSION and adds MIGRATIONS[oldVersion].
 import { START_KNOWLEDGE } from '../data/knowledge.js';
 import { fillSkills } from '../sim/skills.js';
+import { startCodex } from '../sim/codex.js';
+import { giveLore } from '../sim/earth.js';
 
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 20;
 // Saves from before the landing (Phase 14: a new land four times as large, a new story) cannot continue: the
 // migrations below are kept for the record, but nothing older than version 15 loads.
 export const OLDEST_SUPPORTED = 15;
@@ -134,6 +136,36 @@ export const MIGRATIONS = {
   15(g) {
     if (!g.power) g.power = { fuel: 40, fed: 0, made: 0, used: 0, brown: false, brownouts: 0, lights: true, sleepers: 6, woken: 0, warnUntil: 0, shieldUntil: 0, tools: [], scans: [], lit: 0 };
     g.v = 16;
+    return g;
+  },
+  // 16 → 17 (Phase 16): ORA's encyclopedia and the glowmite swarms. New plants and animals find their own way in
+  // from the wild parts of the land (sim/wildlife.js, sim/ecology.js).
+  16(g) {
+    if (!g.codex) g.codex = startCodex();
+    if (!g.swarms) g.swarms = [];
+    g.v = 17;
+    return g;
+  },
+  // 17 → 18 (Phase 17): what the colony remembers of Earth. The crew remember it and their trade's lore; the
+  // generations after them a little less each.
+  17(g) {
+    for (const p of g.people) {
+      if (p.earth === undefined) p.earth = p.crew ? 1 : Math.round(Math.pow(.6, p.gen || 1) * 100) / 100;
+      if (p.crew && !p.lore) giveLore(p);
+    }
+    g.v = 18;
+    return g;
+  },
+  // 18 → 19 (Phase 18): trust in the machine. Factions are sorted out at the next dawn; the Hum starts at nothing.
+  18(g) {
+    if (!g.factions) g.factions = {};
+    g.v = 19;
+    return g;
+  },
+  // 19 → 20 (Phase 19): the drop pods and the ruins are laid on the land when the world is restored
+  // (restoreWorld calls genFrontier when G.frontier is missing).
+  19(g) {
+    g.v = 20;
     return g;
   },
 };

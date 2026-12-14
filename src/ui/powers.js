@@ -4,7 +4,7 @@ import { G, ui, personById } from '../state.js';
 import { fmtT, yearOf } from '../core/time.js';
 import { esc } from '../core/util.js';
 import { MIRACLES, MIRACLE_ORDER, whyNot, readiness, cast, graceCap } from '../sim/miracles.js';
-import { P, fuelCap, burnRate, PER_FUEL, TRICKLE, TERMINAL_COST, LIGHT_COST, litHomes } from '../sim/power.js';
+import { P, fuelCap, burnRate, energyPer, TRICKLE, TERMINAL_COST, LIGHT_COST, litHomes } from '../sim/power.js';
 import { DEEDS, deedCount } from '../sim/deeds.js';
 import { on } from '../sim/life.js';
 import { $, toast } from './dom.js';
@@ -71,7 +71,7 @@ export function tickPowers(now) {
 let rSig = '';
 function reactorLine() {
   const pw = P(), cap = fuelCap(), burn = Math.min(pw.fuel, burnRate()), lit = litHomes().length;
-  const net = burn * PER_FUEL + TRICKLE - TERMINAL_COST - lit * LIGHT_COST;
+  const net = burn * energyPer() + TRICKLE - TERMINAL_COST - lit * LIGHT_COST;
   const sig = [Math.round(pw.fuel), cap, pw.brown, pw.lights, lit, net.toFixed(1)].join('|'); if (sig === rSig) return; rSig = sig;
   const e = $('reactor'); e.classList.toggle('brown', pw.brown); $('shrine').classList.toggle('dark', pw.brown);
   e.innerHTML = `<span title="Fuel in the reactor">⚛ ${Math.round(pw.fuel)}/${cap}</span><span class="fuel"><i style="width:${Math.min(100, pw.fuel / cap * 100).toFixed(0)}%"></i></span>`

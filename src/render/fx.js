@@ -32,6 +32,8 @@ function ring(o, col, dy = 20) { const { x, y } = at(o); add({ kind: 'ring', x, 
 
 on('birth', kid => { if (quiet()) return; ring(kid, 'rgba(255,170,215,.9)'); burst(kid, ['💖', '⭐', '✨'], 9); text(kid, `👶 Welcome, ${kid.name}!`, { col: '#ffe1f0', size: 14 }); });
 on('woken', p => { if (quiet()) return; ring(p, 'rgba(150,230,255,.9)'); burst(p, ['❄️', '✨', '⭐'], 9); text(p, `🧊 ${p.name} wakes from cryosleep`, { col: '#dff6ff', size: 14 }); });
+on('stalker', (p, killed) => { if (quiet()) return; ring(p, killed ? 'rgba(255,220,120,.9)' : 'rgba(255,60,90,.9)'); burst(p, killed ? ['🗡️', '✨'] : ['💢', '🩸'], 7); text(p, killed ? `🗡️ ${p.name} killed a night stalker!` : `⚠️ A night stalker attacked ${p.name}`, { col: killed ? '#ffe9b0' : '#ffc2cf', size: 14 }); });
+on('tasted', (p, k, how) => { if (quiet()) return; burst(p, how === 'poison' ? ['🤢', '💚'] : how === 'medicine' ? ['💊', '✨'] : ['😋', '✨'], 6); text(p, how === 'poison' ? `🤢 ${p.name}: poison!` : how === 'medicine' ? `💊 ${p.name}: a medicine!` : `😋 ${p.name}: good to eat!`, { size: 13 }); });
 on('death', (p, cause) => { if (quiet()) return; const { x, y } = at(p); add({ kind: 'ghost', x, y: y - 30, vy: -14, life: 3.6, size: 22 }); text(p, `Farewell, ${p.name}`, { col: '#dfe6ff', dy: 66, rise: 10, life: 3, size: 12 }); });
 on('partners', (p, q) => { if (quiet()) return; const m = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }; burst(m, ['❤️', '💕', '💗'], 10, { g: -10, speed: .6, dy: 40 }); text(m, `${p.name} 💞 ${q.name}`, { col: '#ffd0e4', dy: 70 }); });
 on('discovery', (p, k, first) => { if (quiet()) return; const { x, y } = at(p);

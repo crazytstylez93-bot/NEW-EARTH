@@ -49,7 +49,7 @@ export function sampleYear() {
   if (prev.y === rec.y) G.hist[G.hist.length - 1] = rec; else G.hist.push(rec);
   if (G.hist.length > 2000) G.hist.shift();
   // A new era is a page of history.
-  if (G.hist.length > 1 && rec.era > (G.hist.at(-2).era || 0)) annal(`The village enters the ${ERAS[rec.era].name}.`, 'era');
+  if (G.hist.length > 1 && rec.era > (G.hist.at(-2).era || 0)) annal(`The village enters the ${ERAS[rec.era]}.`, 'era');
   return rec;
 }
 export function annal(text, kind) {

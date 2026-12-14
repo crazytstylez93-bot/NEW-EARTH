@@ -16,7 +16,9 @@
 // later    what it will do once a later phase exists; shown in the Knowledge tab.
 // words    for matching what The Lord says when the AI judge is not available.
 
-export const ERAS = ['Wild', 'Stone Age', 'Neolithic', 'Bronze Age', 'Classical'];
+// Phase 17: four more eras, up to building a starship again. The crew remember much of this from Earth (sim/earth.js),
+// and ORA's archive can teach it, but it still has to be built up step by step on Eden.
+export const ERAS = ['Wild', 'Stone Age', 'Neolithic', 'Bronze Age', 'Classical', 'Machine Age', 'Electric Age', 'Space Age', 'Starfaring'];
 
 export const KNOWLEDGE = {
   // ---- Wild ----
@@ -92,6 +94,24 @@ export const KNOWLEDGE = {
   maps: { name: 'Maps', era: 4, prereq: ['mathematics', 'art'], desc: 'Draw the land so others can find their way.', later: 'what explorers saw is drawn and never forgotten', words: ['map', 'chart'] },
   roads: { name: 'Roads', era: 4, prereq: ['wheel', 'mathematics'], desc: 'Paved ways between places.', by: [['build', .0002]], later: 'well-worn trails become paved roads', words: ['road', 'path', 'pave'] },
   galleys: { name: 'Galleys', era: 4, prereq: ['sail', 'bronze'], desc: 'Long ships with oars and sail.', later: 'ships for thirty that sail far', words: ['galley', 'ship', 'oar'] },
+  // ---- Machine Age (Phase 17) ----
+  forging: { name: 'Reforging hull metal', era: 5, prereq: ['kiln', 'mathematics'], desc: 'Heat the Asterion\'s hull plates white-hot and forge them into beams, tools and gears.', shownBy: ['gather:metal'], by: [['gather:metal', .002]], fx: { speed: { build: .15, woodcut: .15, mason: .15 } }, words: ['forge', 'smith', 'hull', 'anvil'] },
+  mechanics: { name: 'Mechanics', era: 5, prereq: ['wheel', 'geometry'], desc: 'Levers, gears and pulleys: machines that multiply a person\'s strength.', shownBy: ['build'], by: [['build', .0008]], fx: { speed: { build: .1, craft: .2 } }, words: ['gear', 'lever', 'pulley', 'machine'] },
+  printing: { name: 'Printing', era: 5, prereq: ['alphabet', 'mechanics'], desc: 'Press inked letters onto sheets: a hundred copies of a book where there was one.', shownBy: ['teach'], by: [['teach', .002]], fx: { teach: .3, written: 1 }, words: ['print', 'press', 'book'] },
+  chemistry: { name: 'Chemistry', era: 5, prereq: ['medicine', 'fermentation'], desc: 'Know what things are made of, and make new things from them: acids, salts, fuels and medicines.', shownBy: ['preserve'], by: [['preserve', .001], ['fuel_reactor', .001]], fx: { spoil: .2 }, words: ['chemi', 'acid', 'element', 'mixture'] },
+  steam: { name: 'Steam power', era: 5, prereq: ['forging', 'mechanics'], desc: 'Boil water in an iron boiler and let the steam drive wheels, pumps and mills.', shownBy: ['tend_fire'], by: [['tend_fire', .0008]], fx: { speed: { farm: .1, build: .1, mason: .1 } }, words: ['steam', 'boiler', 'engine'] },
+  // ---- Electric Age ----
+  electricity: { name: 'Electricity', era: 6, prereq: ['steam', 'chemistry'], desc: 'Make current with turning magnets and wire, and carry it on lines: light for every home, half as much fuel for ORA\'s reactor.', shownBy: ['fuel_reactor'], by: [['fuel_reactor', .001]], fx: { power: 1 }, words: ['electric', 'current', 'wire', 'dynamo'] },
+  vaccines: { name: 'Vaccines', era: 6, prereq: ['chemistry', 'medicine'], desc: 'Teach the body to fight an illness before it comes.', shownBy: ['heal'], by: [['heal', .002]], fx: { illness: .4, life: 5 }, words: ['vaccin', 'immun', 'inocul'] },
+  engines: { name: 'Engines', era: 6, prereq: ['steam', 'forging'], desc: 'Small, hot engines that burn fuel to turn wheels: carts that need no animal, pumps, boats against the wind.', by: [['craft', .0005]], fx: { speed: { farm: .1 } }, later: 'rovers to cross the land (Phase 19)', words: ['engine', 'motor', 'piston'] },
+  radio: { name: 'Radio', era: 6, prereq: ['electricity'], desc: 'Speak across the land without wires, and listen to the sky.', later: 'the beacon (Phase 19)', words: ['radio', 'signal', 'wave', 'transmit'] },
+  // ---- Space Age ----
+  computing: { name: 'Computing', era: 7, prereq: ['electricity', 'mathematics'], desc: 'Machines that count and think by themselves: ORA understands the colony far better, and its powers cost a quarter less.', fx: { oraCost: .25 }, words: ['comput', 'program', 'calculat'] },
+  alloys: { name: 'Hull alloys', era: 7, prereq: ['forging', 'chemistry', 'electricity'], desc: 'Remake the Asterion\'s alloy: light, hard and heat-proof, the skin of a starship.', words: ['alloy', 'titanium', 'hull'] },
+  rocketry: { name: 'Rocketry', era: 7, prereq: ['engines', 'chemistry'], desc: 'Engines that carry their own air and fire: fast enough to leave the sky.', words: ['rocket', 'thrust', 'orbit'] },
+  // ---- Starfaring ----
+  starcharts: { name: 'Star charts', era: 8, prereq: ['computing', 'calendar'], desc: 'Map the stars round Eden, and find the way the Asterion came.', words: ['star', 'chart', 'navigat'] },
+  starship: { name: 'Starship building', era: 8, prereq: ['rocketry', 'alloys', 'computing'], desc: 'Everything it takes to build a ship that can cross between the stars: a shipyard, years of work, and the wreck of the Asterion to start from.', words: ['starship', 'spaceship', 'ship', 'shipyard'] },
 };
 
 // Adam and Eva know the old v2 skills. Everything else is learned by watching others or discovered.

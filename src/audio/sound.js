@@ -83,6 +83,18 @@ export const SFX = {
   deed: () => [[67, 0], [72, .14], [76, .28], [79, .42]].forEach(([m, at]) => { tone(hz(m), { at, dur: at > .4 ? .9 : .22, vol: .1, type: 'sawtooth', filter: 2200, attack: .02 }); tone(hz(m - 12), { at, dur: at > .4 ? .9 : .22, vol: .06, type: 'square', filter: 900 }); }),
   poke: (child) => tone(child ? 900 : 520, { dur: .45, vol: .14, glide: .45, vib: 30 }),
   disaster: () => { noise({ dur: 2.2, vol: .25, freq: 160, attack: .3, sweep: .5 }); tone(55, { dur: 2, vol: .12, attack: .3 }); },
+  // Phase 16: the living things of Eden.
+  // Phase 18: a faction founded (bright for the Keepers, low for the Free), the Hum, ORA becoming a myth.
+  faction: k => k === 'keepers' ? [72, 79, 84].forEach((m, i) => tone(hz(m), { at: i * .12, dur: .8, vol: .05, type: 'square' })) : [55, 62, 67].forEach((m, i) => tone(hz(m), { at: i * .15, dur: 1.4, vol: .07, attack: .2, vib: 5 })),
+  hum: () => { tone(hz(43), { dur: 3, vol: .1, attack: 1, vib: 2 }); tone(hz(50), { dur: 3, vol: .06, attack: 1.2, vib: 3 }); },
+  myth: () => [60, 67, 72, 76, 79].forEach((m, i) => bell(m + 12, i * .25, .07, 2.4)),
+  // Phase 19: something found far out on the land; a signal from the sky.
+  found: () => { [76, 83, 88].forEach((m, i) => bell(m, i * .1, .08, 1.2)); noise({ dur: .5, vol: .08, freq: 900, type: 'bandpass' }); },
+  signal: () => { for (let i = 0; i < 6; i++) tone(hz(i % 2 ? 93 : 88), { at: i * .16, dur: .1, vol: .05, type: 'square' }); tone(hz(48), { at: 1, dur: 2, vol: .06, attack: .5, vib: 2 }); },
+  stalker: () => { noise({ dur: .9, vol: .35, freq: 380, type: 'bandpass', q: 4, sweep: .5, attack: .05 }); tone(hz(40), { dur: .8, vol: .2, type: 'sawtooth', glide: .6, filter: 600 }); },
+  howl: () => tone(hz(70), { dur: 2.2, vol: .05, attack: .5, glide: 1.25, vib: 9, type: 'triangle' }),
+  taste: good => good ? [76, 81].forEach((m, i) => pluck(m, i * .09, .08, busSfx, 1)) : tone(hz(52), { dur: .6, vol: .12, glide: .7, type: 'square', filter: 900 }),
+  codex: () => [84, 88, 91].forEach((m, i) => tone(hz(m), { at: i * .07, dur: .18, vol: .04, type: 'triangle' })),
   miracle: {
     rain: () => noise({ dur: 3, vol: .25, freq: 3000, type: 'highpass', attack: 1.2 }),
     bless: () => { for (let i = 0; i < 10; i++) tone(hz(88 + (i % 5) * 2), { at: i * .07, dur: .5, vol: .04 }); bell(76, .2, .1, 2); },
@@ -99,11 +111,12 @@ export const SFX = {
     fabricate: () => { for (let i = 0; i < 6; i++) noise({ at: i * .14, dur: .08, vol: .2, freq: 1800, type: 'bandpass', q: 3 }); bell(79, 1, .08); },
     drone: () => { tone(hz(55), { dur: 2.5, vol: .06, attack: .5, vib: 12, type: 'sawtooth' }); noise({ dur: 2.5, vol: .08, freq: 900, type: 'bandpass', attack: .6 }); },
     defence: () => { tone(hz(48), { dur: 3, vol: .1, attack: .8, vib: 3 }); tone(hz(55), { dur: 3, vol: .06, attack: 1 }); bell(84, .6, .06, 2); },
+    archive: () => { [60, 64, 67].forEach((m, i) => tone(hz(m), { at: i * .12, dur: 1.6, vol: .05, attack: .3, type: 'triangle' })); for (let i = 0; i < 5; i++) noise({ at: .3 + i * .1, dur: .06, vol: .12, freq: 2400, type: 'bandpass', q: 4 }); },
     wake: () => { noise({ dur: 1.5, vol: .2, freq: 4000, type: 'highpass', attack: .1 }); [67, 71, 74, 79].forEach((m, i) => tone(hz(m), { at: .8 + i * .2, dur: 1.4, vol: .05, attack: .2 })); },
   },
 };
 // The same sound at most every GAP ms, so a busy village at ×16 does not turn into noise.
-const GAP = { birth: 700, death: 900, partners: 900, discovery: 900, built: 800, click: 40, tab: 80, prayer: 1500, deed: 600, disaster: 3000, poke: 120, nope: 200, aim: 150, book: 300 };
+const GAP = { found: 1500, signal: 3000, faction: 2000, hum: 4000, myth: 3000, howl: 4000, stalker: 600, taste: 300, codex: 900, birth: 700, death: 900, partners: 900, discovery: 900, built: 800, click: 40, tab: 80, prayer: 1500, deed: 600, disaster: 3000, poke: 120, nope: 200, aim: 150, book: 300 };
 const lastPlayed = {};
 export function play(name, ...a) {
   if (quiet()) return false;
@@ -114,6 +127,14 @@ export function play(name, ...a) {
 
 on('birth', () => play('birth'));
 on('woken', () => play('birth'));
+on('stalker', (p, killed) => play('stalker'));
+on('tasted', (p, k, how) => play('taste', how !== 'poison'));
+on('codex', () => play('codex'));
+on('frontier', kind => play(kind === 'answer' || kind === 'beacon' ? 'signal' : kind === 'study' ? 'hum' : 'found'));
+on('faction', k => play('faction', k));
+on('attuned', () => play('hum'));
+on('oramyth', () => play('myth'));
+on('howl', () => play('howl'));
 on('death', () => play('death'));
 on('partners', () => play('partners'));
 on('discovery', (p, k, first) => { if (first) play('discovery'); });

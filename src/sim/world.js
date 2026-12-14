@@ -34,6 +34,12 @@ import { initHistory, restoreHistory, hourlyHistory } from './history.js';
 import { assignTiers } from '../ai/tiers.js';
 import { initLord, dailyGrace } from './miracles.js';
 import { initPower } from './power.js';
+import { initCodex } from './codex.js';
+import { giveLore, dailyEarth, yearlyEarth } from './earth.js';
+import { initFactions, dailyFactions } from './factions.js';
+import { genFrontier, hourlyFrontier, dailyFrontier } from './frontier.js';
+import { doyOf } from '../core/time.js';
+import { genWildlife, genPlants, hourlyWildlife, dailyWildlife } from './wildlife.js';
 import { initMarket, updatePrices } from './market.js';
 import { dailyGrowth } from './growth.js';
 import { checkDeeds } from './deeds.js';
@@ -48,12 +54,12 @@ export function createWorld(seed) {
     stats: { births: 0, deaths: 0 }, set: Object.assign({}, DEFAULTSET), pmap: new Map(), lastHour: 2 * 24 + 8, sites: [],
   });
   resetIndex();
-  genTerrain(); genObjects();
+  genTerrain(); genObjects(); genWildlife(); genFrontier(); initCodex(); initFactions();
   // Landfall (Phase 14): five of the Asterion's crew walk out of the wreck. ORA, the ship's AI, is still running.
   const spawn = (c, i) => {
     const pos = findClear(G.shrinePos.x - 4 + i * 2, G.shrinePos.y + 5, 0);
     const p = mkPerson({ name: c.name, sex: c.sex, born: G.T - c.age * YEAR, x: pos[0] + .5, y: pos[1] + .5, know: START_KNOWLEDGE.concat(c.know), trade: c.trade, crew: true, faith: c.trust, tunic: CREW_SUIT });
-    Object.assign(p.skill, c.skill); G.names[c.name.toLowerCase()] = 1; return p;
+    Object.assign(p.skill, c.skill); G.names[c.name.toLowerCase()] = 1; giveLore(p); return p;
   };
   const crew = CREW.map(spawn), by = n => crew.find(p => p.name === n);
   for (const [a, b] of CREW_COUPLES) { const p = by(a), q = by(b); p.partner = q.id; q.partner = p.id; p.rel[q.id] = q.rel[p.id] = 70; }
@@ -89,6 +95,11 @@ export function restoreWorld(g) {
   if (!G.lord) initLord();
   if (!G.market) initMarket();
   if (!G.snaps) G.snaps = [];
+  if (!G.codex) initCodex();
+  initFactions();
+  if (!G.frontier) genFrontier();
+  if (!G.swarms) G.swarms = [];
+  if (!(byType.plant || []).length) genPlants();   // a save from before Phase 16
   if (!G.deeds) G.deeds = {};
   if (!G.deedsSeen) { checkDeeds(true); G.deedsSeen = 1; }
   G.devil.pend = false; G.devil.asked = false;
@@ -108,11 +119,11 @@ function hourly(h) {
   if (hod === 0 || !G.ds) G.ds = fmtT(T).slice(0, -6);
   const dry = droughtNow();
   const SM = [.8, 1.2, 1.5, .12][seasonIdx(T)] * (dry ? .4 : 1), tmp = temperature(T) + tempMod(); G.tmp = tmp;
-  if (hod === 1) { spoilDaily(); dailyEcology(); dailyDisasters(); dailyHealth(); dailyFaith(); dailyResearch(); dailyClans(); dailyCulture(); dailyGrace(); updatePrices(); dailyGrowth(); checkDeeds(); }
+  if (hod === 1) { spoilDaily(); dailyEcology(); dailyDisasters(); dailyHealth(); dailyFaith(); dailyResearch(); dailyClans(); dailyCulture(); dailyGrace(); updatePrices(); dailyGrowth(); dailyWildlife(); dailyEarth(); dailyFactions(); dailyFrontier(); if (doyOf(T) === 20) yearlyEarth(); checkDeeds(); }
   if (hod === 6) { dailyFaithSystem(); if (Math.floor(h / 24) % 6 === 0) holyBuildings(); }
   if (hod === 8) dailySociety();
   if (hod === 9) { dailyWorld(); dailyRoads(); }
-  updateParties(); hourlyMemory(); hourlyHistory();
+  updateParties(); hourlyMemory(); hourlyHistory(); hourlyWildlife(); hourlyFrontier();
   if (hod === 7) assignTiers();
   if (hod === 20) teachAtHome();
   updateHealth(); learnByWatching();
@@ -147,7 +158,7 @@ function hourly(h) {
 function updateAnimals(dt) {
   for (const an of G.animals) {
     if (an.flee > G.T) { const L = Math.hypot(an.fx, an.fy) || 1; nudge(an, an.fx / L * .2 * dt, an.fy / L * .2 * dt); }
-    else if (rnd() < .2) { steerAnimal(an); an.dir += rr(-.8, .8); nudge(an, Math.cos(an.dir) * .04 * dt, Math.sin(an.dir) * .04 * dt); }
+    else if (rnd() < .2) { const v = an.kind === 'shellback' ? .02 : .04; if (an.kind !== 'stalker') steerAnimal(an); an.dir += rr(-.8, .8); nudge(an, Math.cos(an.dir) * v * dt, Math.sin(an.dir) * v * dt); }
   }
 }
 function nudge(an, dx, dy) {

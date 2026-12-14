@@ -6,7 +6,7 @@ import { tempMod } from '../sim/disasters.js';
 import { WRECK } from '../data/colony.js';
 import { ter, occ, free, walk, riverPt, T_GRASS, seaShore } from './terrain.js';
 
-export const SOLID = new Set(['tree', 'fruit', 'bush', 'rock', 'pinktree', 'shrine', 'hut', 'storage', 'fire', 'site', 'altar', 'stones', 'temple', 'boat', 'wreck']);
+export const SOLID = new Set(['tree', 'fruit', 'bush', 'rock', 'pinktree', 'shrine', 'hut', 'storage', 'fire', 'site', 'altar', 'stones', 'temple', 'boat', 'wreck', 'ruin']);
 
 // Indexes are mutated in place (never reassigned) so every module sees the same objects.
 export const objById = new Map();

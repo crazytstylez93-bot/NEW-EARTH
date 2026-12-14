@@ -271,11 +271,11 @@ body.nopanel #deedBanner{left:50%}
 #deedBanner small{display:block;color:var(--acc);font:600 11px var(--head);letter-spacing:.5px}
 #deedBanner b{display:block;font:700 18px var(--head);color:#fff3cf}
 #deedBanner span{font-size:12.5px;color:#e8dcc0}
-#book{position:fixed;inset:0;background:rgba(5,8,14,.7);backdrop-filter:blur(4px);z-index:12;display:none;align-items:center;justify-content:center;padding:16px}
-#book.show{display:flex;animation:fade .25s ease}
-#book .bkCard{width:min(860px,100%);max-height:100%;overflow:auto;background:linear-gradient(180deg,#2b2213,#1b150b);border:1px solid rgba(242,184,75,.35);border-radius:22px;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:dlgIn .4s var(--spring)}
-#book .bkHead{display:flex;justify-content:space-between;align-items:center;font:700 22px var(--head);color:var(--acc2);position:sticky;top:-18px;background:#2b2213;padding:6px 0;z-index:1}
-#book h3{font:600 15px var(--head);color:var(--acc);margin:16px 0 8px}
+#book,#codex{position:fixed;inset:0;background:rgba(5,8,14,.7);backdrop-filter:blur(4px);z-index:12;display:none;align-items:center;justify-content:center;padding:16px}
+#book.show,#codex.show{display:flex;animation:fade .25s ease}
+#book .bkCard,#codex .bkCard{width:min(860px,100%);max-height:100%;overflow:auto;background:linear-gradient(180deg,#2b2213,#1b150b);border:1px solid rgba(242,184,75,.35);border-radius:22px;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:dlgIn .4s var(--spring)}
+#book .bkHead,#codex .bkHead{display:flex;justify-content:space-between;align-items:center;font:700 22px var(--head);color:var(--acc2);position:sticky;top:-18px;background:#2b2213;padding:6px 0;z-index:1}
+#book h3,#codex h3{font:600 15px var(--head);color:var(--acc);margin:16px 0 8px}
 .bkTop{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
 .bkStat{background:rgba(255,255,255,.05);border-radius:14px;padding:8px 10px;text-align:center}
 .bkStat b{display:block;font:700 24px var(--head);color:#fff3cf}.bkStat span{font-size:11.5px;color:#cbb98f}
@@ -318,6 +318,20 @@ body.nopanel #deedBanner{left:50%}
 #reactor{display:flex;align-items:center;gap:8px;font-size:12px;margin:2px 0 8px;color:#bfe9e2}#reactor .fuel{flex:1;height:8px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}#reactor .fuel i{display:block;height:100%;background:linear-gradient(90deg,#2fb7a6,#7ff7e0);border-radius:6px;transition:width .4s}#reactor.brown{color:#ff9a8a}#reactor.brown .fuel i{background:#c2405e}#reactor button{font-size:11px;padding:2px 8px}
 #shrine.dark .cvBox,#shrine.dark #inbox{opacity:.45;filter:grayscale(.6)}
 
+/* ORA's encyclopedia (Phase 16) */
+#codex .bkCard{background:linear-gradient(180deg,#0f2a2e,#0a1a1f);border-color:rgba(110,240,220,.35)}
+#codex .bkHead{background:#0f2a2e;color:#9ff5e4}#codex h3{color:#7fe6d2}
+.cxIntro{color:#a8cfc8;font-size:13px;margin:6px 0 0}
+.cx{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.cxE{display:flex;gap:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:8px}
+.cxE.unseen{opacity:.55}
+.cxPic canvas{width:72px;height:60px;border-radius:10px;background:radial-gradient(circle at 50% 70%,rgba(80,200,180,.25),rgba(0,0,0,.15))}
+.cxTx{min-width:0;font-size:12.5px}.cxTx b{display:block;font-size:14px;color:#e8fffb}.cxTx small{display:block;color:#8fb3ad;margin:2px 0}
+.cxTx ul{margin:4px 0 0;padding-left:16px;color:#d4ece8}.cxTx li{margin:2px 0}
+.cxTag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:rgba(255,255,255,.12);color:#dfe;margin:2px 0}
+.cxTag.good{background:rgba(80,220,140,.25);color:#b8ffd4}.cxTag.bad{background:rgba(255,80,110,.25);color:#ffc2cf}.cxTag.med{background:rgba(120,170,255,.25);color:#cfe0ff}.cxTag.unknown{background:rgba(255,210,90,.22);color:#ffe7a8}
+#codexBtn{font-weight:600}
+
 </style>
 </head>
 <body>
@@ -331,6 +345,7 @@ body.nopanel #deedBanner{left:50%}
     <span id="pop" class="badge" title="Population">👥 <b id="popN">2</b></span>
   </div>
   <div class="chip" id="graceChip"><button id="graceBtn" aria-label="Energy and the Book of Deeds"><span class="orb" aria-hidden="true"><i id="graceFill"></i></span><b id="graceN">0</b><span class="dn">📖 <span id="deedsN">0</span></span></button></div>
+  <div class="chip" id="codexChip"><button id="codexBtn" title="ORA's encyclopedia of Eden's living things (E)" aria-label="Encyclopedia">🧬 <b id="codexN">2</b></button></div>
   <div class="chip" id="speeds">
     <button data-s="0" title="Pause (Space)">⏸</button>
     <button data-s="1" title="Speed ×1 (key 1)">▶</button><button data-s="2" title="Speed ×2 (key 2)">▶▶</button><button data-s="4" title="Speed ×4 (key 3)">×4</button><button data-s="8" title="Speed ×8 (key 4)">×8</button><button data-s="16" title="Speed ×16 (key 5)">×16</button>
@@ -370,6 +385,7 @@ body.nopanel #deedBanner{left:50%}
 <div id="powers" aria-label="Your powers"></div>
 <div id="aimHint" aria-live="polite"></div>
 <div id="deedBanner" aria-live="polite"></div>
+<div id="codex"><div class="bkCard"><div class="bkHead"><b>🧬 ORA's Encyclopedia</b><button id="codexClose">Close (E)</button></div><div id="codexBody"></div></div></div>
 <div id="book"><div class="bkCard"><div class="bkHead"><b>📖 The Book of Deeds</b><button id="bookClose">Close (B)</button></div><div id="bookBody"></div></div></div>
 <div id="skipbar"><div class="p"><div id="skipTxt">Skipping…</div><div class="pb"><i id="skipFill" style="width:0%"></i></div></div><button id="skipCancel">Stop</button></div>
 
@@ -525,7 +541,7 @@ body.nopanel #deedBanner{left:50%}
   }
 
   // src/data/knowledge.js
-  var ERAS = ["Wild", "Stone Age", "Neolithic", "Bronze Age", "Classical"];
+  var ERAS = ["Wild", "Stone Age", "Neolithic", "Bronze Age", "Classical", "Machine Age", "Electric Age", "Space Age", "Starfaring"];
   var KNOWLEDGE = {
     // ---- Wild ----
     foraging: { name: "Foraging", era: 0, prereq: [], desc: "Find fruit, berries and wild seeds.", shownBy: ["gather:fruit", "gather:berries", "gather:seeds"], words: ["berr", "fruit", "gather", "seed"] },
@@ -595,7 +611,25 @@ body.nopanel #deedBanner{left:50%}
     schools: { name: "Schools", era: 4, prereq: ["alphabet"], desc: "A place where the young are taught to read and reckon.", shownBy: ["teach"], by: [["teach", 2e-3]], fx: { teach: 0.5 }, words: ["school", "teach the young", "lesson"] },
     maps: { name: "Maps", era: 4, prereq: ["mathematics", "art"], desc: "Draw the land so others can find their way.", later: "what explorers saw is drawn and never forgotten", words: ["map", "chart"] },
     roads: { name: "Roads", era: 4, prereq: ["wheel", "mathematics"], desc: "Paved ways between places.", by: [["build", 2e-4]], later: "well-worn trails become paved roads", words: ["road", "path", "pave"] },
-    galleys: { name: "Galleys", era: 4, prereq: ["sail", "bronze"], desc: "Long ships with oars and sail.", later: "ships for thirty that sail far", words: ["galley", "ship", "oar"] }
+    galleys: { name: "Galleys", era: 4, prereq: ["sail", "bronze"], desc: "Long ships with oars and sail.", later: "ships for thirty that sail far", words: ["galley", "ship", "oar"] },
+    // ---- Machine Age (Phase 17) ----
+    forging: { name: "Reforging hull metal", era: 5, prereq: ["kiln", "mathematics"], desc: "Heat the Asterion's hull plates white-hot and forge them into beams, tools and gears.", shownBy: ["gather:metal"], by: [["gather:metal", 2e-3]], fx: { speed: { build: 0.15, woodcut: 0.15, mason: 0.15 } }, words: ["forge", "smith", "hull", "anvil"] },
+    mechanics: { name: "Mechanics", era: 5, prereq: ["wheel", "geometry"], desc: "Levers, gears and pulleys: machines that multiply a person's strength.", shownBy: ["build"], by: [["build", 8e-4]], fx: { speed: { build: 0.1, craft: 0.2 } }, words: ["gear", "lever", "pulley", "machine"] },
+    printing: { name: "Printing", era: 5, prereq: ["alphabet", "mechanics"], desc: "Press inked letters onto sheets: a hundred copies of a book where there was one.", shownBy: ["teach"], by: [["teach", 2e-3]], fx: { teach: 0.3, written: 1 }, words: ["print", "press", "book"] },
+    chemistry: { name: "Chemistry", era: 5, prereq: ["medicine", "fermentation"], desc: "Know what things are made of, and make new things from them: acids, salts, fuels and medicines.", shownBy: ["preserve"], by: [["preserve", 1e-3], ["fuel_reactor", 1e-3]], fx: { spoil: 0.2 }, words: ["chemi", "acid", "element", "mixture"] },
+    steam: { name: "Steam power", era: 5, prereq: ["forging", "mechanics"], desc: "Boil water in an iron boiler and let the steam drive wheels, pumps and mills.", shownBy: ["tend_fire"], by: [["tend_fire", 8e-4]], fx: { speed: { farm: 0.1, build: 0.1, mason: 0.1 } }, words: ["steam", "boiler", "engine"] },
+    // ---- Electric Age ----
+    electricity: { name: "Electricity", era: 6, prereq: ["steam", "chemistry"], desc: "Make current with turning magnets and wire, and carry it on lines: light for every home, half as much fuel for ORA's reactor.", shownBy: ["fuel_reactor"], by: [["fuel_reactor", 1e-3]], fx: { power: 1 }, words: ["electric", "current", "wire", "dynamo"] },
+    vaccines: { name: "Vaccines", era: 6, prereq: ["chemistry", "medicine"], desc: "Teach the body to fight an illness before it comes.", shownBy: ["heal"], by: [["heal", 2e-3]], fx: { illness: 0.4, life: 5 }, words: ["vaccin", "immun", "inocul"] },
+    engines: { name: "Engines", era: 6, prereq: ["steam", "forging"], desc: "Small, hot engines that burn fuel to turn wheels: carts that need no animal, pumps, boats against the wind.", by: [["craft", 5e-4]], fx: { speed: { farm: 0.1 } }, later: "rovers to cross the land (Phase 19)", words: ["engine", "motor", "piston"] },
+    radio: { name: "Radio", era: 6, prereq: ["electricity"], desc: "Speak across the land without wires, and listen to the sky.", later: "the beacon (Phase 19)", words: ["radio", "signal", "wave", "transmit"] },
+    // ---- Space Age ----
+    computing: { name: "Computing", era: 7, prereq: ["electricity", "mathematics"], desc: "Machines that count and think by themselves: ORA understands the colony far better, and its powers cost a quarter less.", fx: { oraCost: 0.25 }, words: ["comput", "program", "calculat"] },
+    alloys: { name: "Hull alloys", era: 7, prereq: ["forging", "chemistry", "electricity"], desc: "Remake the Asterion's alloy: light, hard and heat-proof, the skin of a starship.", words: ["alloy", "titanium", "hull"] },
+    rocketry: { name: "Rocketry", era: 7, prereq: ["engines", "chemistry"], desc: "Engines that carry their own air and fire: fast enough to leave the sky.", words: ["rocket", "thrust", "orbit"] },
+    // ---- Starfaring ----
+    starcharts: { name: "Star charts", era: 8, prereq: ["computing", "calendar"], desc: "Map the stars round Eden, and find the way the Asterion came.", words: ["star", "chart", "navigat"] },
+    starship: { name: "Starship building", era: 8, prereq: ["rocketry", "alloys", "computing"], desc: "Everything it takes to build a ship that can cross between the stars: a shipyard, years of work, and the wreck of the Asterion to start from.", words: ["starship", "spaceship", "ship", "shipyard"] }
   };
   var START_KNOWLEDGE = ["foraging", "fire", "shelter", "fishing", "hunting", "spear", "cooking", "storage", "farming"];
   function knows(p, id) {
@@ -752,6 +786,8 @@ body.nopanel #deedBanner{left:50%}
     fish: { label: "raw fish", food: 30, raw: true, spoil: 0.18 },
     berries: { label: "berries", food: 12, spoil: 0.08 },
     fruit: { label: "fruit", food: 25, spoil: 0.05 },
+    roots: { label: "sweetroot", food: 22, spoil: 0.01 },
+    // Phase 16: once somebody has tasted it
     crop: { label: "crops", food: 30, spoil: 6e-3 },
     smoked: { label: "smoked meat and fish", food: 40, spoil: 6e-3 },
     dried: { label: "dried food", food: 22, spoil: 4e-3 },
@@ -886,6 +922,35 @@ body.nopanel #deedBanner{left:50%}
       doc: "walls of brick and stone around the village, with a gate: raiders think twice",
       init: () => ({})
     },
+    // Phase 17: the end of the long road. A shipyard by the wreck, where a new starship is built from the Asterion.
+    shipyard: {
+      label: "Shipyard",
+      article: "a shipyard with a new starship",
+      cost: { metal: 120, parts: 20, stone: 60, wood: 60 },
+      time: 24e3,
+      requires: ["starship"],
+      doc: "a new starship, built from the wreck of the Asterion: years of work for the whole colony",
+      init: () => ({ launched: 0 })
+    },
+    // Phase 19: beyond the landing zone. A rover in its shed, and a beacon that calls into the sky.
+    rover: {
+      label: "Rover shed",
+      article: "a rover and its shed",
+      cost: { metal: 30, parts: 6, wood: 10 },
+      time: 3e3,
+      requires: ["engines"],
+      doc: "a rover with a motor: the far parts of the land are nearer, and its trips find what lies out there",
+      init: () => ({})
+    },
+    beacon: {
+      label: "Beacon",
+      article: "a radio beacon",
+      cost: { metal: 40, parts: 12, stone: 20 },
+      time: 4e3,
+      requires: ["radio"],
+      doc: "a mast that calls into the sky: the lost pods answer, and maybe someone beyond",
+      init: () => ({})
+    },
     temple: {
       label: "Temple",
       article: "a stone temple",
@@ -915,6 +980,9 @@ body.nopanel #deedBanner{left:50%}
     pink_fruit: [],
     metal: [],
     biomass: [],
+    roots: ["foraging"],
+    bloodcap: [],
+    parts: ["mechanics"],
     herbs: ["herbalism"],
     clay: ["pottery"],
     salt: ["salting"]
@@ -1220,7 +1288,7 @@ body.nopanel #deedBanner{left:50%}
   }
 
   // src/world/objects.js
-  var SOLID = /* @__PURE__ */ new Set(["tree", "fruit", "bush", "rock", "pinktree", "shrine", "hut", "storage", "fire", "site", "altar", "stones", "temple", "boat", "wreck"]);
+  var SOLID = /* @__PURE__ */ new Set(["tree", "fruit", "bush", "rock", "pinktree", "shrine", "hut", "storage", "fire", "site", "altar", "stones", "temple", "boat", "wreck", "ruin"]);
   var objById = /* @__PURE__ */ new Map();
   var byType = {};
   function resetIndex() {
@@ -1455,10 +1523,14 @@ body.nopanel #deedBanner{left:50%}
   var fuelCap = () => villageKnows("biofuel") ? 240 : 120;
   var fuelPer = () => villageKnows("biofuel") ? 2 : 1;
   var brownout = () => !!(G.power && G.power.brown);
+  var electric = () => villageFx("power") > 0;
+  var lightR = () => electric() ? LIGHT_R * 2 : LIGHT_R;
+  var energyPer = () => electric() ? PER_FUEL * 2 : PER_FUEL;
   function litHomes() {
     const s = G.shrinePos;
     if (!s || brownout() || !P().lights) return [];
-    return (byType.hut || []).filter((h3) => Math.hypot(h3.x - s.x, h3.y - s.y) <= LIGHT_R);
+    const r = lightR();
+    return (byType.hut || []).filter((h3) => Math.hypot(h3.x - s.x, h3.y - s.y) <= r);
   }
   function feed(p, biomass) {
     const pw = P(), room = Math.max(0, fuelCap() - pw.fuel), per = fuelPer();
@@ -1483,7 +1555,7 @@ body.nopanel #deedBanner{left:50%}
     const pw = P(), l = G.lord;
     const burn = Math.min(pw.fuel, burnRate());
     pw.fuel -= burn;
-    const made = burn * PER_FUEL + TRICKLE;
+    const made = burn * energyPer() + TRICKLE;
     const lit = litHomes().length;
     pw.lit = lit;
     const use2 = TERMINAL_COST + (lit ? lit * LIGHT_COST : 0);
@@ -1577,8 +1649,181 @@ body.nopanel #deedBanner{left:50%}
     return p;
   }
 
+  // src/data/species.js
+  var SPECIES = {
+    frillback: { name: "Frillback", kind: "grazer", icon: "\u{1F98C}", animal: "deer", desc: "A six-legged grazer with a magenta frill. Shy; the herds follow the seasons, north in summer and south in winter.", food: "about 4 meat" },
+    puffhop: { name: "Puffhop", kind: "grazer", icon: "\u{1F407}", animal: "rabbit", desc: "A round pink puff that hops on its two feelers. Quick, small, everywhere.", food: "about 2 meat" },
+    shellback: { name: "Shellback", kind: "grazer", icon: "\u{1F422}", animal: "shellback", desc: "A slow grazer under a domed violet shell, as big as three people. Hard to bring down, and its tail can break a leg.", food: "about 10 meat" },
+    stalker: { name: "Night stalker", kind: "predator", icon: "\u{1F43A}", animal: "stalker", danger: true, desc: "A lean, long-legged hunter with glowing eyes. It hunts grazers, and at night it takes anyone alone in the dark. Fire and light keep it away." },
+    glowmite: { name: "Glowmite swarm", kind: "swarm", icon: "\u2728", danger: true, desc: "Clouds of tiny glowing mites that rise from the water on warm evenings. They eat stored fruit and bite. Smoke drives them off." },
+    spire: { name: "Spire trees", kind: "tree", icon: "\u{1F332}", obj: "tree", desc: "Spires with crimson blades, weepers with teal crowns and fan trees with a glowing heart: the wood of Eden." },
+    lantern: { name: "Lantern tree", kind: "plant", icon: "\u{1F3EE}", obj: "fruit", safe: true, desc: "Teal fronds with amber pods that glow at night. The pods are sweet and safe." },
+    coral: { name: "Coral bush", kind: "plant", icon: "\u{1FAB8}", obj: "bush", safe: true, desc: "Magenta branches with cyan berries. The berries are safe to eat." },
+    glowfruit: { name: "Glowfruit", kind: "plant", icon: "\u{1F351}", obj: "pinktree", desc: "A pale tree whose crown glows from inside. Its fruit is sweet, and makes you giddy, then sick." },
+    sweetroot: { name: "Sweetroot", kind: "plant", icon: "\u{1F955}", obj: "plant", sp: "sweetroot", test: "food", desc: "Orange-veined leaves over a fat root.", learnt: "The root is sweet and filling, and keeps for weeks." },
+    ashpod: { name: "Ashpod", kind: "plant", icon: "\u{1FADB}", obj: "plant", sp: "ashpod", test: "poison", desc: "Grey-green pods on a low stem; they look like the lantern pods.", learnt: "Poison: whoever eats it is sick for days." },
+    bloodcap: { name: "Bloodcap", kind: "plant", icon: "\u{1F344}", obj: "plant", sp: "bloodcap", test: "medicine", desc: "A red fungus in the shade of trees.", learnt: "Bitter, but it eases pain and helps wounds and fevers heal: a medicine." },
+    snarevine: { name: "Snarevine", kind: "plant", icon: "\u{1F33F}", obj: "plant", sp: "snarevine", danger: true, desc: "Creeping vines with hooked barbs.", learnt: "It catches the legs of those who walk through it and cuts them. Watch your step." }
+  };
+  var PLANTS = Object.keys(SPECIES).filter((k) => SPECIES[k].obj === "plant");
+  var ANIMAL_SPECIES = Object.fromEntries(Object.entries(SPECIES).filter(([, s]) => s.animal).map(([k, s]) => [s.animal, k]));
+  var PLANT_COUNT = { sweetroot: 16, ashpod: 10, bloodcap: 8, snarevine: 6 };
+
+  // src/sim/codex.js
+  var survey = (text2) => ({ t: 0, by: "ORA", notes: [{ t: 0, text: text2 }], safe: true });
+  var startCodex = () => ({
+    lantern: survey("ORA's landing survey: the amber pods are safe to eat."),
+    coral: survey("ORA's landing survey: the cyan berries are safe to eat.")
+  });
+  function initCodex() {
+    G.codex = startCodex();
+    G.swarms = [];
+  }
+  var codex = () => G.codex || (G.codex = startCodex());
+  function note(k, text2, by) {
+    const s = SPECIES[k];
+    if (!s) return false;
+    const c = codex();
+    let e = c[k];
+    const fresh2 = !e;
+    if (fresh2) {
+      e = c[k] = { t: G.T, by: by || "", notes: [] };
+      chron(`New in ORA's encyclopedia: ${s.name}${by && by !== "ORA" ? `, first seen by ${by}` : ""}.`, "f1");
+    }
+    if (text2 && !e.notes.some((n2) => n2.text === text2)) {
+      e.notes.push({ t: G.T, text: text2 });
+      if (e.notes.length > 8) e.notes.splice(1, 1);
+    }
+    if (fresh2) emit("codex", k, by);
+    return fresh2;
+  }
+  var known = (k) => !!codex()[k];
+  var isSafe = (k) => {
+    const e = codex()[k];
+    return !!e && e.safe === true;
+  };
+  var isDanger = (k) => {
+    const e = codex()[k];
+    return !!e && e.notes.length > 1 && !!SPECIES[k].danger;
+  };
+  var untested = () => PLANTS.filter((k) => SPECIES[k].test && G.codex && G.codex[k] && G.codex[k].safe === void 0);
+  var codexCount = () => Object.keys(codex()).filter((k) => SPECIES[k]).length;
+  function codexText() {
+    const c = codex(), safe = [], bad = [], danger = [], unknown = [];
+    for (const [k, e] of Object.entries(c)) {
+      const s = SPECIES[k];
+      if (!s) continue;
+      if (s.kind === "plant" && e.safe === true) safe.push(s.name.toLowerCase() + (e.med ? " (a medicine)" : ""));
+      else if (s.kind === "plant" && e.safe === false && s.test) bad.push(s.name.toLowerCase());
+      else if (s.danger && e.notes.length > 1) danger.push(s.name.toLowerCase());
+      else if (s.test && e.safe === void 0) unknown.push(s.name.toLowerCase());
+    }
+    return [safe.length && `safe to eat: ${safe.join(", ")}`, bad.length && `poison: ${bad.join(", ")}`, danger.length && `dangerous: ${danger.join(", ")}`, unknown.length && `never tasted: ${unknown.join(", ")}`].filter(Boolean).join("; ") || void 0;
+  }
+  var safeRoots = () => isSafe("sweetroot") && (byType.plant || []).some((o) => o.sp === "sweetroot" && o.n > 0);
+  var codexSig = () => {
+    const c = G.codex || {};
+    return Object.keys(c).map((k) => k + (c[k].safe === true ? "+" : c[k].safe === false ? "-" : "?")).join(",");
+  };
+
+  // src/sim/earth.js
+  var LORE = {
+    engineer: ["forging", "steam", "electricity", "engines", "computing"],
+    medic: ["medicine", "chemistry", "vaccines"],
+    botanist: ["chemistry", "fermentation", "irrigation"],
+    pilot: ["rocketry", "starcharts", "computing"],
+    geologist: ["forging", "alloys", "kiln", "copper"],
+    teacher: ["writing", "alphabet", "printing", "schools"],
+    carpenter: ["mechanics", "wheel"],
+    biologist: ["vaccines", "medicine"],
+    farmer: ["plough", "irrigation", "rotation"],
+    navigator: ["starcharts", "maps", "sail"],
+    mechanic: ["engines", "steam", "mechanics", "electricity"]
+  };
+  var PASS = 0.6;
+  var FLOOR = 0.15;
+  function giveLore(p) {
+    p.earth = 1;
+    p.lore = {};
+    for (const k of LORE[p.trade] || []) if (KNOWLEDGE[k]) p.lore[k] = 1;
+  }
+  var loreOf = (p, k) => p && p.lore && p.lore[k] || 0;
+  on("birth", (kid) => {
+    const m = personById(kid.parents[0]), f = personById(kid.parents[1]);
+    const e = Math.max(m && m.earth || 0, f && f.earth || 0) * PASS;
+    if (e >= 0.05) kid.earth = Math.round(e * 100) / 100;
+  });
+  var earthMemory = () => G.people.reduce((m, p) => Math.max(m, p.earth || 0), 0);
+  var STAGES = [[0.95, "remembered", "Some who walk on Eden were born on Earth."], [0.5, "told", "Earth is what the parents told of: blue skies, cities, the company that sent the ship."], [0.25, "stories", "Earth is the grandparents' stories: a blue world far away."], [0.05, "legend", "Earth is a legend: the place the first five came from, if it was ever real."], [-1, "forgotten", "Nobody remembers Earth any more."]];
+  function earthStage() {
+    const m = earthMemory();
+    return STAGES.findIndex((s) => m >= s[0]);
+  }
+  var earthWord = () => STAGES[earthStage()][1];
+  function earthText(p) {
+    const e = p && p.earth || 0;
+    return e >= 0.95 ? "you were born on Earth and crossed the stars in the Asterion; you remember it well" : e >= 0.5 ? "Earth is where your parents came from; you know it from them: blue skies, great cities, the company that sent the ship" : e >= 0.25 ? "Earth is the blue world in your grandparents' stories" : e >= 0.05 ? "Earth is a legend: where the first five came from, if it was ever real" : "you have never heard of Earth";
+  }
+  function loreText(p) {
+    const l = p.lore || {}, ks = Object.keys(l).filter((k) => KNOWLEDGE[k] && !p.know.includes(k));
+    return ks.length ? ks.map((k) => `${KNOWLEDGE[k].name.toLowerCase()} (${l[k] >= 0.9 ? "clearly" : l[k] >= 0.5 ? "well enough" : "dimly"})`).join(", ") : void 0;
+  }
+  function yearlyEarth() {
+    const writes = villageKnows("writing") || villageKnows("alphabet"), prints = villageKnows("printing");
+    const books = G.earthBooks || (G.earthBooks = {});
+    for (const p of G.people) {
+      if (!p.lore) continue;
+      for (const id of p.kids) {
+        const c = personById(id);
+        if (!c || age(c) < 8) continue;
+        for (const [k, s] of Object.entries(p.lore)) {
+          const n2 = Math.round(s * PASS * 100) / 100;
+          if (n2 < FLOOR || loreOf(c, k) >= n2) continue;
+          (c.lore || (c.lore = {}))[k] = n2;
+          remember(c, `${p.name} told me what Earth knew of ${KNOWLEDGE[k].name.toLowerCase()}. I will not forget it.`, 3);
+        }
+      }
+      if (writes && p.know.some((k) => k === "writing" || k === "alphabet")) {
+        for (const [k, s] of Object.entries(p.lore)) if (s >= 0.3 && !books[k]) {
+          books[k] = true;
+          chron(`${p.name} wrote down what the crew remembered of Earth's ${KNOWLEDGE[k].name.toLowerCase()}.`, "f1");
+        }
+      }
+    }
+    if (writes) for (const p of G.people) {
+      if (age(p) < 12 || !p.know.some((k) => k === "writing" || k === "alphabet")) continue;
+      const s = prints ? 0.45 : 0.3;
+      for (const k of Object.keys(books)) if (loreOf(p, k) < s) (p.lore || (p.lore = {}))[k] = s;
+    }
+  }
+  function dailyEarth() {
+    const st = earthStage();
+    if (G.earthStage === void 0) G.earthStage = st;
+    if (st > G.earthStage) {
+      G.earthStage = st;
+      chron(STAGES[st][2], "d1");
+    }
+    const lost = G.loreLost || (G.loreLost = {}), seen = G.loreSeen || (G.loreSeen = {});
+    const held4 = {};
+    for (const p of G.people) for (const [k, s] of Object.entries(p.lore || {})) if (s >= FLOOR) {
+      held4[k] = 1;
+      seen[k] = 1;
+    }
+    for (const k of Object.keys(seen)) if (!held4[k] && !lost[k] && !(G.earthBooks && G.earthBooks[k]) && !villageKnows(k) && G.people.length) {
+      lost[k] = G.T;
+      chron(`Nobody remembers any more what Earth knew of ${KNOWLEDGE[k].name.toLowerCase()}.`, "d1");
+    }
+  }
+  on("built", (o) => {
+    if (o.type !== "shipyard" || G.firsts.starship) return;
+    G.firsts.starship = G.T;
+    const st = earthWord();
+    chron(`A new starship stands in the shipyard beside the wreck of the Asterion. ${st === "forgotten" || st === "legend" ? "Nobody is sure where it should fly: Earth is only a legend now." : "Some say it should fly back to Earth."}`, "pk");
+    for (const p of G.people) remember(p, "We built a starship of our own, beside the wreck our ancestors came in.", 6);
+  });
+
   // src/persist/migrate.js
-  var SAVE_VERSION = 16;
+  var SAVE_VERSION = 20;
   var OLDEST_SUPPORTED = 15;
   var PRE_LANDING = "pre-landing";
   var TRANSIENT_WORLD = ["pmap", "_sf", "_si"];
@@ -1716,6 +1961,36 @@ body.nopanel #deedBanner{left:50%}
     15(g) {
       if (!g.power) g.power = { fuel: 40, fed: 0, made: 0, used: 0, brown: false, brownouts: 0, lights: true, sleepers: 6, woken: 0, warnUntil: 0, shieldUntil: 0, tools: [], scans: [], lit: 0 };
       g.v = 16;
+      return g;
+    },
+    // 16 → 17 (Phase 16): ORA's encyclopedia and the glowmite swarms. New plants and animals find their own way in
+    // from the wild parts of the land (sim/wildlife.js, sim/ecology.js).
+    16(g) {
+      if (!g.codex) g.codex = startCodex();
+      if (!g.swarms) g.swarms = [];
+      g.v = 17;
+      return g;
+    },
+    // 17 → 18 (Phase 17): what the colony remembers of Earth. The crew remember it and their trade's lore; the
+    // generations after them a little less each.
+    17(g) {
+      for (const p of g.people) {
+        if (p.earth === void 0) p.earth = p.crew ? 1 : Math.round(Math.pow(0.6, p.gen || 1) * 100) / 100;
+        if (p.crew && !p.lore) giveLore(p);
+      }
+      g.v = 18;
+      return g;
+    },
+    // 18 → 19 (Phase 18): trust in the machine. Factions are sorted out at the next dawn; the Hum starts at nothing.
+    18(g) {
+      if (!g.factions) g.factions = {};
+      g.v = 19;
+      return g;
+    },
+    // 19 → 20 (Phase 19): the drop pods and the ruins are laid on the land when the world is restored
+    // (restoreWorld calls genFrontier when G.frontier is missing).
+    19(g) {
+      g.v = 20;
       return g;
     }
   };
@@ -1947,6 +2222,7 @@ body.nopanel #deedBanner{left:50%}
     p.path = path;
     return true;
   }
+  var roverBoost = (p) => (byType.rover || []).length && G.shrinePos && Math.abs(p.x - G.shrinePos.x) + Math.abs(p.y - G.shrinePos.y) > 25 ? 1.5 : 1;
   function spd(p) {
     const a = age(p);
     let s = a < 16 ? 0.6 + 0.4 * a / 16 : a > 60 ? 0.8 : 1;
@@ -1955,7 +2231,7 @@ body.nopanel #deedBanner{left:50%}
     return s;
   }
   function moveAlong(p, dt) {
-    let d = 0.15 * dt * spd(p) * ROAD_SPEED[roadLvl[Math.floor(p.y) * W + Math.floor(p.x)] || 0];
+    let d = 0.15 * dt * spd(p) * ROAD_SPEED[roadLvl[Math.floor(p.y) * W + Math.floor(p.x)] || 0] * roverBoost(p);
     while (d > 0 && p.path.length) {
       const n2 = p.path[0], nx = n2[0] + 0.5, ny = n2[1] + 0.5, dx = nx - p.x, dy = ny - p.y, L4 = Math.hypot(dx, dy);
       if (dx) p.face = dx < 0 ? -1 : 1;
@@ -2094,6 +2370,118 @@ body.nopanel #deedBanner{left:50%}
     }
     return null;
   }
+
+  // src/sim/factions.js
+  var FACTIONS = {
+    keepers: { name: "the Keepers of ORA", short: "Keeper", color: "#7fd3ff", icon: "\u{1F6F0}\uFE0F", about: "trust ORA, tend the reactor and keep its words" },
+    free: { name: "the Free", short: "Free", color: "#d86bff", icon: "\u{1F33F}", about: "trust Eden, not the machine in the wreck; they will not tend its reactor" }
+  };
+  var MIN = 3;
+  var MIN_POP = 12;
+  var ATTUNED = 0.5;
+  var attuned = (p) => !!p && (p.hum || 0) >= ATTUNED;
+  var members = (k) => G.people.filter((p) => p.faction === k);
+  function initFactions() {
+    if (!G.factions) G.factions = {};
+  }
+  function oraTrust() {
+    const a = G.people.filter((p) => age(p) >= 14);
+    return a.length ? a.reduce((s, p) => s + (p.faith || 0), 0) / a.length : 0;
+  }
+  var trustWord = (t) => t >= 0.75 ? "trusted by nearly all" : t >= 0.55 ? "trusted" : t >= 0.4 ? "doubted by many" : t >= 0.25 ? "distrusted" : "scorned";
+  var ORA_STAGES = [
+    ["machine", "the ship's AI", "ORA is the ship's AI. Some who walk on Eden served with it on the Asterion."],
+    ["first five", "the machine of the first five", "Nobody alive served with ORA any more. It is the machine the first five brought, their children say."],
+    ["voice", "the Voice in the wreck", "ORA is the Voice in the wreck now: few remember it was ever a machine."],
+    ["myth", "Mother ORA, of the old stories", "ORA has become a myth: Mother ORA, who came down from the stars with the first five."]
+  ];
+  function oraStage() {
+    if (G.people.some((p) => p.crew)) return 0;
+    const m = earthMemory();
+    return m >= 0.5 ? 1 : m >= 0.2 ? 2 : 3;
+  }
+  var oraName = () => ORA_STAGES[oraStage()][1];
+  function oraText(p) {
+    if (p.crew) return "the ship's AI, made by Solvane Interstellar; you served with it";
+    const s = oraStage();
+    if ((p.earth || 0) >= 0.5) return "the ship's AI your parents told you of, made by a company on Earth";
+    return s <= 2 ? "the old voice in the ship's terminal; a machine from Earth, some say" : "Mother ORA of the old stories: the voice from the time of the first five; nobody knows what it really is";
+  }
+  function hum(p, n2, why) {
+    const was = attuned(p);
+    p.hum = Math.max(0, Math.min(1, (p.hum || 0) + n2));
+    if (!was && attuned(p)) {
+      remember(p, `I hear it now: a hum under everything, the land of Eden itself${why ? ` (${why})` : ""}. It does not need the machine in the wreck.`, 7);
+      chron(`${p.name} hears the Hum of Eden: something of this world has taken root in them.`, "dv");
+      if (!G.firsts.attuned) G.firsts.attuned = G.T;
+      emit("attuned", p);
+    }
+  }
+  on("miracle", (id) => {
+    if (!["heal", "rain", "manna", "bless", "calm", "forest", "fabricate", "wake", "archive"].includes(id)) return;
+    for (const p of G.people) if (p.faction === "free" && rnd() < 0.5) p.faith = Math.min(1, (p.faith || 0) + 0.03);
+  });
+  function sortFaction(p) {
+    const f = p.faith || 0, touched = (p.hum || 0) >= 0.3 && (p.whispered || 0) >= 3;
+    if (p.faction === "keepers" && f < 0.5) p.faction = null;
+    if (p.faction === "free" && f > 0.45 && !attuned(p)) p.faction = null;
+    if (!p.faction && age(p) >= 14) {
+      if (f >= 0.65 && !attuned(p)) p.faction = "keepers";
+      else if (f <= 0.2 && touched || f <= 0.35 && attuned(p)) p.faction = "free";
+    }
+  }
+  var nearGlowfruit = (p) => (byType.pinktree || []).some((o) => Math.abs(o.x - p.x) < 10 && Math.abs(o.y - p.y) < 10);
+  function dailyFactions() {
+    initFactions();
+    const F2 = G.factions;
+    for (const p of G.people) {
+      if (nearGlowfruit(p)) hum(p, 1e-3, "near the glowfruit trees");
+      else if (p.hum) p.hum = Math.max(0, p.hum - 3e-3);
+      if (attuned(p)) p.faith = Math.max(0, (p.faith || 0) - 3e-3);
+      sortFaction(p);
+    }
+    if (G.people.length >= MIN_POP) for (const k of Object.keys(FACTIONS)) {
+      const ms = members(k);
+      if (!F2[k] && ms.length >= MIN) {
+        const lead = ms.slice().sort((a, b) => (k === "keepers" ? b.faith - a.faith : (b.hum || 0) - (a.hum || 0)) || a.id - b.id)[0];
+        F2[k] = { formed: G.T, leader: lead.id };
+        chron(k === "keepers" ? `${lead.name} and ${ms.length - 1} others call themselves the Keepers of ORA: they trust the machine in the wreck and swear to keep it fed.` : `${lead.name} and ${ms.length - 1} others call themselves the Free: they trust Eden, not the machine in the wreck.`, k === "keepers" ? "pk" : "dv");
+        for (const p of ms) remember(p, `I am one of ${FACTIONS[k].name}.`, 5);
+        emit("faction", k);
+      }
+      if (F2[k] && ms.length && !ms.some((p) => p.id === F2[k].leader)) {
+        const lead = ms.slice().sort((a, b) => b.faith - a.faith || a.id - b.id)[k === "free" ? ms.length - 1 : 0];
+        F2[k].leader = lead.id;
+      }
+    }
+    const ks = members("keepers"), fs = members("free");
+    if (ks.length && fs.length) {
+      for (const p of fs) if (rnd() < 0.02) {
+        const q = pick(ks);
+        bumpRel(p, q.id, -6);
+        bumpRel(q, p.id, -6);
+        remember(p, `${q.name} keeps praising the machine in the wreck as if it were alive. I told them so.`, 3);
+        remember(q, `${p.name} called ORA a dead machine. The Hum has them.`, 3);
+        F2.quarrels = (F2.quarrels || 0) + 1;
+        if (G.T - (F2.lastQuarrelChron || -1e12) > 20 * DAY) {
+          F2.lastQuarrelChron = G.T;
+          chron(`${q.name} of the Keepers and ${p.name} of the Free quarrel over ORA.`, "");
+        }
+      }
+    }
+    const st = oraStage();
+    if (G.oraStage === void 0) G.oraStage = st;
+    if (st > G.oraStage) {
+      G.oraStage = st;
+      chron(ORA_STAGES[st][2], "pk");
+      emit("oramyth", st);
+    }
+  }
+  function factionText(p) {
+    const f = p.faction && FACTIONS[p.faction];
+    return [f ? `one of ${f.name} (${f.about})` : null, attuned(p) ? "you hear the Hum of Eden, the land's own mind" : null].filter(Boolean).join("; ") || void 0;
+  }
+  var leaderOf = (k) => G.factions && G.factions[k] && personById(G.factions[k].leader);
 
   // src/sim/housing.js
   var HUT_CAP = BUILDINGS.hut.capacity;
@@ -2397,6 +2785,12 @@ body.nopanel #deedBanner{left:50%}
       const cx2 = huts2.length ? huts2.reduce((s, o) => s + o.x, 0) / huts2.length : sh.x, cy = huts2.length ? huts2.reduce((s, o) => s + o.y, 0) / huts2.length : sh.y + 4;
       createSite("well", [], cx2 + rr(-4, 4), cy + rr(-4, 4));
     }
+    if (villageKnows("engines") && canMake(BUILDINGS.rover.cost, "rover") && !(byType.rover || []).length && !openSites2("rover").length)
+      createSite("rover", [], sh.x - 8, sh.y + 5);
+    if (villageKnows("radio") && canMake(BUILDINGS.beacon.cost, "beacon") && !(byType.beacon || []).length && !openSites2("beacon").length)
+      createSite("beacon", [], sh.x + 2, sh.y - 7);
+    if (villageKnows("starship") && canMake(BUILDINGS.shipyard.cost, "shipyard") && !(byType.shipyard || []).length && !openSites2("shipyard").length)
+      createSite("shipyard", [], sh.x + 8, sh.y + 5);
     if (villageKnows("walls") && canMake(BUILDINGS.gate.cost, "gate") && pop >= 80 && !(byType.gate || []).length && !openSites2("gate").length) createSite("gate", [], sh.x + rr(-2, 2), sh.y + wallRadius() - 1);
   }
   function canMake(cost, kind, also = []) {
@@ -2473,6 +2867,7 @@ body.nopanel #deedBanner{left:50%}
   function wreckLeft() {
     let metal = 0, parts = 0;
     for (const o of byType.wreck || []) {
+      if (o.found === false) continue;
       metal += o.metal || 0;
       parts += o.parts || 0;
     }
@@ -2486,8 +2881,8 @@ body.nopanel #deedBanner{left:50%}
   function createSite(kind, forIds, ax, ay) {
     const b = BUILDINGS[kind];
     if (!b) return null;
-    const sp = findSite(kind, Math.round(ax), Math.round(ay));
-    if (!sp) return null;
+    const sp2 = findSite(kind, Math.round(ax), Math.round(ay));
+    if (!sp2) return null;
     const need = Object.assign({}, b.cost);
     if (kind === "hut" && need.wood) need.wood = Math.max(3, need.wood - villageFx("hutWood"));
     const mat = kind === "hut" && metalToSpare() >= PLATE.metal ? "metal" : void 0;
@@ -2495,7 +2890,7 @@ body.nopanel #deedBanner{left:50%}
       delete need.stone;
       Object.assign(need, PLATE);
     }
-    const s = addObj("site", sp[0], sp[1], { kind, need, have: {}, prog: 0, forIds: forIds || [], work: 0, made: G.T, mat });
+    const s = addObj("site", sp2[0], sp2[1], { kind, need, have: {}, prog: 0, forIds: forIds || [], work: 0, made: G.T, mat });
     chron(`The villagers mark a place for ${b.article}.`, "");
     return s;
   }
@@ -2626,7 +3021,7 @@ body.nopanel #deedBanner{left:50%}
   // src/sim/work.js
   var afterWork = [];
   var actTag = (a) => !a ? "" : a.a + (a.what ? ":" + a.what : a.how ? ":" + a.how : "");
-  var rulePlans = { society: null, strike: null, faith: null, typedPrayer: null, sermon: null };
+  var rulePlans = { society: null, strike: null, faith: null, typedPrayer: null, sermon: null, taste: null, frontier: null };
 
   // src/sim/health.js
   var ILLNESSES = {
@@ -2812,9 +3207,9 @@ body.nopanel #deedBanner{left:50%}
   };
 
   // src/sim/ecology.js
-  var CARRY = { deer: 16 * K * K, rabbit: 22 * K * K };
-  var BREED = { deer: 0.03, rabbit: 0.06 };
-  var MEAT = { deer: 4, rabbit: 2 };
+  var CARRY = { deer: 16 * K * K, rabbit: 22 * K * K, shellback: 5 * K * K, stalker: 2 * K * K };
+  var BREED = { deer: 0.03, rabbit: 0.06, shellback: 0.012, stalker: 0.01 };
+  var MEAT = { deer: 4, rabbit: 2, shellback: 10, stalker: 5 };
   function addAnimal(kind, x, y) {
     const a = { id: G.nextId++, kind, x: x + 0.5, y: y + 0.5, meat: MEAT[kind], flee: 0, fx: 0, fy: 0, dir: rnd() * 6.28 };
     G.animals.push(a);
@@ -2887,7 +3282,7 @@ body.nopanel #deedBanner{left:50%}
     if (dx * dx + dy * dy > 15 * 15 && rnd() < 0.3) an.dir = Math.atan2(dy, dx) + rr(-0.5, 0.5);
   }
   var animalCounts = () => {
-    const c = { deer: 0, rabbit: 0 };
+    const c = { deer: 0, rabbit: 0, shellback: 0, stalker: 0 };
     for (const a of G.animals) c[a.kind] = (c[a.kind] || 0) + 1;
     return c;
   };
@@ -2910,12 +3305,12 @@ body.nopanel #deedBanner{left:50%}
     priest: { label: "priest", requires: [], skill: "lore", faith: 0.5, why: "to call ORA at the terminal and speak of ORA to the others" },
     crafter: { label: "crafter", requires: ["pottery"], skill: "craft", trait: "curious", why: "to make clay jars that keep the food in the sheds" },
     // Phase 15: someone has to keep ORA's reactor fed.
-    tender: { label: "reactor tender", requires: [], why: "to cut biomass and feed the reactor that powers ORA and the lights" }
+    tender: { label: "reactor tender", requires: [], trust: true, why: "to cut biomass and feed the reactor that powers ORA and the lights" }
   };
   var TRAIT = { hunter: "brave", builder: "brave", healer: "kind", crafter: "curious", keeper: "curious", priest: null };
   var canDo = (p, job) => {
     const j = JOBS[job];
-    return knowsAll(p, j.requires) && (!j.anyOf || j.anyOf.some((k) => p.know.includes(k))) && (!j.faith || p.faith >= j.faith);
+    return knowsAll(p, j.requires) && (!j.anyOf || j.anyOf.some((k) => p.know.includes(k))) && (!j.faith || p.faith >= j.faith) && !(j.trust && p.faction === "free" && !(G.power && G.power.brown));
   };
   var someoneCanBuild = (kind) => G.people.some((p) => age(p) >= ADULT2 && canBuild(p, kind));
   var stored = (k) => (byType.storage || []).reduce((s, o) => s + (o.inv[k] || 0), 0);
@@ -3114,7 +3509,7 @@ body.nopanel #deedBanner{left:50%}
       case "tender":
         return inv(p, "biomass") >= 6 ? [{ a: "fuel_reactor" }] : [{ a: "gather", what: "biomass", n: 8 }, { a: "fuel_reactor" }];
       case "forager":
-        return [pick([{ a: "gather", what: "fruit", n: 6 }, { a: "gather", what: "berries", n: 8 }]), ...deposit];
+        return [pick([{ a: "gather", what: "fruit", n: 6 }, { a: "gather", what: "berries", n: 8 }, ...safeRoots() ? [{ a: "gather", what: "roots", n: 6 }] : []]), ...deposit];
       case "fisher":
         return [{ a: "fish" }, { a: "fish" }, ...deposit];
       case "hunter":
@@ -3288,7 +3683,7 @@ body.nopanel #deedBanner{left:50%}
     return pick(fresh2.length ? fresh2 : c);
   }
   function courtPlan(p) {
-    const all = G.people.filter((q) => q !== p && age(q) >= 16 && q.sex !== p.sex && !q.partner && kinship(p, q) < 2), unrelated = all.filter((q) => kinship(p, q) === 0);
+    const all = G.people.filter((q) => q !== p && age(q) >= 16 && q.sex !== p.sex && !q.partner && kinship(p, q) < 2 && Math.abs(age(q) - age(p)) < 15), unrelated = all.filter((q) => kinship(p, q) === 0);
     const taboo = unrelated.length && rulePlans.kinTaboo && rnd() < rulePlans.kinTaboo(p);
     const score = (q) => rel(p, q) + rel(q, p) / 2 - Math.hypot(q.x - p.x, q.y - p.y) / 2;
     const c = (taboo || !G.set.kin ? unrelated : all).sort((x, y) => score(y) - score(x))[0];
@@ -3312,6 +3707,11 @@ body.nopanel #deedBanner{left:50%}
       }
       if (ad && inv(p, "spear") && G.animals.length && knows(p, "hunting")) opts.push(knows(p, "cooking") ? [{ a: "hunt" }, { a: "cook" }, { a: "eat" }] : [{ a: "hunt" }, { a: "eat" }]);
       if (knows(p, "fishing") && (p.sex === "f" || rnd() < 0.5)) opts.push([{ a: "fish" }, { a: "eat" }]);
+      if (knows(p, "foraging") && safeRoots()) opts.push([{ a: "gather", what: "roots", n: 4 }, { a: "eat" }]);
+      if (!opts.length || rnd() < 0.2) {
+        const tp = rulePlans.taste && rulePlans.taste(p, true);
+        if (tp) return tp;
+      }
       return pick(opts.length ? opts : [knows(p, "fishing") ? [{ a: "fish" }, { a: "eat" }] : [{ a: "wander" }]]);
     }
     if (n2.energy < 28 || night && n2.energy < 80) return [{ a: "sleep" }];
@@ -3327,8 +3727,16 @@ body.nopanel #deedBanner{left:50%}
     const proj = G.society && G.society.project && PROJECTS[G.society.project.k] || {};
     const fp = rulePlans.faith && rulePlans.faith(p);
     if (fp) return fp;
-    const sp = rulePlans.society && rulePlans.society(p);
-    if (sp) return sp;
+    const sp2 = rulePlans.society && rulePlans.society(p);
+    if (sp2) return sp2;
+    if (a >= 14) {
+      const tp = rulePlans.taste && rulePlans.taste(p, false);
+      if (tp) return tp;
+    }
+    if (a >= 16) {
+      const fp2 = rulePlans.frontier && rulePlans.frontier(p);
+      if (fp2) return fp2;
+    }
     if (G.shrineBuilt && G.T - (p.lastPray || -1e9) > 1.5 * DAY / troubled && !G.inbox.some((m) => m.pid === p.id && !m.answered) && G.inbox.filter((m) => !m.answered).length < 6 && rnd() < (0.05 + p.faith * 0.12) * troubled * (proj.pray || 1)) return [{ a: "pray" }];
     if (a < 16) {
       const c = personById(p.carer) || personById(p.parents[0]);
@@ -3591,9 +3999,9 @@ body.nopanel #deedBanner{left:50%}
   function waterTiles() {
     const ws = byType.well || [];
     if (!ws.length) return shore;
-    const sig2 = ws.map((o) => o.id).join(",");
-    if (_wt && sig2 === _wsig && _wshore === shore) return _wt;
-    _wsig = sig2;
+    const sig3 = ws.map((o) => o.id).join(",");
+    if (_wt && sig3 === _wsig && _wshore === shore) return _wt;
+    _wsig = sig3;
     _wshore = shore;
     _wt = shore.concat(ws.flatMap((o) => [[o.x - 1, o.y], [o.x + 1, o.y], [o.x, o.y + 1], [o.x, o.y - 1]]).filter(([x, y]) => x >= 0 && y >= 0 && x < W && y < H));
     return _wt;
@@ -3654,6 +4062,7 @@ body.nopanel #deedBanner{left:50%}
       chron(`${nm} ate the glowfruit and was marked by a curse.`, "pk");
     }
     p.urgent = true;
+    hum(p, 0.15, "since I ate the glowfruit");
     for (const q of nearbyPeople(p, 8)) if (q.alive) {
       remember(q, `I saw ${nm} eat the glowfruit.`);
       q.urgent = true;
@@ -3704,7 +4113,7 @@ body.nopanel #deedBanner{left:50%}
       addInv(p, "stone", 1);
     } },
     // Salvage (Phase 14): hull plates cut from the wreck; now and then a part worth keeping comes loose.
-    metal: { type: "wreck", ok: (o) => o.metal > 0, time: 30, n: 3, label: "wreck", take(p, o) {
+    metal: { type: "wreck", ok: (o) => o.metal > 0 && o.found !== false, time: 30, n: 3, label: "wreck", take(p, o) {
       o.metal--;
       addInv(p, "metal", 1);
       if (o.parts > 0 && rnd() < 0.15) {
@@ -3713,9 +4122,24 @@ body.nopanel #deedBanner{left:50%}
       }
       salvaged(p, o);
     } },
+    // Phase 17: once the colony knows mechanics it can take the ship's parts out on purpose (for the shipyard).
+    parts: { type: "wreck", ok: (o) => o.parts > 0 && o.found !== false, time: 60, n: 1, label: "wreck", take(p, o) {
+      o.parts--;
+      addInv(p, "parts", 1);
+      salvaged(p, o);
+    } },
     pink_fruit: { type: "pinktree", ok: (o) => o.fruit > 0 && G.T - o.bornT > 180, time: 8, n: 1, label: "glowfruit tree", take(p, o) {
       o.fruit--;
       eatPink(p);
+    } },
+    // Phase 16: plants of Eden the colony has learned are safe (sim/codex.js): only once somebody has tasted them.
+    roots: { type: "plant", codex: "sweetroot", ok: (o) => o.sp === "sweetroot" && o.n > 0, time: 20, n: 4, label: "sweetroot", take(p, o) {
+      o.n--;
+      addInv(p, "roots", 1);
+    } },
+    bloodcap: { type: "plant", codex: "bloodcap", ok: (o) => o.sp === "bloodcap" && o.n > 0, time: 15, n: 2, label: "bloodcap", take(p, o) {
+      o.n--;
+      addInv(p, "herbs", 1);
     } },
     // Found in a place rather than on an object: in the grass anywhere, on the sea shore, at the river bank.
     seeds: { spot: "grass", item: "seeds", time: 20, n: 3 },
@@ -3724,7 +4148,7 @@ body.nopanel #deedBanner{left:50%}
     salt: { spot: "sea", item: "salt", time: 30, n: 2 },
     clay: { spot: "river", item: "clay", time: 25, n: 3 }
   };
-  var canGather = (p, what) => what in GATHER && knowsAll(p, GATHER_KNOW[what]);
+  var canGather = (p, what) => what in GATHER && knowsAll(p, GATHER_KNOW[what]) && (!GATHER[what].codex || isSafe(GATHER[what].codex));
   var TONE = { type: "enum", values: ["friendly", "kind", "neutral", "hostile", "flirt"], default: "neutral" };
   var TO = { type: "person", required: true };
   var SAY160 = { type: "text", max: 160 };
@@ -3916,6 +4340,7 @@ body.nopanel #deedBanner{left:50%}
       if (!a.s) {
         let best = null, bd = 1e9;
         for (const an2 of G.animals) {
+          if (an2.kind === "stalker") continue;
           const d = (an2.x - p.x) ** 2 + (an2.y - p.y) ** 2;
           if (d < bd) {
             bd = d;
@@ -3949,13 +4374,18 @@ body.nopanel #deedBanner{left:50%}
       }
       a.t += dt;
       if (a.t >= 30) {
-        const sp = inv(p, "spear") > 0;
-        const ch = (sp ? 0.55 : 0.2) + skill(p, "hunt") * 0.3 - (an.kind === "rabbit" ? 0.05 : 0) + (age(p) < 16 ? -0.15 : 0);
+        const sp2 = inv(p, "spear") > 0;
+        const ch = (sp2 ? 0.55 : 0.2) + skill(p, "hunt") * 0.3 - (an.kind === "rabbit" ? 0.05 : an.kind === "shellback" ? 0.25 : 0) + (age(p) < 16 ? -0.15 : 0);
+        const kind = ANIMAL_SPECIES[an.kind], name = kind ? SPECIES[kind].name.toLowerCase() : an.kind;
         if (rnd() < ch) {
           G.animals.splice(G.animals.indexOf(an), 1);
           const meat = Math.round(an.meat * (1 + personFx(p, "yield", "hunt")));
           addInv(p, "meat", meat);
-          remember(p, `I hunted a ${an.kind} and got ${meat} meat.`);
+          remember(p, `I hunted a ${name} and got ${meat} meat.`);
+          if (kind) {
+            note(kind, SPECIES[kind].desc, p.name);
+            note(kind, `Hunted for ${SPECIES[kind].food || "meat"}.`);
+          }
           if (!G.firsts.hunt) {
             G.firsts.hunt = 1;
             chron(`${p.name} made the first kill with a hunt.`, "f1");
@@ -3964,7 +4394,11 @@ body.nopanel #deedBanner{left:50%}
           an.flee = G.T + 240;
           an.fx = an.x - p.x;
           an.fy = an.y - p.y;
-          remember(p, `The ${an.kind} escaped me.`);
+          remember(p, `The ${name} escaped me.`);
+          if (an.kind === "shellback" && rnd() < 0.3) {
+            injure(p, 3, "The shellback swung its tail and struck me down.");
+            note("shellback", "Its tail can break a hunter's leg: hunt it with care.");
+          }
         }
         return true;
       }
@@ -4398,7 +4832,7 @@ body.nopanel #deedBanner{left:50%}
       if (a.say) speak(p, a.say, "kind", q.id);
     } else {
       speak(p, a.say || "I enjoy being near you.", "flirt", q.id);
-      const ka = kinship(p, q), ok = !p.partner && !q.partner && age(p) >= 16 && age(q) >= 16 && p.sex !== q.sex && ka < 2 && (ka === 0 || G.set.kin);
+      const ka = kinship(p, q), ok = !p.partner && !q.partner && age(p) >= 16 && age(q) >= 16 && Math.abs(age(p) - age(q)) < 20 && p.sex !== q.sex && ka < 2 && (ka === 0 || G.set.kin);
       if (ok && rel(p, q) >= 20 && rel(q, p) >= 15 && rnd() < 0.45 + rel(q, p) / 200) {
         p.partner = q.id;
         q.partner = p.id;
@@ -4618,11 +5052,11 @@ body.nopanel #deedBanner{left:50%}
     }
     return out2;
   }
-  function members(id) {
+  function members2(id) {
     return G.people.filter((p) => p.clan === id);
   }
   function clanHead(id) {
-    return members(id).filter((p) => age(p) >= ADULT3).sort((a, b) => a.born - b.born)[0] || null;
+    return members2(id).filter((p) => age(p) >= ADULT3).sort((a, b) => a.born - b.born)[0] || null;
   }
   function clanList() {
     const n2 = {};
@@ -4644,7 +5078,7 @@ body.nopanel #deedBanner{left:50%}
     return Object.entries(G.clanRel || {}).filter(([, v]) => v <= -30).map(([k, v]) => {
       const [a, b] = k.split("|").map(Number);
       return { a, b, v };
-    }).filter((f) => G.clans[f.a] && G.clans[f.b] && members(f.a).length && members(f.b).length);
+    }).filter((f) => G.clans[f.a] && G.clans[f.b] && members2(f.a).length && members2(f.b).length);
   }
   function dailyClans() {
     if (!G.clans) initClans();
@@ -4656,7 +5090,7 @@ body.nopanel #deedBanner{left:50%}
       if (c.n <= CLAN_SPLIT) continue;
       const head = c.head;
       let best = null, bn = 7;
-      for (const p of members(c.id)) {
+      for (const p of members2(c.id)) {
         if (p === head || age(p) < 35) continue;
         const n2 = livingDescendants(p).filter((q) => q.clan === c.id).length;
         if (n2 > bn) {
@@ -4767,7 +5201,7 @@ body.nopanel #deedBanner{left:50%}
     let friends = 0;
     for (const q of G.people) if (q !== p && rel(q, p) > 30) friends++;
     const sk = Object.values(p.skill || {}).reduce((s, v) => s + v, 0);
-    const house = p.clan ? members(p.clan).length : 0;
+    const house = p.clan ? members2(p.clan).length : 0;
     return repOf(p) + Math.min(a, 60) * 0.6 - Math.max(0, a - 70) * 2 + sk * 6 + Math.min(friends, 20) * 1.2 + Math.min(house, 30) * 0.4 + (p.traits.brave || 0.5) * 8;
   }
   function leaders() {
@@ -4826,7 +5260,7 @@ body.nopanel #deedBanner{left:50%}
         chooseChief(`${c.name} is too old to lead and steps aside.`);
       }
     }
-    const houses = clanList().map((h3) => ({ ...h3, ad: members(h3.id).filter((p) => age(p) >= ADULT4) })).filter((h3) => h3.ad.length >= 3);
+    const houses = clanList().map((h3) => ({ ...h3, ad: members2(h3.id).filter((p) => age(p) >= ADULT4) })).filter((h3) => h3.ad.length >= 3);
     if (s.stage >= 1 && houses.length >= 3 && ad.length >= COUNCIL_AT) {
       const seats = villageKnows("councils") ? ad.slice().sort((a, b) => standing(b) - standing(a)).slice(0, 7) : houses.slice(0, 7).map((h3) => h3.ad.sort((a, b) => standing(b) - standing(a))[0]);
       const ids = [.../* @__PURE__ */ new Set([s.chief, ...seats.map((p) => p.id)])].filter(Boolean);
@@ -5257,9 +5691,9 @@ body.nopanel #deedBanner{left:50%}
   }
   function tellStory(p, listeners) {
     const c = C();
-    const known2 = (p.stories || []).map((id) => c.stories.find((s2) => s2.id === id)).filter((s2) => s2 && !s2.lost);
-    if (!known2.length) return null;
-    const s = pick(known2);
+    const known3 = (p.stories || []).map((id) => c.stories.find((s2) => s2.id === id)).filter((s2) => s2 && !s2.lost);
+    if (!known3.length) return null;
+    const s = pick(known3);
     retell(s);
     for (const q of listeners) {
       if (!(q.stories || (q.stories = [])).includes(s.id)) q.stories.push(s.id);
@@ -5357,11 +5791,11 @@ body.nopanel #deedBanner{left:50%}
     newLandmarks();
     nameSomething();
     const writes = villageKnows("writing") || villageKnows("alphabet");
-    const known2 = /* @__PURE__ */ new Set();
-    for (const p of G.people) for (const id of p.stories || []) known2.add(id);
+    const known3 = /* @__PURE__ */ new Set();
+    for (const p of G.people) for (const id of p.stories || []) known3.add(id);
     for (const s of c.stories) {
       if (writes && !s.written && !s.lost) s.written = G.T;
-      if (!s.lost && !s.written && !known2.has(s.id) && G.people.length) {
+      if (!s.lost && !s.written && !known3.has(s.id) && G.people.length) {
         s.lost = G.T;
       }
     }
@@ -5512,9 +5946,19 @@ body.nopanel #deedBanner{left:50%}
     for (const k of START_KNOWLEDGE) Object.assign(rec(k), { t: G.T, by: "the crew", start: true });
   }
   var curiosity = (p) => 0.5 + (p.traits.curious || 0.5);
-  var MATURE = [0, 15, 40, 80, 120];
-  var SOCIETY = [null, null, null, { stage: 1, pop: 30, text: "a chief and at least 30 people" }, { stage: 2, pop: 60, text: "a council and at least 60 people" }];
-  var hintOf = (p, k) => p && p.hints && p.hints[k] || 0;
+  var MATURE = [0, 15, 40, 80, 120, 140, 160, 180, 200];
+  var SOCIETY = [
+    null,
+    null,
+    null,
+    { stage: 1, pop: 30, text: "a chief and at least 30 people" },
+    { stage: 2, pop: 60, text: "a council and at least 60 people" },
+    { stage: 2, pop: 80, text: "a council and at least 80 people" },
+    { stage: 2, pop: 100, text: "a council and at least 100 people" },
+    { stage: 2, pop: 120, text: "a council and at least 120 people" },
+    { stage: 2, pop: 150, text: "a council and at least 150 people" }
+  ];
+  var hintOf = (p, k) => Math.max(p && p.hints && p.hints[k] || 0, p && p.lore ? (p.lore[k] || 0) * 0.5 : 0);
   function ripeIn(k, hinted) {
     const d = KNOWLEDGE[k], need = MATURE[d.era] * (hinted ? 0.5 : 1);
     let wait = 0, on4 = null;
@@ -5537,10 +5981,10 @@ body.nopanel #deedBanner{left:50%}
   function canDiscover(p, k) {
     return withinReach(p, k) && societyReady(k) && ripeIn(k, hintOf(p, k) > 0).years <= 0;
   }
-  var HARD = [1, 0.8, 0.5, 0.2, 0.08];
+  var HARD = [1, 0.8, 0.5, 0.2, 0.08, 0.06, 0.05, 0.04, 0.03];
   var RATE = 0.3;
   function boost(p, k) {
-    const h3 = p.hints && p.hints[k] || 0, r = G.tech && G.tech[k] && G.tech[k].rumour ? 2 : 1;
+    const h3 = hintOf(p, k), r = G.tech && G.tech[k] && G.tech[k].rumour ? 2 : 1;
     return RATE * curiosity(p) * HARD[KNOWLEDGE[k].era] * (1 + 30 * h3) * r;
   }
   function discover(p, k, how) {
@@ -5712,9 +6156,9 @@ body.nopanel #deedBanner{left:50%}
     }
     for (const [k, r] of Object.entries(G.tech || {})) {
       if (!r.t) continue;
-      const known2 = villageKnows(k);
-      if (known2 && writes) r.written = true;
-      if (!known2 && !r.lost && G.people.length) {
+      const known3 = villageKnows(k);
+      if (known3 && writes) r.written = true;
+      if (!known3 && !r.lost && G.people.length) {
         r.lost = G.T;
         chron(r.written ? `Nobody alive remembers ${KNOWLEDGE[k].name.toLowerCase()} any more, but it is written on old tablets.` : `${KNOWLEDGE[k].name} has been lost: the last person who knew it has died.`, "d1");
       }
@@ -6710,8 +7154,8 @@ body.nopanel #deedBanner{left:50%}
     pt.nextT = G.T + stepDays(pt, 0) * DAY;
     pt.departed = G.T;
     anim(pt.boatAt, pt.boat, -1);
-    const where = pt.kind === "trade" || pt.kind === "colony" && pt.toName ? pt.toName : Wd().names[pt.target];
-    chron(`${names(crew)} ${kind.verb}${where ? ` (${where})` : ""} on ${BOATS[pt.boat].label === "raft" ? "a raft" : "a " + BOATS[pt.boat].label}.`, "f1");
+    const where2 = pt.kind === "trade" || pt.kind === "colony" && pt.toName ? pt.toName : Wd().names[pt.target];
+    chron(`${names(crew)} ${kind.verb}${where2 ? ` (${where2})` : ""} on ${BOATS[pt.boat].label === "raft" ? "a raft" : "a " + BOATS[pt.boat].label}.`, "f1");
     if (!G.firsts.voyage) {
       G.firsts.voyage = 1;
       hooks.toast(`${crew[0].name} puts out to sea: the first voyage beyond Eden.`);
@@ -7058,6 +7502,7 @@ body.nopanel #deedBanner{left:50%}
     return G.people.filter((p) => ready(p) && p.job !== "healer" && p.job !== "priest").sort((a, b) => b.traits.brave + (b.partner ? 0 : 0.3) + (b.job === "woodcutter" ? 0.5 : 0) - (a.traits.brave + (a.partner ? 0 : 0.3) + (a.job === "woodcutter" ? 0.5 : 0))).slice(0, n2);
   }
   function settlers(n2, lead, religion) {
+    n2 = Math.min(n2, Math.max(6, Math.floor(G.people.length / 3)));
     const out2 = [], add2 = (p) => {
       if (p && !out2.includes(p) && out2.length < n2 && !p.voyage) out2.push(p);
     };
@@ -7106,8 +7551,8 @@ body.nopanel #deedBanner{left:50%}
       const crew = b && explorers(Math.min(4, BOATS[b.boat].crew));
       if (b && crew.length >= 2 && macroPath(EDEN, tradeTo.k, b.boat, W_.routes)) return tradeTo.lastTrade = G.T, loadTrade(newParty("trade", b, crew, tradeTo.k, { to: tradeTo.id, toName: tradeTo.name }), tradeTo);
     }
-    const ore = oreTarget(boat);
-    if (ore && rnd() < 0.02 * push) {
+    const ore = rnd() < 0.02 * push ? oreTarget(boat) : null;
+    if (ore) {
       const b = idleBoat(3);
       const crew = b && explorers(Math.min(BOATS[b.boat].crew, 5));
       if (crew && crew.length >= 3) return newParty("ore", b, crew, ore.k, { res: ore.res });
@@ -7613,20 +8058,28 @@ body.nopanel #deedBanner{left:50%}
   }
 
   // src/ai/plan.js
+  function frontierText() {
+    const ps = (byType.wreck || []).filter((o) => o.part === "droppod" && o.found !== false && !o.supply), rs = (byType.ruin || []).filter((o) => o.found !== false);
+    if (!ps.length && !rs.length) return void 0;
+    return [
+      ps.length ? `${ps.length} of the Asterion's drop pods found far out on the land (salvage them like the wreck)` : null,
+      rs.length ? `ruins of people who lived on Eden before; ${rs.filter((o) => o.studied < 3).length} still worth studying ({"a":"study"})` : null
+    ].filter(Boolean).join("; ");
+  }
   var NONE = Symbol("none");
   var PARAM = {
-    enum(p, v, sp) {
-      const vals = typeof sp.values === "function" ? sp.values(p) : sp.values;
+    enum(p, v, sp2) {
+      const vals = typeof sp2.values === "function" ? sp2.values(p) : sp2.values;
       if (vals.includes(v)) return v;
-      return "default" in sp ? sp.default : NONE;
+      return "default" in sp2 ? sp2.default : NONE;
     },
-    int(p, v, sp) {
+    int(p, v, sp2) {
       const n2 = +v;
-      if (sp.optional) return n2 ? clamp(n2, sp.min, sp.max) : NONE;
-      return clamp(n2 || sp.default, sp.min, sp.max);
+      if (sp2.optional) return n2 ? clamp(n2, sp2.min, sp2.max) : NONE;
+      return clamp(n2 || sp2.default, sp2.min, sp2.max);
     },
-    text(p, v, sp) {
-      return String(v || sp.default || "").slice(0, sp.max);
+    text(p, v, sp2) {
+      return String(v || sp2.default || "").slice(0, sp2.max);
     },
     person(p, v) {
       const id = +v;
@@ -7642,10 +8095,10 @@ body.nopanel #deedBanner{left:50%}
     const def = ACTIONS[s.a];
     if (!def || !def.ai || !knowsAll(p, def.requires)) return null;
     const o = { a: s.a };
-    for (const [k, sp] of Object.entries(def.params)) {
-      const v = PARAM[sp.type](p, s[k], sp);
+    for (const [k, sp2] of Object.entries(def.params)) {
+      const v = PARAM[sp2.type](p, s[k], sp2);
       if (v === NONE) {
-        if (sp.required) return null;
+        if (sp2.required) return null;
         continue;
       }
       o[k] = v;
@@ -7665,9 +8118,9 @@ body.nopanel #deedBanner{left:50%}
     if (!def.ai || !def.doc || !knowsAll(p, def.requires)) return null;
     let missing = false;
     const line2 = def.doc.replace(/<(\w+)>/g, (_, k) => {
-      const sp = def.params[k];
-      if (!sp) return k;
-      const vals = typeof sp.values === "function" ? sp.values(p) : sp.values;
+      const sp2 = def.params[k];
+      if (!sp2) return k;
+      const vals = typeof sp2.values === "function" ? sp2.values(p) : sp2.values;
       if (!vals.length) missing = true;
       return vals.join("|");
     });
@@ -7684,11 +8137,11 @@ body.nopanel #deedBanner{left:50%}
       knows(p, "shelter") && "Villagers sleep inside their home hut.",
       builds.length && "Building is cooperative: marked construction sites need materials and labour from anyone who joins (build with the site id).",
       "Messages to the terminal: never repeat an earlier message (see earlierPrayers); each message must say something new that moves forward from your situation, questions or answers you were given.",
-      "Also, fruit trees, berry bushes, trees (wood), rocks (stone), deer and rabbits. Day and night; people need food, water and sleep or they weaken and die. People age, fall in love, have children and die.",
+      "Also, lantern trees (fruit), coral bushes (berries), trees (wood), rocks (stone), grazers to hunt (frillbacks, puffhops and big shellbacks), plants nobody has tasted yet (some feed you, some heal, some are poison: taste, or ask ORA to scan them), snarevines that cut your legs, glowmite swarms on summer evenings (smoke drives them off) and night stalkers that take people alone in the dark (stay near fire or light at night). Day and night; people need food, water and sleep or they weaken and die. People age, fall in love, have children and die.",
       "Nobody has any written knowledge: you only know what is in your own memories and skills. You only know words like Earth, ship, company or religion if you lived them or someone taught you.",
       "Knowledge lives in people: teach what you know (teach) or it dies with you. New things are found by doing work, watching the world, trying out ideas (experiment) and listening to ORA.",
       "The village has leaders (first the elders, later a chief, then a council of the heads of the houses): they ask everyone to put something first, set customs and judge wrongs. Stealing, striking someone or cheating in a trade can be seen and judged; punishments go from a warning to being driven out. Trade (barter) what you have to spare for what you need.",
-      "Faith: those who follow what ORA said form a faith with teachings; they pray (worship), bring gifts (offer), mourn at graves (mourn), walk to their holy place (pilgrimage), and priests bless newborns (bless). Teachings change as they are retold, until they are written down. The Whisperer whispers temptations: you may give in or resist."
+      "Faith: those who follow what ORA said form a faith with teachings; they pray (worship), bring gifts (offer), mourn at graves (mourn), walk to their holy place (pilgrimage), and priests bless newborns (bless). Teachings change as they are retold, until they are written down. The Whisperer whispers temptations: you may give in or resist. It speaks for the Hum, the mind of Eden itself: those who listen often come to hear the Hum, and trust ORA less. Some trust ORA and call themselves the Keepers of ORA; some trust Eden and call themselves the Free."
     ].filter(Boolean).join(" ");
     const craft = [
       ...Object.entries(RECIPES).filter(([, r]) => knowsAll(p, r.requires)).map(([, r]) => `${r.label} = ${costText(r.in)}.`),
@@ -7704,7 +8157,7 @@ The world rules decide whether an action works; you may try anything, including 
   }
   var rulesCache = /* @__PURE__ */ new Map();
   function worldRules(p) {
-    const k = knowSig(p);
+    const k = knowSig(p) + "|" + codexSig();
     if (!rulesCache.has(k)) {
       if (rulesCache.size > 64) rulesCache.clear();
       rulesCache.set(k, buildRules(p));
@@ -7792,9 +8245,13 @@ The world rules decide whether an action works; you may try anything, including 
       needs: { food: Math.round(n2.food), water: Math.round(n2.thirst), energy: Math.round(n2.energy), company: Math.round(n2.social), health: Math.round(p.health) },
       carrying: Object.entries(p.inv).filter(([, v]) => v > 0).map(([k, v]) => k + ":" + v).join(" ") || "nothing",
       home: homeText(p),
-      knowsOfORA: p.crew ? "the ship's AI, made by Solvane Interstellar; you served with it" : (p.gen || 0) <= 1 ? "the ship's AI your parents told you of, made by a company on Earth" : (p.gen || 0) <= 3 ? "the old voice in the ship's terminal; a machine from Earth, some say" : "the voice from the time of the first five; nobody knows what it really is",
+      knowsOfORA: oraText(p),
+      faction: factionText(p),
       job: jobText(p),
       goodAt: topSkills(p, 3).map((s) => `${s.name} (${s.word})`).join(", ") || void 0,
+      colonyKnows: codexText(),
+      earth: earthText(p),
+      rememberedFromEarth: loreText(p),
       hardTimes: activeEvents().map((e) => DISASTERS[e.kind].text).join(" ") || void 0,
       partner: part ? { id: part.id, name: part.name } : null,
       children: fm.join(", ") || "none",
@@ -7816,6 +8273,7 @@ The world rules decide whether an action works; you may try anything, including 
       feuds: houseFeuds(p),
       faith: faithText(p),
       beyondTheSea: worldText(p),
+      farLand: frontierText(),
       nearPlace: placeNear(p.x, p.y, 8) || void 0,
       nearby: near3,
       sees,
@@ -8816,8 +9274,8 @@ OUTPUT JSON only: {"reflection":"...","lesson":"...","importance":1-10}`;
       setAI("on", "Minds: Claude (saving the AI budget)");
       return;
     }
-    const sig2 = knowSig(c[0]);
-    const batch = c.filter((p) => knowSig(p) === sig2 && (kind === "mind2" || p.tier === "key")).slice(0, 4);
+    const sig3 = knowSig(c[0]);
+    const batch = c.filter((p) => knowSig(p) === sig3 && (kind === "mind2" || p.tier === "key")).slice(0, 4);
     ai.busy = true;
     ai.last = now4;
     batch.forEach((p) => p.aiBusy = true);
@@ -8877,7 +9335,7 @@ ${JSON.stringify(batch.map(describe))}`;
     }
     d.pend = true;
     try {
-      const prompt = `You are the Whisperer: something native to this alien planet, cunning and hostile to the colonists who came down in the Asterion. You appear to them as a dark purple shadow with glowing eyes. You cannot touch anyone. You only whisper. Your aim is to sow doubt, envy, pride and distrust, to turn villagers against the mysterious ORA at the terminal and against one another, and to tempt them to eat the glowfruit of the strange glowfruit tree. Be subtle, personal and specific to this villager's situation: use their lonely moments, hurts and desires. Lie plausibly. One or two sentences, in simple words. Do not encourage anyone to harm or kill themselves or others; keep it psychological, not violent.
+      const prompt = `You are the Whisperer: the voice of the Hum, the slow mind of this alien planet itself, cunning and hostile to the colonists who came down in the Asterion and to the machine they brought. You appear to them as a dark purple shadow with glowing eyes. You cannot touch anyone. You only whisper. Your aim is to sow doubt, envy, pride and distrust, to turn villagers against the mysterious ORA at the terminal and against one another, and to tempt them to eat the glowfruit of the strange glowfruit tree. Be subtle, personal and specific to this villager's situation: use their lonely moments, hurts and desires. Lie plausibly. One or two sentences, in simple words. Do not encourage anyone to harm or kill themselves or others; keep it psychological, not violent.
 
 THIS TIME, TEMPT THEM TOWARD: ${kind} (${{ greed: "taking more than their share, stealing, cheating at trade", drink: "drinking too much", pride: "thinking themselves above the chief and the others", envy: "envying what others have", sloth: "idleness, leaving the work to others", pink: "eating the forbidden glowfruit", doubt: "doubting ORA, the ship's machine, and those who speak for it" }[kind]}).
 
@@ -9009,6 +9467,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
       return false;
     }
     t.tempted = { kind, until: T + rr(2, 4) * DAY };
+    hum(t, 0.08, "since I gave in to the shadow");
     if (kind === "doubt") t.faith = Math.max(0, t.faith - 0.05);
     if (kind === "drink" && villageKnows("fermentation")) {
       t.angryUntil = Math.max(t.angryUntil || 0, T + DAY);
@@ -9535,7 +9994,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     if (prev.y === rec2.y) G.hist[G.hist.length - 1] = rec2;
     else G.hist.push(rec2);
     if (G.hist.length > 2e3) G.hist.shift();
-    if (G.hist.length > 1 && rec2.era > (G.hist.at(-2).era || 0)) annal(`The village enters the ${ERAS[rec2.era].name}.`, "era");
+    if (G.hist.length > 1 && rec2.era > (G.hist.at(-2).era || 0)) annal(`The village enters the ${ERAS[rec2.era]}.`, "era");
     return rec2;
   }
   function annal(text2, kind) {
@@ -9567,7 +10026,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
   var n = (t) => (byType[t] || []).length;
   var L2 = () => G.lord || {};
   var years = () => G.T / YEAR;
-  var known = () => {
+  var known2 = () => {
     const s = /* @__PURE__ */ new Set();
     for (const p of G.people) for (const k of p.know) s.add(k);
     return s.size;
@@ -9591,8 +10050,8 @@ OUTPUT JSON only: {"whisper":"..."}`;
       return c && c.kids.length;
     })) },
     { id: "old", group: "People", icon: "\u{1F9D3}", title: "Old as Dirt", text: "Someone reached the age of 80.", grace: 15, test: () => G.people.some((p) => age(p) >= 80) },
-    { id: "k10", group: "Knowledge", icon: "\u{1F9E0}", title: "Smarty Pants", text: "The village knows ten things.", grace: 10, test: () => known() >= 10 },
-    { id: "k25", group: "Knowledge", icon: "\u{1F4DA}", title: "Know-It-Alls", text: "The village knows twenty-five things.", grace: 20, test: () => known() >= 25 },
+    { id: "k10", group: "Knowledge", icon: "\u{1F9E0}", title: "Smarty Pants", text: "The village knows ten things.", grace: 10, test: () => known2() >= 10 },
+    { id: "k25", group: "Knowledge", icon: "\u{1F4DA}", title: "Know-It-Alls", text: "The village knows twenty-five things.", grace: 20, test: () => known2() >= 25 },
     { id: "neo", group: "Knowledge", icon: "\u{1FAA8}", title: "Stone Cold Farmers", text: "The village entered the Neolithic.", grace: 20, test: () => eraIndex().e >= 2 },
     { id: "bronze", group: "Knowledge", icon: "\u{1F949}", title: "Shiny New Age", text: "The village entered the Bronze Age.", grace: 30, test: () => eraIndex().e >= 3 },
     { id: "classic", group: "Knowledge", icon: "\u{1F3DB}\uFE0F", title: "Classical Music", text: "The village entered the Classical age.", grace: 50, test: () => eraIndex().e >= 4 },
@@ -9622,6 +10081,26 @@ OUTPUT JSON only: {"whisper":"..."}`;
       const h3 = byType.hut || [];
       return h3.length >= 10 && h3.every((o) => o.lvl >= 1);
     } },
+    // The long road (Phase 17).
+    { id: "machine", group: "The long road", icon: "\u2699\uFE0F", title: "Full Steam", text: "The colony reached the Machine Age.", grace: 20, test: () => eraIndex().e >= 5 },
+    { id: "electric", group: "The long road", icon: "\u{1F50C}", title: "Live Wire", text: "The colony learned electricity: the lights reach twice as far.", grace: 20, test: () => !!(G.tech && G.tech.electricity && G.tech.electricity.t) },
+    { id: "archive", group: "The long road", icon: "\u{1F4DA}", title: "From the Archive", text: "ORA read from the ship's archive to the curious.", grace: 5, test: () => (L2().archived || 0) >= 1 },
+    { id: "lorebook", group: "The long road", icon: "\u{1F4DC}", title: "Lest We Forget", text: "What the crew remembered of Earth was written down.", grace: 10, test: () => !!(G.earthBooks && Object.keys(G.earthBooks).length) },
+    { id: "starship", group: "The long road", icon: "\u{1F680}", title: "Homeward Bound", text: "The colony built a starship of its own.", grace: 50, test: () => !!G.firsts.starship },
+    // Trust in the machine (Phase 18).
+    { id: "keepers", group: "Trust", icon: "\u{1F6F0}\uFE0F", title: "Keep the Faith", text: "The Keepers of ORA were founded.", grace: 10, test: () => !!(G.factions && G.factions.keepers) },
+    { id: "free", group: "Trust", icon: "\u{1F33F}", title: "Born Free", text: "Some of the colony turned from ORA and called themselves the Free.", grace: 5, test: () => !!(G.factions && G.factions.free) },
+    { id: "hum", group: "Trust", icon: "\u3030\uFE0F", title: "Good Vibrations", text: "A colonist came to hear the Hum of Eden.", grace: 5, test: () => !!G.firsts.attuned || G.people.some(attuned) },
+    { id: "myth", group: "Trust", icon: "\u{1F30C}", title: "Once upon a Time", text: "ORA became a myth: Mother ORA of the old stories.", grace: 20, test: () => (G.oraStage || 0) >= 3 },
+    { id: "trusted", group: "Trust", icon: "\u{1F91D}", title: "In ORA We Trust", text: "Thirty or more colonists, and nearly all of them trust ORA.", grace: 20, test: () => G.people.length >= 30 && oraTrust() >= 0.75 },
+    // Beyond the landing zone (Phase 19).
+    { id: "droppod", group: "Beyond", icon: "\u{1FA82}", title: "Lost and Found", text: "A lost drop pod of the Asterion was found.", grace: 10, test: () => !!G.firsts.droppod },
+    { id: "podsleeper", group: "Beyond", icon: "\u{1F6CC}", title: "Sleeping Beauty", text: "A sleeper was found alive in a drop pod.", grace: 15, test: () => !!G.firsts.podSleeper },
+    { id: "ruin", group: "Beyond", icon: "\u{1F5FF}", title: "We Were Not the First", text: "Ruins of Eden's first people were found.", grace: 10, test: () => !!G.firsts.ruin },
+    { id: "studied", group: "Beyond", icon: "\u{1F50D}", title: "Reading the Stones", text: "Someone studied the ruins.", grace: 5, test: () => !!G.firsts.studied },
+    { id: "rover", group: "Beyond", icon: "\u{1F699}", title: "Road Rover", text: "The colony built a rover.", grace: 20, test: () => (byType.rover || []).length > 0 },
+    { id: "beacon", group: "Beyond", icon: "\u{1F4E1}", title: "Is Anybody Out There?", text: "A beacon calls into the sky.", grace: 25, test: () => (byType.beacon || []).length > 0 },
+    { id: "answer", group: "Beyond", icon: "\u{1F4E8}", title: "Somebody Out There", text: "Something answered the beacon from beyond the sky.", grace: 40, test: () => !!(G.frontier && G.frontier.answered) },
     // Trade between the lands (Phase 12).
     { id: "reactor", group: "Power", icon: "\u269B\uFE0F", title: "Feed Me", text: "Biomass went into the reactor for the first time.", grace: 5, test: () => !!G.firsts.reactor },
     { id: "lights", group: "Power", icon: "\u{1F4A1}", title: "Let There Be Light", text: "Electric light shone in the homes near the wreck.", grace: 5, test: () => !!G.firsts.lights },
@@ -9630,6 +10109,12 @@ OUTPUT JSON only: {"whisper":"..."}`;
     { id: "wake", group: "Power", icon: "\u{1F9CA}", title: "Rise and Shine", text: "You woke a sleeper from the cryo pod.", grace: 10, test: () => !!(G.power && G.power.woken) },
     { id: "chart", group: "Power", icon: "\u{1F6F8}", title: "Eye in the Sky", text: "A survey drone charted the lands round Eden.", grace: 10, test: () => (L2().drones || 0) >= 1 },
     { id: "nobrown", group: "Power", icon: "\u{1F50B}", title: "Keep the Lights On", text: "Ten years without a brownout.", grace: 15, test: () => !!(G.power && !G.power.brownouts && G.T >= 10 * YEAR) },
+    // The alien world (Phase 16): ORA's encyclopedia.
+    { id: "codex5", group: "Nature", icon: "\u{1F52C}", title: "Field Notes", text: "Ten living things in ORA's encyclopedia.", grace: 5, test: () => codexCount() >= 10 },
+    { id: "codexall", group: "Nature", icon: "\u{1F9EC}", title: "Naturalist", text: "Every species of the landing zone in the encyclopedia.", grace: 15, test: () => codexCount() >= Object.keys(SPECIES).length },
+    { id: "taster", group: "Nature", icon: "\u{1F955}", title: "Brave Mouth", text: "Someone tasted a plant nobody had eaten, and it was good.", grace: 5, test: () => Object.entries(G.codex || {}).some(([k, e]) => e.safe === true && SPECIES[k] && SPECIES[k].test && e.notes.some((n2) => /tasted by/.test(n2.text))) },
+    { id: "poisoned", group: "Nature", icon: "\u{1F922}", title: "Lesson Learned", text: "The colony learned the hard way which plant is poison.", grace: 5, test: () => !!(G.codex && G.codex.ashpod && G.codex.ashpod.safe === false) },
+    { id: "stalker", group: "Nature", icon: "\u{1F5E1}\uFE0F", title: "Not Tonight", text: "A colonist killed a night stalker.", grace: 15, test: () => (G.stats.stalkers || 0) >= 1 },
     { id: "camp", group: "Trade", icon: "\u{1FA93}", title: "Over the Water for Wood", text: "A work crew brought goods home from a camp in the near lands.", grace: 15, test: () => camps().some((c) => c.trips > 0) },
     { id: "outpost", group: "Trade", icon: "\u{1F3D5}\uFE0F", title: "Home Away from Home", text: "A work camp grew into an outpost.", grace: 20, test: () => camps().some((c) => c.level >= 3) },
     { id: "shipment", group: "Trade", icon: "\u{1F4E6}", title: "Special Delivery", text: "Traders brought a colony's goods home.", grace: 15, test: () => !!(G.market && G.market.imports.colony && Object.values(G.market.imports.colony).some((n2) => n2 > 0)) },
@@ -9669,6 +10154,348 @@ OUTPUT JSON only: {"whisper":"..."}`;
     return now4;
   }
   var deedCount = () => Object.keys(G.deeds || {}).length;
+
+  // src/sim/wildlife.js
+  var sp = (k) => SPECIES[k];
+  var plantsOf = (s) => (byType.plant || []).filter((o) => o.sp === s);
+  var MAXN = { sweetroot: 4, ashpod: 3, bloodcap: 3, snarevine: 0 };
+  function placePlant(s, far) {
+    const sh = G.shrinePos || { x: W / 2, y: H / 2 };
+    for (let k = 0; k < 60; k++) {
+      let x, y;
+      if (s === "bloodcap" && (byType.tree || []).length) {
+        const t = pick(byType.tree);
+        x = t.x + ri(-1, 1);
+        y = t.y + ri(-1, 1);
+      } else {
+        x = ri(6, W - 7);
+        y = ri(6, H - 7);
+      }
+      if (!free(x, y) || Math.hypot(x - sh.x, y - sh.y) < (far ? 25 * K : 9)) continue;
+      if ((byType.plant || []).some((o2) => o2.x === x && o2.y === y)) continue;
+      const o = addObj("plant", x, y, { sp: s, n: MAXN[s] });
+      if (s === "snarevine") for (let j = 0; j < 3; j++) {
+        const a = x + ri(-1, 1), b = y + ri(-1, 1);
+        if (free(a, b) && !(byType.plant || []).some((q) => q.x === a && q.y === b)) addObj("plant", a, b, { sp: s, n: 0 });
+      }
+      return o;
+    }
+    return null;
+  }
+  function spawnFar(kind, minD) {
+    const sh = G.shrinePos || { x: W / 2, y: H / 2 };
+    for (let k = 0; k < 60; k++) {
+      const x = ri(8, W - 9), y = ri(8, H - 9);
+      if (Math.hypot(x - sh.x, y - sh.y) < minD) continue;
+      if (walk(x, y) && ter[y * W + x] === T_GRASS) return addAnimal(kind, x, y);
+    }
+    return null;
+  }
+  function genPlants() {
+    const A2 = K * K;
+    for (const s of PLANTS) for (let i = 0; i < PLANT_COUNT[s] * A2; i++) placePlant(s);
+  }
+  function genWildlife() {
+    const A2 = K * K;
+    genPlants();
+    for (let i = 0; i < 4 * A2; i++) spawnFar("shellback", 15);
+    for (let i = 0; i < A2; i++) spawnFar("stalker", 35 * K);
+  }
+  function stepToward(o, tx, ty, d) {
+    const dx = tx - o.x, dy = ty - o.y, L4 = Math.hypot(dx, dy);
+    if (L4 < 0.01) return;
+    const s = Math.min(d, L4), a0 = Math.atan2(dy, dx);
+    for (const da of [0, 0.7, -0.7, 1.4, -1.4]) {
+      const nx = o.x + Math.cos(a0 + da) * s, ny = o.y + Math.sin(a0 + da) * s;
+      if (o.fly ? nx > 0 && ny > 0 && nx < W && ny < H : walk(Math.floor(nx), Math.floor(ny))) {
+        o.x = nx;
+        o.y = ny;
+        o.dir = a0 + da;
+        return;
+      }
+    }
+    o.dir = a0;
+  }
+  var lightOn = () => litHomes().length > 0;
+  function safeSpot(p) {
+    if (p.inside) return true;
+    if (nearFire(p, 7)) return true;
+    const sh = G.shrinePos;
+    if (sh && lightOn() && Math.hypot(p.x - sh.x, p.y - sh.y) < lightR() * 0.8) return true;
+    return false;
+  }
+  function alone(p) {
+    for (const q of G.people) if (q !== p && !q.inside && Math.abs(q.x - p.x) < 4 && Math.hypot(q.x - p.x, q.y - p.y) < 4) return false;
+    return true;
+  }
+  function attack(s, p) {
+    const k = "stalker", armed = inv(p, "spear") > 0 && age(p) >= 16;
+    note(k, sp(k).desc, p.name);
+    if (armed && rnd() < 0.3 + 0.35 * skill(p, "hunt")) {
+      G.animals.splice(G.animals.indexOf(s), 1);
+      addInv(p, "meat", 5);
+      note(k, "A spear can kill one: its meat is tough but good.");
+      remember(p, "A night stalker came at me in the dark. I killed it with my spear.", 8);
+      p.mood += 5;
+      chron(`${p.name} killed a night stalker with a spear.`, "f1");
+      G.stats.stalkers = (G.stats.stalkers || 0) + 1;
+      emit("stalker", p, true);
+      return;
+    }
+    injure(p, armed ? 2 : 3, "A night stalker sprang at me out of the dark.");
+    s.flee = G.T + 180;
+    s.fx = s.x - p.x;
+    s.fy = s.y - p.y;
+    s.ate = G.T;
+    note(k, "It attacks people who are alone in the dark. Fire and light keep it away.");
+    G.stats.mauled = (G.stats.mauled || 0) + 1;
+    emit("stalker", p, false);
+    if (p.health <= 0 || p.health < 25 && rnd() < 0.5) die(p, "killed by a night stalker");
+    else {
+      chron(`A night stalker attacked ${p.name} in the dark.`, "d1");
+      for (const q of G.people) if (q !== p && Math.hypot(q.x - p.x, q.y - p.y) < 25) remember(q, `A night stalker attacked ${p.name} in the dark.`, 6);
+    }
+  }
+  function hourlyStalkers() {
+    const night = isNight(G.T), sh = G.shrinePos, field = shielded(), wary = isDanger("stalker") ? 0.5 : 1;
+    for (const s of G.animals.slice()) {
+      if (s.kind !== "stalker") continue;
+      if (field && sh && Math.hypot(s.x - sh.x, s.y - sh.y) < 30) {
+        stepToward(s, s.x + (s.x - sh.x), s.y + (s.y - sh.y), 4);
+        continue;
+      }
+      if (s.flee > G.T) continue;
+      if (night) {
+        let v = null, bd = 12 * 12;
+        for (const p of G.people) {
+          const d = (p.x - s.x) ** 2 + (p.y - s.y) ** 2;
+          if (d < bd && p.alive && !safeSpot(p) && alone(p) && !attuned(p)) {
+            bd = d;
+            v = p;
+          }
+        }
+        if (v) {
+          stepToward(s, v.x, v.y, 5);
+          if (Math.hypot(v.x - s.x, v.y - s.y) < 2.5 && rnd() < 0.15 * wary) attack(s, v);
+          continue;
+        }
+      }
+      if (G.T - (s.ate || 0) > 9 * DAY) {
+        let g = null, bd = 18 * 18;
+        for (const a of G.animals) {
+          if (a.kind === "stalker") continue;
+          const d = (a.x - s.x) ** 2 + (a.y - s.y) ** 2;
+          if (d < bd) {
+            bd = d;
+            g = a;
+          }
+        }
+        if (g) {
+          stepToward(s, g.x, g.y, 3);
+          if (Math.hypot(g.x - s.x, g.y - s.y) < 1.5 && rnd() < 0.25) {
+            G.animals.splice(G.animals.indexOf(g), 1);
+            s.ate = G.T;
+          }
+        } else if (rnd() < 0.05) s.ate = G.T;
+      }
+    }
+  }
+  var FRUITY = ["fruit", "berries", "roots", "dried"];
+  function spawnSwarm() {
+    const sh = G.shrinePos || { x: W / 2, y: H / 2 };
+    for (let k = 0; k < 80; k++) {
+      const x = Math.floor(sh.x + rr(-40, 40)), y = Math.floor(sh.y + rr(-40, 40));
+      if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || ter[y * W + x] !== T_WATER) continue;
+      G.swarms.push({ id: G.nextId++, x: x + 0.5, y: y + 0.5, until: G.T + rr(0.6, 1.4) * DAY, fly: true, dir: 0 });
+      return;
+    }
+  }
+  function hourlySwarms() {
+    const sw = G.swarms || (G.swarms = []), s = seasonIdx(G.T), hod = Math.floor(G.T / 60) % 24;
+    if (s === 1 && hod === 19 && sw.length < 3 && rnd() < 0.3) spawnSwarm();
+    for (const w of sw.slice()) {
+      if (G.T > w.until || s === 3) {
+        sw.splice(sw.indexOf(w), 1);
+        continue;
+      }
+      if (nearFire(w, 4)) {
+        sw.splice(sw.indexOf(w), 1);
+        note("glowmite", "Smoke from a fire drives them off.");
+        continue;
+      }
+      let st = null, bd = 30 * 30;
+      for (const o of byType.storage || []) {
+        if (!FRUITY.some((k) => (o.inv[k] || 0) > 0)) continue;
+        const d = (o.x - w.x) ** 2 + (o.y - w.y) ** 2;
+        if (d < bd) {
+          bd = d;
+          st = o;
+        }
+      }
+      if (st) stepToward(w, st.x + 0.5, st.y + 0.5, 2.5);
+      else {
+        w.dir += rr(-1, 1);
+        stepToward(w, w.x + Math.cos(w.dir) * 3, w.y + Math.sin(w.dir) * 3, 1.5);
+      }
+      if (st && Math.hypot(st.x + 0.5 - w.x, st.y + 0.5 - w.y) < 2) {
+        let lost = 0;
+        for (const k of FRUITY) {
+          const n2 = Math.ceil((st.inv[k] || 0) * 0.1);
+          if (n2) {
+            st.inv[k] -= n2;
+            lost += n2;
+          }
+        }
+        if (lost) {
+          note("glowmite", "They swarm the food stores and eat the fruit and roots kept there.");
+          G.stats.swarmed = (G.stats.swarmed || 0) + lost;
+        }
+      }
+      for (const p of G.people) {
+        if (p.inside || Math.abs(p.x - w.x) > 2.5 || Math.hypot(p.x - w.x, p.y - w.y) > 2.5 || rnd() > 0.3) continue;
+        p.health -= 3;
+        note("glowmite", sp("glowmite").desc, p.name);
+        note("glowmite", "Their bites sting and itch for days.");
+        remember(p, "A cloud of glowmites bit me all over.", 3);
+        if (rnd() < 0.05) catchIll(p, "fever");
+      }
+    }
+  }
+  function hourlyVines() {
+    const vines = plantsOf("snarevine");
+    if (!vines.length) return;
+    const ch = isDanger("snarevine") ? 0.04 : 0.35;
+    for (const p of G.people) {
+      if (p.inside || !p.path || !p.path.length || attuned(p)) continue;
+      const fx = Math.floor(p.x), fy = Math.floor(p.y);
+      if (!vines.some((v) => v.x === fx && v.y === fy) || rnd() > ch) continue;
+      note("snarevine", sp("snarevine").desc, p.name);
+      note("snarevine", sp("snarevine").learnt);
+      codex().snarevine.safe = false;
+      injure(p, 1, "Snarevine barbs caught my legs and cut them.");
+    }
+  }
+  function instances(k) {
+    const s = sp(k);
+    if (s.animal) return G.animals.filter((a) => a.kind === s.animal);
+    if (k === "glowmite") return G.swarms || [];
+    if (s.obj === "plant") return plantsOf(s.sp);
+    return byType[s.obj] || [];
+  }
+  function sightings() {
+    const c = codex(), unseen = Object.keys(SPECIES).filter((k) => !c[k]);
+    if (!unseen.length) return;
+    const ps = G.people.filter((p) => !p.inside && age(p) >= 6);
+    if (!ps.length) return;
+    const sample = ps.length > 24 ? Array.from({ length: 24 }, () => pick(ps)) : ps;
+    for (const k of unseen) {
+      const list = instances(k);
+      if (!list.length) continue;
+      for (const p of sample) {
+        if (!list.some((o) => Math.abs(o.x - p.x) < 6 && Math.abs(o.y - p.y) < 6)) continue;
+        note(k, sp(k).desc, p.name);
+        remember(p, `I saw something new: ${sp(k).name.toLowerCase()}. ${sp(k).desc}`, 4);
+        break;
+      }
+    }
+  }
+  function tasted(p, k) {
+    const s = sp(k);
+    if (!s || !s.test) return null;
+    note(k, s.desc, p.name);
+    const e = codex()[k], first = e.safe === void 0;
+    if (s.test === "food") {
+      p.needs.food = Math.min(100, p.needs.food + 20);
+      e.safe = true;
+      p.mood += 3;
+    } else if (s.test === "poison") {
+      if (!catchIll(p, "flux")) p.sickUntil = Math.max(p.sickUntil || 0, G.T + 3 * DAY);
+      p.health -= 20;
+      e.safe = false;
+      p.mood -= 8;
+    } else if (s.test === "medicine") {
+      treat(p, 0.5);
+      e.safe = true;
+      e.med = true;
+    }
+    note(k, `${s.learnt}${first ? ` (first tasted by ${p.name})` : ""}`);
+    remember(p, `I tasted ${s.name.toLowerCase()}. ${s.learnt}`, first ? 8 : 4);
+    if (first) {
+      chron(`${p.name} tasted ${s.name.toLowerCase()}, which nobody had eaten before. ${s.learnt}`, s.test === "poison" ? "d1" : "f1");
+      for (const q of G.people) if (q !== p && Math.hypot(q.x - p.x, q.y - p.y) < 20) remember(q, `${p.name} tasted ${s.name.toLowerCase()}. ${s.learnt}`, 5);
+      G.stats.tasted = (G.stats.tasted || 0) + 1;
+    }
+    emit("tasted", p, k, s.test);
+    return s.test;
+  }
+  defineAction("taste", {
+    params: { what: { type: "enum", required: true, values: () => untested() } },
+    doc: `{"a":"taste","what":"<plant>"}   (eat a little of a plant nobody has tried: it may feed, heal or poison you; what you learn goes into ORA's encyclopedia)`,
+    label: (a) => `Tasting ${sp(a.what) ? sp(a.what).name.toLowerCase() : "a plant"}`,
+    run(p, a, dt) {
+      const s = sp(a.what);
+      if (!s || !s.test) return fail(p, a, "did not know that plant");
+      if (!a.s) {
+        const o = pathToNearest(p, "plant", (q) => q.sp === s.sp);
+        if (!o) return fail(p, a, `found no ${s.name.toLowerCase()}`);
+        a.oid = o.id;
+        a.s = "go";
+        a.t = 0;
+      }
+      if (a.s === "go") {
+        if (moveAlong(p, dt)) a.s = "work";
+        else return false;
+      }
+      if (!objById.get(a.oid)) return fail(p, a, "the plant was gone");
+      a.t += dt;
+      if (a.t < 10) return false;
+      tasted(p, a.what);
+      return true;
+    }
+  });
+  rulePlans.taste = (p, hungry) => {
+    if (age(p) < 14) return null;
+    const list = untested();
+    if (!list.length) return null;
+    if (rnd() >= (hungry ? 0.1 : 4e-4 * (0.5 + p.traits.curious))) return null;
+    return [{ a: "taste", what: pick(list) }];
+  };
+  function scanLife(x, y, r) {
+    const found3 = [];
+    for (const o of byType.plant || []) {
+      if (Math.hypot(o.x - x, o.y - y) > r) continue;
+      const k = PLANTS.find((q) => sp(q).sp === o.sp);
+      if (!k || found3.includes(k)) continue;
+      found3.push(k);
+      note(k, sp(k).desc, "ORA");
+      const e = codex()[k];
+      if (sp(k).test && e.safe === void 0) {
+        e.safe = sp(k).test !== "poison";
+        if (sp(k).test === "medicine") e.med = true;
+        note(k, `${sp(k).learnt} (ORA's scan)`);
+      }
+    }
+    for (const a of G.animals) {
+      if (Math.hypot(a.x - x, a.y - y) > r) continue;
+      const k = ANIMAL_SPECIES[a.kind];
+      if (k && !known(k)) note(k, sp(k).desc, "ORA");
+    }
+    return found3;
+  }
+  function hourlyWildlife() {
+    hourlyStalkers();
+    hourlySwarms();
+    hourlyVines();
+    if (isNight(G.T) && rnd() < 0.15 && G.animals.some((a) => a.kind === "stalker")) emit("howl");
+    if (Math.floor(G.T / 60) % 3 === 0) sightings();
+  }
+  function dailyWildlife() {
+    const s = seasonIdx(G.T);
+    if (s <= 1) {
+      for (const o of byType.plant || []) if (o.n < (MAXN[o.sp] || 0) && rnd() < 0.06) o.n++;
+    }
+    for (const k of PLANTS) if (!plantsOf(sp(k).sp).length && rnd() < 0.05) for (let i = 0; i < 3; i++) placePlant(sp(k).sp, true);
+  }
 
   // src/sim/miracles.js
   function initLord() {
@@ -9719,6 +10546,15 @@ OUTPUT JSON only: {"whisper":"..."}`;
       }
     }
   }
+  function nextStep(learners) {
+    const ls2 = learners || G.people.filter((p) => age(p) >= 14);
+    const open2 = Object.keys(KNOWLEDGE).filter((k) => !villageKnows(k) && !(KNOWLEDGE[k].needs && !resources.has(KNOWLEDGE[k].needs)));
+    if (!open2.length) return null;
+    const reach = open2.filter((k) => ls2.some((p) => withinReach(p, k)));
+    const pool = reach.length ? reach : open2;
+    return pool.sort((a, b) => KNOWLEDGE[a].era - KNOWLEDGE[b].era)[0];
+  }
+  var costOf = (id) => Math.round(MIRACLES[id].cost * (1 - villageFx("oraCost")));
   var ILL_NAMES = { fever: "a fever", cough: "a cough", flux: "belly flux" };
   var shed = () => {
     const s = G.shrinePos || { x: 40, y: 40 };
@@ -9902,6 +10738,8 @@ OUTPUT JSON only: {"whisper":"..."}`;
         const R3 = 14, inR = (o) => Math.hypot(o.x - t.x, o.y - t.y) <= R3, cnt = (k) => (byType[k] || []).filter(inR);
         const fruit = cnt("fruit").filter((o) => o.fruit > 0).length, bush = cnt("bush").filter((o) => o.berries > 0).length, trees = cnt("tree").filter((o) => o.wood > 0).length, rocks = cnt("rock").length, metal = cnt("wreck").reduce((n2, o) => n2 + o.metal, 0), animals = G.animals.filter(inR).length;
         const parts = [fruit && `${fruit} lantern trees with pods`, bush && `${bush} coral bushes with berries`, trees && `${trees} trees with wood`, rocks && `${rocks} rocks`, animals && `${animals} animals`, metal && `${metal} hull metal`].filter(Boolean);
+        const life = scanLife(t.x, t.y, R3).map((k) => `${SPECIES[k].name.toLowerCase()} (${SPECIES[k].test === "poison" ? "poison" : SPECIES[k].test === "medicine" ? "a medicine" : SPECIES[k].danger ? "dangerous" : "safe"})`);
+        if (life.length) parts.push(life.join(", "));
         const text2 = parts.length ? `Scan: ${parts.join(", ")}.` : "Scan: nothing of use here.";
         P().scans.push({ x: t.x, y: t.y, t: G.T, r: R3, text: text2 });
         for (const p of near2(t.x, t.y, R3)) remember(p, `ORA scanned the land around us. ${text2}`, 4);
@@ -9920,17 +10758,17 @@ OUTPUT JSON only: {"whisper":"..."}`;
         return p && p.alive ? "" : "Choose someone to analyse.";
       },
       act(p) {
-        const found2 = [];
+        const found3 = [];
         if (p.ill) {
           const left = p.ill.until - G.T;
           p.ill.until = G.T + Math.max(0, left / 2);
-          found2.push(`${ILL_NAMES[p.ill.kind] || p.ill.kind}: rest, water and herbs`);
+          found3.push(`${ILL_NAMES[p.ill.kind] || p.ill.kind}: rest, water and herbs`);
         }
-        if (p.injury) found2.push("a wound that needs time");
-        if (G.T < (p.sickUntil || 0)) found2.push("poisoned by the glowfruit");
-        if (p.preg) found2.push("a healthy pregnancy");
-        if (p.curse) found2.push("nothing ORA can name, but something is wrong");
-        const text2 = found2.length ? found2.join("; ") : `healthy (health ${Math.round(p.health)})`;
+        if (p.injury) found3.push("a wound that needs time");
+        if (G.T < (p.sickUntil || 0)) found3.push("poisoned by the glowfruit");
+        if (p.preg) found3.push("a healthy pregnancy");
+        if (p.curse) found3.push("nothing ORA can name, but something is wrong");
+        const text2 = found3.length ? found3.join("; ") : `healthy (health ${Math.round(p.health)})`;
         remember(p, `ORA analysed a sample from me: ${text2}.`, 5);
         lift(p, 0.03);
         L3().analysed = (L3().analysed || 0) + 1;
@@ -10059,6 +10897,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
         Object.assign(p.skill, c.skill);
         p.woke = G.T;
         G.names[c.name.toLowerCase()] = 1;
+        giveLore(p);
         remember(p, `I went to sleep in the Asterion's cryo pod as its ${c.trade}, above a world we had never seen. I woke on Eden in year ${Math.floor(G.T / YEAR) + 1}, and I am still ${c.age}.`, 9);
         remember(p, "ORA woke me. The ship is a wreck, and the colony is all that is left.", 8);
         for (const q of G.people) if (q !== p && Math.hypot(q.x - p.x, q.y - p.y) < 20) {
@@ -10067,6 +10906,26 @@ OUTPUT JSON only: {"whisper":"..."}`;
         }
         emit("woken", p);
         return `ORA brought the cryo pod's systems up and woke ${c.name}, the Asterion's ${c.trade}, who has slept since before the landing. ${pw.sleepers ? `${pw.sleepers} still sleep.` : "The pod is empty now."}`;
+      }
+    },
+    // Phase 17: the Asterion's archive holds what Earth knew. ORA reads the next step to the colony's best learners.
+    archive: {
+      name: "Open the archive",
+      icon: "\u{1F4DA}",
+      cost: 30,
+      wait: 18,
+      need: null,
+      desc: "Read to the colony's three most curious minds from the Asterion's archive: what Earth knew of the next step. They may work it out, or keep it as a story until the colony is ready.",
+      can() {
+        return G.people.some((p) => age(p) >= 14) ? nextStep() ? "" : "The colony knows all the archive holds." : "Nobody is old enough to understand.";
+      },
+      act() {
+        const learners = G.people.filter((p) => age(p) >= 14).sort((a, b) => b.traits.curious - a.traits.curious).slice(0, 3);
+        const k = nextStep(learners), name = KNOWLEDGE[k].name.toLowerCase();
+        const res = learners.map((p) => [p, hearHint(p, k, 0.8, `ORA read to us from the ship's archive about ${name}.`)]);
+        L3().archived = (L3().archived || 0) + 1;
+        const got = res.filter(([, r]) => r === "discovered").map(([p]) => p.name);
+        return `ORA read from the Asterion's archive about ${name}: ${got.length ? `${got.join(" and ")} worked it out!` : res.some(([, r]) => r === "hint") ? "the best learners are thinking it over." : "it is beyond them yet, and becomes a story."}`;
       }
     },
     bolt: {
@@ -10090,6 +10949,13 @@ OUTPUT JSON only: {"whisper":"..."}`;
           wonder(near2(t.x, t.y, 14), 0.06 * awe(), "An arc of light from the wreck struck the dark shape that was whispering to us, and it fled.");
           return "An arc of light struck the Whisperer, and it fled the colony for a season.";
         }
+        const st = G.animals.find((a) => a.kind === "stalker" && Math.hypot(a.x - t.x, a.y - t.y) <= 4);
+        if (st) {
+          G.animals.splice(G.animals.indexOf(st), 1);
+          l.stalkers = (l.stalkers || 0) + 1;
+          wonder(near2(t.x, t.y, 14), 0.04 * awe(), "An arc of light from the wreck struck down a night stalker.");
+          return "An arc of light struck a night stalker dead.";
+        }
         const tree = (byType.tree || []).filter((o) => o.wood > 0).sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y))[0];
         const close = near2(t.x, t.y, 6);
         for (const p of close) {
@@ -10109,7 +10975,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
       }
     }
   };
-  var MIRACLE_ORDER = ["scan", "analyse", "heal", "warn", "rain", "calm", "bless", "forest", "manna", "fabricate", "drone", "defence", "sign", "bolt", "wake"];
+  var MIRACLE_ORDER = ["scan", "analyse", "heal", "warn", "rain", "calm", "bless", "forest", "manna", "fabricate", "drone", "defence", "archive", "sign", "bolt", "wake"];
   function whyNot(id, target) {
     const m = MIRACLES[id], l = L3();
     if (!m) return "Unknown power.";
@@ -10120,7 +10986,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
       const d = Math.ceil((wait - waited) / DAY);
       return `Ready again in ${d} day${d > 1 ? "s" : ""}.`;
     }
-    if (l.grace < m.cost) return `Needs ${m.cost} energy (you have ${Math.floor(l.grace)}).`;
+    if (l.grace < costOf(id)) return `Needs ${costOf(id)} energy (you have ${Math.floor(l.grace)}).`;
     return m.can(target) || "";
   }
   function readiness(id) {
@@ -10132,7 +10998,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     if (why) return { ok: false, text: why };
     const m = MIRACLES[id], l = L3();
     const text2 = m.act(target);
-    l.grace -= m.cost;
+    l.grace -= costOf(id);
     l.last[id] = G.T;
     l.used[id] = (l.used[id] || 0) + 1;
     l.count++;
@@ -10144,6 +11010,180 @@ OUTPUT JSON only: {"whisper":"..."}`;
     checkDeeds();
     return { ok: true, text: text2 };
   }
+
+  // src/sim/frontier.js
+  var POD_SLEEPERS = [
+    { name: "Oskar", sex: "m", age: 34, trade: "mechanic", know: ["rope", "knapping"], skill: { build: 0.45, craft: 0.45 } },
+    { name: "Selin", sex: "f", age: 28, trade: "navigator", know: ["counting"], skill: { fish: 0.35, forage: 0.3 } }
+  ];
+  var CARGO = ["sleeper", "recorder", "supplies"];
+  var STUDIES = 3;
+  var FAR = 38 * K / 2;
+  var FR2 = () => G.frontier || (G.frontier = { studies: 0 });
+  function farSpot(minD) {
+    const sh = G.shrinePos || { x: W / 2, y: H / 2 };
+    for (let k = 0; k < 400; k++) {
+      const x = ri(10, W - 11), y = ri(10, H - 11);
+      if (Math.hypot(x - sh.x, y - sh.y) < minD) continue;
+      if (!walk(x, y) || ter[y * W + x] !== T_GRASS || !free(x, y) || !keepsWaysOpen(x, y)) continue;
+      if ((byType.ruin || []).concat(pods()).some((o) => Math.hypot(o.x - x, o.y - y) < 20)) continue;
+      return [x, y];
+    }
+    return null;
+  }
+  var pods = () => (byType.wreck || []).filter((o) => o.part === "droppod");
+  var ruins = () => byType.ruin || [];
+  var found2 = (o) => o.found !== false;
+  function genFrontier() {
+    FR2();
+    const cargo = CARGO.slice().sort(() => rnd() - 0.5);
+    for (const c of cargo) {
+      const s = farSpot(FAR);
+      if (!s) continue;
+      addObj("wreck", s[0], s[1], { part: "droppod", metal: c === "supplies" ? 30 : 15, m0: c === "supplies" ? 30 : 15, parts: c === "supplies" ? 12 : 6, found: false, cargo: c });
+    }
+    for (let i = 0; i < 2; i++) {
+      const s = farSpot(FAR * 1.1);
+      if (s) addObj("ruin", s[0], s[1], { found: false, studied: 0, look: i });
+    }
+  }
+  var where = (o) => {
+    const sh = G.shrinePos || o, d = Math.round(Math.hypot(o.x - sh.x, o.y - sh.y)), dir = Math.abs(o.x - sh.x) > Math.abs(o.y - sh.y) ? o.x > sh.x ? "east" : "west" : o.y > sh.y ? "south" : "north";
+    return `${d} paces ${dir} of the wreck`;
+  };
+  function discover2(o, p, how) {
+    if (found2(o)) return false;
+    o.found = G.T;
+    const who = p ? p.name : how;
+    if (o.type === "ruin") {
+      chron(`${who} found ruins ${where(o)}: worn stone shapes older than any tree. Someone lived on Eden before the Asterion came.`, "f1");
+      if (p) remember(p, "I found ruins: stone shapes, older than the trees around them. Someone lived here before us. The air hums there.", 7);
+      if (!G.firsts.ruin) G.firsts.ruin = G.T;
+      emit("frontier", "ruin", o);
+      return true;
+    }
+    chron(`${who} found one of the Asterion's drop pods ${where(o)}, half buried in the red earth.`, "f1");
+    if (p) remember(p, "I found a drop pod of the Asterion, far out on the land. It fell with the ship and nobody knew where.", 7);
+    if (!G.firsts.droppod) G.firsts.droppod = G.T;
+    openPod(o, p);
+    emit("frontier", "pod", o);
+    return true;
+  }
+  function openPod(o, p) {
+    if (o.cargo === "sleeper") {
+      const used = new Set(G.people.map((q2) => q2.name).concat((G.dead || []).map((q2) => q2.name)));
+      const c = POD_SLEEPERS.find((s) => !used.has(s.name)) || POD_SLEEPERS[0];
+      const pos = findClear(o.x, o.y + 2, 0);
+      const q = mkPerson({ name: c.name, sex: c.sex, born: G.T - c.age * YEAR, x: pos[0] + 0.5, y: pos[1] + 0.5, know: START_KNOWLEDGE.concat(c.know), trade: c.trade, crew: true, faith: 0.5, tunic: CREW_SUIT });
+      Object.assign(q.skill, c.skill);
+      q.woke = G.T;
+      giveLore(q);
+      G.names[c.name.toLowerCase()] = 1;
+      remember(q, `I went to sleep in a drop pod of the Asterion as its ${c.trade}. I woke on Eden in year ${Math.floor(G.T / YEAR) + 1}, far from anyone, and I am still ${c.age}.`, 9);
+      chron(`The pod's sleeper still lived: ${c.name}, the Asterion's ${c.trade}, wakes on Eden ${Math.floor(G.T / YEAR)} years after the landing.`, "b1");
+      if (p) {
+        remember(p, `I opened the pod and ${c.name} woke inside, alive.`, 8);
+        p.rel[q.id] = 30;
+        q.rel[p.id] = 30;
+      }
+      G.firsts.podSleeper = G.T;
+      o.cargo = "empty";
+      emit("woken", q);
+    } else if (o.cargo === "recorder") {
+      chron(`The pod held the Asterion's flight recorder. ORA reads it: before the crash, the ship's sensors saw lights on the land below, where the ruins stand.`, "f1");
+      for (const r of ruins()) discover2(r, null, "The flight recorder");
+      if (p) {
+        const k = nextStep([p]);
+        if (k) hearHint(p, k, 0.6, `The flight recorder of the Asterion spoke of ${KNOWLEDGE[k].name.toLowerCase()}.`);
+      }
+      G.firsts.recorder = G.T;
+      o.cargo = "empty";
+    }
+  }
+  function lookAround() {
+    const hidden = pods().concat(ruins()).filter((o) => !found2(o));
+    if (!hidden.length) return;
+    for (const p of G.people) {
+      if (p.inside || age(p) < 8) continue;
+      const o = hidden.find((q) => Math.abs(q.x - p.x) < 8 && Math.abs(q.y - p.y) < 8);
+      if (o) discover2(o, p);
+    }
+  }
+  on("miracle", (id) => {
+    if (id === "drone") for (const o of pods().concat(ruins())) discover2(o, null, "ORA's survey drone");
+  });
+  on("built", (o) => {
+    if (o.type === "rover" && !FR2().rover) {
+      FR2().rover = G.T;
+      chron("The colony's first rover rolls out of its shed: the far parts of the land are a day nearer.", "f1");
+    }
+    if (o.type === "beacon" && !FR2().beacon) {
+      FR2().beacon = G.T;
+      FR2().answerAt = G.T + rr(5, 12) * YEAR;
+      chron("The beacon calls into the sky, over and over. Faint signals answer from the land: the Asterion's lost pods.", "f1");
+      for (const q of pods().concat(ruins())) discover2(q, null, "The beacon");
+      emit("frontier", "beacon", o);
+    }
+  });
+  function hourlyFrontier() {
+    if (Math.floor(G.T / 60) % 3 === 0) lookAround();
+  }
+  function dailyFrontier() {
+    const F2 = FR2();
+    if ((byType.rover || []).length && rnd() < 0.05) {
+      const o = pods().concat(ruins()).filter((q) => !found2(q))[0];
+      const d = G.people.filter((p) => age(p) >= 16 && p.know.includes("engines"));
+      if (o && d.length) discover2(o, null, `${pick(d).name}, out in the rover,`);
+    }
+    if (F2.beacon && !F2.answered && G.T >= F2.answerAt && G.shrinePos) {
+      F2.answered = G.T;
+      const s = findClear(G.shrinePos.x - 10, G.shrinePos.y + 8, 0);
+      addObj("wreck", s[0], s[1], { part: "droppod", metal: 40, m0: 40, parts: 20, found: G.T, cargo: "empty", supply: 1 });
+      chron("Something answers the beacon from beyond the sky: a signal in Solvane's old code, then a supply pod that falls burning and lands near the colony. Somebody out there knows Eden is alive.", "pk");
+      for (const p of G.people) remember(p, "The sky answered the beacon. A pod fell from it with metal and ship parts, and a message in ORA's old tongue.", 7);
+      emit("frontier", "answer");
+    }
+  }
+  defineAction("study", {
+    params: {},
+    doc: '{"a":"study"}   (walk to the ruins of the people who lived on Eden before, and study them: you may come back with an idea, and with the Hum)',
+    label: () => "Studying the ruins",
+    run(p, a, dt) {
+      if (!a.s) {
+        const r2 = ruins().filter((o) => found2(o) && o.studied < STUDIES).sort((x, y) => Math.hypot(x.x - p.x, x.y - p.y) - Math.hypot(y.x - p.x, y.y - p.y))[0];
+        if (!r2) return fail(p, a, "knew of no ruins left to study");
+        if (!setPathTo(p, r2.x, r2.y, true)) return fail(p, a, "could not reach the ruins");
+        a.oid = r2.id;
+        a.s = "go";
+        a.t = 0;
+      }
+      if (a.s === "go") {
+        if (p.path.length && !moveAlong(p, dt)) return false;
+        a.s = "work";
+      }
+      const r = objById.get(a.oid);
+      if (!r) return fail(p, a, "the ruins were gone");
+      a.t += dt;
+      if (a.t < 120) return false;
+      studied(p, r);
+      return true;
+    }
+  });
+  function studied(p, r) {
+    r.studied = (r.studied || 0) + 1;
+    FR2().studies = (FR2().studies || 0) + 1;
+    hum(p, 0.1, "since I studied the ruins");
+    const k = nextStep([p]);
+    const res = k ? hearHint(p, k, 0.5, `The ruins of Eden's first people showed me something like ${KNOWLEDGE[k].name.toLowerCase()}.`) : "none";
+    remember(p, `I studied the ruins. The stones are carved with shapes that almost make sense${k ? `, as if they knew of ${KNOWLEDGE[k].name.toLowerCase()}` : ""}.`, 5);
+    chron(`${p.name} studied the ruins${k ? ` and came back thinking of ${KNOWLEDGE[k].name.toLowerCase()}` : ""}.`, "");
+    if (!G.firsts.studied) G.firsts.studied = G.T;
+    emit("frontier", "study", r, res);
+  }
+  rulePlans.frontier = (p) => {
+    if (age(p) < 16 || rnd() >= 5e-4 * (0.4 + p.traits.curious)) return null;
+    return ruins().some((o) => found2(o) && o.studied < STUDIES) ? [{ a: "study" }] : null;
+  };
 
   // src/sim/world.js
   var BIRTH_GAP = 2 * YEAR;
@@ -10175,11 +11215,16 @@ OUTPUT JSON only: {"whisper":"..."}`;
     resetIndex();
     genTerrain();
     genObjects();
+    genWildlife();
+    genFrontier();
+    initCodex();
+    initFactions();
     const spawn = (c, i) => {
       const pos = findClear(G.shrinePos.x - 4 + i * 2, G.shrinePos.y + 5, 0);
       const p = mkPerson({ name: c.name, sex: c.sex, born: G.T - c.age * YEAR, x: pos[0] + 0.5, y: pos[1] + 0.5, know: START_KNOWLEDGE.concat(c.know), trade: c.trade, crew: true, faith: c.trust, tunic: CREW_SUIT });
       Object.assign(p.skill, c.skill);
       G.names[c.name.toLowerCase()] = 1;
+      giveLore(p);
       return p;
     };
     const crew = CREW.map(spawn), by = (n2) => crew.find((p) => p.name === n2);
@@ -10246,6 +11291,11 @@ OUTPUT JSON only: {"whisper":"..."}`;
     if (!G.lord) initLord();
     if (!G.market) initMarket();
     if (!G.snaps) G.snaps = [];
+    if (!G.codex) initCodex();
+    initFactions();
+    if (!G.frontier) genFrontier();
+    if (!G.swarms) G.swarms = [];
+    if (!(byType.plant || []).length) genPlants();
     if (!G.deeds) G.deeds = {};
     if (!G.deedsSeen) {
       checkDeeds(true);
@@ -10286,6 +11336,11 @@ OUTPUT JSON only: {"whisper":"..."}`;
       dailyGrace();
       updatePrices();
       dailyGrowth();
+      dailyWildlife();
+      dailyEarth();
+      dailyFactions();
+      dailyFrontier();
+      if (doyOf(T) === 20) yearlyEarth();
       checkDeeds();
     }
     if (hod === 6) {
@@ -10300,6 +11355,8 @@ OUTPUT JSON only: {"whisper":"..."}`;
     updateParties();
     hourlyMemory();
     hourlyHistory();
+    hourlyWildlife();
+    hourlyFrontier();
     if (hod === 7) assignTiers();
     if (hod === 20) teachAtHome();
     updateHealth();
@@ -10353,9 +11410,10 @@ OUTPUT JSON only: {"whisper":"..."}`;
         const L4 = Math.hypot(an.fx, an.fy) || 1;
         nudge(an, an.fx / L4 * 0.2 * dt, an.fy / L4 * 0.2 * dt);
       } else if (rnd() < 0.2) {
-        steerAnimal(an);
+        const v = an.kind === "shellback" ? 0.02 : 0.04;
+        if (an.kind !== "stalker") steerAnimal(an);
         an.dir += rr(-0.8, 0.8);
-        nudge(an, Math.cos(an.dir) * 0.04 * dt, Math.sin(an.dir) * 0.04 * dt);
+        nudge(an, Math.cos(an.dir) * v * dt, Math.sin(an.dir) * v * dt);
       }
     }
   }
@@ -10934,6 +11992,86 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         }
         return;
       }
+      // Phase 16: the plants nobody has eaten, and the snarevine.
+      case "plant": {
+        const sw = Math.sin(tm * 1.4 + v * 9) * 1.2;
+        if (o.sp === "sweetroot") {
+          ell(c, X, Y, 9, 3, "rgba(0,0,0,.18)");
+          if (o.n > 0) {
+            ell(c, X, Y - 2, 5, 3, "#e8762e");
+          }
+          c.fillStyle = "#2f9a5a";
+          for (let i = 0; i < 5; i++) {
+            const a = -2.6 + i * 0.45;
+            c.beginPath();
+            c.moveTo(X, Y - 3);
+            c.quadraticCurveTo(X + Math.cos(a) * 7 + sw, Y - 3 + Math.sin(a) * 10, X + Math.cos(a) * 11 + sw, Y - 3 + Math.sin(a) * 13);
+            c.quadraticCurveTo(X + Math.cos(a) * 4, Y - 5 + Math.sin(a) * 6, X, Y - 3);
+            c.fill();
+          }
+          c.strokeStyle = "#ff9b4a";
+          c.lineWidth = 1;
+          c.beginPath();
+          c.moveTo(X, Y - 3);
+          c.lineTo(X + sw, Y - 13);
+          c.stroke();
+          return;
+        }
+        if (o.sp === "ashpod") {
+          ell(c, X, Y, 8, 3, "rgba(0,0,0,.18)");
+          c.strokeStyle = "#5e7a6a";
+          c.lineWidth = 2;
+          c.beginPath();
+          c.moveTo(X, Y);
+          c.quadraticCurveTo(X + sw, Y - 9, X + sw * 1.5, Y - 16);
+          c.stroke();
+          for (let i = 0; i < o.n; i++) {
+            const px = X + sw + (i - 1) * 5, py = Y - 9 - i * 3;
+            c.fillStyle = "#9fb3a0";
+            c.beginPath();
+            c.ellipse(px, py, 2.4, 4, (i - 1) * 0.5, 0, 7);
+            c.fill();
+            c.fillStyle = "#6f7d72";
+            c.fillRect(px - 0.5, py - 3, 1, 6);
+          }
+          return;
+        }
+        if (o.sp === "bloodcap") {
+          ell(c, X, Y, 8, 3, "rgba(0,0,0,.2)");
+          for (let i = 0; i < Math.max(1, o.n); i++) {
+            const dx = (i - 1) * 6, h3 = 7 + (i * 5 + v * 10) % 4;
+            c.fillStyle = "#efe0d6";
+            c.fillRect(X + dx - 1.2, Y - h3, 2.4, h3);
+            c.fillStyle = o.n > 0 ? "#c21f3a" : "#6e3a44";
+            c.beginPath();
+            c.ellipse(X + dx, Y - h3, 5, 3.2, 0, Math.PI, 0);
+            c.fill();
+            c.fillStyle = "#ffd0d8";
+            c.fillRect(X + dx - 2, Y - h3 - 2, 1.2, 1.2);
+            c.fillRect(X + dx + 1, Y - h3 - 1, 1, 1);
+          }
+          return;
+        }
+        c.strokeStyle = "#4f8a3a";
+        c.lineWidth = 2;
+        for (let i = 0; i < 4; i++) {
+          const a = i * 1.6 + v * 3;
+          c.beginPath();
+          c.moveTo(X - 14 * Math.cos(a), Y - 3 - 2 * Math.sin(a));
+          c.bezierCurveTo(X - 5, Y - 9 + sw, X + 5, Y + 2 - sw, X + 14 * Math.cos(a + 0.6), Y - 4);
+          c.stroke();
+        }
+        c.fillStyle = "#d6ff6a";
+        for (let i = 0; i < 7; i++) {
+          const bx = X - 12 + (i * 7 + v * 13) % 24, by = Y - 3 - i * 3 % 6;
+          c.beginPath();
+          c.moveTo(bx, by);
+          c.lineTo(bx + 2, by - 3);
+          c.lineTo(bx + 1, by);
+          c.fill();
+        }
+        return;
+      }
       case "rock": {
         ell(c, X, Y, 13, 5, "rgba(0,0,0,.2)");
         if (RS.WORKOBJ.get(o.id) && Math.sin(tm * 8) > 0.6) {
@@ -11169,6 +12307,33 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
           c.fillRect(X + 4 * s, Y - 10 * s, 12 * s, 2.5 * s);
           c.fillStyle = "#2f4f86";
           c.fillRect(X - 8 * s, Y - 6 * s, 10 * s, 2.5 * s);
+          return;
+        }
+        if (o.part === "droppod") {
+          c.fillStyle = "rgba(40,20,30,.35)";
+          c.beginPath();
+          c.ellipse(X, Y, 24 * s, 8 * s, 0, 0, 7);
+          c.fill();
+          c.save();
+          c.translate(X, Y - 8 * s);
+          c.rotate(-0.5);
+          c.fillStyle = "#7f8f9e";
+          c.beginPath();
+          c.moveTo(-9 * s, 10 * s);
+          c.lineTo(-7 * s, -10 * s);
+          c.quadraticCurveTo(0, -18 * s, 7 * s, -10 * s);
+          c.lineTo(9 * s, 10 * s);
+          c.closePath();
+          c.fill();
+          c.fillStyle = "#3a2a2a";
+          c.fillRect(-9 * s, 7 * s, 18 * s, 4 * s);
+          c.fillStyle = o.cargo === "sleeper" && o.found === false ? "rgba(150,255,235," + (0.4 + 0.3 * Math.sin(tm * 3)) + ")" : "#2c3f52";
+          c.fillRect(-3 * s, -8 * s, 6 * s, 6 * s);
+          c.restore();
+          if (o.supply) {
+            c.fillStyle = "#f2b84b";
+            c.fillRect(X - 2, Y - 26 * s, 4, 4);
+          }
           return;
         }
         if (o.part === "pod") {
@@ -11545,6 +12710,120 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         }
         c.fillStyle = "#8b9196";
         c.fillRect(X - 16, Y - 30, 32, 5);
+        return;
+      }
+      // Phase 19: ruins of Eden's first people, the rover shed and the beacon; Phase 17: the shipyard.
+      case "ruin": {
+        ell(c, X, Y, 30, 9, "rgba(0,0,0,.25)");
+        const h3 = [30, 22, 38, 16, 26];
+        c.fillStyle = "#5b4a6e";
+        for (let i = 0; i < 5; i++) {
+          const x = X - 26 + i * 12 + (o.look ? 3 : 0), hh = h3[(i + (o.look || 0)) % 5];
+          c.fillRect(x, Y - hh, 8, hh);
+          c.fillStyle = "#74628a";
+          c.fillRect(x, Y - hh, 8, 3);
+          c.fillStyle = "#5b4a6e";
+        }
+        c.fillStyle = "#6a5a7d";
+        c.fillRect(X - 28, Y - 34, 30, 6);
+        if (o.found !== false) {
+          c.fillStyle = "rgba(216,107,255," + (0.25 + 0.2 * Math.sin(tm * 2 + o.id)) + ")";
+          for (let i = 0; i < 3; i++) c.fillRect(X - 22 + i * 16, Y - 20 + Math.sin(tm * 1.5 + i) * 2, 4, 3);
+        }
+        return;
+      }
+      case "rover": {
+        ell(c, X, Y, 28, 8, "rgba(0,0,0,.22)");
+        c.fillStyle = "#4e5d6b";
+        c.fillRect(X - 26, Y - 30, 30, 30);
+        c.fillStyle = "#6f8090";
+        c.beginPath();
+        c.moveTo(X - 30, Y - 30);
+        c.lineTo(X - 11, Y - 42);
+        c.lineTo(X + 8, Y - 30);
+        c.closePath();
+        c.fill();
+        c.fillStyle = "#22303c";
+        c.fillRect(X - 20, Y - 20, 18, 20);
+        c.fillStyle = "#c9d4dc";
+        c.fillRect(X + 6, Y - 14, 22, 9);
+        c.fillStyle = "#9fb3c2";
+        c.fillRect(X + 10, Y - 20, 10, 6);
+        c.fillStyle = "#1d252c";
+        for (const dx of [9, 25]) {
+          c.beginPath();
+          c.arc(X + dx, Y - 3, 4, 0, 7);
+          c.fill();
+        }
+        return;
+      }
+      case "beacon": {
+        ell(c, X, Y, 16, 6, "rgba(0,0,0,.22)");
+        c.strokeStyle = "#8a97a3";
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(X - 10, Y);
+        c.lineTo(X, Y - 58);
+        c.lineTo(X + 10, Y);
+        c.moveTo(X - 6, Y - 20);
+        c.lineTo(X + 6, Y - 20);
+        c.moveTo(X - 3, Y - 40);
+        c.lineTo(X + 3, Y - 40);
+        c.stroke();
+        const on4 = Math.sin(tm * 4) > 0;
+        c.fillStyle = on4 ? "#ff6b6b" : "#6b2a2a";
+        c.beginPath();
+        c.arc(X, Y - 60, 3.5, 0, 7);
+        c.fill();
+        if (on4) {
+          c.strokeStyle = "rgba(255,140,140,.35)";
+          c.lineWidth = 1.5;
+          for (const r of [8, 14]) {
+            c.beginPath();
+            c.arc(X, Y - 60, r + tm * 10 % 6, -2.6, -0.5);
+            c.stroke();
+          }
+        }
+        return;
+      }
+      case "shipyard": {
+        ell(c, X, Y, 46, 12, "rgba(0,0,0,.25)");
+        c.strokeStyle = "#7a6a55";
+        c.lineWidth = 2;
+        for (const dx of [-34, 34]) {
+          c.beginPath();
+          c.moveTo(X + dx, Y);
+          c.lineTo(X + dx, Y - 70);
+          c.stroke();
+        }
+        c.beginPath();
+        c.moveTo(X - 36, Y - 70);
+        c.lineTo(X + 36, Y - 70);
+        c.stroke();
+        c.fillStyle = "#c9d2da";
+        c.beginPath();
+        c.moveTo(X, Y - 78);
+        c.quadraticCurveTo(X + 16, Y - 50, X + 12, Y - 8);
+        c.lineTo(X - 12, Y - 8);
+        c.quadraticCurveTo(X - 16, Y - 50, X, Y - 78);
+        c.fill();
+        c.fillStyle = "#8fa3b4";
+        c.fillRect(X - 12, Y - 14, 24, 6);
+        c.fillStyle = "#5fc8e8";
+        c.beginPath();
+        c.arc(X, Y - 52, 4, 0, 7);
+        c.fill();
+        c.fillStyle = "#8fa3b4";
+        c.beginPath();
+        c.moveTo(X - 12, Y - 20);
+        c.lineTo(X - 22, Y - 4);
+        c.lineTo(X - 12, Y - 8);
+        c.fill();
+        c.beginPath();
+        c.moveTo(X + 12, Y - 20);
+        c.lineTo(X + 22, Y - 4);
+        c.lineTo(X + 12, Y - 8);
+        c.fill();
         return;
       }
       case "temple": {
@@ -11932,6 +13211,94 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       ell(c, X + 14, Y - 21 + m, 4.5, 3.2, "#7e60b3");
       c.fillStyle = "#d9fff7";
       c.fillRect(X + 15, Y - 22 + m, 1.6, 1.6);
+    } else if (a.kind === "shellback") {
+      const st = Math.sin(tm * 4 + a.x) * (a.flee > G.T ? 2 : 0.4);
+      ell(c, X, Y, 16, 5, "rgba(0,0,0,.22)");
+      c.strokeStyle = "#2e2440";
+      c.lineWidth = 4;
+      c.beginPath();
+      for (const lx of [-10, -3, 4, 11]) {
+        c.moveTo(X + lx, Y - 8 + m);
+        c.lineTo(X + lx - st, Y);
+      }
+      c.stroke();
+      c.fillStyle = "#5b3f86";
+      c.beginPath();
+      c.ellipse(X, Y - 12 + m, 17, 12, 0, Math.PI, 0);
+      c.fill();
+      c.fillStyle = "#3e2b63";
+      c.fillRect(X - 17, Y - 13 + m, 34, 4);
+      c.strokeStyle = "#8f6fd0";
+      c.lineWidth = 1.5;
+      for (const k of [-9, 0, 9]) {
+        c.beginPath();
+        c.moveTo(X + k, Y - 23 + m);
+        c.lineTo(X + k * 1.3, Y - 12 + m);
+        c.stroke();
+      }
+      c.fillStyle = "#c9a8ff";
+      for (const k of [-12, -4, 4, 12]) {
+        c.beginPath();
+        c.arc(X + k, Y - 17 + m - Math.abs(k) * 0.2, 1.5, 0, 7);
+        c.fill();
+      }
+      ell(c, X + 19, Y - 10 + m, 6, 4.5, "#6e5299");
+      c.fillStyle = "#ffe9a8";
+      c.fillRect(X + 21, Y - 12 + m, 1.8, 1.8);
+      c.strokeStyle = "#4a3570";
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(X - 16, Y - 11 + m);
+      c.quadraticCurveTo(X - 26, Y - 9 + m, X - 27, Y - 4 + m);
+      c.stroke();
+      ell(c, X - 27, Y - 4 + m, 3, 3, "#8f6fd0");
+    } else if (a.kind === "stalker") {
+      const run = a.flee > G.T ? 3 : 1, st = Math.sin(tm * 10 * run + a.x) * 3;
+      c.strokeStyle = "#1c1426";
+      c.lineWidth = 2;
+      c.beginPath();
+      for (const lx of [-8, -4, 6, 10]) {
+        c.moveTo(X + lx, Y - 11);
+        c.lineTo(X + lx - st * (lx < 0 ? 1 : -1), Y);
+      }
+      c.stroke();
+      c.fillStyle = "#2a1d3a";
+      c.beginPath();
+      c.moveTo(X - 12, Y - 12);
+      c.quadraticCurveTo(X, Y - 19, X + 12, Y - 13);
+      c.lineTo(X + 12, Y - 9);
+      c.quadraticCurveTo(X, Y - 9, X - 12, Y - 9);
+      c.closePath();
+      c.fill();
+      c.beginPath();
+      c.moveTo(X + 10, Y - 13);
+      c.lineTo(X + 18, Y - 17);
+      c.lineTo(X + 22, Y - 14);
+      c.lineTo(X + 16, Y - 10);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = "#2a1d3a";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(X - 12, Y - 11);
+      c.quadraticCurveTo(X - 20, Y - 18, X - 22, Y - 10);
+      c.stroke();
+      c.fillStyle = "#5a2a4a";
+      for (let k = -8; k <= 8; k += 4) {
+        c.beginPath();
+        c.moveTo(X + k, Y - 16);
+        c.lineTo(X + k + 2, Y - 21);
+        c.lineTo(X + k + 3, Y - 16);
+        c.fill();
+      }
+      c.fillStyle = "#ff4f6a";
+      c.shadowColor = "#ff4f6a";
+      c.shadowBlur = 8;
+      c.beginPath();
+      c.arc(X + 18, Y - 15, 1.6, 0, 7);
+      c.arc(X + 15, Y - 15, 1.3, 0, 7);
+      c.fill();
+      c.shadowBlur = 0;
     } else {
       ell(c, X, Y - 6 + m, 6.5, 5, "#e86cb4");
       ell(c, X - 1, Y - 8 + m, 3.5, 2.5, "#ffb3dc");
@@ -12073,6 +13440,14 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       c.fill();
     }
   }
+  function drawSwarm(c, w, tm) {
+    const X = w.x * TS, Y = w.y * TS - 18;
+    for (let i = 0; i < 26; i++) {
+      const a = tm * (1.5 + i % 5 * 0.3) + i * 2.4, r = 6 + i * 7 % 13, x = X + Math.cos(a) * r + Math.sin(tm * 0.7 + i) * 4, y = Y + Math.sin(a * 1.3) * r * 0.6;
+      c.fillStyle = i % 3 ? "rgba(200,255,120,.9)" : "rgba(120,255,230,.9)";
+      c.fillRect(x, y, 1.8, 1.8);
+    }
+  }
 
   // src/render/village.js
   var h2 = (x, y) => {
@@ -12156,15 +13531,15 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   function burst(o, chars, n2, opt = {}) {
     const { x, y } = at(o);
     for (let i = 0; i < n2; i++) {
-      const a = R2(-Math.PI * 0.9, -Math.PI * 0.1), sp = R2(40, 110) * (opt.speed ?? 1);
-      add({ kind: "emo", x: x + R2(-6, 6), y: y - (opt.dy ?? 30), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: opt.g ?? 90, txt: chars[i % chars.length], life: R2(1.1, 1.9), size: R2(12, 20) });
+      const a = R2(-Math.PI * 0.9, -Math.PI * 0.1), sp2 = R2(40, 110) * (opt.speed ?? 1);
+      add({ kind: "emo", x: x + R2(-6, 6), y: y - (opt.dy ?? 30), vx: Math.cos(a) * sp2, vy: Math.sin(a) * sp2, g: opt.g ?? 90, txt: chars[i % chars.length], life: R2(1.1, 1.9), size: R2(12, 20) });
     }
   }
   function confetti(o, n2, dy = 30) {
     const { x, y } = at(o), cols = ["#ffd24a", "#ff7ab8", "#6ab7ff", "#6fcf7a", "#ff8a3d", "#c58bff"];
     for (let i = 0; i < n2; i++) {
-      const a = R2(-Math.PI, 0), sp = R2(60, 170);
-      add({ kind: "conf", x, y: y - dy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, g: 260, col: cols[i % cols.length], life: R2(1.2, 2), size: R2(3, 6), spin: R2(-12, 12) });
+      const a = R2(-Math.PI, 0), sp2 = R2(60, 170);
+      add({ kind: "conf", x, y: y - dy, vx: Math.cos(a) * sp2, vy: Math.sin(a) * sp2 - 40, g: 260, col: cols[i % cols.length], life: R2(1.2, 2), size: R2(3, 6), spin: R2(-12, 12) });
     }
   }
   function dust(o, n2) {
@@ -12186,6 +13561,17 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     ring(p, "rgba(150,230,255,.9)");
     burst(p, ["\u2744\uFE0F", "\u2728", "\u2B50"], 9);
     text(p, `\u{1F9CA} ${p.name} wakes from cryosleep`, { col: "#dff6ff", size: 14 });
+  });
+  on("stalker", (p, killed) => {
+    if (quiet()) return;
+    ring(p, killed ? "rgba(255,220,120,.9)" : "rgba(255,60,90,.9)");
+    burst(p, killed ? ["\u{1F5E1}\uFE0F", "\u2728"] : ["\u{1F4A2}", "\u{1FA78}"], 7);
+    text(p, killed ? `\u{1F5E1}\uFE0F ${p.name} killed a night stalker!` : `\u26A0\uFE0F A night stalker attacked ${p.name}`, { col: killed ? "#ffe9b0" : "#ffc2cf", size: 14 });
+  });
+  on("tasted", (p, k, how) => {
+    if (quiet()) return;
+    burst(p, how === "poison" ? ["\u{1F922}", "\u{1F49A}"] : how === "medicine" ? ["\u{1F48A}", "\u2728"] : ["\u{1F60B}", "\u2728"], 6);
+    text(p, how === "poison" ? `\u{1F922} ${p.name}: poison!` : how === "medicine" ? `\u{1F48A} ${p.name}: a medicine!` : `\u{1F60B} ${p.name}: good to eat!`, { size: 13 });
   });
   on("death", (p, cause) => {
     if (quiet()) return;
@@ -12612,6 +13998,10 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       cx.fill();
     }
     drawDevil(cx, G.devil, tm);
+    for (const w of G.swarms || []) {
+      const px = w.x * TS, py = w.y * TS;
+      if (px > vx0 && px < vx1 && py > vy0 && py < vy1 + 40) drawSwarm(cx, w, tm);
+    }
     if (G.power) for (const sc of G.power.scans) {
       const X = sc.x * TS, Y = sc.y * TS, R3 = sc.r * TS, f = 1 - (G.T - sc.t) / (4 * DAY);
       cx.save();
@@ -12764,6 +14154,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         const a = (na - 0.25) / 0.75;
         for (const o of byType.fruit || []) if (o.fruit > 0) glow(o.x + 0.5, o.y + 0.1, 22, `rgba(255,170,60,${0.35 * a})`);
         for (const o of byType.bush || []) if (o.berries > 0) glow(o.x + 0.5, o.y + 0.6, 14, `rgba(80,240,230,${0.3 * a})`);
+        for (const w of G.swarms || []) glow(w.x, w.y - 0.6, 34, `rgba(190,255,120,${0.4 * a})`);
+        for (const s of G.animals) if (s.kind === "stalker") glow(s.x + 0.55, s.y - 0.5, 9, `rgba(255,60,90,${0.6 * a})`);
         for (const o of byType.hut || []) {
           if (o.mat === "metal" && !o.lvl) glow(o.x + 0.85, o.y - 0.5, 8, `rgba(120,255,230,${0.5 * a})`);
           if (LIT.has(o.id)) glow(o.x + 0.5, o.y - 0.4, 40, `rgba(200,250,255,${0.22 * a})`);
@@ -12978,7 +14370,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     const p = 10 ** Math.floor(Math.log10(v)), m = v / p;
     return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
   };
-  function lineChart({ title, series, fmt = (v) => String(Math.round(v)), xLabel = "year", height = 120, note = "" }) {
+  function lineChart({ title, series, fmt = (v) => String(Math.round(v)), xLabel = "year", height = 120, note: note2 = "" }) {
     const all = series.flatMap((s) => s.pts);
     if (all.length < 2) return `<div class="chart"><div class="chTitle">${esc(title)}</div><div class="note">Not enough years yet: the first point is drawn at the start of each year.</div></div>`;
     const id = "ch-" + String(title).toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -13010,7 +14402,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     }).join("")}</tr>`).join("");
     return `<div class="chart"><div class="chTitle">${esc(title)}</div>${legend}
     <svg data-chart="${id}" viewBox="0 0 ${W2} ${H2}" width="100%" role="img" aria-label="${esc(title)}">${g}<rect class="chHit" x="${pad.l}" y="0" width="${W2 - pad.l - pad.r}" height="${H2}" fill="transparent"/></svg>
-    <div class="chTip" style="display:none"></div>${note ? `<div class="note">${esc(note)}</div>` : ""}
+    <div class="chTip" style="display:none"></div>${note2 ? `<div class="note">${esc(note2)}</div>` : ""}
     <details class="chTab"><summary>Table</summary><table><tr><th>${esc(xLabel)}</th>${series.map((s) => `<th>${esc(s.name)}</th>`).join("")}</tr>${rows}</table></details></div>`;
   }
   function chartHover(root) {
@@ -13125,7 +14517,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   var TEMPT = { greed: "greed", drink: "drink", pride: "pride", envy: "envy", sloth: "sloth", pink: "the glowfruit", doubt: "doubt" };
   function villagerFaith(p) {
     const r = religionOf(p), t = p.tempted && p.tempted.until > G.T ? p.tempted.kind : null;
-    if (!r && !t && !p.heard && !p.whispered) return "";
+    if (!r && !t && !p.heard && !p.whispered && !p.faction && !attuned(p)) return "";
     const role = r && r.high === p.id ? "high priest" : p.prophet ? "prophet" : p.job === "priest" ? "priest" : "";
     const keeps = Object.keys((G.society || {}).norms || {}).filter((k) => {
       const n2 = G.society.norms[k];
@@ -13135,6 +14527,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     ${r ? `${dot2(r.color)} follows <b>${esc(the(r))}</b>${role ? ` \xB7 <b>${role}</b>` : ""}` : '<span class="note">follows no faith</span>'}
     ${p.heard ? `<br>Has heard you ${p.heard} time${p.heard > 1 ? "s" : ""}` : ""}
     ${keeps.length ? `<br>Keeps: ${keeps.map((k) => esc(NORMS[k].text)).join(" ")}` : ""}
+    ${p.faction ? `<br><span style="color:${FACTIONS[p.faction].color}">${FACTIONS[p.faction].icon} One of ${esc(FACTIONS[p.faction].name)}</span>` : ""}
+    ${attuned(p) ? '<br><span style="color:#d86bff">Hears the Hum of Eden</span>' : ""}
     ${p.whispered ? `<br><span class="note">The shadow has whispered to them ${p.whispered} time${p.whispered > 1 ? "s" : ""}</span>` : ""}
     ${t ? `<br><span style="color:var(--red)">Tempted: ${TEMPT[t]}</span>` : ""}</div>`;
   }
@@ -13147,10 +14541,19 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     h3 += r.tenets.map((t) => `<div class="mem" style="margin:3px 0 0 10px">\u201C${esc(t.text)}\u201D${t.false ? ' <span style="color:var(--red)">(not from you)</span>' : ""}${t.drift ? `<br><span class="note">As first heard: \u201C${esc(t.base)}\u201D</span>` : ""}${t.by ? ` <span class="note">\xB7 from ${esc(t.by)}</span>` : ""}</div>`).join("");
     return h3 + "</div>";
   }
+  function trustHtml() {
+    if (!G.people.length) return "";
+    const t = oraTrust(), hum2 = G.people.filter(attuned).length;
+    const fac = Object.entries(FACTIONS).map(([k, f]) => {
+      const ms = members(k), l = leaderOf(k);
+      return `<div class="ev"><span style="color:${f.color}">${f.icon}</span> <b>${esc(f.name[0].toUpperCase() + f.name.slice(1))}</b>: ${ms.length}${G.factions && G.factions[k] ? `${l ? `, led by <span class="tag" data-sel="${l.id}">${esc(l.name)}</span>` : ""}` : ' <span class="note">(not founded)</span>'}<br><span class="note">They ${esc(f.about)}.</span></div>`;
+    }).join("");
+    return `<div class="sec">Trust in ORA</div><div class="ev">The colony calls you <b>${esc(oraName())}</b>. You are <b>${trustWord(t)}</b> (${Math.round(t * 100)}%).${hum2 ? ` <span style="color:#d86bff">${hum2} hear${hum2 === 1 ? "s" : ""} the Hum of Eden.</span>` : ""}${G.factions && G.factions.quarrels ? ` <span class="note">${G.factions.quarrels} quarrels between the factions.</span>` : ""}</div>${fac}`;
+  }
   function renderFaith() {
     const f = G.faith;
-    if (!f) return '<p class="note">Nothing yet.</p>';
-    let h3 = "";
+    if (!f) return trustHtml() || '<p class="note">Nothing yet.</p>';
+    let h3 = trustHtml();
     const rs = f.religions.slice().sort((a, b) => !!a.gone - !!b.gone || followers(b.id).length - followers(a.id).length);
     const none = G.people.filter((p) => !p.religion).length;
     h3 += `<div class="sec">Faiths</div>` + (rs.length ? rs.map(religionHtml).join("") + `<div class="note">${none} follow no faith.</div>` : `<p class="note">${G.contacted ? "No faith yet: it forms when enough people have heard you and tell it on." : "No faith yet. Speak to someone at the terminal."}</p>`);
@@ -13404,8 +14807,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     h3 += `<br>Trails on the island: ${roadInfo.trails} tiles${roadInfo.roads ? ` \xB7 paved road: ${roadInfo.roads} tiles` : ""}</div>`;
     if (W2.parties.length) h3 += `<div class="sec">At sea</div>` + W2.parties.map((pt) => {
       const crew = pt.state === "gather" ? pt.wait.length : pt.crew.length;
-      const where = pt.state === "gather" ? "gathering at the boat" : pt.state === "stay" ? `ashore at ${esc(W2.names[pt.target] || "a far land")}` : pt.leg === "home" ? "sailing home" : `on the way${pt.toName ? " to " + esc(pt.toName) : W2.names[pt.target] ? " to " + esc(W2.names[pt.target]) : " to unknown land"}`;
-      return `<div class="ev">\u26F5 <b>${PARTY_KINDS[pt.kind].label}</b> \xB7 ${crew} aboard a ${esc(BOATS[pt.boat].label)} \xB7 ${where}${pt.departed ? ` \xB7 ${Math.round((G.T - pt.departed) / DAY)} days out` : ""}${pt.dead.length ? `<br><span class="note">lost: ${esc(pt.dead.join(", "))}</span>` : ""}</div>`;
+      const where2 = pt.state === "gather" ? "gathering at the boat" : pt.state === "stay" ? `ashore at ${esc(W2.names[pt.target] || "a far land")}` : pt.leg === "home" ? "sailing home" : `on the way${pt.toName ? " to " + esc(pt.toName) : W2.names[pt.target] ? " to " + esc(W2.names[pt.target]) : " to unknown land"}`;
+      return `<div class="ev">\u26F5 <b>${PARTY_KINDS[pt.kind].label}</b> \xB7 ${crew} aboard a ${esc(BOATS[pt.boat].label)} \xB7 ${where2}${pt.departed ? ` \xB7 ${Math.round((G.T - pt.departed) / DAY)} days out` : ""}${pt.dead.length ? `<br><span class="note">lost: ${esc(pt.dead.join(", "))}</span>` : ""}</div>`;
     }).join("");
     const L4 = liveSettlements(), gone = W2.settlements.filter((s) => s.gone);
     if (L4.length || gone.length) h3 += `<div class="sec">Settlements</div>` + L4.map((s) => {
@@ -13415,8 +14818,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       <span class="note">founded year ${yearOf(s.founded)} by ${esc(s.founderName)} \xB7 with Eden: ${relWord(s.rel)}${s.free ? " \xB7 rules itself" : ""}${r ? ` \xB7 ${esc(the(r))}` : ""}${s.altar ? " \xB7 has an altar" : ""} \xB7 food ${Math.round(s.food)}</span>
       ${s.events.length ? `<br><span class="note">Lately: ${esc(s.events.slice(-3).join("; "))}</span>` : ""}</div>`;
     }).join("") + (gone.length ? `<div class="note">Abandoned: ${gone.map((s) => `${esc(s.name)} (year ${yearOf(s.founded)}\u2013${yearOf(s.gone)})`).join(", ")}</div>` : "");
-    const found2 = Object.entries(W2.found).filter(([k]) => W2.known[k]);
-    if (found2.length) h3 += `<div class="sec">Found</div>` + found2.map(([k, l]) => `<div class="ev">${l.map((r) => esc(RESOURCES[r].label)).join(", ")} in <b>${esc(W2.names[k] || "a far land")}</b> <span class="note">(${esc(BIOMES[regionK(k).biome].label)})</span></div>`).join("");
+    const found3 = Object.entries(W2.found).filter(([k]) => W2.known[k]);
+    if (found3.length) h3 += `<div class="sec">Found</div>` + found3.map(([k, l]) => `<div class="ev">${l.map((r) => esc(RESOURCES[r].label)).join(", ")} in <b>${esc(W2.names[k] || "a far land")}</b> <span class="note">(${esc(BIOMES[regionK(k).biome].label)})</span></div>`).join("");
     return h3;
   }
   var miniSig = "";
@@ -13549,7 +14952,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   }
   if (HAS_DOM) for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, wake, { capture: true, passive: true });
   var hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
-  function tone(freq, { at: at2 = 0, dur = 0.3, type = "sine", vol = 0.3, bus = busSfx, attack = 5e-3, glide = 0, vib = 0, filter = 0 } = {}) {
+  function tone(freq, { at: at2 = 0, dur = 0.3, type = "sine", vol = 0.3, bus = busSfx, attack: attack2 = 5e-3, glide = 0, vib = 0, filter = 0 } = {}) {
     if (!A) return;
     const t = A.currentTime + at2, o = A.createOscillator(), g = A.createGain();
     o.type = type;
@@ -13565,7 +14968,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       l.stop(t + dur + 0.05);
     }
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol, t + attack);
+    g.gain.linearRampToValueAtTime(vol, t + attack2);
     g.gain.exponentialRampToValueAtTime(5e-4, t + dur);
     let node = o;
     if (filter) {
@@ -13580,7 +14983,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     o.start(t);
     o.stop(t + dur + 0.05);
   }
-  function noise({ at: at2 = 0, dur = 0.3, vol = 0.3, bus = busSfx, type = "lowpass", freq = 1200, q = 0.7, sweep = 0, attack = 5e-3 } = {}) {
+  function noise({ at: at2 = 0, dur = 0.3, vol = 0.3, bus = busSfx, type = "lowpass", freq = 1200, q = 0.7, sweep = 0, attack: attack2 = 5e-3 } = {}) {
     if (!A) return;
     const t = A.currentTime + at2, s = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain();
     s.buffer = noiseBuf;
@@ -13590,7 +14993,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     f.Q.value = q;
     if (sweep) f.frequency.exponentialRampToValueAtTime(Math.max(30, freq * sweep), t + dur);
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol, t + attack);
+    g.gain.linearRampToValueAtTime(vol, t + attack2);
     g.gain.exponentialRampToValueAtTime(5e-4, t + dur);
     s.connect(f);
     f.connect(g);
@@ -13654,6 +15057,30 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       noise({ dur: 2.2, vol: 0.25, freq: 160, attack: 0.3, sweep: 0.5 });
       tone(55, { dur: 2, vol: 0.12, attack: 0.3 });
     },
+    // Phase 16: the living things of Eden.
+    // Phase 18: a faction founded (bright for the Keepers, low for the Free), the Hum, ORA becoming a myth.
+    faction: (k) => k === "keepers" ? [72, 79, 84].forEach((m, i) => tone(hz(m), { at: i * 0.12, dur: 0.8, vol: 0.05, type: "square" })) : [55, 62, 67].forEach((m, i) => tone(hz(m), { at: i * 0.15, dur: 1.4, vol: 0.07, attack: 0.2, vib: 5 })),
+    hum: () => {
+      tone(hz(43), { dur: 3, vol: 0.1, attack: 1, vib: 2 });
+      tone(hz(50), { dur: 3, vol: 0.06, attack: 1.2, vib: 3 });
+    },
+    myth: () => [60, 67, 72, 76, 79].forEach((m, i) => bell(m + 12, i * 0.25, 0.07, 2.4)),
+    // Phase 19: something found far out on the land; a signal from the sky.
+    found: () => {
+      [76, 83, 88].forEach((m, i) => bell(m, i * 0.1, 0.08, 1.2));
+      noise({ dur: 0.5, vol: 0.08, freq: 900, type: "bandpass" });
+    },
+    signal: () => {
+      for (let i = 0; i < 6; i++) tone(hz(i % 2 ? 93 : 88), { at: i * 0.16, dur: 0.1, vol: 0.05, type: "square" });
+      tone(hz(48), { at: 1, dur: 2, vol: 0.06, attack: 0.5, vib: 2 });
+    },
+    stalker: () => {
+      noise({ dur: 0.9, vol: 0.35, freq: 380, type: "bandpass", q: 4, sweep: 0.5, attack: 0.05 });
+      tone(hz(40), { dur: 0.8, vol: 0.2, type: "sawtooth", glide: 0.6, filter: 600 });
+    },
+    howl: () => tone(hz(70), { dur: 2.2, vol: 0.05, attack: 0.5, glide: 1.25, vib: 9, type: "triangle" }),
+    taste: (good) => good ? [76, 81].forEach((m, i) => pluck(m, i * 0.09, 0.08, busSfx, 1)) : tone(hz(52), { dur: 0.6, vol: 0.12, glide: 0.7, type: "square", filter: 900 }),
+    codex: () => [84, 88, 91].forEach((m, i) => tone(hz(m), { at: i * 0.07, dur: 0.18, vol: 0.04, type: "triangle" })),
     miracle: {
       rain: () => noise({ dur: 3, vol: 0.25, freq: 3e3, type: "highpass", attack: 1.2 }),
       bless: () => {
@@ -13703,13 +15130,17 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         tone(hz(55), { dur: 3, vol: 0.06, attack: 1 });
         bell(84, 0.6, 0.06, 2);
       },
+      archive: () => {
+        [60, 64, 67].forEach((m, i) => tone(hz(m), { at: i * 0.12, dur: 1.6, vol: 0.05, attack: 0.3, type: "triangle" }));
+        for (let i = 0; i < 5; i++) noise({ at: 0.3 + i * 0.1, dur: 0.06, vol: 0.12, freq: 2400, type: "bandpass", q: 4 });
+      },
       wake: () => {
         noise({ dur: 1.5, vol: 0.2, freq: 4e3, type: "highpass", attack: 0.1 });
         [67, 71, 74, 79].forEach((m, i) => tone(hz(m), { at: 0.8 + i * 0.2, dur: 1.4, vol: 0.05, attack: 0.2 }));
       }
     }
   };
-  var GAP = { birth: 700, death: 900, partners: 900, discovery: 900, built: 800, click: 40, tab: 80, prayer: 1500, deed: 600, disaster: 3e3, poke: 120, nope: 200, aim: 150, book: 300 };
+  var GAP = { found: 1500, signal: 3e3, faction: 2e3, hum: 4e3, myth: 3e3, howl: 4e3, stalker: 600, taste: 300, codex: 900, birth: 700, death: 900, partners: 900, discovery: 900, built: 800, click: 40, tab: 80, prayer: 1500, deed: 600, disaster: 3e3, poke: 120, nope: 200, aim: 150, book: 300 };
   var lastPlayed = {};
   function play(name, ...a) {
     if (quiet2()) return false;
@@ -13725,6 +15156,14 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   }
   on("birth", () => play("birth"));
   on("woken", () => play("birth"));
+  on("stalker", (p, killed) => play("stalker"));
+  on("tasted", (p, k, how) => play("taste", how !== "poison"));
+  on("codex", () => play("codex"));
+  on("frontier", (kind) => play(kind === "answer" || kind === "beacon" ? "signal" : kind === "study" ? "hum" : "found"));
+  on("faction", (k) => play("faction", k));
+  on("attuned", () => play("hum"));
+  on("oramyth", () => play("myth"));
+  on("howl", () => play("howl"));
   on("death", () => play("death"));
   on("partners", () => play("partners"));
   on("discovery", (p, k, first) => {
@@ -14245,6 +15684,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     const n2 = (s) => all.filter(([, t]) => t.s === s).length;
     const ei = eraIndex();
     const head = `<div class="ev">Era reached: <b>${eraReached()}</b>${ei.first > ei.e ? ` <span class="note">(first steps into the ${ERAS[ei.first]})</span>` : ""} \xB7 known <b>${n2("known")}</b> of ${all.length} \xB7 within reach ${n2("reach")} \xB7 lost ${n2("lost")} \xB7 rumoured ${n2("rumour")}</div>
+  <div class="ev">Memory of Earth: <b>${earthWord()}</b>${G.earthBooks && Object.keys(G.earthBooks).length ? ` \xB7 written down: ${Object.keys(G.earthBooks).map((k) => esc(KNOWLEDGE[k].name)).join(", ")}` : ""}</div>
   <div class="note">${Object.values(TS2).map(([w, c]) => `<span style="color:${c}">\u25CF</span> ${w}`).join(" &nbsp;")}. Tap one for details.</div>`;
     const det = ui.tech && KNOWLEDGE[ui.tech] ? techDetail(ui.tech) : "";
     const eras = ERAS.map((name, i) => {
@@ -14391,7 +15831,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     ib.style.display = G.convo ? "none" : "flex";
     const sel = $("callSel");
     const opts = G.people.slice().sort((a, b) => a.name.localeCompare(b.name));
-    const sig2 = opts.map((p) => p.id).join(",") + "|" + (sel.dataset.sig || "");
+    const sig3 = opts.map((p) => p.id).join(",") + "|" + (sel.dataset.sig || "");
     if (sel.dataset.sig !== opts.map((p) => p.id).join(",")) {
       const cur = sel.value;
       sel.innerHTML = opts.map((p) => `<option value="${p.id}">${esc(p.name)} (${ageY(p)})</option>`).join("");
@@ -14593,10 +16033,10 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   var rSig = "";
   function reactorLine() {
     const pw = P(), cap2 = fuelCap(), burn = Math.min(pw.fuel, burnRate()), lit = litHomes().length;
-    const net = burn * PER_FUEL + TRICKLE - TERMINAL_COST - lit * LIGHT_COST;
-    const sig2 = [Math.round(pw.fuel), cap2, pw.brown, pw.lights, lit, net.toFixed(1)].join("|");
-    if (sig2 === rSig) return;
-    rSig = sig2;
+    const net = burn * energyPer() + TRICKLE - TERMINAL_COST - lit * LIGHT_COST;
+    const sig3 = [Math.round(pw.fuel), cap2, pw.brown, pw.lights, lit, net.toFixed(1)].join("|");
+    if (sig3 === rSig) return;
+    rSig = sig3;
     const e = $("reactor");
     e.classList.toggle("brown", pw.brown);
     $("shrine").classList.toggle("dark", pw.brown);
@@ -14620,9 +16060,9 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     $("book").classList.remove("show");
   }
   function renderBook() {
-    const got = G.deeds || {}, l = G.lord, sig2 = Object.keys(got).length + "|" + l.count + "|" + Math.floor(l.grace);
-    if (sig2 === bookSig) return;
-    bookSig = sig2;
+    const got = G.deeds || {}, l = G.lord, sig3 = Object.keys(got).length + "|" + l.count + "|" + Math.floor(l.grace);
+    if (sig3 === bookSig) return;
+    bookSig = sig3;
     const groups = [...new Set(DEEDS.map((d) => d.group))];
     $("bookBody").innerHTML = `<div class="bkTop"><div class="bkStat"><b>${deedCount()}</b><span>of ${DEEDS.length} deeds</span></div><div class="bkStat"><b>${Math.floor(l.grace)}</b><span>energy now</span></div><div class="bkStat"><b>${l.count}</b><span>interventions</span></div><div class="bkStat"><b>${Math.round(l.given)}</b><span>energy from the reactor</span></div></div>
   ${groups.map((g) => `<h3>${esc(g)}</h3><div class="deeds">${DEEDS.filter((d) => d.group === g).map((d) => `<div class="deed${got[d.id] != null ? " got" : ""}"><i>${d.icon}</i><div><b>${esc(d.title)}</b><span>${esc(d.text)}</span><small>${got[d.id] != null ? "Year " + yearOf(got[d.id]) : "+" + d.grace + " grace"}</small></div></div>`).join("")}</div>`).join("")}
@@ -14664,6 +16104,81 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       setTimeout(next, 450);
     }, 3800);
   }
+
+  // src/ui/codex.js
+  var TAG = (k, e) => {
+    const s = SPECIES[k];
+    if (!e) return ["unseen", "Not yet seen"];
+    if (s.test && e.safe === void 0) return ["unknown", "Never tasted"];
+    if (e.safe === false && s.test) return ["bad", "Poison"];
+    if (e.med) return ["med", "Medicine"];
+    if (s.danger && e.notes.length > 1) return ["bad", "Dangerous"];
+    if (e.safe === true) return ["good", "Safe to eat"];
+    if (s.danger) return ["unknown", "Unknown"];
+    return ["", s.kind === "grazer" ? "Game" : s.kind === "tree" ? "Wood" : ""];
+  };
+  function picture(k, seen) {
+    const s = SPECIES[k], cv2 = document.createElement("canvas");
+    cv2.width = 144;
+    cv2.height = 120;
+    const c = cv2.getContext("2d");
+    c.scale(2, 2);
+    const tm = performance.now() / 1e3;
+    if (s.animal) {
+      c.translate(36 - (s.animal === "shellback" ? 0 : 4), 54);
+      drawAnimal(c, { kind: s.animal, x: 0, y: 0, flee: 0 }, tm);
+    } else if (k === "glowmite") {
+      c.translate(36, 60);
+      drawSwarm(c, { x: 0, y: 0 }, tm);
+    } else {
+      c.translate(36 - TS / 2, 56 - (TS - 3));
+      drawObj(c, { id: -1, type: s.obj, x: 0, y: 0, v: 0.4, wood: 4, fruit: 4, berries: 3, sp: s.sp, n: 3, bornT: -1e9 }, tm);
+    }
+    if (!seen) {
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalCompositeOperation = "source-in";
+      c.fillStyle = "rgba(20,30,40,.85)";
+      c.fillRect(0, 0, 144, 120);
+    }
+    return cv2;
+  }
+  var sig2 = "";
+  function openCodex() {
+    play("book");
+    ui.codex = true;
+    $("codex").classList.add("show");
+    sig2 = "";
+    renderCodex();
+  }
+  function closeCodex() {
+    ui.codex = false;
+    $("codex").classList.remove("show");
+  }
+  function renderCodex() {
+    if (!ui.codex) return;
+    const c = codex(), s2 = Object.entries(c).map(([k, e]) => k + e.notes.length + e.safe).join("|");
+    if (s2 === sig2) return;
+    sig2 = s2;
+    const keys = Object.keys(SPECIES), groups = [["Animals", ["grazer", "predator", "swarm"]], ["Plants", ["tree", "plant"]]];
+    $("codexBody").innerHTML = `<p class="cxIntro">What the colony has learned of Eden's living things, kept by ORA. ${codexCount()} of ${keys.length} known.</p>` + groups.map(([g, kinds]) => `<h3>${g}</h3><div class="cx">${keys.filter((k) => kinds.includes(SPECIES[k].kind)).map((k) => {
+      const e = c[k], s = SPECIES[k], [cls, tag] = TAG(k, e);
+      return `<div class="cxE${e ? "" : " unseen"}" data-k="${k}"><div class="cxPic"></div><div class="cxTx"><b>${e ? s.icon + " " + esc(s.name) : "???"}</b>${tag ? `<span class="cxTag ${cls}">${tag}</span>` : ""}` + (e ? `<small>${e.by ? `First seen by ${esc(e.by)}` : "Seen"}${e.t ? ", year " + yearOf(e.t) : ", at the landing"}</small><ul>${e.notes.map((n2) => `<li>${esc(n2.text)}</li>`).join("")}</ul>` : "<small>Nobody has seen it yet.</small>") + "</div></div>";
+    }).join("")}</div>`).join("");
+    for (const el of $("codexBody").querySelectorAll(".cxE")) el.querySelector(".cxPic").appendChild(picture(el.dataset.k, !el.classList.contains("unseen")));
+  }
+  function tickCodex() {
+    const n2 = $("codexN");
+    if (n2) {
+      const v = String(codexCount());
+      if (n2.textContent !== v) n2.textContent = v;
+    }
+    if (ui.codex) renderCodex();
+  }
+  $("codexBtn").onclick = () => ui.codex ? closeCodex() : openCodex();
+  $("codexClose").onclick = closeCodex;
+  $("codex").addEventListener("pointerdown", (e) => {
+    if (e.target.id === "codex") closeCodex();
+  });
 
   // src/ui/input.js
   var drag = null;
@@ -14774,10 +16289,15 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         closeBook();
         return;
       }
+      if (ui.codex) {
+        closeCodex();
+        return;
+      }
       if (ui.map) closeMap();
       ui.sel = null;
       ui.follow = null;
     } else if (e.key === "b" || e.key === "B") ui.book ? closeBook() : openBook();
+    else if (e.key === "e" || e.key === "E") ui.codex ? closeCodex() : openCodex();
     else if (e.key === "f" && ui.sel) ui.follow = ui.follow ? null : ui.sel;
     else if (e.key === "h" || e.key === "H") togglePanel();
     else if (e.key === "F") toggleFull();
@@ -14912,6 +16432,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       uiTick(now4);
       tickChrome();
       tickPowers(now4);
+      tickCodex();
       drawPortrait(now4 / 1e3);
       tickSound(now4, cam.z);
       if (G.set.autosave && now4 - saveAt > 3e4) {

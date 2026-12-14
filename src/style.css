@@ -260,11 +260,11 @@ body.nopanel #deedBanner{left:50%}
 #deedBanner small{display:block;color:var(--acc);font:600 11px var(--head);letter-spacing:.5px}
 #deedBanner b{display:block;font:700 18px var(--head);color:#fff3cf}
 #deedBanner span{font-size:12.5px;color:#e8dcc0}
-#book{position:fixed;inset:0;background:rgba(5,8,14,.7);backdrop-filter:blur(4px);z-index:12;display:none;align-items:center;justify-content:center;padding:16px}
-#book.show{display:flex;animation:fade .25s ease}
-#book .bkCard{width:min(860px,100%);max-height:100%;overflow:auto;background:linear-gradient(180deg,#2b2213,#1b150b);border:1px solid rgba(242,184,75,.35);border-radius:22px;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:dlgIn .4s var(--spring)}
-#book .bkHead{display:flex;justify-content:space-between;align-items:center;font:700 22px var(--head);color:var(--acc2);position:sticky;top:-18px;background:#2b2213;padding:6px 0;z-index:1}
-#book h3{font:600 15px var(--head);color:var(--acc);margin:16px 0 8px}
+#book,#codex{position:fixed;inset:0;background:rgba(5,8,14,.7);backdrop-filter:blur(4px);z-index:12;display:none;align-items:center;justify-content:center;padding:16px}
+#book.show,#codex.show{display:flex;animation:fade .25s ease}
+#book .bkCard,#codex .bkCard{width:min(860px,100%);max-height:100%;overflow:auto;background:linear-gradient(180deg,#2b2213,#1b150b);border:1px solid rgba(242,184,75,.35);border-radius:22px;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:dlgIn .4s var(--spring)}
+#book .bkHead,#codex .bkHead{display:flex;justify-content:space-between;align-items:center;font:700 22px var(--head);color:var(--acc2);position:sticky;top:-18px;background:#2b2213;padding:6px 0;z-index:1}
+#book h3,#codex h3{font:600 15px var(--head);color:var(--acc);margin:16px 0 8px}
 .bkTop{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
 .bkStat{background:rgba(255,255,255,.05);border-radius:14px;padding:8px 10px;text-align:center}
 .bkStat b{display:block;font:700 24px var(--head);color:#fff3cf}.bkStat span{font-size:11.5px;color:#cbb98f}
@@ -306,3 +306,17 @@ body.nopanel #deedBanner{left:50%}
 /* Phase 15: the reactor */
 #reactor{display:flex;align-items:center;gap:8px;font-size:12px;margin:2px 0 8px;color:#bfe9e2}#reactor .fuel{flex:1;height:8px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}#reactor .fuel i{display:block;height:100%;background:linear-gradient(90deg,#2fb7a6,#7ff7e0);border-radius:6px;transition:width .4s}#reactor.brown{color:#ff9a8a}#reactor.brown .fuel i{background:#c2405e}#reactor button{font-size:11px;padding:2px 8px}
 #shrine.dark .cvBox,#shrine.dark #inbox{opacity:.45;filter:grayscale(.6)}
+
+/* ORA's encyclopedia (Phase 16) */
+#codex .bkCard{background:linear-gradient(180deg,#0f2a2e,#0a1a1f);border-color:rgba(110,240,220,.35)}
+#codex .bkHead{background:#0f2a2e;color:#9ff5e4}#codex h3{color:#7fe6d2}
+.cxIntro{color:#a8cfc8;font-size:13px;margin:6px 0 0}
+.cx{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.cxE{display:flex;gap:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:8px}
+.cxE.unseen{opacity:.55}
+.cxPic canvas{width:72px;height:60px;border-radius:10px;background:radial-gradient(circle at 50% 70%,rgba(80,200,180,.25),rgba(0,0,0,.15))}
+.cxTx{min-width:0;font-size:12.5px}.cxTx b{display:block;font-size:14px;color:#e8fffb}.cxTx small{display:block;color:#8fb3ad;margin:2px 0}
+.cxTx ul{margin:4px 0 0;padding-left:16px;color:#d4ece8}.cxTx li{margin:2px 0}
+.cxTag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:rgba(255,255,255,.12);color:#dfe;margin:2px 0}
+.cxTag.good{background:rgba(80,220,140,.25);color:#b8ffd4}.cxTag.bad{background:rgba(255,80,110,.25);color:#ffc2cf}.cxTag.med{background:rgba(120,170,255,.25);color:#cfe0ff}.cxTag.unknown{background:rgba(255,210,90,.22);color:#ffe7a8}
+#codexBtn{font-weight:600}

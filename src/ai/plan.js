@@ -1,6 +1,9 @@
 // What an AI mind is told about the world, and how its answer is checked.
 // Both come from the action registry and the person's knowledge, so a new action or building
 // shows up in prompts and validation without touching this file.
+import { codexText, codexSig } from '../sim/codex.js';
+import { earthText, loreText } from '../sim/earth.js';
+import { oraText, factionText } from '../sim/factions.js';
 import { clamp } from '../core/util.js';
 import { hourOf, isNight, seasonIdx, doyOf, yearOf, temperature, SEASONS } from '../core/time.js';
 import { G, ageY, personById } from '../state.js';
@@ -21,6 +24,14 @@ import { clanName, clanRel } from '../sim/clans.js';
 import { storiesOf, storyText, festivalToday, placeNear } from '../sim/culture.js';
 import { the, religionOf, holySite } from '../sim/faith.js';
 import { worldText } from '../sim/explore.js';
+// Phase 19: what lies far out on the land (kept here: sim/frontier.js defines an action, so the AI side reads the
+// objects directly rather than import it).
+function frontierText() {
+  const ps = (byType.wreck || []).filter(o => o.part === 'droppod' && o.found !== false && !o.supply), rs = (byType.ruin || []).filter(o => o.found !== false);
+  if (!ps.length && !rs.length) return undefined;
+  return [ps.length ? `${ps.length} of the Asterion's drop pods found far out on the land (salvage them like the wreck)` : null,
+    rs.length ? `ruins of people who lived on Eden before; ${rs.filter(o => o.studied < 3).length} still worth studying ({"a":"study"})` : null].filter(Boolean).join('; ');
+}
 import { keyMemories } from '../sim/memory.js';
 
 /* ---------- plan validation ---------- */
@@ -78,11 +89,11 @@ function buildRules(p) {
     knows(p, 'shelter') && 'Villagers sleep inside their home hut.',
     builds.length && 'Building is cooperative: marked construction sites need materials and labour from anyone who joins (build with the site id).',
     'Messages to the terminal: never repeat an earlier message (see earlierPrayers); each message must say something new that moves forward from your situation, questions or answers you were given.',
-    'Also, fruit trees, berry bushes, trees (wood), rocks (stone), deer and rabbits. Day and night; people need food, water and sleep or they weaken and die. People age, fall in love, have children and die.',
+    'Also, lantern trees (fruit), coral bushes (berries), trees (wood), rocks (stone), grazers to hunt (frillbacks, puffhops and big shellbacks), plants nobody has tasted yet (some feed you, some heal, some are poison: taste, or ask ORA to scan them), snarevines that cut your legs, glowmite swarms on summer evenings (smoke drives them off) and night stalkers that take people alone in the dark (stay near fire or light at night). Day and night; people need food, water and sleep or they weaken and die. People age, fall in love, have children and die.',
     'Nobody has any written knowledge: you only know what is in your own memories and skills. You only know words like Earth, ship, company or religion if you lived them or someone taught you.',
     'Knowledge lives in people: teach what you know (teach) or it dies with you. New things are found by doing work, watching the world, trying out ideas (experiment) and listening to ORA.',
     'The village has leaders (first the elders, later a chief, then a council of the heads of the houses): they ask everyone to put something first, set customs and judge wrongs. Stealing, striking someone or cheating in a trade can be seen and judged; punishments go from a warning to being driven out. Trade (barter) what you have to spare for what you need.',
-    'Faith: those who follow what ORA said form a faith with teachings; they pray (worship), bring gifts (offer), mourn at graves (mourn), walk to their holy place (pilgrimage), and priests bless newborns (bless). Teachings change as they are retold, until they are written down. The Whisperer whispers temptations: you may give in or resist.',
+    'Faith: those who follow what ORA said form a faith with teachings; they pray (worship), bring gifts (offer), mourn at graves (mourn), walk to their holy place (pilgrimage), and priests bless newborns (bless). Teachings change as they are retold, until they are written down. The Whisperer whispers temptations: you may give in or resist. It speaks for the Hum, the mind of Eden itself: those who listen often come to hear the Hum, and trust ORA less. Some trust ORA and call themselves the Keepers of ORA; some trust Eden and call themselves the Free.',
   ].filter(Boolean).join(' ');
   const craft = [
     ...Object.entries(RECIPES).filter(([, r]) => knowsAll(p, r.requires)).map(([, r]) => `${r.label} = ${costText(r.in)}.`),
@@ -95,7 +106,7 @@ function buildRules(p) {
 
 const rulesCache = new Map();
 export function worldRules(p) {
-  const k = knowSig(p);
+  const k = knowSig(p) + '|' + codexSig();   // what the colony has learned is safe changes what can be gathered or tasted
   if (!rulesCache.has(k)) { if (rulesCache.size > 64) rulesCache.clear(); rulesCache.set(k, buildRules(p)); }
   return rulesCache.get(k);
 }
@@ -170,9 +181,13 @@ export function describe(p) {
     needs: { food: Math.round(n.food), water: Math.round(n.thirst), energy: Math.round(n.energy), company: Math.round(n.social), health: Math.round(p.health) },
     carrying: Object.entries(p.inv).filter(([, v]) => v > 0).map(([k, v]) => k + ':' + v).join(' ') || 'nothing',
     home: homeText(p),
-    knowsOfORA: (p.crew ? 'the ship\'s AI, made by Solvane Interstellar; you served with it' : (p.gen || 0) <= 1 ? 'the ship\'s AI your parents told you of, made by a company on Earth' : (p.gen || 0) <= 3 ? 'the old voice in the ship\'s terminal; a machine from Earth, some say' : 'the voice from the time of the first five; nobody knows what it really is'),
+    knowsOfORA: oraText(p),
+    faction: factionText(p),
     job: jobText(p),
     goodAt: topSkills(p, 3).map(s => `${s.name} (${s.word})`).join(', ') || undefined,
+    colonyKnows: codexText(),
+    earth: earthText(p),
+    rememberedFromEarth: loreText(p),
     hardTimes: activeEvents().map(e => DISASTERS[e.kind].text).join(' ') || undefined,
     partner: part ? { id: part.id, name: part.name } : null, children: fm.join(', ') || 'none', status: st,
     personality: {
@@ -189,6 +204,7 @@ export function describe(p) {
     feuds: houseFeuds(p),
     faith: faithText(p),
     beyondTheSea: worldText(p),
+    farLand: frontierText(),
     nearPlace: placeNear(p.x, p.y, 8) || undefined,
     nearby: near, sees, memories: keyMemories(p, 8).map(m => `${m.d}: ${m.text}`), lifeSoFar: (p.past || []).length ? p.past.slice(-4).map(x => x.text + (x.lesson ? ` (I learned: ${x.lesson})` : '')) : undefined, teachingsFromTheVoiceAtTheShrine: p.beliefs.slice(-3),
     wantsToTellOthers: p.mission || undefined, lastThought: p.thought || undefined,

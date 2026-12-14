@@ -83,7 +83,8 @@ The simulation (`core`, `data`, `world`, `sim`, `ai`, `persist/migrate.js`) neve
 
 ## Saves
 
-Stored in IndexedDB (`eden` database), with localStorage as a fallback. Saves are version 15 (Phase 14). A world
+Stored in IndexedDB (`eden` database), with localStorage as a fallback. Saves are version 20 (Phase 19; Phase 14
+was version 15, and each later phase added one migration). A world
 from before the landing (version 14 or older, or the old v2 game) cannot continue: the start screen says so and
 keeps the save until a new landing starts. The old migrations stay in `migrate.js` for the record.
 
@@ -98,6 +99,22 @@ keeps the save until a new landing starts. The old migrations stay in `migrate.j
   `MIRACLES`, the glowfruit is `pink_fruit` and `pinktree`, the Whisperer is `G.devil`, the Colony tab is `vg`.
 - Salvage: `metal` from `wreck` objects through the `gather` action; hull-plate shelters and the metal kept back
   for machines (`PLATE`, `METAL_RESERVE`, `metalToSpare`) are in `src/sim/sites.js`.
+
+## The alien world and the long road (Phases 16–19)
+
+- `src/data/species.js`: every species of Eden (animals, trees, the four test plants) with its description and
+  what the colony learns of it. `src/sim/codex.js`: ORA's encyclopedia (`G.codex`): `note`, `isSafe`, `codexText`.
+  `src/sim/wildlife.js`: the new plants, night stalkers, glowmite swarms, snarevines, sightings and the `taste`
+  action (it defines an action, so modules that `actions.js` imports must not import it). `src/ui/codex.js`: the
+  encyclopedia overlay (🧬 or E).
+- `src/sim/earth.js`: memory of Earth (`p.earth`), what the crew remembered of Earth's knowledge (`p.lore`, `LORE`
+  by trade), lore passed on and written down (`G.earthBooks`), the starship's completion. The tree goes on to
+  era 8 in `src/data/knowledge.js` (`ERAS`, `MATURE`/`SOCIETY`/`HARD` in `research.js`).
+- `src/sim/factions.js`: trust in ORA (`oraTrust`), the Keepers of ORA and the Free (`p.faction`, `G.factions`),
+  the Hum (`p.hum`, `attuned`, `hum()`), and what the colony calls ORA (`oraStage`, `oraName`, `oraText`).
+- `src/sim/frontier.js`: drop pods (wreck objects with `part: 'droppod'`, `found: false` until found), ruins
+  (`ruin`) and the `study` action, the rover and the beacon (`G.frontier`). It defines an action too. The rover's
+  speed bonus lives in `world/path.js`, and the AI's view of it (`frontierText`) in `ai/plan.js`.
 
 ## History
 

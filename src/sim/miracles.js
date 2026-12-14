@@ -22,6 +22,12 @@ import { region, key, resourceSites } from '../world/macro.js';
 import { nameLand } from './explore.js';
 import { SLEEPERS, CREW_SUIT } from '../data/colony.js';
 import { START_KNOWLEDGE } from '../data/knowledge.js';
+import { scanLife } from './wildlife.js';
+import { giveLore } from './earth.js';
+import { hearHint } from './research.js';
+import { KNOWLEDGE, withinReach, resources } from '../data/knowledge.js';
+import { villageKnows, villageFx } from './tech.js';
+import { SPECIES } from '../data/species.js';
 
 export function initLord() { G.lord = { grace: 0, last: {}, used: {}, count: 0, recent: [], log: [], pokes: 0, given: 0 }; }
 const L = () => G.lord || (initLord(), G.lord);
@@ -46,6 +52,18 @@ function take(k, n) {
   for (const s of byType.storage || []) { const m = Math.min(n, s.inv[k] || 0); s.inv[k] = (s.inv[k] || 0) - m; n -= m; }
   for (const p of G.people) { if (n <= 0) break; const m = Math.min(n, p.inv[k] || 0); if (m) { p.inv[k] -= m; n -= m; } }
 }
+// The next thing the archive teaches: what the colony does not know yet, the earliest era first, and of that what
+// someone could take in now (all it builds on is known).
+export function nextStep(learners) {
+  const ls = learners || G.people.filter(p => age(p) >= 14);
+  const open = Object.keys(KNOWLEDGE).filter(k => !villageKnows(k) && !(KNOWLEDGE[k].needs && !resources.has(KNOWLEDGE[k].needs)));
+  if (!open.length) return null;
+  const reach = open.filter(k => ls.some(p => withinReach(p, k)));
+  const pool = reach.length ? reach : open;
+  return pool.sort((a, b) => KNOWLEDGE[a].era - KNOWLEDGE[b].era)[0];
+}
+// What a power costs: a quarter less once the colony knows computing (Phase 17).
+export const costOf = id => Math.round(MIRACLES[id].cost * (1 - villageFx('oraCost')));
 const ILL_NAMES = { fever: 'a fever', cough: 'a cough', flux: 'belly flux' };
 const shed = () => { const s = G.shrinePos || { x: 40, y: 40 }; return (byType.storage || []).slice().sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0]; };
 
@@ -130,6 +148,9 @@ export const MIRACLES = {
       const fruit = cnt('fruit').filter(o => o.fruit > 0).length, bush = cnt('bush').filter(o => o.berries > 0).length, trees = cnt('tree').filter(o => o.wood > 0).length,
         rocks = cnt('rock').length, metal = cnt('wreck').reduce((n, o) => n + o.metal, 0), animals = G.animals.filter(inR).length;
       const parts = [fruit && `${fruit} lantern trees with pods`, bush && `${bush} coral bushes with berries`, trees && `${trees} trees with wood`, rocks && `${rocks} rocks`, animals && `${animals} animals`, metal && `${metal} hull metal`].filter(Boolean);
+      // Phase 16: the scan reads the plants too, and says which are safe to eat (ORA's encyclopedia).
+      const life = scanLife(t.x, t.y, R).map(k => `${SPECIES[k].name.toLowerCase()} (${SPECIES[k].test === 'poison' ? 'poison' : SPECIES[k].test === 'medicine' ? 'a medicine' : SPECIES[k].danger ? 'dangerous' : 'safe'})`);
+      if (life.length) parts.push(life.join(', '));
       const text = parts.length ? `Scan: ${parts.join(', ')}.` : 'Scan: nothing of use here.';
       P().scans.push({ x: t.x, y: t.y, t: G.T, r: R, text });
       for (const p of near(t.x, t.y, R)) remember(p, `ORA scanned the land around us. ${text}`, 4);
@@ -194,12 +215,23 @@ export const MIRACLES = {
       const pod = (byType.wreck || []).find(o => o.part === 'pod') || byType.shrine[0];
       const pos = findClear(pod.x, pod.y + 2, 0);
       const p = mkPerson({ name: c.name, sex: c.sex, born: G.T - c.age * YEAR, x: pos[0] + .5, y: pos[1] + .5, know: START_KNOWLEDGE.concat(c.know), trade: c.trade, crew: true, faith: .5, tunic: CREW_SUIT });
-      Object.assign(p.skill, c.skill); p.woke = G.T; G.names[c.name.toLowerCase()] = 1;
+      Object.assign(p.skill, c.skill); p.woke = G.T; G.names[c.name.toLowerCase()] = 1; giveLore(p);
       remember(p, `I went to sleep in the Asterion\'s cryo pod as its ${c.trade}, above a world we had never seen. I woke on Eden in year ${Math.floor(G.T / YEAR) + 1}, and I am still ${c.age}.`, 9);
       remember(p, 'ORA woke me. The ship is a wreck, and the colony is all that is left.', 8);
       for (const q of G.people) if (q !== p && Math.hypot(q.x - p.x, q.y - p.y) < 20) { remember(q, `ORA woke ${c.name} from the cryo pod.`, 6); q.rel[p.id] = q.rel[p.id] || 15; }
       emit('woken', p);
       return `ORA brought the cryo pod's systems up and woke ${c.name}, the Asterion's ${c.trade}, who has slept since before the landing. ${pw.sleepers ? `${pw.sleepers} still sleep.` : 'The pod is empty now.'}`;
+    } },
+  // Phase 17: the Asterion's archive holds what Earth knew. ORA reads the next step to the colony's best learners.
+  archive: { name: 'Open the archive', icon: '📚', cost: 30, wait: 18, need: null, desc: 'Read to the colony\'s three most curious minds from the Asterion\'s archive: what Earth knew of the next step. They may work it out, or keep it as a story until the colony is ready.',
+    can() { return G.people.some(p => age(p) >= 14) ? (nextStep() ? '' : 'The colony knows all the archive holds.') : 'Nobody is old enough to understand.'; },
+    act() {
+      const learners = G.people.filter(p => age(p) >= 14).sort((a, b) => b.traits.curious - a.traits.curious).slice(0, 3);
+      const k = nextStep(learners), name = KNOWLEDGE[k].name.toLowerCase();
+      const res = learners.map(p => [p, hearHint(p, k, .8, `ORA read to us from the ship's archive about ${name}.`)]);
+      L().archived = (L().archived || 0) + 1;
+      const got = res.filter(([, r]) => r === 'discovered').map(([p]) => p.name);
+      return `ORA read from the Asterion's archive about ${name}: ${got.length ? `${got.join(' and ')} worked it out!` : res.some(([, r]) => r === 'hint') ? 'the best learners are thinking it over.' : 'it is beyond them yet, and becomes a story.'}`;
     } },
   bolt: { name: 'Arc strike', icon: '⚡', cost: 10, wait: 1, need: 'place', desc: 'Strike a place. Drives the Whisperer away for a season if it is near; splits a tree for wood; frightens anyone close.',
     can(t) { return t ? '' : 'Choose a place to strike.'; },
@@ -210,6 +242,9 @@ export const MIRACLES = {
         wonder(near(t.x, t.y, 14), .06 * awe(), 'An arc of light from the wreck struck the dark shape that was whispering to us, and it fled.');
         return 'An arc of light struck the Whisperer, and it fled the colony for a season.';
       }
+      // Phase 16: a night stalker near the strike is killed or flees.
+      const st = G.animals.find(a => a.kind === 'stalker' && Math.hypot(a.x - t.x, a.y - t.y) <= 4);
+      if (st) { G.animals.splice(G.animals.indexOf(st), 1); l.stalkers = (l.stalkers || 0) + 1; wonder(near(t.x, t.y, 14), .04 * awe(), 'An arc of light from the wreck struck down a night stalker.'); return 'An arc of light struck a night stalker dead.'; }
       const tree = (byType.tree || []).filter(o => o.wood > 0).sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y))[0];
       const close = near(t.x, t.y, 6);
       for (const p of close) { p.mood -= 8; remember(p, 'An arc of light from the wreck struck right beside me!', 7); if (p.faith > .4) lift(p, .03); }
@@ -221,7 +256,7 @@ export const MIRACLES = {
       return close.length ? `ORA\'s arc struck the ground beside ${who}.` : 'ORA\'s arc struck the ground.';
     } },
 };
-export const MIRACLE_ORDER = ['scan', 'analyse', 'heal', 'warn', 'rain', 'calm', 'bless', 'forest', 'manna', 'fabricate', 'drone', 'defence', 'sign', 'bolt', 'wake'];
+export const MIRACLE_ORDER = ['scan', 'analyse', 'heal', 'warn', 'rain', 'calm', 'bless', 'forest', 'manna', 'fabricate', 'drone', 'defence', 'archive', 'sign', 'bolt', 'wake'];
 
 // Why a power cannot be used now ('' when it can).
 export function whyNot(id, target) {
@@ -230,7 +265,7 @@ export function whyNot(id, target) {
   if (brownout()) return 'Brownout: there is no power. The reactor needs biomass.';
   const waited = G.T - (l.last[id] ?? -1e9), wait = m.wait * DAY;
   if (waited < wait) { const d = Math.ceil((wait - waited) / DAY); return `Ready again in ${d} day${d > 1 ? 's' : ''}.`; }
-  if (l.grace < m.cost) return `Needs ${m.cost} energy (you have ${Math.floor(l.grace)}).`;
+  if (l.grace < costOf(id)) return `Needs ${costOf(id)} energy (you have ${Math.floor(l.grace)}).`;
   return m.can(target) || '';
 }
 // 0 = just used … 1 = ready (for the cooldown ring).
@@ -241,7 +276,7 @@ export function cast(id, target) {
   const why = whyNot(id, target); if (why) return { ok: false, text: why };
   const m = MIRACLES[id], l = L();
   const text = m.act(target);
-  l.grace -= m.cost; l.last[id] = G.T; l.used[id] = (l.used[id] || 0) + 1; l.count++; l.recent.push(G.T);
+  l.grace -= costOf(id); l.last[id] = G.T; l.used[id] = (l.used[id] || 0) + 1; l.count++; l.recent.push(G.T);
   l.log.push({ t: G.T, id, text }); if (l.log.length > 60) l.log.shift();
   chron(text, 'pk');
   emit('miracle', id, target, text);

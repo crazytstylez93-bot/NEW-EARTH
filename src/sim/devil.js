@@ -8,6 +8,7 @@ import { temptationFor, heldBy } from './faith.js';
 import { TEMPTATIONS } from '../data/faith.js';
 import { villageKnows } from './tech.js';
 import { whisperRequest } from '../ai/minds.js';
+import { hum } from './factions.js';
 
 export const WHISPERS = [
   'Nobody here truly loves you. They only need you.',
@@ -72,6 +73,7 @@ export function tempt(t, kind) {
   const T = G.T, resist = .15 + t.faith * .45 + (kind === 'pink' ? heldBy(t, 'pink') * .3 : 0);
   if (rnd() < resist) { remember(t, 'I would not listen to the shadow. ORA is with me.'); t.faith = Math.min(1, t.faith + .01); return false; }
   t.tempted = { kind, until: T + rr(2, 4) * DAY };
+  hum(t, .08, 'since I gave in to the shadow');   // the Hum takes root in those who listen (Phase 18)
   if (kind === 'doubt') t.faith = Math.max(0, t.faith - .05);
   if (kind === 'drink' && villageKnows('fermentation')) { t.angryUntil = Math.max(t.angryUntil || 0, T + DAY); t.needs.energy = Math.max(0, t.needs.energy - 25); remember(t, 'I drank until the world spun, and woke angry.'); }
   if (kind === 'envy') { const q = nearbyPeople(t, 14).sort((a, b) => Object.values(b.inv).reduce((x, y) => x + y, 0) - Object.values(a.inv).reduce((x, y) => x + y, 0))[0]; if (q) { bumpRel(t, q.id, -8); remember(t, `Why should ${q.name} have so much more than me?`); } }

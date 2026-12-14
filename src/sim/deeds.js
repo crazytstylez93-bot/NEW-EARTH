@@ -8,6 +8,9 @@ import { liveReligions, followers } from './faith.js';
 import { feuds } from './clans.js';
 import { squareRadius } from './growth.js';
 import { emit } from './life.js';
+import { codexCount } from './codex.js';
+import { oraTrust, attuned } from './factions.js';
+import { SPECIES } from '../data/species.js';
 const camps = () => Object.values((G.world && G.world.camps) || {});
 
 const n = t => (byType[t] || []).length;
@@ -60,6 +63,26 @@ export const DEEDS = [
   { id: 'square', group: 'The village', icon: '⛲', title: 'Meet Me in the Square', text: 'The village has a square around the terminal.', grace: 10, test: () => squareRadius() > 0 },
   { id: 'walls', group: 'The village', icon: '🏰', title: 'Good Fences', text: 'The village was walled, with a gatehouse.', grace: 25, test: () => (byType.gate || []).length > 0 },
   { id: 'allbrick', group: 'The village', icon: '🧱', title: 'No More Mud Huts', text: 'Every family lives in a cottage or better (ten homes at least).', grace: 25, test: () => { const h = byType.hut || []; return h.length >= 10 && h.every(o => o.lvl >= 1); } },
+  // The long road (Phase 17).
+  { id: 'machine', group: 'The long road', icon: '⚙️', title: 'Full Steam', text: 'The colony reached the Machine Age.', grace: 20, test: () => eraIndex().e >= 5 },
+  { id: 'electric', group: 'The long road', icon: '🔌', title: 'Live Wire', text: 'The colony learned electricity: the lights reach twice as far.', grace: 20, test: () => !!(G.tech && G.tech.electricity && G.tech.electricity.t) },
+  { id: 'archive', group: 'The long road', icon: '📚', title: 'From the Archive', text: 'ORA read from the ship\'s archive to the curious.', grace: 5, test: () => (L().archived || 0) >= 1 },
+  { id: 'lorebook', group: 'The long road', icon: '📜', title: 'Lest We Forget', text: 'What the crew remembered of Earth was written down.', grace: 10, test: () => !!(G.earthBooks && Object.keys(G.earthBooks).length) },
+  { id: 'starship', group: 'The long road', icon: '🚀', title: 'Homeward Bound', text: 'The colony built a starship of its own.', grace: 50, test: () => !!G.firsts.starship },
+  // Trust in the machine (Phase 18).
+  { id: 'keepers', group: 'Trust', icon: '🛰️', title: 'Keep the Faith', text: 'The Keepers of ORA were founded.', grace: 10, test: () => !!(G.factions && G.factions.keepers) },
+  { id: 'free', group: 'Trust', icon: '🌿', title: 'Born Free', text: 'Some of the colony turned from ORA and called themselves the Free.', grace: 5, test: () => !!(G.factions && G.factions.free) },
+  { id: 'hum', group: 'Trust', icon: '〰️', title: 'Good Vibrations', text: 'A colonist came to hear the Hum of Eden.', grace: 5, test: () => !!G.firsts.attuned || G.people.some(attuned) },
+  { id: 'myth', group: 'Trust', icon: '🌌', title: 'Once upon a Time', text: 'ORA became a myth: Mother ORA of the old stories.', grace: 20, test: () => (G.oraStage || 0) >= 3 },
+  { id: 'trusted', group: 'Trust', icon: '🤝', title: 'In ORA We Trust', text: 'Thirty or more colonists, and nearly all of them trust ORA.', grace: 20, test: () => G.people.length >= 30 && oraTrust() >= .75 },
+  // Beyond the landing zone (Phase 19).
+  { id: 'droppod', group: 'Beyond', icon: '🪂', title: 'Lost and Found', text: 'A lost drop pod of the Asterion was found.', grace: 10, test: () => !!G.firsts.droppod },
+  { id: 'podsleeper', group: 'Beyond', icon: '🛌', title: 'Sleeping Beauty', text: 'A sleeper was found alive in a drop pod.', grace: 15, test: () => !!G.firsts.podSleeper },
+  { id: 'ruin', group: 'Beyond', icon: '🗿', title: 'We Were Not the First', text: 'Ruins of Eden\'s first people were found.', grace: 10, test: () => !!G.firsts.ruin },
+  { id: 'studied', group: 'Beyond', icon: '🔍', title: 'Reading the Stones', text: 'Someone studied the ruins.', grace: 5, test: () => !!G.firsts.studied },
+  { id: 'rover', group: 'Beyond', icon: '🚙', title: 'Road Rover', text: 'The colony built a rover.', grace: 20, test: () => (byType.rover || []).length > 0 },
+  { id: 'beacon', group: 'Beyond', icon: '📡', title: 'Is Anybody Out There?', text: 'A beacon calls into the sky.', grace: 25, test: () => (byType.beacon || []).length > 0 },
+  { id: 'answer', group: 'Beyond', icon: '📨', title: 'Somebody Out There', text: 'Something answered the beacon from beyond the sky.', grace: 40, test: () => !!(G.frontier && G.frontier.answered) },
   // Trade between the lands (Phase 12).
   { id: 'reactor', group: 'Power', icon: '⚛️', title: 'Feed Me', text: 'Biomass went into the reactor for the first time.', grace: 5, test: () => !!G.firsts.reactor },
   { id: 'lights', group: 'Power', icon: '💡', title: 'Let There Be Light', text: 'Electric light shone in the homes near the wreck.', grace: 5, test: () => !!G.firsts.lights },
@@ -68,6 +91,12 @@ export const DEEDS = [
   { id: 'wake', group: 'Power', icon: '🧊', title: 'Rise and Shine', text: 'You woke a sleeper from the cryo pod.', grace: 10, test: () => !!(G.power && G.power.woken) },
   { id: 'chart', group: 'Power', icon: '🛸', title: 'Eye in the Sky', text: 'A survey drone charted the lands round Eden.', grace: 10, test: () => (L().drones || 0) >= 1 },
   { id: 'nobrown', group: 'Power', icon: '🔋', title: 'Keep the Lights On', text: 'Ten years without a brownout.', grace: 15, test: () => !!(G.power && !G.power.brownouts && G.T >= 10 * YEAR) },
+  // The alien world (Phase 16): ORA's encyclopedia.
+  { id: 'codex5', group: 'Nature', icon: '🔬', title: 'Field Notes', text: 'Ten living things in ORA\'s encyclopedia.', grace: 5, test: () => codexCount() >= 10 },
+  { id: 'codexall', group: 'Nature', icon: '🧬', title: 'Naturalist', text: 'Every species of the landing zone in the encyclopedia.', grace: 15, test: () => codexCount() >= Object.keys(SPECIES).length },
+  { id: 'taster', group: 'Nature', icon: '🥕', title: 'Brave Mouth', text: 'Someone tasted a plant nobody had eaten, and it was good.', grace: 5, test: () => Object.entries(G.codex || {}).some(([k, e]) => e.safe === true && SPECIES[k] && SPECIES[k].test && e.notes.some(n => /tasted by/.test(n.text))) },
+  { id: 'poisoned', group: 'Nature', icon: '🤢', title: 'Lesson Learned', text: 'The colony learned the hard way which plant is poison.', grace: 5, test: () => !!(G.codex && G.codex.ashpod && G.codex.ashpod.safe === false) },
+  { id: 'stalker', group: 'Nature', icon: '🗡️', title: 'Not Tonight', text: 'A colonist killed a night stalker.', grace: 15, test: () => (G.stats.stalkers || 0) >= 1 },
   { id: 'camp', group: 'Trade', icon: '🪓', title: 'Over the Water for Wood', text: 'A work crew brought goods home from a camp in the near lands.', grace: 15, test: () => camps().some(c => c.trips > 0) },
   { id: 'outpost', group: 'Trade', icon: '🏕️', title: 'Home Away from Home', text: 'A work camp grew into an outpost.', grace: 20, test: () => camps().some(c => c.level >= 3) },
   { id: 'shipment', group: 'Trade', icon: '📦', title: 'Special Delivery', text: 'Traders brought a colony\'s goods home.', grace: 15, test: () => !!(G.market && G.market.imports.colony && Object.values(G.market.imports.colony).some(n => n > 0)) },

@@ -6,6 +6,8 @@
 //   npm run sim -- --lord 4             the Lord answers a prayer every 4 days (canned words, keyword reading)
 //   npm run sim -- --saveat 100,120     also write saves at those years, to continue or profile from later
 //   npm run sim -- --powers 2           the Lord looks every 2 days for a reason to work a miracle (Phase 10)
+//   npm run sim -- --teach a,b@40       at year 40 every adult learns these
+//   CHRON='starship|beacon' npm run sim  also print the chronicle lines matching that pattern (the last 500 kept)
 //
 // Exits with code 1 if any run dies out before the end, so it can be used as a survival check.
 import fs from 'fs';
@@ -31,6 +33,8 @@ import { deedCount } from '../src/sim/deeds.js';
 import { activeEvents } from '../src/sim/disasters.js';
 import { forestThin } from '../src/sim/planner.js';
 import { refreshTech } from '../src/sim/tech.js';
+import { earthWord } from '../src/sim/earth.js';
+import { members, oraTrust, oraName, attuned } from '../src/sim/factions.js';
 const jobsText = () => { const c = {}; for (const p of G.people) if (p.job) c[p.job] = (c[p.job] || 0) + 1; return Object.entries(c).map(([k, v]) => k[0] + k[1] + v).join(' '); };
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : def; };
@@ -67,6 +71,7 @@ function lordActs() {
   // Phase 15: ORA's own tools.
   if (G.lord.grace > 70 && try_('wake')) return;
   if (G.power.tools.length < 3 && G.lord.grace > 40 && try_('fabricate')) return;
+  if (G.lord.grace > 60 && try_('archive')) return;   // Phase 17: read from the ship's archive
   if (!warned() && G.lord.grace > 50 && try_('warn')) return;
   if (G.T - (G.lord.last.drone ?? -1e9) > 10 * YEAR && try_('drone')) return;
   if (G.lord.grace > graceCap() * .8 && G.T - (G.lord.last.sign ?? -1e9) > YEAR) try_('sign');
@@ -131,7 +136,8 @@ for (const seed of SEEDS) {
   }
   const ms = Date.now() - t0, yearsRun = (G.T - start) / YEAR;
   const result = { seed, years: +yearsRun.toFixed(1), survived: G.people.length > 0, ms, final: snapshot(), deathCauses: causes(), firsts: G.firsts, rows };
-  console.log(`${result.survived ? 'survived' : 'DIED OUT after ' + yearsRun.toFixed(1) + ' years'} · ${(ms / 1000).toFixed(1)} s · deaths by cause ${JSON.stringify(result.deathCauses)}${G.power ? ` · reactor fed ${Math.round(G.power.fed)}, brownouts ${G.power.brownouts}, woken ${G.power.woken}` : ''}${POWERS ? ' · miracles ' + JSON.stringify(G.lord.used) : ''}${G.market && G.market.total ? ' · imports ' + JSON.stringify(Object.fromEntries(Object.entries(G.market.imports).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).map(([g, n]) => [g, Math.round(n)]))]))) + ' · camps ' + liveCamps().map(c => `${c.good}×${c.trips}`).join(' ') : ''}`);
+  if (process.env.CHRON) for (const c of G.chron) if (new RegExp(process.env.CHRON, "i").test(c.text)) console.log("  CHR", (c.t / YEAR).toFixed(2), c.text.slice(0, 220));
+  console.log(`${result.survived ? 'survived' : 'DIED OUT after ' + yearsRun.toFixed(1) + ' years'} · ${(ms / 1000).toFixed(1)} s · deaths by cause ${JSON.stringify(result.deathCauses)}${G.codex ? ` · encyclopedia ${Object.keys(G.codex).length} (tested ${G.stats.tasted || 0}), stalker attacks ${G.stats.mauled || 0}, stalkers killed ${G.stats.stalkers || 0}, food lost to glowmites ${G.stats.swarmed || 0}` : ''}${G.loreSeen ? ` · Earth ${earthWord()}, lore held ${new Set(G.people.flatMap(p => Object.keys(p.lore || {}).filter(k => p.lore[k] >= .15))).size}, written ${Object.keys(G.earthBooks || {}).length}, lost ${Object.keys(G.loreLost || {}).length}, era ${eraReached()}${G.firsts.starship ? ', STARSHIP' : ''}` : ''}${G.factions ? ` · trust ${Math.round(oraTrust() * 100)}%, keepers ${members('keepers').length}, free ${members('free').length}, attuned ${G.people.filter(attuned).length}, quarrels ${G.factions.quarrels || 0}, ORA is ${oraName()}` : ''}${G.frontier ? ` · pods found ${(G.objs.filter(o => o.type === 'wreck' && o.part === 'droppod' && o.found !== false && !o.supply)).length}/3, ruins found ${G.objs.filter(o => o.type === 'ruin' && o.found !== false).length}/2, studied ${G.frontier.studies || 0}${G.frontier.rover ? ', ROVER' : ''}${G.frontier.beacon ? ', BEACON' : ''}${G.frontier.answered ? ', ANSWERED' : ''}` : ''}${G.power ? ` · reactor fed ${Math.round(G.power.fed)}, brownouts ${G.power.brownouts}, woken ${G.power.woken}` : ''}${POWERS ? ' · miracles ' + JSON.stringify(G.lord.used) : ''}${G.market && G.market.total ? ' · imports ' + JSON.stringify(Object.fromEntries(Object.entries(G.market.imports).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).map(([g, n]) => [g, Math.round(n)]))]))) + ' · camps ' + liveCamps().map(c => `${c.good}×${c.trips}`).join(' ') : ''}`);
   fs.writeFileSync(new URL(`./out/sim-seed${seed}.json`, import.meta.url), JSON.stringify(result, null, 1));
   if (!result.survived) failed = true;
 }

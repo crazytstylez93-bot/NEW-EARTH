@@ -10,7 +10,7 @@ import { clamp } from '../core/util.js';
 import { DAY, YEAR, isNight } from '../core/time.js';
 import { G, chron, remember } from '../state.js';
 import { byType } from '../world/objects.js';
-import { villageKnows } from './tech.js';
+import { villageKnows, villageFx } from './tech.js';
 import { SLEEPERS } from '../data/colony.js';
 
 // Fuel the reactor burns a day at most: a bigger colony runs it harder (more hands, more lines to the homes).
@@ -30,11 +30,15 @@ export const fuelCap = () => villageKnows('biofuel') ? 240 : 120;
 // What one unit of biomass gives: pressed and fermented into biofuel it is worth twice as much.
 export const fuelPer = () => villageKnows('biofuel') ? 2 : 1;
 export const brownout = () => !!(G.power && G.power.brown);
+// Electricity (Phase 17): lines carry light twice as far from the wreck, and the reactor makes twice the energy.
+export const electric = () => villageFx('power') > 0;
+export const lightR = () => electric() ? LIGHT_R * 2 : LIGHT_R;
+export const energyPer = () => electric() ? PER_FUEL * 2 : PER_FUEL;
 
 // Homes that get electric light: near the core, while the power is on and the lights are switched on.
 export function litHomes() {
   const s = G.shrinePos; if (!s || brownout() || !P().lights) return [];
-  return (byType.hut || []).filter(h => Math.hypot(h.x - s.x, h.y - s.y) <= LIGHT_R);
+  const r = lightR(); return (byType.hut || []).filter(h => Math.hypot(h.x - s.x, h.y - s.y) <= r);
 }
 
 // Feeding the reactor (the fuel_reactor action): returns the fuel taken in.
@@ -57,7 +61,7 @@ function backOn() {
 export function dailyPower(cap) {
   const pw = P(), l = G.lord;
   const burn = Math.min(pw.fuel, burnRate()); pw.fuel -= burn;
-  const made = burn * PER_FUEL + TRICKLE;
+  const made = burn * energyPer() + TRICKLE;
   const lit = litHomes().length; pw.lit = lit;
   const use = TERMINAL_COST + (lit ? lit * LIGHT_COST : 0);
   const before = l.grace;
