@@ -84,6 +84,12 @@ button:disabled{opacity:.4;cursor:default}
 @media (max-width:900px){#side{top:auto;height:48%;width:100%;border-left:0;border-top:1px solid var(--line)}#top{right:12px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+/* the world map (Phase 5) */
+#worldmap{position:fixed;inset:0;background:rgba(5,10,16,.92);z-index:8;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+#worldmap.show{display:flex}
+#worldmap .wmHead{display:flex;gap:14px;align-items:center;color:#e8f0e8}
+#worldmap canvas{border-radius:10px;box-shadow:0 8px 40px rgba(0,0,0,.6)}
+
 </style>
 </head>
 <body>
@@ -101,6 +107,7 @@ button:disabled{opacity:.4;cursor:default}
     </select>
     <button id="skipBtn">Skip ⏩</button>
   </div>
+  <div class="chip" id="mapwrap"><button id="mapBtn" title="The world beyond the sea (M)">🗺 World</button></div>
   <div class="chip" id="ai"><i></i><span id="aiTxt">minds</span></div>
 </div>
 
@@ -117,11 +124,12 @@ button:disabled{opacity:.4;cursor:default}
     <div class="callrow"><select id="callSel"></select><button id="callBtn">Call to shrine</button></div>
   </section>
   <nav id="tabs">
-    <button data-t="vil" class="on">Villager</button><button data-t="ppl">People</button><button data-t="vg">Village</button><button data-t="soc">Society</button><button data-t="fth">Faith</button><button data-t="tree">Knowledge</button><button data-t="chr">Chronicle</button><button data-t="opt">Options</button>
+    <button data-t="vil" class="on">Villager</button><button data-t="ppl">People</button><button data-t="vg">Village</button><button data-t="soc">Society</button><button data-t="fth">Faith</button><button data-t="wld">World</button><button data-t="tree">Knowledge</button><button data-t="chr">Chronicle</button><button data-t="opt">Options</button>
   </nav>
   <div id="tabBody"></div>
 </aside>
 
+<div id="worldmap"><div class="wmHead"><b>The world as Eden knows it</b><span id="wmInfo" class="note"></span><button id="wmClose">Close (M)</button></div><canvas id="wmCanvas"></canvas></div>
 <div id="toast"></div>
 <div id="skipbar"><div class="p"><div id="skipTxt">Skipping…</div><div class="pb"><i id="skipFill" style="width:0%"></i></div></div><button id="skipCancel">Stop</button></div>
 
@@ -157,9 +165,9 @@ button:disabled{opacity:.4;cursor:default}
   var clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   var esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   function hash2(x, y) {
-    let h = x * 374761393 + y * 668265263 | 0;
-    h = Math.imul(h ^ h >>> 13, 1274126177);
-    return ((h ^ h >>> 16) >>> 0) / 4294967296;
+    let h2 = x * 374761393 + y * 668265263 | 0;
+    h2 = Math.imul(h2 ^ h2 >>> 13, 1274126177);
+    return ((h2 ^ h2 >>> 16) >>> 0) / 4294967296;
   }
 
   // src/core/time.js
@@ -180,18 +188,18 @@ button:disabled{opacity:.4;cursor:default}
   var sunrise = (t) => 12 - sunHalf(t);
   var sunset = (t) => 12 + sunHalf(t);
   var isNight = (t) => {
-    const h = hf(t);
-    return h < sunrise(t) - 0.3 || h > sunset(t) + 0.8;
+    const h2 = hf(t);
+    return h2 < sunrise(t) - 0.3 || h2 > sunset(t) + 0.8;
   };
   function temperature(t) {
     return 11 + 13 * Math.cos(2 * Math.PI * (doyOf(t) - 13.5) / YD) - (isNight(t) ? 6 : 0) + 2 * Math.sin((hf(t) - 9) / 24 * 2 * Math.PI);
   }
   function nightAmt(t) {
-    const h = hf(t), sr = sunrise(t), ss = sunset(t);
-    if (h >= sr + 1 && h <= ss - 1) return 0;
-    if (h < sr - 1 || h > ss + 1) return 1;
-    if (h < sr + 1) return clamp((sr + 1 - h) / 2, 0, 1);
-    return clamp((h - (ss - 1)) / 2, 0, 1);
+    const h2 = hf(t), sr = sunrise(t), ss = sunset(t);
+    if (h2 >= sr + 1 && h2 <= ss - 1) return 0;
+    if (h2 < sr - 1 || h2 > ss + 1) return 1;
+    if (h2 < sr + 1) return clamp((sr + 1 - h2) / 2, 0, 1);
+    return clamp((h2 - (ss - 1)) / 2, 0, 1);
   }
 
   // src/state.js
@@ -266,19 +274,20 @@ button:disabled{opacity:.4;cursor:default}
     granary: { name: "Granary", era: 2, prereq: ["storage", "pottery"], desc: "Keep grain dry and safe from mice in raised, sealed stores.", shownBy: ["deposit"], by: [["deposit", 6e-4]], fx: { spoil: 0.4 }, words: ["granary", "grain store", "mice", "dry store"] },
     baking: { name: "Quern and bread", era: 2, prereq: ["farming", "fire"], desc: "Grind grain into flour and bake bread: the harvest feeds more.", shownBy: ["farm", "cook"], by: [["farm", 8e-4], ["cook", 3e-4]], fx: { yield: { farm: 0.2 } }, words: ["bread", "flour", "grind", "bake", "quern"] },
     fermentation: { name: "Fermenting", era: 2, prereq: ["pottery", "farming"], desc: "Let grain and fruit ferment in jars into drink that keeps.", shownBy: ["craft:jar"], by: [["craft:jar", 3e-3]], fx: { spoil: 0.05 }, later: "feasts and festivals (Phase 3)", words: ["ferment", "beer", "wine", "brew"] },
-    canoe: { name: "Dugout canoe", era: 2, prereq: ["knapping", "fishing"], desc: "Hollow a log into a boat to fish further out.", shownBy: ["fish"], by: [["fish", 6e-4]], observe: ["river", 5e-4], fx: { yield: { fish: 0.3 } }, later: "crossing water (Phase 5)", words: ["boat", "canoe", "float", "log", "paddle"] },
+    raft: { name: "Raft", era: 1, prereq: ["rope", "fishing"], desc: "Lash logs together with cord to float on the sea.", shownBy: ["fish"], by: [["fish", 8e-4], ["gather:wood", 2e-4]], observe: ["river", 3e-4], later: "the first boats: short trips to the nearest land", words: ["raft", "float", "logs", "sea"] },
+    canoe: { name: "Dugout canoe", era: 2, prereq: ["knapping", "raft"], desc: "Hollow a log into a boat to fish further out.", shownBy: ["fish"], by: [["fish", 6e-4]], observe: ["river", 5e-4], fx: { yield: { fish: 0.3 } }, later: "a boat for six that reaches the near lands", words: ["boat", "canoe", "float", "log", "paddle"] },
     calendar: { name: "Calendar", era: 2, prereq: ["counting", "farming"], desc: "Count the days and moons to know when to sow.", observe: ["night", 2e-3], by: [["farm", 3e-4]], fx: { yield: { farm: 0.15 } }, words: ["moon", "star", "calendar", "season", "days"] },
     megaliths: { name: "Standing stones", era: 2, prereq: ["shelter", "counting"], desc: "Raise great stones to mark holy places and the turning of the year.", shownBy: ["build", "preach"], by: [["build", 6e-4], ["preach", 2e-3]], fx: { preach: 0.5 }, later: "does: a village of 25 raises a ring of standing stones near the shrine", words: ["standing stone", "great stone", "circle", "monument"] },
     forestry: { name: "Tending the forest", era: 2, prereq: ["farming"], desc: "Plant saplings and cut trees so they grow again.", shownBy: ["gather:wood"], observe: ["thinForest", 0.01], by: [["gather:wood", 2e-4]], fx: { forest: 1 }, words: ["sapling", "plant tree", "forest", "grow tree", "woodland"] },
     rotation: { name: "Resting and dunging fields", era: 2, prereq: ["farming", "domestication"], desc: "Rest fields in turn and spread dung to feed the soil.", shownBy: ["farm"], by: [["farm", 1e-3]], fx: { soil: 1 }, words: ["dung", "manure", "rest the field", "fallow", "soil"] },
     // ---- Bronze Age ----
     kiln: { name: "Kiln", era: 3, prereq: ["pottery", "mudbrick"], desc: "Fire pots hot in a closed kiln: stronger jars, quicker.", shownBy: ["craft:jar"], by: [["craft:jar", 4e-3]], fx: { speed: { craft: 0.5 }, spoil: 0.1 }, words: ["kiln", "oven", "furnace"] },
-    copper: { name: "Copper smelting", era: 3, prereq: ["kiln"], needs: "copper ore", desc: "Melt green stone in a hot kiln into copper.", later: "metal tools (Phase 5 finds ore)", words: ["copper", "metal", "smelt", "ore"] },
-    bronze: { name: "Bronze", era: 3, prereq: ["copper"], needs: "tin", desc: "Mix copper with tin for hard bronze.", later: "tools and weapons (Phase 5)", words: ["bronze", "tin", "alloy"] },
-    wheel: { name: "The wheel", era: 3, prereq: ["kiln"], desc: "A turning wheel for pots, then for carts.", shownBy: ["craft:jar", "build"], by: [["craft:jar", 2e-3]], fx: { speed: { build: 0.25, craft: 0.2 } }, later: "carts and roads (Phase 5)", words: ["wheel", "roll", "round", "cart"] },
+    copper: { name: "Copper smelting", era: 3, prereq: ["kiln"], needs: "copper ore", desc: "Melt green stone in a hot kiln into copper.", later: "needs copper ore from beyond the sea", words: ["copper", "metal", "smelt", "ore"] },
+    bronze: { name: "Bronze", era: 3, prereq: ["copper"], needs: "tin", desc: "Mix copper with tin for hard bronze.", later: "needs tin from far away", words: ["bronze", "tin", "alloy"] },
+    wheel: { name: "The wheel", era: 3, prereq: ["kiln"], desc: "A turning wheel for pots, then for carts.", shownBy: ["craft:jar", "build"], by: [["craft:jar", 2e-3]], fx: { speed: { build: 0.25, craft: 0.2 } }, later: "carts, and roads later", words: ["wheel", "roll", "round", "cart"] },
     plough: { name: "Plough", era: 3, prereq: ["farming", "domestication", "knapping"], desc: "Let tame animals pull a blade through the soil.", shownBy: ["farm"], by: [["farm", 8e-4]], fx: { yield: { farm: 0.4 } }, words: ["plough", "plow", "furrow", "pull"] },
     irrigation: { name: "Irrigation", era: 3, prereq: ["farming", "calendar"], desc: "Dig ditches from the river so fields drink in dry times.", shownBy: ["farm"], observe: ["drought", 0.01], by: [["farm", 2e-4]], fx: { irrigation: 1, yield: { farm: 0.1 } }, words: ["ditch", "canal", "irrigat", "channel", "water the field"] },
-    sail: { name: "Sail", era: 3, prereq: ["canoe", "weaving"], desc: "Let the wind push a boat with a sheet of cloth.", shownBy: ["fish"], by: [["fish", 4e-4]], later: "sea travel (Phase 5)", words: ["sail", "wind"] },
+    sail: { name: "Sail", era: 3, prereq: ["canoe", "weaving"], desc: "Let the wind push a boat with a sheet of cloth.", shownBy: ["fish"], by: [["fish", 4e-4]], later: "boats for twelve that cross deep water", words: ["sail", "wind"] },
     pictograms: { name: "Picture signs", era: 3, prereq: ["art", "counting"], desc: "Mark pictures on clay to remember what is stored and owed.", shownBy: ["deposit"], by: [["deposit", 5e-4], ["craft:jar", 1e-3]], later: "records (Phase 3)", words: ["sign", "mark", "symbol", "picture"] },
     writing: { name: "Writing", era: 3, prereq: ["pictograms", "language"], desc: "Signs for words: what is written is not lost when people die.", shownBy: ["teach"], by: [["deposit", 4e-4], ["teach", 2e-3]], fx: { written: 1 }, words: ["write", "writing", "tablet", "read"] },
     mathematics: { name: "Mathematics", era: 3, prereq: ["writing", "counting"], desc: "Reckon sums, areas and shares on tablets.", shownBy: ["teach"], by: [["build", 4e-4], ["teach", 1e-3]], fx: { speed: { build: 0.15 } }, words: ["sum", "math", "reckon", "measure"] },
@@ -287,8 +296,8 @@ button:disabled{opacity:.4;cursor:default}
     measures: { name: "Weights and measures", era: 3, prereq: ["markets", "counting"], desc: "Agreed weights and lengths so trade is fair.", by: [["give", 1e-3]], later: "does: fair trades, no cheating", words: ["weight", "scale", "balance"] },
     walls: { name: "Town walls", era: 3, prereq: ["mudbrick", "mathematics"], desc: "Walls of brick and stone around the village.", by: [["build", 4e-4]], later: "defence (Phase 3)", words: ["town wall", "defen", "fortif"] },
     // ---- Classical (the cap) ----
-    iron: { name: "Iron", era: 4, prereq: ["bronze", "kiln"], needs: "iron ore", desc: "Smelt and forge iron, harder and commoner than bronze.", later: "iron tools (Phase 5)", words: ["iron", "forge", "smith"] },
-    coinage: { name: "Coinage", era: 4, prereq: ["markets", "bronze"], desc: "Stamped pieces of metal everyone accepts.", later: "money (Phase 3)", words: ["coin", "money"] },
+    iron: { name: "Iron", era: 4, prereq: ["bronze", "kiln"], needs: "iron ore", desc: "Smelt and forge iron, harder and commoner than bronze.", later: "needs iron ore from far away", words: ["iron", "forge", "smith"] },
+    coinage: { name: "Coinage", era: 4, prereq: ["markets", "bronze"], desc: "Stamped pieces of metal everyone accepts.", later: "coins struck from copper, paid for work and taken in trade", words: ["coin", "money"] },
     alphabet: { name: "Alphabet", era: 4, prereq: ["writing"], desc: "A few letters for all sounds: anyone can learn to read.", shownBy: ["teach"], by: [["teach", 2e-3]], fx: { teach: 0.3, written: 1 }, words: ["letter", "alphabet", "sound"] },
     geometry: { name: "Geometry", era: 4, prereq: ["mathematics"], desc: "Lines, angles and circles for building and land.", by: [["build", 4e-4]], fx: { speed: { build: 0.2 } }, words: ["geometr", "angle", "triangle", "circle"] },
     medicine: { name: "Medicine", era: 4, prereq: ["herbalism", "writing"], desc: "Written knowledge of illness, cures and clean water.", shownBy: ["heal"], by: [["heal", 4e-3]], fx: { illness: 0.4, life: 5 }, words: ["medicine", "cure", "doctor", "clean water", "illness"] },
@@ -297,9 +306,9 @@ button:disabled{opacity:.4;cursor:default}
     theatre: { name: "Theatre", era: 4, prereq: ["alphabet", "art"], desc: "Stories played out for all to see.", observe: ["evening", 3e-4], later: "festivals (Phase 3)", words: ["theatre", "theater", "play", "stage"] },
     councils: { name: "Councils", era: 4, prereq: ["law"], desc: "Elders meet and decide together.", observe: ["quarrel", 1e-3], later: "does: the whole village chooses the council", words: ["council", "assembly", "vote", "decide together"] },
     schools: { name: "Schools", era: 4, prereq: ["alphabet"], desc: "A place where the young are taught to read and reckon.", shownBy: ["teach"], by: [["teach", 2e-3]], fx: { teach: 0.5 }, words: ["school", "teach the young", "lesson"] },
-    maps: { name: "Maps", era: 4, prereq: ["mathematics", "art"], desc: "Draw the land so others can find their way.", later: "exploration (Phase 5)", words: ["map", "chart"] },
-    roads: { name: "Roads", era: 4, prereq: ["wheel", "mathematics"], desc: "Paved ways between places.", by: [["build", 2e-4]], later: "roads (Phase 5)", words: ["road", "path", "pave"] },
-    galleys: { name: "Galleys", era: 4, prereq: ["sail", "bronze"], desc: "Long ships with oars and sail.", later: "sea travel (Phase 5)", words: ["galley", "ship", "oar"] }
+    maps: { name: "Maps", era: 4, prereq: ["mathematics", "art"], desc: "Draw the land so others can find their way.", later: "what explorers saw is drawn and never forgotten", words: ["map", "chart"] },
+    roads: { name: "Roads", era: 4, prereq: ["wheel", "mathematics"], desc: "Paved ways between places.", by: [["build", 2e-4]], later: "well-worn trails become paved roads", words: ["road", "path", "pave"] },
+    galleys: { name: "Galleys", era: 4, prereq: ["sail", "bronze"], desc: "Long ships with oars and sail.", later: "ships for thirty that sail far", words: ["galley", "ship", "oar"] }
   };
   var START_KNOWLEDGE = ["foraging", "fire", "shelter", "fishing", "hunting", "spear", "cooking", "storage", "farming"];
   function knows(p, id) {
@@ -318,7 +327,8 @@ button:disabled{opacity:.4;cursor:default}
   function knowSig(p) {
     return p.know.slice().sort().join(",");
   }
-  var withinReach = (p, k) => !!KNOWLEDGE[k] && !p.know.includes(k) && !KNOWLEDGE[k].needs && knowsAll(p, KNOWLEDGE[k].prereq);
+  var resources = { has: () => false };
+  var withinReach = (p, k) => !!KNOWLEDGE[k] && !p.know.includes(k) && (!KNOWLEDGE[k].needs || resources.has(KNOWLEDGE[k].needs)) && knowsAll(p, KNOWLEDGE[k].prereq);
 
   // src/sim/tech.js
   var cacheKey = "";
@@ -336,9 +346,9 @@ button:disabled{opacity:.4;cursor:default}
     }
   }
   function fresh() {
-    const key = `${Math.floor(G.T / 60)}|${G.people.length}|${G.nextId}`;
-    if (key !== cacheKey || cacheWorld !== G) {
-      cacheKey = key;
+    const key2 = `${Math.floor(G.T / 60)}|${G.people.length}|${G.nextId}`;
+    if (key2 !== cacheKey || cacheWorld !== G) {
+      cacheKey = key2;
       cacheWorld = G;
       rebuild();
     }
@@ -355,12 +365,12 @@ button:disabled{opacity:.4;cursor:default}
     return vFx[kind] || 0;
   }
   var cut = (kind) => Math.max(0.3, 1 - villageFx(kind));
-  function personFx(p, kind, key) {
+  function personFx(p, kind, key2) {
     let s = 0;
     for (const k of p.know) {
       const fx = KNOWLEDGE[k] && KNOWLEDGE[k].fx;
       if (!fx || fx[kind] === void 0) continue;
-      s += typeof fx[kind] === "number" ? fx[kind] : fx[kind][key] || 0;
+      s += typeof fx[kind] === "number" ? fx[kind] : fx[kind][key2] || 0;
     }
     return s;
   }
@@ -451,7 +461,7 @@ button:disabled{opacity:.4;cursor:default}
   }
 
   // src/persist/migrate.js
-  var SAVE_VERSION = 8;
+  var SAVE_VERSION = 9;
   var OLDEST_SUPPORTED = 2;
   var TRANSIENT_WORLD = ["pmap", "_sf", "_si"];
   var TRANSIENT_PERSON = ["aiBusy"];
@@ -472,14 +482,14 @@ button:disabled{opacity:.4;cursor:default}
     // sorted out by sim/housing.js once the world runs.
     3(g) {
       const yr = 36 * 1440, age2 = (p) => (g.T - p.born) / yr;
-      for (const h of g.objs) {
-        if (h.type !== "hut" || Array.isArray(h.owners)) continue;
-        const adults2 = g.people.filter((p) => p.home === h.id && age2(p) >= 16).sort((a, b) => a.born - b.born);
-        h.owners = [];
+      for (const h2 of g.objs) {
+        if (h2.type !== "hut" || Array.isArray(h2.owners)) continue;
+        const adults2 = g.people.filter((p) => p.home === h2.id && age2(p) >= 16).sort((a, b) => a.born - b.born);
+        h2.owners = [];
         if (adults2[0]) {
-          h.owners.push(adults2[0].id);
+          h2.owners.push(adults2[0].id);
           const q = adults2.find((p) => p.id === adults2[0].partner);
-          if (q) h.owners.push(q.id);
+          if (q) h2.owners.push(q.id);
         }
       }
       g.v = 4;
@@ -531,6 +541,16 @@ button:disabled{opacity:.4;cursor:default}
       }
       g.v = 8;
       return g;
+    },
+    // v8 → v9: the wide world (Phase 5). The world beyond the sea, voyages, colonies and roads start from nothing
+    // when the world runs (sim/world.js restoreWorld): the village knows only Eden until someone sails out.
+    8(g) {
+      for (const p of g.people || []) {
+        if (p.voyage === void 0) p.voyage = 0;
+        p.aboard = false;
+      }
+      g.v = 9;
+      return g;
     }
   };
   function serialize(G2) {
@@ -578,8 +598,8 @@ button:disabled{opacity:.4;cursor:default}
     ter.fill(T_SEA);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const dx = x + 0.5 - 40, dy = y + 0.5 - 40, an = Math.atan2(dy, dx);
-      const R = 31 + 2.6 * Math.sin(3 * an + 1) + 2 * Math.sin(5 * an + 2.3) + 1.5 * Math.sin(2 * an + 4) + 1.2 * Math.sin(x * 0.4 + y * 0.3);
-      if (Math.hypot(dx, dy) < R) ter[y * W + x] = T_GRASS;
+      const R2 = 31 + 2.6 * Math.sin(3 * an + 1) + 2 * Math.sin(5 * an + 2.3) + 1.5 * Math.sin(2 * an + 4) + 1.2 * Math.sin(x * 0.4 + y * 0.3);
+      if (Math.hypot(dx, dy) < R2) ter[y * W + x] = T_GRASS;
     }
     const carve = (cx2, cy, r) => {
       for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++) for (let x = Math.floor(cx2 - r - 1); x <= cx2 + r + 1; x++) {
@@ -642,8 +662,8 @@ button:disabled{opacity:.4;cursor:default}
       seaDist[i] = 0;
       q.push(i);
     }
-    for (let h = 0; h < q.length; h++) {
-      const i = q[h], x = i % W, y = i / W | 0;
+    for (let h2 = 0; h2 < q.length; h2++) {
+      const i = q[h2], x = i % W, y = i / W | 0;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const nx = x + dx, ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
@@ -657,7 +677,7 @@ button:disabled{opacity:.4;cursor:default}
   }
 
   // src/world/objects.js
-  var SOLID = /* @__PURE__ */ new Set(["tree", "fruit", "bush", "rock", "pinktree", "shrine", "hut", "storage", "fire", "site", "altar", "stones", "temple"]);
+  var SOLID = /* @__PURE__ */ new Set(["tree", "fruit", "bush", "rock", "pinktree", "shrine", "hut", "storage", "fire", "site", "altar", "stones", "temple", "boat"]);
   var objById = /* @__PURE__ */ new Map();
   var byType = {};
   function resetIndex() {
@@ -717,6 +737,12 @@ button:disabled{opacity:.4;cursor:default}
     return [Math.round(cx2), Math.round(cy)];
   }
   function findSite(kind, ax, ay) {
+    if (kind === "boat") {
+      const boats = (byType.boat || []).concat((byType.site || []).filter((s) => s.kind === "boat"));
+      const ok = ([x, y]) => walk(x, y) && !occ[y * W + x] && !boats.some((b) => Math.abs(b.x - x) + Math.abs(b.y - y) < 4) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => walk(x + i, y + j) && !occ[(y + j) * W + x + i]);
+      const c = seaShore.filter(ok).sort((a, b) => Math.hypot(a[0] - ax, a[1] - ay) - Math.hypot(b[0] - ax, b[1] - ay));
+      return c[0] || null;
+    }
     const fields = new Set((byType.field || []).map((f) => f.y * W + f.x));
     const nearSolid = (x, y) => {
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
@@ -758,7 +784,7 @@ button:disabled{opacity:.4;cursor:default}
     }
   }
   function genObjects() {
-    const R = mulberry32(G.seed || 1337), rx = (a, b) => a + R() * (b - a);
+    const R2 = mulberry32(G.seed || 1337), rx = (a, b) => a + R2() * (b - a);
     const rp = riverPt(0.5);
     const S2 = findClear(rp.x - 9, rp.y + 1, 3);
     G.shrinePos = { x: S2[0], y: S2[1] };
@@ -775,7 +801,7 @@ button:disabled{opacity:.4;cursor:default}
     const centers = [];
     for (let i = 0; i < 8; i++) centers.push([rx(10, 70), rx(10, 70)]);
     for (const [cx2, cy] of centers) for (let k = 0; k < 17; k++) {
-      const x = Math.round(cx2 + (R() + R() + R() - 1.5) * 7), y = Math.round(cy + (R() + R() + R() - 1.5) * 7);
+      const x = Math.round(cx2 + (R2() + R2() + R2() - 1.5) * 7), y = Math.round(cy + (R2() + R2() + R2() - 1.5) * 7);
       if (free(x, y) && !near(x, y)) addObj("tree", x, y, { wood: 4 });
     }
     for (let i = 0; i < 26; i++) tryPlace("tree", () => ({ wood: 4 }));
@@ -824,7 +850,16 @@ button:disabled{opacity:.4;cursor:default}
     clay: { label: "clay" },
     salt: { label: "sea salt" },
     jar: { label: "clay jar" },
-    spear: { label: "spear", tool: true, giveable: false }
+    spear: { label: "spear", tool: true, giveable: false },
+    // From beyond the sea (Phase 5)
+    copper_ore: { label: "copper ore" },
+    tin: { label: "tin" },
+    iron_ore: { label: "iron ore" },
+    gold: { label: "gold" },
+    obsidian: { label: "obsidian" },
+    amber: { label: "amber" },
+    furs: { label: "furs" },
+    coin: { label: "coins", cap: 40 }
   };
   var PRESERVE = {
     dry: { label: "Drying", from: ["fruit", "berries", "meat", "fish"], to: "dried", requires: ["drying"], time: 30, batch: 4, noWinter: true },
@@ -894,6 +929,15 @@ button:disabled{opacity:.4;cursor:default}
       doc: "great stones that mark the turning of the year; preaching there moves hearts",
       init: () => ({})
     },
+    boat: {
+      label: "Boat",
+      article: "a boat",
+      cost: { wood: 8 },
+      time: 240,
+      requires: ["raft"],
+      doc: "a boat on the beach, for voyages beyond the sea (the village decides who goes)",
+      init: () => ({ boat: "raft" })
+    },
     temple: {
       label: "Temple",
       article: "a stone temple",
@@ -921,6 +965,67 @@ button:disabled{opacity:.4;cursor:default}
     salt: ["salting"]
   };
   var costText = (c) => Object.entries(c).map(([k, v]) => `${v} ${k}`).join(" + ");
+
+  // src/sim/roads.js
+  var TRAIL = 1;
+  var ROAD = 2;
+  var roadLvl = new Uint8Array(W * H);
+  var roadInfo = { ver: 0, trails: 0, roads: 0 };
+  var TRAIL_AT = 30;
+  var ROAD_AT = 90;
+  var FADE = 0.93;
+  var ROAD_SPEED = [1, 1.15, 1.45];
+  var ROAD_COST = [1, 0.82, 0.6];
+  function initRoads() {
+    G.roads = { w: {} };
+    roadLvl.fill(0);
+    roadInfo.ver++;
+    roadInfo.trails = roadInfo.roads = 0;
+  }
+  function restoreRoads() {
+    if (!G.roads) G.roads = { w: {} };
+    relevel();
+  }
+  function wear(i) {
+    const t = ter[i];
+    if (t !== T_GRASS && t !== T_SAND) return;
+    const w = G.roads.w;
+    w[i] = Math.min(400, (w[i] || 0) + 1);
+  }
+  function relevel() {
+    const paving = G.tech && G.people.some((p) => p.know.includes("roads"));
+    let tr = 0, rd = 0, changed = false;
+    const next = new Uint8Array(W * H);
+    for (const [k, v] of Object.entries(G.roads.w)) {
+      const l = v >= ROAD_AT && paving ? ROAD : v >= TRAIL_AT ? TRAIL : 0;
+      next[+k] = roadLvl[+k] === ROAD && v >= TRAIL_AT / 2 ? ROAD : l;
+    }
+    for (let i = 0; i < next.length; i++) {
+      if (next[i] !== roadLvl[i]) changed = true;
+      if (next[i] === TRAIL) tr++;
+      else if (next[i] === ROAD) rd++;
+    }
+    roadLvl.set(next);
+    if (changed) roadInfo.ver++;
+    roadInfo.trails = tr;
+    roadInfo.roads = rd;
+  }
+  function dailyRoads() {
+    const w = G.roads.w;
+    for (const k in w) {
+      w[k] *= FADE;
+      if (w[k] < 0.5) delete w[k];
+    }
+    relevel();
+    if (roadInfo.trails >= 8 && !G.firsts.trail) {
+      G.firsts.trail = 1;
+      chron("Feet have worn trails through the grass between the huts, the stores and the fields.", "");
+    }
+    if (roadInfo.roads && !G.firsts.road) {
+      G.firsts.road = 1;
+      chron("The busiest trail is paved with stones: the first road.", "f1");
+    }
+  }
 
   // src/world/path.js
   var GS = new Float32Array(W * H);
@@ -998,7 +1103,7 @@ button:disabled{opacity:.4;cursor:default}
         if (dx && dy && (!walk(x + dx, y) || !walk(x, y + dy))) continue;
         const j = ny * W + nx;
         if (CL[j] === AST) continue;
-        const g = GS[i] + (dx && dy ? 1.414 : 1);
+        const g = GS[i] + (dx && dy ? 1.414 : 1) * ROAD_COST[roadLvl[j]];
         if (ST[j] !== AST || g < GS[j]) {
           ST[j] = AST;
           GS[j] = g;
@@ -1028,7 +1133,7 @@ button:disabled{opacity:.4;cursor:default}
     return s;
   }
   function moveAlong(p, dt) {
-    let d = 0.15 * dt * spd(p);
+    let d = 0.15 * dt * spd(p) * ROAD_SPEED[roadLvl[Math.floor(p.y) * W + Math.floor(p.x)] || 0];
     while (d > 0 && p.path.length) {
       const n = p.path[0], nx = n[0] + 0.5, ny = n[1] + 0.5, dx = nx - p.x, dy = ny - p.y, L2 = Math.hypot(dx, dy);
       if (dx) p.face = dx < 0 ? -1 : 1;
@@ -1037,6 +1142,7 @@ button:disabled{opacity:.4;cursor:default}
         p.y = ny;
         d -= L2;
         p.path.shift();
+        if (G.roads) wear(n[1] * W + n[0]);
       } else {
         p.x += dx / L2 * d;
         p.y += dy / L2 * d;
@@ -1111,11 +1217,11 @@ button:disabled{opacity:.4;cursor:default}
   var ADULT = 16;
   var ELDER = 55;
   var hutOf = (p) => {
-    const h = objById.get(p.home);
-    return h && h.type === "hut" ? h : null;
+    const h2 = objById.get(p.home);
+    return h2 && h2.type === "hut" ? h2 : null;
   };
-  var residents = (h) => G.people.filter((p) => p.home === h.id);
-  var isOwner = (p, h) => !!h && (h.owners || []).includes(p.id);
+  var residents = (h2) => G.people.filter((p) => p.home === h2.id);
+  var isOwner = (p, h2) => !!h2 && (h2.owners || []).includes(p.id);
   function guardianOf(p) {
     const f = personById(p.fosteredBy);
     if (f && f.alive && hutOf(f)) return f;
@@ -1124,46 +1230,46 @@ button:disabled{opacity:.4;cursor:default}
     return ps.find((q) => hutOf(q)) || ps[0] || (c && c.alive ? c : null);
   }
   var family = (p, q) => p.partner === q.id || kinship(p, q) > 0;
-  var addOwner = (h, p) => {
-    h.owners = h.owners || [];
-    if (!h.owners.includes(p.id)) h.owners.push(p.id);
+  var addOwner = (h2, p) => {
+    h2.owners = h2.owners || [];
+    if (!h2.owners.includes(p.id)) h2.owners.push(p.id);
   };
-  var familyOfHousehold = (p, h) => (h.owners || []).some((id) => {
+  var familyOfHousehold = (p, h2) => (h2.owners || []).some((id) => {
     const o = personById(id);
     return o && (o === p || family(p, o));
   });
-  function leavePriority(p, h) {
-    if (isOwner(p, h) || age(p) < ADULT) return Infinity;
-    if (!familyOfHousehold(p, h)) return 0;
+  function leavePriority(p, h2) {
+    if (isOwner(p, h2) || age(p) < ADULT) return Infinity;
+    if (!familyOfHousehold(p, h2)) return 0;
     if (p.partner) return 1;
-    const owners = (h.owners || []).map(personById).filter(Boolean);
+    const owners = (h2.owners || []).map(personById).filter(Boolean);
     const isElder = owners.some((o) => o.parents.includes(p.id));
     if (isElder) return 3;
     return 2 - Math.min(0.99, age(p) / 1e3);
   }
-  function evictable(h, list) {
-    return (list || residents(h)).filter((p) => leavePriority(p, h) < Infinity);
+  function evictable(h2, list) {
+    return (list || residents(h2)).filter((p) => leavePriority(p, h2) < Infinity);
   }
   function roomForBaby(f) {
-    const h = hutOf(f);
-    if (!h) return true;
-    const rs = residents(h), expecting = rs.filter((p) => p.preg).length;
+    const h2 = hutOf(f);
+    if (!h2) return true;
+    const rs = residents(h2), expecting = rs.filter((p) => p.preg).length;
     const over = rs.length + expecting + 1 - HUT_CAP;
-    return over <= 0 || evictable(h, rs).length >= over;
+    return over <= 0 || evictable(h2, rs).length >= over;
   }
-  function moveTo(p, h, why) {
-    if (p.home === h.id) return;
-    p.home = h.id;
+  function moveTo(p, h2, why) {
+    if (p.home === h2.id) return;
+    p.home = h2.id;
     p.inside = 0;
-    const own = (h.owners || []).map(personById).filter(Boolean);
-    const whose = isOwner(p, h) ? "my own hut" : own.length ? `${own.map((o) => o.name).join(" and ")}'s hut` : "an empty hut";
+    const own = (h2.owners || []).map(personById).filter(Boolean);
+    const whose = isOwner(p, h2) ? "my own hut" : own.length ? `${own.map((o) => o.name).join(" and ")}'s hut` : "an empty hut";
     remember(p, `I moved into ${whose}${why ? " " + why : ""}.`);
   }
-  function leave(p, h) {
+  function leave(p, h2) {
     p.home = 0;
     p.inside = 0;
-    p.leftHut = { id: h.id, t: G.T };
-    if (h.owners) h.owners = h.owners.filter((id) => id !== p.id);
+    p.leftHut = { id: h2.id, t: G.T };
+    if (h2.owners) h2.owners = h2.owners.filter((id) => id !== p.id);
     remember(p, "There is no room for me in the hut any more. I need a home of my own.");
     p.urgent = true;
   }
@@ -1173,29 +1279,29 @@ button:disabled{opacity:.4;cursor:default}
       for (const p of G.people) if (p.home) p.home = 0;
       return;
     }
-    const count = new Map(huts2.map((h) => [h.id, 0]));
+    const count = new Map(huts2.map((h2) => [h2.id, 0]));
     for (const p of G.people) {
       if (p.home && !count.has(p.home)) p.home = 0;
       if (p.home) count.set(p.home, count.get(p.home) + 1);
     }
-    const room = (h) => HUT_CAP - count.get(h.id);
-    const move = (p, h, why) => {
+    const room = (h2) => HUT_CAP - count.get(h2.id);
+    const move = (p, h2, why) => {
       if (p.home) count.set(p.home, count.get(p.home) - 1);
-      count.set(h.id, count.get(h.id) + 1);
-      moveTo(p, h, why);
+      count.set(h2.id, count.get(h2.id) + 1);
+      moveTo(p, h2, why);
     };
-    for (const h of huts2) {
-      h.owners = (h.owners || []).filter((id) => {
+    for (const h2 of huts2) {
+      h2.owners = (h2.owners || []).filter((id) => {
         const o = personById(id);
-        return o && o.home === h.id;
+        return o && o.home === h2.id;
       });
-      if (!h.owners.length) {
-        const adults2 = residents(h).filter((p) => age(p) >= ADULT).sort((a, b) => age(b) - age(a));
-        if (adults2.length) h.owners = [adults2[0].id];
+      if (!h2.owners.length) {
+        const adults2 = residents(h2).filter((p) => age(p) >= ADULT).sort((a, b) => age(b) - age(a));
+        if (adults2.length) h2.owners = [adults2[0].id];
       }
-      for (const id of h.owners.slice()) {
+      for (const id of h2.owners.slice()) {
         const q = personById(personById(id).partner);
-        if (q && q.home === h.id) addOwner(h, q);
+        if (q && q.home === h2.id) addOwner(h2, q);
       }
     }
     for (const p of G.people) {
@@ -1215,7 +1321,7 @@ button:disabled{opacity:.4;cursor:default}
       const q = personById(p.partner);
       if (!q || q.id < p.id || p.home === q.home || age(p) < ADULT || age(q) < ADULT) continue;
       const hp = hutOf(p), hq = hutOf(q);
-      const canJoin = (h) => room(h) > 0 || evictable(h).length > 0;
+      const canJoin = (h2) => room(h2) > 0 || evictable(h2).length > 0;
       if (isOwner(p, hp) && canJoin(hp)) {
         move(q, hp, "to live with " + p.name);
         addOwner(hp, q);
@@ -1229,61 +1335,61 @@ button:disabled{opacity:.4;cursor:default}
       if (hp && room(hp) > 0) move(q, hp, "to live with " + p.name);
       else if (hq && room(hq) > 0) move(p, hq, "to live with " + q.name);
     }
-    const recentlyLeft = (p, h) => p.leftHut && p.leftHut.id === h.id && G.T - p.leftHut.t < 2 * DAY;
+    const recentlyLeft = (p, h2) => p.leftHut && p.leftHut.id === h2.id && G.T - p.leftHut.t < 2 * DAY;
     for (const p of G.people) {
       if (p.home || age(p) < ADULT) continue;
       const q = personById(p.partner), party = q && !q.home ? [p, q] : [p];
-      const fits = (h) => room(h) >= party.length && !recentlyLeft(p, h);
-      const empty = huts2.find((h) => count.get(h.id) === 0 && fits(h));
+      const fits = (h2) => room(h2) >= party.length && !recentlyLeft(p, h2);
+      const empty = huts2.find((h2) => count.get(h2.id) === 0 && fits(h2));
       if (empty) {
         empty.owners = party.map((x) => x.id);
         party.forEach((x) => move(x, empty, ""));
         continue;
       }
-      const owned = huts2.filter((h) => fits(h) && h.owners.length);
-      const ownersOf = (h) => h.owners.map(personById).filter(Boolean);
-      const kids = (h) => ownersOf(h).some((o) => o.parents.includes(p.id));
-      const fam = (h) => ownersOf(h).some((o) => family(p, o));
-      const friend = (h) => ownersOf(h).some((o) => rel(o, p) >= 30 && rel(p, o) >= 30);
+      const owned = huts2.filter((h2) => fits(h2) && h2.owners.length);
+      const ownersOf = (h2) => h2.owners.map(personById).filter(Boolean);
+      const kids = (h2) => ownersOf(h2).some((o) => o.parents.includes(p.id));
+      const fam = (h2) => ownersOf(h2).some((o) => family(p, o));
+      const friend = (h2) => ownersOf(h2).some((o) => rel(o, p) >= 30 && rel(p, o) >= 30);
       const pick2 = age(p) >= ELDER && owned.find(kids) || owned.find(fam) || owned.find(friend);
       if (pick2) party.forEach((x) => move(x, pick2, fam(pick2) ? "with my family" : "with a friend"));
     }
     for (const ids of householdsNeedingHuts()) {
-      const h = huts2.find((h2) => count.get(h2.id) === 0);
-      if (!h) break;
+      const h2 = huts2.find((h3) => count.get(h3.id) === 0);
+      if (!h2) break;
       const party = ids.map(personById).filter(Boolean);
-      h.owners = party.filter((x) => age(x) >= ADULT).map((x) => x.id);
+      h2.owners = party.filter((x) => age(x) >= ADULT).map((x) => x.id);
       for (const x of party) {
         const old = hutOf(x);
         if (old && old.owners) old.owners = old.owners.filter((id) => id !== x.id);
-        move(x, h, "into a hut that stood empty");
+        move(x, h2, "into a hut that stood empty");
       }
     }
-    for (const h of huts2.slice()) {
-      if (count.get(h.id)) {
-        h.emptySince = 0;
+    for (const h2 of huts2.slice()) {
+      if (count.get(h2.id)) {
+        h2.emptySince = 0;
         continue;
       }
-      if (!h.emptySince) h.emptySince = G.T;
-      else if (G.T - h.emptySince > YEAR) {
-        delObj(h);
+      if (!h2.emptySince) h2.emptySince = G.T;
+      else if (G.T - h2.emptySince > YEAR) {
+        delObj(h2);
         chron("An empty hut has fallen into ruin.", "");
       }
     }
-    for (const h of huts2) {
-      if (count.get(h.id) <= HUT_CAP) continue;
-      const out = evictable(h).sort((a, b) => leavePriority(a, h) - leavePriority(b, h));
-      while (count.get(h.id) > HUT_CAP && out.length) {
+    for (const h2 of huts2) {
+      if (count.get(h2.id) <= HUT_CAP) continue;
+      const out = evictable(h2).sort((a, b) => leavePriority(a, h2) - leavePriority(b, h2));
+      while (count.get(h2.id) > HUT_CAP && out.length) {
         const p = out.shift();
-        count.set(h.id, count.get(h.id) - 1);
-        leave(p, h);
+        count.set(h2.id, count.get(h2.id) - 1);
+        leave(p, h2);
       }
-      if (count.get(h.id) <= HUT_CAP) continue;
-      const ownKid = (k) => (h.owners || []).some((id) => k.parents.includes(id));
-      const kids = residents(h).filter((k) => age(k) < ADULT).sort((a, b) => ownKid(a) - ownKid(b) || age(b) - age(a));
+      if (count.get(h2.id) <= HUT_CAP) continue;
+      const ownKid = (k) => (h2.owners || []).some((id) => k.parents.includes(id));
+      const kids = residents(h2).filter((k) => age(k) < ADULT).sort((a, b) => ownKid(a) - ownKid(b) || age(b) - age(a));
       for (const k of kids) {
-        if (count.get(h.id) <= HUT_CAP) break;
-        const host = fosterHome(k, h, room);
+        if (count.get(h2.id) <= HUT_CAP) break;
+        const host = fosterHome(k, h2, room);
         if (!host) break;
         const o = personById(host.owners[0]);
         k.fosteredBy = o.id;
@@ -1293,20 +1399,20 @@ button:disabled{opacity:.4;cursor:default}
     }
   }
   function fosterHome(k, from, room) {
-    const ok = (byType.hut || []).filter((h) => h !== from && room(h) > 0 && (h.owners || []).some((id) => personById(id)));
-    const owners = (h) => h.owners.map(personById).filter(Boolean);
+    const ok = (byType.hut || []).filter((h2) => h2 !== from && room(h2) > 0 && (h2.owners || []).some((id) => personById(id)));
+    const owners = (h2) => h2.owners.map(personById).filter(Boolean);
     const fromOwners = (from.owners || []).map(personById).filter(Boolean);
-    return ok.find((h) => owners(h).some((o) => kinship(k, o) > 0)) || ok.find((h) => owners(h).some((o) => fromOwners.some((f) => rel(o, f) >= 30))) || ok[0] || null;
+    return ok.find((h2) => owners(h2).some((o) => kinship(k, o) > 0)) || ok.find((h2) => owners(h2).some((o) => fromOwners.some((f) => rel(o, f) >= 30))) || ok[0] || null;
   }
   function householdsNeedingHuts() {
     const groups = [], seen = /* @__PURE__ */ new Set();
     for (const p of G.people) {
       if (seen.has(p.id) || age(p) < ADULT) continue;
-      const h = hutOf(p), q = personById(p.partner);
-      const needs = !h || q && !isOwner(p, h) && !isOwner(q, h);
+      const h2 = hutOf(p), q = personById(p.partner);
+      const needs = !h2 || q && !isOwner(p, h2) && !isOwner(q, h2);
       if (!needs) continue;
       const hq = q && hutOf(q);
-      if (hq && isOwner(q, hq) && (h === hq || HUT_CAP - residents(hq).length > 0 || evictable(hq).length)) continue;
+      if (hq && isOwner(q, hq) && (h2 === hq || HUT_CAP - residents(hq).length > 0 || evictable(hq).length)) continue;
       const ids = [p.id];
       seen.add(p.id);
       if (q && age(q) >= ADULT) {
@@ -1321,11 +1427,49 @@ button:disabled{opacity:.4;cursor:default}
     }
     return groups;
   }
-  function settleNewHut(h, forIds) {
-    const movers = forIds.map(personById).filter((p) => p && p.alive && !(isOwner(p, hutOf(p)) && hutOf(p) !== h));
-    h.owners = movers.filter((p) => age(p) >= ADULT).map((p) => p.id);
-    for (const p of movers.slice(0, HUT_CAP)) moveTo(p, h, "");
+  function settleNewHut(h2, forIds) {
+    const movers = forIds.map(personById).filter((p) => p && p.alive && !(isOwner(p, hutOf(p)) && hutOf(p) !== h2));
+    h2.owners = movers.filter((p) => age(p) >= ADULT).map((p) => p.id);
+    for (const p of movers.slice(0, HUT_CAP)) moveTo(p, h2, "");
   }
+
+  // src/data/world.js
+  var BIOMES = {
+    deep: { label: "open sea", color: "#1d4f86", sea: true, deep: true, cost: 1, food: 0, danger: 0.02 },
+    sea: { label: "shallow sea", color: "#2f78b4", sea: true, cost: 0.8, food: 0, danger: 6e-3 },
+    coast: { label: "coast", color: "#d8c98e", cost: 1, food: 0.9, danger: 2e-3, gives: ["salt", "fish"] },
+    grass: { label: "grassland", color: "#8cc46a", cost: 1, food: 1, danger: 2e-3, gives: ["crop"] },
+    forest: { label: "forest", color: "#3f8f4e", cost: 1.5, food: 0.8, danger: 4e-3, gives: ["timber", "furs"] },
+    hills: { label: "hills", color: "#a6a06a", cost: 2, food: 0.6, danger: 5e-3, gives: ["stone"] },
+    mountains: { label: "mountains", color: "#8b8680", cost: 4, food: 0.2, danger: 0.012, gives: ["stone"] },
+    marsh: { label: "marsh", color: "#6f9a7c", cost: 2.5, food: 0.5, danger: 8e-3, gives: ["herbs"] },
+    steppe: { label: "dry steppe", color: "#c9b36a", cost: 1.2, food: 0.45, danger: 6e-3, gives: ["furs"] },
+    desert: { label: "desert", color: "#e4cf8d", cost: 3, food: 0.1, danger: 0.02, gives: ["salt"] },
+    tundra: { label: "cold tundra", color: "#c7d3d6", cost: 2.5, food: 0.25, danger: 0.015, gives: ["furs"] }
+  };
+  var RESOURCES = {
+    copper_ore: { label: "copper ore", item: "copper_ore", far: 4, in: ["hills", "mountains"], unlocks: "copper ore", value: 6 },
+    tin: { label: "tin", item: "tin", far: 7, in: ["hills", "mountains"], unlocks: "tin", value: 8 },
+    iron_ore: { label: "iron ore", item: "iron_ore", far: 9, in: ["hills", "mountains", "marsh"], unlocks: "iron ore", value: 5 },
+    gold: { label: "gold", item: "gold", far: 10, in: ["mountains", "hills"], value: 30 },
+    obsidian: { label: "obsidian", item: "obsidian", far: 3, in: ["mountains", "hills"], value: 4 },
+    amber: { label: "amber", item: "amber", far: 5, in: ["coast", "forest"], value: 10 }
+  };
+  var BOATS = {
+    raft: { label: "raft", know: "raft", reach: 1, crew: 4, speed: 0.5, risk: 0.05, deep: false, cost: { wood: 8 } },
+    canoe: { label: "dugout canoe", know: "canoe", reach: 2, crew: 6, speed: 0.8, risk: 0.03, deep: false, cost: { wood: 10, stone: 1 } },
+    sail: { label: "sailing boat", know: "sail", reach: 5, crew: 12, speed: 1.5, risk: 0.015, deep: true, cost: { wood: 16 } },
+    galley: { label: "galley", know: "galleys", reach: 12, crew: 30, speed: 2, risk: 6e-3, deep: true, cost: { wood: 30, stone: 2 } }
+  };
+  var BOAT_ORDER = ["raft", "canoe", "sail", "galley"];
+  var PARTY_KINDS = {
+    explore: { label: "explorers", min: 2, verb: "set out to explore" },
+    colony: { label: "settlers", min: 6, verb: "set out to found a new home" },
+    trade: { label: "traders", min: 2, verb: "set out to trade" },
+    ore: { label: "miners", min: 3, verb: "set out to fetch ore" }
+  };
+  var LAND_FORMS = ["{w} Isle", "the {w} Shore", "the {w} Hills", "the {w} Wood", "{w} Bay", "the {w} Plain", "the {w} Peaks", "the {w} Fen"];
+  var SETTLEMENT_FORMS = ["New {w}", "{w}", "{w} Landing", "{w}hold", "Far {w}"];
 
   // src/sim/sites.js
   var canBuild = (p, kind) => !!BUILDINGS[kind] && knowsAll(p, BUILDINGS[kind].requires);
@@ -1344,6 +1488,10 @@ button:disabled{opacity:.4;cursor:default}
     const kind = s.kind, b = BUILDINGS[kind];
     delObj(s);
     const o = addObj(kind, s.x, s.y, b.init());
+    if (s.extra) Object.assign(o, s.extra);
+    else if (kind === "boat") {
+      for (const k of BOAT_ORDER) if (villageKnows(BOATS[k].know)) o.boat = k;
+    }
     if (kind === "hut") settleNewHut(o, s.forIds);
     if (p) {
       remember(p, `I helped build a ${kind}.`);
@@ -1585,14 +1733,14 @@ button:disabled{opacity:.4;cursor:default}
     return stock / need;
   }
   function recordFood() {
-    const h = G.foodHist || (G.foodHist = []);
-    if (h.length && G.T - h[h.length - 1].t < SAMPLE) return;
-    h.push({ t: G.T, v: Math.round(stockAndNeed().stock) });
-    while (h.length > 9) h.shift();
+    const h2 = G.foodHist || (G.foodHist = []);
+    if (h2.length && G.T - h2[h2.length - 1].t < SAMPLE) return;
+    h2.push({ t: G.T, v: Math.round(stockAndNeed().stock) });
+    while (h2.length > 9) h2.shift();
   }
   function foodBalance() {
-    const h = G.foodHist || [];
-    const old = h.find((e) => G.T - e.t >= YEAR - 1);
+    const h2 = G.foodHist || [];
+    const old = h2.find((e) => G.T - e.t >= YEAR - 1);
     if (!old || !G.people.length) return null;
     const { stock, need } = stockAndNeed();
     const years = (G.T - old.t) / YEAR;
@@ -1649,7 +1797,8 @@ button:disabled{opacity:.4;cursor:default}
     faith: { label: "honour the Voice", text: "Pray, keep the shrine and tell of the Voice.", jobs: { priest: 2 }, pray: 2 },
     learning: { label: "teach the young", text: "Teach what we know and try new ways.", teach: 3, experiment: 2 },
     crafts: { label: "crafts and trade", text: "Make jars and tools and trade what we have to spare.", jobs: { crafter: 1.6 }, barter: 3 },
-    feast: { label: "a feast", text: "Hold a feast together, to mend quarrels and give thanks.", feast: true }
+    feast: { label: "a feast", text: "Hold a feast together, to mend quarrels and give thanks.", feast: true },
+    explore: { label: "beyond the sea", text: "Build boats and send people out to find new land, ore and trade.", jobs: { builder: 1.3, woodcutter: 1.2 }, explore: 3 }
   };
   var FESTIVALS = {
     harvest: { season: 2, day: 6, what: "harvest festival", why: "to give thanks for the harvest" },
@@ -1668,6 +1817,8 @@ button:disabled{opacity:.4;cursor:default}
     discovery: { title: "The gift of {thing}", base: "{who} found out how to make {thing}.", grand: ["a wise ancestor", "one taught by the Voice"] },
     chief: { title: "The first chief", base: "The elders chose {who} to lead the village.", grand: ["the first chief", "the great chief of old"] },
     exile: { title: "The one driven out", base: "{who} broke the custom again and again and was driven out.", grand: ["the wicked one", "the one cursed by all"] },
+    voyage: { title: "The voyage to {thing}", base: "{who} crossed the water for {n} days and came to {thing}.", grand: ["the first sailor", "the one who crossed the great water"] },
+    colony: { title: "The founding of {thing}", base: "{who} led {n} people over the water to found {thing}.", grand: ["the founder of the far people", "the mother and father of {thing}"] },
     voice: { title: "A word of the Voice", base: "{who} heard the Voice speak of {thing}.", grand: ["a seer of old", "the one who spoke with the Voice"] }
   };
 
@@ -1750,9 +1901,9 @@ button:disabled{opacity:.4;cursor:default}
     const hungry = y < 1 || b !== null && b < 0.95 && y < 5 || fs.short;
     if (fs.short) needs.push(`food for winter (in ${fs.daysToWinter} days: ${fs.need} days of food per person needed, ${fs.have} that will keep)`);
     else if (hungry) needs.push("more food");
-    const sites = (byType.site || []).length;
-    q.builder = Math.min(able("builder"), sites * 2, Math.ceil(W2 * (hungry ? 0.12 : 0.25)));
-    if (sites) needs.push(`${sites} building${sites > 1 ? "s" : ""} to finish`);
+    const sites2 = (byType.site || []).length;
+    q.builder = Math.min(able("builder"), sites2 * 2, Math.ceil(W2 * (hungry ? 0.12 : 0.25)));
+    if (sites2) needs.push(`${sites2} building${sites2 > 1 ? "s" : ""} to finish`);
     const fires = (byType.fire || []).length;
     q.firekeeper = fires ? Math.min(able("firekeeper"), Math.max(1, Math.ceil(fires / (coldSoon ? 3 : 8))), Math.ceil(W2 * 0.15)) : 0;
     let siteWood = 0;
@@ -1879,7 +2030,7 @@ button:disabled{opacity:.4;cursor:default}
         return s ? siteWorkPlan(p, s) : [{ a: "gather", what: "wood", n: 8 }, ...deposit];
       }
       case "keeper": {
-        const how = ["smoke", "salt", "dry"].find((h) => knowsAll(p, PRESERVE[h].requires) && (h !== "dry" || seasonIdx(G.T) !== 3) && (h !== "smoke" || (byType.fire || []).some((f) => f.fuel > 0)) && (h !== "salt" || inv(p, "salt") > 0 || stored("salt") > 0 || rnd() < 0.3));
+        const how = ["smoke", "salt", "dry"].find((h2) => knowsAll(p, PRESERVE[h2].requires) && (h2 !== "dry" || seasonIdx(G.T) !== 3) && (h2 !== "smoke" || (byType.fire || []).some((f) => f.fuel > 0)) && (h2 !== "salt" || inv(p, "salt") > 0 || stored("salt") > 0 || rnd() < 0.3));
         if (!how) return null;
         const out = [];
         if (how === "salt" && inv(p, "salt") < 2) out.push(stored("salt") >= 2 && store ? { a: "withdraw", what: "salt" } : { a: "gather", what: "salt", n: 3 });
@@ -2057,24 +2208,24 @@ button:disabled{opacity:.4;cursor:default}
   function wildfire() {
     const trees = (byType.tree || []).filter((t) => Math.hypot(t.x - G.shrinePos.x, t.y - G.shrinePos.y) > 6);
     if (!trees.length) return;
-    const c = pick(trees), R = 5;
+    const c = pick(trees), R2 = 5;
     start("wildfire", 1, { x: c.x, y: c.y });
     let burnt = 0, huts2 = 0;
-    for (const t of byType.tree || []) if (Math.hypot(t.x - c.x, t.y - c.y) <= R) {
+    for (const t of byType.tree || []) if (Math.hypot(t.x - c.x, t.y - c.y) <= R2) {
       t.wood = 0;
       t.regrow = G.T + YEAR;
       burnt++;
     }
-    for (const o of (byType.fruit || []).concat(byType.bush || [])) if (Math.hypot(o.x - c.x, o.y - c.y) <= R) {
+    for (const o of (byType.fruit || []).concat(byType.bush || [])) if (Math.hypot(o.x - c.x, o.y - c.y) <= R2) {
       o.fruit = 0;
       o.berries = 0;
     }
-    for (const h of (byType.hut || []).slice()) if (Math.hypot(h.x - c.x, h.y - c.y) <= R && rnd() < 0.3) {
-      for (const p of G.people) if (p.home === h.id) {
+    for (const h2 of (byType.hut || []).slice()) if (Math.hypot(h2.x - c.x, h2.y - c.y) <= R2 && rnd() < 0.3) {
+      for (const p of G.people) if (p.home === h2.id) {
         remember(p, "The fire burned our hut down.");
         p.urgent = true;
       }
-      delObj(h);
+      delObj(h2);
       huts2++;
     }
     chron(`The fire burned ${burnt} trees${huts2 ? ` and ${huts2} hut${huts2 > 1 ? "s" : ""}` : ""}.`, "d1");
@@ -2291,6 +2442,7 @@ button:disabled{opacity:.4;cursor:default}
       } else if (T - G.convo.lastT > 720) endConvo();
       return;
     }
+    if (p.voyage && rulePlans.voyage && rulePlans.voyage(p, dt)) return;
     if (kid) {
       const c = personById(p.carer);
       if (c) {
@@ -3038,8 +3190,8 @@ button:disabled{opacity:.4;cursor:default}
     run(p, a, dt) {
       if (!a.s) {
         const f = nearFire(p, 40), home = homeOf(p);
-        const dist = (o) => Math.hypot(o.x + 0.5 - p.x, o.y + 0.5 - p.y);
-        const hut = home && (!f || age(p) < 5 || p.ill || G.T < (p.sickUntil || 0) || dist(home) <= dist(f) + 4);
+        const dist2 = (o) => Math.hypot(o.x + 0.5 - p.x, o.y + 0.5 - p.y);
+        const hut = home && (!f || age(p) < 5 || p.ill || G.T < (p.sickUntil || 0) || dist2(home) <= dist2(f) + 4);
         const tg = hut ? home : f;
         if (!tg) return true;
         a.inHut = !!hut;
@@ -3428,17 +3580,17 @@ button:disabled{opacity:.4;cursor:default}
       if (st) for (const [k, n] of things) st.inv[k] = (st.inv[k] || 0) + n;
     }
     p.inv = {};
-    const h = objById.get(p.home);
-    if (h && h.type === "hut" && (h.owners || []).includes(p.id)) {
-      const others = (h.owners || []).filter((id) => id !== p.id && personById(id));
-      const adultsLeft = G.people.some((q) => q !== p && q.home === h.id && age(q) >= ADULT3);
+    const h2 = objById.get(p.home);
+    if (h2 && h2.type === "hut" && (h2.owners || []).includes(p.id)) {
+      const others = (h2.owners || []).filter((id) => id !== p.id && personById(id));
+      const adultsLeft = G.people.some((q) => q !== p && q.home === h2.id && age(q) >= ADULT3);
       if (!others.length && !adultsLeft && heir && !(objById.get(heir.home) && objById.get(heir.home).type === "hut" && (objById.get(heir.home).owners || []).includes(heir.id))) {
-        h.owners = [heir.id];
-        heir.home = h.id;
+        h2.owners = [heir.id];
+        heir.home = h2.id;
         const part = personById(heir.partner);
         if (part && part.alive) {
-          part.home = h.id;
-          h.owners.push(part.id);
+          part.home = h2.id;
+          h2.owners.push(part.id);
         }
         remember(heir, `I have inherited the hut of ${p.name}.`);
         chron(`${heir.name} inherits the hut of ${p.name}.`, "");
@@ -3536,9 +3688,9 @@ button:disabled{opacity:.4;cursor:default}
         chooseChief(`${c.name} is too old to lead and steps aside.`);
       }
     }
-    const houses = clanList().map((h) => ({ ...h, ad: members(h.id).filter((p) => age(p) >= ADULT4) })).filter((h) => h.ad.length >= 3);
+    const houses = clanList().map((h2) => ({ ...h2, ad: members(h2.id).filter((p) => age(p) >= ADULT4) })).filter((h2) => h2.ad.length >= 3);
     if (s.stage >= 1 && houses.length >= 3 && ad.length >= COUNCIL_AT) {
-      const seats = villageKnows("councils") ? ad.slice().sort((a, b) => standing(b) - standing(a)).slice(0, 7) : houses.slice(0, 7).map((h) => h.ad.sort((a, b) => standing(b) - standing(a))[0]);
+      const seats = villageKnows("councils") ? ad.slice().sort((a, b) => standing(b) - standing(a)).slice(0, 7) : houses.slice(0, 7).map((h2) => h2.ad.sort((a, b) => standing(b) - standing(a))[0]);
       const ids = [.../* @__PURE__ */ new Set([s.chief, ...seats.map((p) => p.id)])].filter(Boolean);
       if (s.stage < 2) {
         s.stage = 2;
@@ -3703,6 +3855,8 @@ button:disabled{opacity:.4;cursor:default}
       faith: G.shrineBuilt ? 0.4 + faith * 1.2 + ((G.events || []).some((e) => e.until > G.T) ? 1 : 0) : 0,
       learning: 0.4 + lean("curious") * 0.8,
       crafts: villageKnows("pottery") ? 0.3 + (villageKnows("markets") ? 0.8 : 0) : 0,
+      // beyond the sea (sim/explore.js): once they can build boats; more when crowded or when ore lies waiting
+      explore: villageKnows("raft") ? 0.2 + lean("curious") * 0.6 + (G.people.length > 60 ? homeless / 4 : 0) + (G.world && Object.keys(G.world.found).length && !villageKnows("copper") ? 0.8 : 0) : 0,
       feast: (feuds().length ? 2 : 0) + (G.people.length >= 10 && season === 2 && y > 1.5 ? 0.7 : 0) + (avgMood() < 40 ? 1 : 0)
     };
     if (s.project && s.project.k === "feast" && G.T - s.project.t < 2 * DAY) sc.feast = 0;
@@ -4024,8 +4178,8 @@ button:disabled{opacity:.4;cursor:default}
     return null;
   }
   var celebrating = () => {
-    const h = hourOf(G.T);
-    return h >= 16 && h < 22 && !!festivalToday();
+    const h2 = hourOf(G.T);
+    return h2 >= 16 && h2 < 22 && !!festivalToday();
   };
   function gatheringPlace() {
     const sh = (byType.shrine || [])[0];
@@ -4245,8 +4399,8 @@ button:disabled{opacity:.4;cursor:default}
   var HARD = [1, 0.8, 0.5, 0.2, 0.08];
   var RATE = 0.3;
   function boost(p, k) {
-    const h = p.hints && p.hints[k] || 0, r = G.tech && G.tech[k] && G.tech[k].rumour ? 2 : 1;
-    return RATE * curiosity(p) * HARD[KNOWLEDGE[k].era] * (1 + 30 * h) * r;
+    const h2 = p.hints && p.hints[k] || 0, r = G.tech && G.tech[k] && G.tech[k].rumour ? 2 : 1;
+    return RATE * curiosity(p) * HARD[KNOWLEDGE[k].era] * (1 + 30 * h2) * r;
   }
   function discover(p, k, how) {
     if (!learn(p, k)) return false;
@@ -4339,8 +4493,8 @@ button:disabled{opacity:.4;cursor:default}
         }
       }
     }
-    const h = p.hints && p.hints[k] || 0;
-    if (rnd() < (0.02 + 0.05 * (p.traits.curious || 0.5)) * HARD[KNOWLEDGE[k].era] + 0.5 * h) {
+    const h2 = p.hints && p.hints[k] || 0;
+    if (rnd() < (0.02 + 0.05 * (p.traits.curious || 0.5)) * HARD[KNOWLEDGE[k].era] + 0.5 * h2) {
       discover(p, k, "experiment");
       return k;
     }
@@ -4351,9 +4505,9 @@ button:disabled{opacity:.4;cursor:default}
   function judgedIdea(p, k, said) {
     if (said) remember(p, String(said).slice(0, 140));
     if (!k || !withinReach(p, k)) return false;
-    const h = p.hints && p.hints[k] || 0;
-    if (canDiscover(p, k) && rnd() < 0.35 + 0.5 * h) return discover(p, k, "experiment");
-    (p.hints || (p.hints = {}))[k] = Math.max(h, 0.15);
+    const h2 = p.hints && p.hints[k] || 0;
+    if (canDiscover(p, k) && rnd() < 0.35 + 0.5 * h2) return discover(p, k, "experiment");
+    (p.hints || (p.hints = {}))[k] = Math.max(h2, 0.15);
     return false;
   }
   function matchWords(text) {
@@ -4374,8 +4528,8 @@ button:disabled{opacity:.4;cursor:default}
     clarity = Math.max(0, Math.min(1, +clarity || 0.5));
     if (p.know.includes(k)) return "known";
     if (withinReach(p, k)) {
-      const h = p.hints || (p.hints = {});
-      h[k] = Math.max(h[k] || 0, clarity);
+      const h2 = p.hints || (p.hints = {});
+      h2[k] = Math.max(h2[k] || 0, clarity);
       if (canDiscover(p, k) && rnd() < 0.2 + 0.5 * clarity) {
         discover(p, k, "voice");
         return "discovered";
@@ -4403,8 +4557,8 @@ button:disabled{opacity:.4;cursor:default}
     };
     walk2(k);
     for (const q of steps) {
-      const h = p.hints || (p.hints = {});
-      h[q] = Math.max(h[q] || 0, clarity * 0.4);
+      const h2 = p.hints || (p.hints = {});
+      h2[q] = Math.max(h2[q] || 0, clarity * 0.4);
     }
     return "myth";
   }
@@ -4448,7 +4602,7 @@ button:disabled{opacity:.4;cursor:default}
     for (const p of G.people) if (p.know.includes(k)) knowers++;
     if (knowers) return { s: "known", knowers, r };
     if (r.t && r.lost) return { s: "lost", knowers, r };
-    if (d.needs) return { s: "needs", knowers, r };
+    if (d.needs && !resources.has(d.needs)) return { s: "needs", knowers, r };
     if (G.people.some((p) => canDiscover(p, k))) return { s: "reach", knowers, r };
     if (G.people.some((p) => withinReach(p, k))) {
       const rp = ripeIn(k, false), so = SOCIETY[d.era];
@@ -4886,6 +5040,1197 @@ button:disabled{opacity:.4;cursor:default}
   }
   var tempted = (p, kind) => !!(p.tempted && p.tempted.kind === kind && p.tempted.until > G.T);
 
+  // src/world/macro.js
+  var R = 40;
+  var CHUNK = 8;
+  var key = (x, y) => `${x},${y}`;
+  var unkey = (k) => k.split(",").map(Number);
+  var inWorld = (x, y) => Math.abs(x) <= R && Math.abs(y) <= R;
+  var dist = (x, y) => Math.max(Math.abs(x), Math.abs(y));
+  var SEED = 1;
+  var chunks = /* @__PURE__ */ new Map();
+  var cache = /* @__PURE__ */ new Map();
+  var sites = null;
+  function setWorldSeed(seed) {
+    if (seed !== SEED || !sites) {
+      SEED = seed | 0 || 1;
+      chunks = /* @__PURE__ */ new Map();
+      cache = /* @__PURE__ */ new Map();
+      sites = null;
+    }
+  }
+  function h(x, y, s) {
+    let n = x * 374761393 + y * 668265263 + (SEED + s * 1013) * 2246822519 | 0;
+    n = Math.imul(n ^ n >>> 13, 1274126177);
+    n ^= n >>> 16;
+    return (n >>> 0) / 4294967296;
+  }
+  function vnoise(x, y, s) {
+    const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+    const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    const a = h(x0, y0, s), b = h(x0 + 1, y0, s), c = h(x0, y0 + 1, s), d = h(x0 + 1, y0 + 1, s);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  }
+  var fbm = (x, y, s) => vnoise(x / 9, y / 9, s) * 0.55 + vnoise(x / 4, y / 4, s + 1) * 0.3 + vnoise(x / 2, y / 2, s + 2) * 0.15;
+  function elevAt(x, y) {
+    const d = dist(x, y);
+    if (d === 0) return 1;
+    if (d === 1) return 0;
+    let e = fbm(x, y, 1) - 0.02 * Math.max(0, d - 30);
+    if (d <= 3) e += h(x, y, 9) < 0.45 ? 0.18 : -0.05;
+    return e;
+  }
+  function landAt(x, y) {
+    if (!inWorld(x, y)) return false;
+    if (x === 0 && y === 0) return true;
+    if (dist(x, y) === 1) return false;
+    if (isNearLand(x, y)) return true;
+    return elevAt(x, y) > 0.5;
+  }
+  function isNearLand(x, y) {
+    if (dist(x, y) !== 2) return false;
+    const a = Math.floor(h(0, 0, 21) * 16), b = (a + 5 + Math.floor(h(0, 0, 22) * 6)) % 16;
+    const ring = [];
+    for (let i = -2; i <= 2; i++) ring.push([i, -2]);
+    for (let i = -1; i <= 2; i++) ring.push([2, i]);
+    for (let i = 1; i >= -2; i--) ring.push([i, 2]);
+    for (let i = 1; i >= -1; i--) ring.push([-2, i]);
+    return [a, b].some((i) => ring[i][0] === x && ring[i][1] === y);
+  }
+  function baseBiome(x, y) {
+    if (x === 0 && y === 0) return "eden";
+    if (!landAt(x, y)) {
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && landAt(x + dx, y + dy)) return "sea";
+      return dist(x, y) <= 2 ? "sea" : "deep";
+    }
+    let coastal = false;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!landAt(x + dx, y + dy)) coastal = true;
+    const e = elevAt(x, y), m = fbm(x + 300, y - 200, 5), cold = -y / R * 0.9 + (fbm(x, y, 7) - 0.5) * 0.3;
+    if (cold > 0.55) return "tundra";
+    if (e > 0.76) return "mountains";
+    if (e > 0.67) return "hills";
+    if (coastal && h(x, y, 11) < 0.5) return "coast";
+    if (m < 0.36) return y > 12 ? "desert" : "steppe";
+    if (m > 0.62) return h(x, y, 12) < 0.3 ? "marsh" : "forest";
+    return m > 0.5 ? "forest" : "grass";
+  }
+  function placeSites() {
+    sites = /* @__PURE__ */ new Map();
+    for (const [rk, d] of Object.entries(RESOURCES)) {
+      const n = rk === "gold" ? 2 : 3;
+      for (let i = 0; i < n; i++) {
+        const an = h(i, 1, 40 + rk.length) * Math.PI * 2, r = d.far + i * 2 + Math.floor(h(i, 2, 41 + rk.length) * 5);
+        let x = Math.round(Math.cos(an) * r), y = Math.round(Math.sin(an) * r), best = null;
+        for (let s2 = 0; s2 <= 4 && !best; s2++) for (let dy = -s2; dy <= s2 && !best; dy++) for (let dx = -s2; dx <= s2; dx++) {
+          const X = x + dx, Y = y + dy;
+          if (!inWorld(X, Y) || dist(X, Y) < d.far || !landAt(X, Y)) continue;
+          if (d.in.includes(baseBiome(X, Y))) {
+            best = [X, Y];
+            break;
+          }
+        }
+        if (!best) {
+          for (let s2 = 0; s2 <= 8 && !best; s2++) for (let dy = -s2; dy <= s2 && !best; dy++) for (let dx = -s2; dx <= s2; dx++) {
+            const X = x + dx, Y = y + dy;
+            if (inWorld(X, Y) && dist(X, Y) >= d.far && landAt(X, Y) && dist(X, Y) > 1) {
+              best = [X, Y];
+              break;
+            }
+          }
+        }
+        if (!best) continue;
+        const k = key(best[0], best[1]), s = sites.get(k) || { res: [], biome: null };
+        s.res.push(rk);
+        if (!d.in.includes(baseBiome(best[0], best[1]))) s.biome = d.in[0];
+        sites.set(k, s);
+      }
+    }
+  }
+  function makeChunk(cx2, cy) {
+    const ck = key(cx2, cy);
+    if (chunks.has(ck)) return;
+    chunks.set(ck, true);
+    if (!sites) placeSites();
+    for (let y = cy * CHUNK; y < cy * CHUNK + CHUNK; y++) for (let x = cx2 * CHUNK; x < cx2 * CHUNK + CHUNK; x++) {
+      if (!inWorld(x, y)) continue;
+      const k = key(x, y), s = sites.get(k);
+      let b = baseBiome(x, y);
+      if (s && s.biome) b = s.biome;
+      const reg = { x, y, k, biome: b, land: b !== "sea" && b !== "deep", res: s ? s.res.slice() : [], food: b === "eden" ? 1 : (BIOMES[b] || {}).food || 0 };
+      cache.set(k, reg);
+    }
+  }
+  function region(x, y) {
+    if (!inWorld(x, y)) return null;
+    const k = key(x, y);
+    let r = cache.get(k);
+    if (!r) {
+      makeChunk(Math.floor(x / CHUNK), Math.floor(y / CHUNK));
+      r = cache.get(k);
+    }
+    return r;
+  }
+  var regionK = (k) => {
+    const [x, y] = unkey(k);
+    return region(x, y);
+  };
+  var biomeOf = (r) => r.biome === "eden" ? { label: "Eden", color: "#5fbf5a", cost: 1, food: 1, danger: 0 } : BIOMES[r.biome];
+  function neighbours(x, y) {
+    const out = [];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && inWorld(x + dx, y + dy)) out.push(region(x + dx, y + dy));
+    return out;
+  }
+  function heap() {
+    const a = [];
+    return {
+      get size() {
+        return a.length;
+      },
+      push(n) {
+        a.push(n);
+        let i = a.length - 1;
+        while (i > 0) {
+          const p = i - 1 >> 1;
+          if (a[p].f <= n.f) break;
+          a[i] = a[p];
+          i = p;
+        }
+        a[i] = n;
+      },
+      pop() {
+        const top = a[0], last3 = a.pop();
+        if (a.length) {
+          let i = 0;
+          for (; ; ) {
+            let l = 2 * i + 1;
+            if (l >= a.length) break;
+            if (l + 1 < a.length && a[l + 1].f < a[l].f) l++;
+            if (a[l].f >= last3.f) break;
+            a[i] = a[l];
+            i = l;
+          }
+          a[i] = last3;
+        }
+        return top;
+      }
+    };
+  }
+  function stepCost(cur, n, B, routes) {
+    const b = biomeOf(n);
+    let run = 0, c;
+    if (!n.land) {
+      if (!B || b.deep && !B.deep) return null;
+      run = cur.run + 1;
+      if (run > B.reach) return null;
+      c = 1 / B.speed;
+    } else c = b.cost;
+    if (n.x !== cur.x && n.y !== cur.y) c *= 1.4;
+    const r = routes && routes[[cur.k, n.k].sort().join(">")];
+    if (r && r.level) c *= r.level >= 2 ? 0.5 : 0.75;
+    return [c, run];
+  }
+  function macroPath(from, to, boat, routes, maxDays = 400) {
+    const B = boat ? BOATS[boat] : null, [sx, sy] = unkey(from), [tx, ty] = unkey(to);
+    if (!region(tx, ty) || !region(sx, sy)) return null;
+    const S2 = (s) => s.k + "|" + s.run;
+    const open = heap(), best = /* @__PURE__ */ new Map([[from + "|0", 0]]), prev = /* @__PURE__ */ new Map();
+    open.push({ k: from, x: sx, y: sy, run: 0, g: 0, f: 0 });
+    let iter = 0;
+    while (open.size && iter++ < 6e4) {
+      const cur = open.pop();
+      if (cur.g > best.get(S2(cur))) continue;
+      if (cur.k === to) {
+        const path = [];
+        let s = S2(cur);
+        while (s) {
+          path.push(s.split("|")[0]);
+          s = prev.get(s);
+        }
+        return { path: path.reverse(), days: cur.g };
+      }
+      if (cur.g > maxDays) continue;
+      for (const n of neighbours(cur.x, cur.y)) {
+        const st = stepCost(cur, n, B, routes);
+        if (!st) continue;
+        const g = cur.g + st[0], s = n.k + "|" + st[1];
+        if (best.has(s) && best.get(s) <= g) continue;
+        best.set(s, g);
+        prev.set(s, S2(cur));
+        open.push({ k: n.k, x: n.x, y: n.y, run: st[1], g, f: g + Math.max(Math.abs(n.x - tx), Math.abs(n.y - ty)) * 0.5 });
+      }
+    }
+    return null;
+  }
+  function reachable(from, boat, maxDays, routes) {
+    const B = boat ? BOATS[boat] : null, [sx, sy] = unkey(from);
+    const out = /* @__PURE__ */ new Map([[from, 0]]), best = /* @__PURE__ */ new Map([[from + "|0", 0]]), q = heap();
+    q.push({ x: sx, y: sy, k: from, run: 0, g: 0, f: 0 });
+    while (q.size) {
+      const cur = q.pop();
+      if (cur.g > best.get(cur.k + "|" + cur.run)) continue;
+      for (const n of neighbours(cur.x, cur.y)) {
+        const st = stepCost(cur, n, B, routes);
+        if (!st) continue;
+        const g = cur.g + st[0];
+        if (g > maxDays) continue;
+        const s = n.k + "|" + st[1];
+        if (best.has(s) && best.get(s) <= g) continue;
+        best.set(s, g);
+        if (!out.has(n.k) || out.get(n.k) > g) out.set(n.k, g);
+        q.push({ x: n.x, y: n.y, k: n.k, run: st[1], g, f: g });
+      }
+    }
+    return out;
+  }
+
+  // src/sim/explore.js
+  var ADULT6 = 16;
+  var EDEN = "0,0";
+  var Wd = () => G.world;
+  var ageAt = (r) => (G.T - r.born) / YEAR;
+  var names = (ps) => ps.length <= 2 ? ps.map((p) => p.name).join(" and ") : `${ps.slice(0, 2).map((p) => p.name).join(", ")} and ${ps.length - 2} more`;
+  function initWorld() {
+    G.world = { known: {}, charted: {}, names: {}, found: {}, parties: [], settlements: [], routes: {}, nextId: 1, voyages: 0, trades: 0, coins: 0, anims: [] };
+    setWorldSeed(G.seed || 1337);
+    see(EDEN, [], 1, true);
+  }
+  function restoreWorldState() {
+    if (!G.world) initWorld();
+    setWorldSeed(G.seed || 1337);
+    G.world.anims = [];
+  }
+  function see(k, ids, radius, home) {
+    const [x, y] = unkey(k), K = Wd().known;
+    for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
+      const r = regionK(key(x + dx, y + dy));
+      if (!r) continue;
+      const e = K[r.k] || (K[r.k] = { t: G.T, by: [] });
+      if (home) e.home = true;
+      for (const id of ids) if (!e.by.includes(id)) {
+        e.by.push(id);
+        if (e.by.length > 8) e.by.shift();
+      }
+    }
+  }
+  var isKnown = (k) => !!Wd().known[k];
+  var knownCount = () => Object.keys(Wd().known).length;
+  function livingIds() {
+    const s = new Set(G.people.map((p) => p.id));
+    for (const pt of Wd().parties) for (const p of pt.crew) s.add(p.id);
+    for (const st of Wd().settlements) for (const r of st.people) s.add(r.id);
+    return s;
+  }
+  function forget() {
+    const W_ = Wd(), alive = livingIds(), near = /* @__PURE__ */ new Set();
+    for (const s of W_.settlements) if (!s.gone) {
+      const [x, y] = unkey(s.k);
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) near.add(key(x + dx, y + dy));
+    }
+    let lost = 0, named = null;
+    for (const [k, e] of Object.entries(W_.known)) {
+      if (e.home || W_.charted[k] || near.has(k)) continue;
+      e.by = e.by.filter((id) => alive.has(id));
+      if (!e.by.length) {
+        delete W_.known[k];
+        lost++;
+        if (W_.names[k]) named = W_.names[k];
+      }
+    }
+    if (named) chron(`No one alive remembers the way to ${named} any more.`, "");
+    return lost;
+  }
+  function bestBoat() {
+    let b = null;
+    for (const k of BOAT_ORDER) if (villageKnows(BOATS[k].know)) b = k;
+    return b;
+  }
+  var boatObjs = () => byType.boat || [];
+  var idleBoat = (n) => boatObjs().filter((o) => !o.party && BOATS[o.boat].crew >= n).sort((a, b) => BOATS[b.boat].crew - BOATS[a.boat].crew)[0] || null;
+  function wantBoat(type) {
+    if ((byType.site || []).some((s2) => s2.kind === "boat")) return;
+    const sh = (byType.shrine || [])[0];
+    if (!sh) return;
+    const s = createSite("boat", [], sh.x, sh.y);
+    if (!s) return;
+    s.need = Object.assign({}, BOATS[type].cost);
+    s.extra = { boat: type };
+  }
+  var stores = () => byType.storage || [];
+  function takeFood(n) {
+    let got = 0;
+    for (const s of stores()) for (const k of FOOD) {
+      const t = Math.min(n - got, s.inv[k] || 0);
+      if (t > 0) {
+        s.inv[k] -= t;
+        got += t;
+      }
+      if (got >= n) return got;
+    }
+    return got;
+  }
+  function storeGoods(goods) {
+    const s = stores()[0];
+    for (const [k, n] of Object.entries(goods)) {
+      if (!n) continue;
+      if (s) s.inv[k] = (s.inv[k] || 0) + n;
+    }
+    return !!s;
+  }
+  var villageHas = (item) => stores().some((s) => (s.inv[item] || 0) > 0) || G.people.some((p) => (p.inv[item] || 0) > 0) || Wd().settlements.some((s) => !s.gone && s.goods && s.goods[item] > 0);
+  resources.has = (needs) => {
+    const r = Object.entries(RESOURCES).find(([, d]) => d.unlocks === needs);
+    return !!r && !!G.world && villageHas(r[1].item);
+  };
+  var BUDGET = { raft: 16, canoe: 26, sail: 60, galley: 90 };
+  function newParty(kind, boat, crew, target, extra) {
+    const W_ = Wd();
+    const pt = Object.assign({ id: W_.nextId++, kind, boat: boat.boat, boatId: boat.id, crew: [], wait: crew.map((p) => p.id), target, path: null, step: 0, nextT: 0, state: "gather", t: G.T, leg: "out", seen: {}, found: [], goods: {}, migrants: [], dead: [] }, extra || {});
+    boat.party = pt.id;
+    for (const p of crew) {
+      p.voyage = pt.id;
+      p.aboard = false;
+      p.plan = [];
+      p.cur = null;
+      p.path = [];
+      remember(p, `I am to go over the water with the ${PARTY_KINDS[kind].label}.`);
+    }
+    W_.parties.push(pt);
+    return pt;
+  }
+  rulePlans.voyage = (p, dt) => {
+    const pt = Wd().parties.find((x) => x.id === p.voyage && x.state === "gather");
+    const b = pt && objById.get(pt.boatId);
+    if (!pt || !b) {
+      p.voyage = 0;
+      p.aboard = false;
+      return false;
+    }
+    p.asleep = false;
+    p.inside = 0;
+    if (p.aboard) return true;
+    if (Math.max(Math.abs(p.x - b.x - 0.5), Math.abs(p.y - b.y - 0.5)) <= 1.6) {
+      p.aboard = true;
+      p.path = [];
+      return true;
+    }
+    if (!p.path.length && !setPathTo(p, b.x, b.y, true)) {
+      p.voyage = 0;
+      return false;
+    }
+    moveAlong(p, dt);
+    return true;
+  };
+  function depart(pt) {
+    const b = objById.get(pt.boatId), kind = PARTY_KINDS[pt.kind];
+    const crew = pt.wait.map(personById).filter((p) => p && p.voyage === pt.id && p.aboard);
+    for (const id of pt.wait) {
+      const p = personById(id);
+      if (p && !crew.includes(p)) {
+        p.voyage = 0;
+        p.aboard = false;
+      }
+    }
+    const route = b && crew.length >= kind.min && macroPath(EDEN, pt.target, pt.boat, Wd().routes);
+    if (!route) {
+      for (const p of crew) {
+        p.voyage = 0;
+        p.aboard = false;
+      }
+      if (b) b.party = 0;
+      pt.state = "done";
+      return;
+    }
+    pt.path = route.path;
+    pt.days = route.days;
+    pt.food = takeFood(Math.ceil(crew.length * Math.min(route.days * 2, 20) * 0.5));
+    for (const p of crew) {
+      for (const q of G.people) if (q.carer === p.id && !crew.includes(q)) q.carer = q.parents.map(personById).find((z) => z && !crew.includes(z))?.id || 0;
+      leaveForVoyage(p);
+    }
+    pt.crew = crew;
+    pt.boatAt = { x: b.x, y: b.y };
+    b.party = 0;
+    delObj(b);
+    pt.state = "away";
+    pt.step = 0;
+    pt.nextT = G.T + stepDays(pt, 0) * DAY;
+    pt.departed = G.T;
+    anim(pt.boatAt, pt.boat, -1);
+    const where = pt.kind === "trade" || pt.kind === "colony" && pt.toName ? pt.toName : Wd().names[pt.target];
+    chron(`${names(crew)} ${kind.verb}${where ? ` (${where})` : ""} on ${BOATS[pt.boat].label === "raft" ? "a raft" : "a " + BOATS[pt.boat].label}.`, "f1");
+    if (!G.firsts.voyage) {
+      G.firsts.voyage = 1;
+      hooks.toast(`${crew[0].name} puts out to sea: the first voyage beyond Eden.`);
+    }
+  }
+  function leaveForVoyage(p) {
+    const i = G.people.indexOf(p);
+    if (i >= 0) G.people.splice(i, 1);
+    G.pmap.delete(p.id);
+    if (ui.sel === p.id) ui.sel = null;
+    if (ui.follow === p.id) ui.follow = null;
+    p.path = [];
+    p.cur = null;
+    p.plan = [];
+    p.inside = 0;
+    p.siteId = 0;
+    p.job = "";
+  }
+  function landPerson(p, x, y) {
+    p.x = x + 0.5;
+    p.y = y + 0.5;
+    p.voyage = 0;
+    p.aboard = false;
+    p.path = [];
+    p.cur = null;
+    p.plan = [];
+    p.urgent = true;
+    p.needs.food = Math.max(p.needs.food, 55);
+    p.needs.thirst = Math.max(p.needs.thirst, 55);
+    G.people.push(p);
+    G.pmap.set(p.id, p);
+  }
+  function stepDays(pt, i) {
+    const a = regionK(pt.path[i]), b = regionK(pt.path[i + 1]);
+    if (!b) return 0;
+    const B = BOATS[pt.boat], r = Wd().routes[[a.k, b.k].sort().join(">")];
+    let c = b.land ? biomeOf(b).cost : 1 / B.speed;
+    if (a.x !== b.x && a.y !== b.y) c *= 1.4;
+    if (r && r.level) c *= r.level >= 2 ? 0.5 : 0.75;
+    return c;
+  }
+  function anim(at, boat, dir) {
+    Wd().anims.push({ x: at.x, y: at.y, boat, dir, t: G.T });
+    if (Wd().anims.length > 6) Wd().anims.shift();
+  }
+  function updateParties() {
+    for (const pt of Wd().parties) {
+      if (pt.state === "gather") {
+        const all = pt.wait.every((id) => {
+          const p = personById(id);
+          return !p || p.voyage !== pt.id || p.aboard;
+        });
+        if (all && hourOf(G.T) >= 6 && hourOf(G.T) < 18 || G.T - pt.t > DAY) depart(pt);
+      } else if (pt.state === "away" || pt.state === "stay") {
+        let guard = 0;
+        while (pt.state !== "done" && pt.nextT <= G.T && guard++ < 20) {
+          if (pt.state === "stay") {
+            pt.state = "away";
+            afterStay(pt);
+            continue;
+          }
+          advance(pt);
+        }
+      }
+    }
+    Wd().parties = Wd().parties.filter((pt) => pt.state !== "done");
+  }
+  function advance(pt) {
+    const W_ = Wd(), from = pt.path[pt.step];
+    pt.step++;
+    const k = pt.path[pt.step], reg = regionK(k);
+    pt.pos = k;
+    const rk = [from, k].sort().join(">"), r = W_.routes[rk] || (W_.routes[rk] = { n: 0, level: 0 });
+    r.n++;
+    if (r.level === 0 && r.n >= 12) r.level = 1;
+    hardships(pt, reg);
+    if (pt.state === "done") return;
+    const rad = reg.biome === "mountains" || reg.biome === "hills" ? 2 : 1;
+    const [x, y] = unkey(k);
+    for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) {
+      const n = regionK(key(x + dx, y + dy));
+      if (n) pt.seen[n.k] = 1;
+    }
+    if (reg.land && reg.res.length) {
+      for (const res of reg.res) if (!pt.found.some((f) => f.k === k && f.res === res) && !(W_.found[k] || []).includes(res)) pt.found.push({ res, k });
+    }
+    if (pt.step >= pt.path.length - 1) arrive(pt);
+    else pt.nextT += stepDays(pt, pt.step) * DAY;
+  }
+  function hardships(pt, reg) {
+    const b = biomeOf(reg), B = BOATS[pt.boat], winter = seasonIdx(G.T) === 3 ? 2 : 1;
+    const lose2 = (p, cause) => {
+      pt.crew = pt.crew.filter((q) => q !== p);
+      pt.dead.push(p.name);
+      die(p, cause, true);
+    };
+    if (!reg.land) {
+      if (rnd() < B.risk * (reg.biome === "deep" ? 1 : 0.2) * winter) {
+        if (rnd() < 0.2) {
+          const all = pt.crew.slice();
+          for (const p of all) lose2(p, "lost at sea");
+        } else if (pt.crew.length) lose2(pick(pt.crew), "drowned");
+      }
+    } else if (rnd() < b.danger * b.cost * winter) {
+      const p = pick(pt.crew);
+      if (p) {
+        if (rnd() < 0.2) lose2(p, b.label === "desert" ? "thirst" : "wounds");
+        else {
+          p.injury = { until: G.T + 6 * DAY, sev: 1 };
+          p.health -= 10;
+          remember(p, `I was hurt in the ${b.label}.`);
+        }
+      }
+    }
+    for (const p of pt.crew.slice()) if (age(p) > p.life && rnd() < 0.02) lose2(p, "old age");
+    if (!pt.crew.length) {
+      pt.state = "done";
+      chron(`The ${PARTY_KINDS[pt.kind].label} who left on ${BOATS[pt.boat].label === "raft" ? "a raft" : "a " + BOATS[pt.boat].label} never came back.`, "d1");
+    }
+  }
+  function arrive(pt) {
+    if (pt.leg === "home") return returnHome(pt);
+    const k = pt.target;
+    if (pt.kind === "explore") {
+      const used = (G.T - pt.departed) / DAY, budget = BUDGET[pt.boat];
+      const next = used < budget / 2 && frontier(k, pt.boat, budget / 2 - used, pt.seen);
+      if (next) {
+        const r = macroPath(k, next, pt.boat, Wd().routes);
+        if (r) {
+          pt.path = r.path;
+          pt.step = 0;
+          pt.target = next;
+          pt.nextT = G.T + stepDays(pt, 0) * DAY;
+          return;
+        }
+      }
+      return goHome(pt);
+    }
+    if (pt.kind === "colony") return foundSettlement(pt);
+    if (pt.kind === "trade") {
+      const s = Wd().settlements.find((x) => x.id === pt.to);
+      if (s && !s.gone) tradeWith(pt, s);
+      return stay(pt, 1);
+    }
+    if (pt.kind === "ore") return stay(pt, 3);
+    goHome(pt);
+  }
+  function stay(pt, days) {
+    pt.state = "stay";
+    pt.nextT = G.T + days * DAY;
+  }
+  function afterStay(pt) {
+    if (pt.kind === "ore") {
+      const reg = regionK(pt.target), res = reg.res.find((r) => r === pt.res) || reg.res[0];
+      if (res) {
+        const n = pt.crew.length * 3;
+        pt.goods[RESOURCES[res].item] = (pt.goods[RESOURCES[res].item] || 0) + n;
+        for (const p of pt.crew) remember(p, `We dug ${RESOURCES[res].label} far from home.`);
+      }
+    }
+    goHome(pt);
+  }
+  function goHome(pt) {
+    const r = macroPath(pt.pos || pt.target, EDEN, pt.boat, Wd().routes);
+    if (!r) {
+      pt.state = "done";
+      chron(`The ${PARTY_KINDS[pt.kind].label} could not find the way home and stayed beyond the sea.`, "d1");
+      return;
+    }
+    pt.leg = "home";
+    pt.path = r.path;
+    pt.step = 0;
+    pt.nextT = G.T + stepDays(pt, 0) * DAY;
+    if (pt.path.length < 2) returnHome(pt);
+  }
+  function landingTile(near) {
+    const ok = (x, y) => x >= 0 && y >= 0 && x < W && y < H && !occ[y * W + x];
+    if (near && ok(near.x, near.y)) return near;
+    const sh = (byType.shrine || [])[0] || { x: 40, y: 40 };
+    return (seaShore.filter(([x, y]) => ok(x, y)).sort((a, b) => Math.hypot(a[0] - sh.x, a[1] - sh.y) - Math.hypot(b[0] - sh.x, b[1] - sh.y))[0] || [sh.x, sh.y + 2]).reduce((o, v, i) => (i ? o.y = v : o.x = v, o), {});
+  }
+  function returnHome(pt) {
+    const W_ = Wd(), at = landingTile(pt.boatAt);
+    const b = addObj("boat", at.x, at.y, { boat: pt.boat });
+    const land2 = landingTile(null), ids = pt.crew.map((p) => p.id);
+    for (const p of pt.crew) {
+      landPerson(p, land2.x, land2.y);
+      remember(p, `We came home over the water after ${Math.round((G.T - pt.departed) / DAY)} days.`);
+      p.mood = Math.min(100, p.mood + 15);
+    }
+    for (const r of pt.migrants) {
+      const p = fromRecord(r, true);
+      p.x = land2.x + 0.5;
+      p.y = land2.y + 0.5;
+      remember(p, `I came to Eden from ${r.from}.`);
+    }
+    anim(at, pt.boat, 1);
+    const newly = Object.keys(pt.seen).filter((k) => !W_.known[k]);
+    for (const k of Object.keys(pt.seen)) {
+      see(k, ids, 0);
+      if (villageKnows("maps")) W_.charted[k] = G.T;
+    }
+    const finds = [];
+    for (const f of pt.found) {
+      const l = W_.found[f.k] || (W_.found[f.k] = []);
+      if (!l.includes(f.res)) {
+        l.push(f.res);
+        finds.push(f);
+        nameLand(f.k);
+      }
+    }
+    const firstLand = newly.map(regionK).find((r) => r && r.land);
+    if (firstLand) nameLand(firstLand.k);
+    storeGoods(pt.goods);
+    W_.voyages++;
+    pt.state = "done";
+    const days = Math.round((G.T - pt.departed) / DAY), who = pt.crew.length ? names(pt.crew) : "No one";
+    let msg = `${who} came home after ${days} days beyond the sea`;
+    if (pt.dead.length) msg += `; ${pt.dead.join(", ")} did not`;
+    if (newly.length) msg += `. They saw ${newly.length} lands and waters no one knew`;
+    if (finds.length) msg += `, and found ${finds.map((f) => `${RESOURCES[f.res].label} in ${W_.names[f.k]}`).join(", ")}`;
+    const g = Object.entries(pt.goods).filter(([, n]) => n > 0);
+    if (g.length) msg += `. They brought ${g.map(([k, n]) => `${n} ${k.replace("_", " ")}`).join(", ")}`;
+    chron(msg + ".", "f1");
+    if (finds.length || firstLand && W_.voyages <= 3) {
+      const place = finds.length ? W_.names[finds[0].k] : W_.names[firstLand.k];
+      if (pt.crew[0] && place) addStory("voyage", { who: pt.crew[0].name, n: String(days), thing: place });
+    }
+    if (pt.crew.length) hooks.toast(`${pt.crew[0].name} and the ${PARTY_KINDS[pt.kind].label} are home${finds.length ? " with news of " + RESOURCES[finds[0].res].label : ""}.`);
+  }
+  function nameLand(k) {
+    const W_ = Wd();
+    if (k === EDEN) return "Eden";
+    if (W_.names[k]) return W_.names[k];
+    const reg = regionK(k);
+    if (!reg || !reg.land) return null;
+    const form = { coast: 1, forest: 3, hills: 2, mountains: 6, marsh: 7, grass: 5, steppe: 5 }[reg.biome];
+    const f = form != null ? LAND_FORMS[form] : pick(LAND_FORMS);
+    const w = word(2);
+    W_.names[k] = f.replace("{w}", w[0].toUpperCase() + w.slice(1));
+    return W_.names[k];
+  }
+  function frontier(from, boat, maxDays, extraSeen) {
+    const re = reachable(from, boat, maxDays, Wd().routes), K = Wd().known;
+    let best = null, bs = 1e9;
+    for (const [k, d] of re) {
+      if (K[k] || extraSeen && extraSeen[k]) continue;
+      const reg = regionK(k);
+      if (!reg.land) continue;
+      const s = d + rnd() * 3;
+      if (s < bs) {
+        bs = s;
+        best = k;
+      }
+    }
+    return best;
+  }
+  function neededOre() {
+    const out = [];
+    for (const [rk, d] of Object.entries(RESOURCES)) {
+      if (!d.unlocks || villageHas(d.item)) continue;
+      const k = Object.keys(KNOWLEDGE).find((x) => KNOWLEDGE[x].needs === d.unlocks);
+      if (k && !villageKnows(k) && G.people.some((p) => KNOWLEDGE[k].prereq.every((q) => p.know.includes(q)))) out.push(rk);
+    }
+    return out;
+  }
+  function oreTarget(boat) {
+    const want = neededOre();
+    if (!want.length) return null;
+    const re = reachable(EDEN, boat, BUDGET[boat] / 2, Wd().routes);
+    let best = null;
+    for (const [k, l] of Object.entries(Wd().found)) for (const res of l) if (want.includes(res) && re.has(k) && (!best || re.get(k) < best.d)) best = { k, res, d: re.get(k) };
+    return best;
+  }
+  function colonySite(boat, crewN) {
+    const re = reachable(EDEN, boat, BUDGET[boat] / 2, Wd().routes), taken = Wd().settlements.filter((s) => !s.gone).map((s) => unkey(s.k));
+    let best = null, bs = -1e9;
+    for (const [k, d] of re) {
+      if (!isKnown(k) || k === EDEN) continue;
+      const reg = regionK(k);
+      if (!reg.land || dist(reg.x, reg.y) < 2) continue;
+      if (taken.some(([x, y]) => Math.max(Math.abs(x - reg.x), Math.abs(y - reg.y)) < 3)) continue;
+      const s = biomeOf(reg).food * 4 + reg.res.length * 1.5 + (Wd().found[k] || []).length - d * 0.15 + rnd();
+      if (s > bs) {
+        bs = s;
+        best = k;
+      }
+    }
+    return biomeOf(regionK(best || EDEN)).food >= 0.45 ? best : null;
+  }
+  var ready = (p) => age(p) >= ADULT6 && age(p) <= 50 && !p.preg && !p.voyage && !p.injury && p.health > 60 && !(p.duty > G.T) && !G.people.some((q) => q.carer === p.id && age(q) < 3);
+  function explorers(n) {
+    return G.people.filter(ready).sort((a, b) => b.traits.brave + b.traits.curious + (b.partner ? 0 : 0.5) - (a.traits.brave + a.traits.curious + (a.partner ? 0 : 0.5))).slice(0, n);
+  }
+  function settlers(n, lead, religion) {
+    const out = [], add = (p) => {
+      if (p && !out.includes(p) && out.length < n && !p.voyage) out.push(p);
+    };
+    const fam = (p) => {
+      add(p);
+      add(personById(p.partner));
+      for (const id of p.kids) {
+        const k = personById(id);
+        if (k && age(k) < ADULT6) add(k);
+      }
+    };
+    if (lead) fam(lead);
+    const pool = G.people.filter((p) => age(p) >= ADULT6 && age(p) <= 45 && !p.voyage && !p.preg && p !== lead && (!religion || p.religion === religion)).sort((a, b) => b.traits.brave + b.traits.curious + (!b.home ? 1 : 0) - (a.traits.brave + a.traits.curious + (!a.home ? 1 : 0)));
+    for (const p of pool) {
+      if (out.length >= n) break;
+      if (out.length + 2 + p.kids.length > n && p.partner) continue;
+      fam(p);
+    }
+    return out;
+  }
+  function planVoyages() {
+    const W_ = Wd(), boat = bestBoat();
+    if (!boat || !G.people.length) return;
+    const adults2 = G.people.filter((p) => age(p) >= ADULT6).length;
+    if (adults2 < 6) return;
+    const have = boatObjs(), best = have.reduce((m, o) => Math.max(m, BOAT_ORDER.indexOf(o.boat)), -1);
+    const away = W_.parties.filter((pt) => pt.state !== "done").length;
+    if ((have.length + away === 0 || BOAT_ORDER.indexOf(boat) > best && have.length < 2) && foodYears() > 0.3) wantBoat(boat);
+    if (seasonIdx(G.T) === 3) return;
+    const proj = G.society && G.society.project && PROJECTS[G.society.project.k] || {}, push = proj.explore || 1;
+    if (away >= (BOATS[boat].deep ? 2 : 1)) return;
+    const tradeTo = W_.settlements.find((s) => !s.gone && s.rel > -30 && G.T - (s.lastTrade || s.founded) > YEAR);
+    if (tradeTo && rnd() < 0.03 * push) {
+      const b = idleBoat(2);
+      const crew = b && explorers(Math.min(4, BOATS[b.boat].crew));
+      if (b && crew.length >= 2 && macroPath(EDEN, tradeTo.k, b.boat, W_.routes)) return loadTrade(newParty("trade", b, crew, tradeTo.k, { to: tradeTo.id, toName: tradeTo.name }), tradeTo);
+    }
+    const ore = oreTarget(boat);
+    if (ore && rnd() < 0.02 * push) {
+      const b = idleBoat(3);
+      const crew = b && explorers(Math.min(BOATS[b.boat].crew, 5));
+      if (crew && crew.length >= 3) return newParty("ore", b, crew, ore.k, { res: ore.res });
+    }
+    const homeless = G.people.filter((p) => age(p) >= ADULT6 && !p.home).length;
+    if ((G.people.length > 80 || G.people.length > 40 && homeless >= 3) && rnd() < 6e-3 * push) {
+      const b = idleBoat(6);
+      const site = b && colonySite(b.boat, BOATS[b.boat].crew);
+      if (site) {
+        const crew = settlers(BOATS[b.boat].crew, null, 0);
+        if (crew.filter((p) => age(p) >= ADULT6).length >= 4) return newParty("colony", b, crew, site);
+      }
+    }
+    const L2 = G.people.filter((p) => age(p) >= ADULT6);
+    const curious = L2.reduce((s, p) => s + (p.traits.curious || 0.5), 0) / L2.length;
+    if (rnd() < (W_.voyages ? 4e-3 : 0.012) * push * (0.5 + curious)) {
+      const b = idleBoat(2);
+      if (!b) return;
+      const target = frontier(EDEN, b.boat, BUDGET[b.boat] / 2, null);
+      if (!target) return;
+      const crew = explorers(Math.min(BOATS[b.boat].crew, 4));
+      if (crew.length >= 2) return newParty("explore", b, crew, target);
+    }
+  }
+  function sectExodus() {
+    const boat = bestBoat();
+    if (!boat || !BOATS[boat] || BOATS[boat].crew < 6 || seasonIdx(G.T) === 3) return;
+    for (const r of (G.faith ? G.faith.religions : []).filter((x) => !x.gone && x.parent && !x.left)) {
+      const fs = followers(r.id).filter((p) => age(p) >= ADULT6);
+      if (fs.length < 4 || rnd() > 3e-3) continue;
+      const b = idleBoat(6);
+      if (!b) return;
+      const site = colonySite(b.boat, BOATS[b.boat].crew);
+      if (!site) return;
+      const lead = personById(r.high) || fs[0];
+      const crew = settlers(BOATS[b.boat].crew, lead, r.id);
+      if (crew.filter((p) => age(p) >= ADULT6).length < 4) return;
+      r.left = G.T;
+      newParty("colony", b, crew, site, { religion: r.id });
+      chron(`${the(r)[0].toUpperCase() + the(r).slice(1)} will leave Eden to live by their own teaching beyond the sea.`, "pk");
+      return;
+    }
+  }
+  function toRecord(p) {
+    return {
+      id: p.id,
+      name: p.name,
+      sex: p.sex,
+      born: p.born,
+      parents: p.parents.slice(),
+      partner: p.partner,
+      kids: p.kids.slice(),
+      clan: p.clan || 0,
+      gen: p.gen || 0,
+      religion: p.religion || 0,
+      faith: +p.faith.toFixed(2),
+      traits: p.traits,
+      skin: p.skin,
+      hair: p.hair,
+      tunic: p.tunic,
+      life: p.life,
+      lastBirth: p.lastBirth,
+      curse: p.curse,
+      frail: p.frail
+    };
+  }
+  function fromRecord(r, push, know) {
+    const s = Wd().settlements.find((x) => x.people.includes(r));
+    const p = mkPerson({
+      id: r.id,
+      name: r.name,
+      sex: r.sex,
+      born: r.born,
+      parents: r.parents.slice(),
+      partner: r.partner,
+      kids: r.kids.slice(),
+      clan: r.clan,
+      gen: r.gen,
+      religion: r.religion,
+      faith: r.faith,
+      traits: Object.assign({}, r.traits),
+      skin: r.skin,
+      hair: r.hair,
+      tunic: r.tunic,
+      life: r.life,
+      lastBirth: r.lastBirth || -1e9,
+      curse: r.curse || 0,
+      frail: r.frail || 0,
+      know: (know || (s ? s.know : [])).slice(),
+      x: 0,
+      y: 0
+    });
+    if (!push) {
+      G.people.splice(G.people.indexOf(p), 1);
+      G.pmap.delete(p.id);
+    }
+    return p;
+  }
+  function foundSettlement(pt) {
+    const W_ = Wd(), k = pt.target, reg = regionK(k);
+    const lead = pt.crew.find((p) => age(p) >= ADULT6) || pt.crew[0];
+    const w = word(2), nm = pick(SETTLEMENT_FORMS).replace("{w}", w[0].toUpperCase() + w.slice(1));
+    const know = [...new Set(pt.crew.flatMap((p) => p.know))];
+    const rel2 = pt.religion || (mainReligion() ? (religionOf(lead) || {}).id || 0 : 0);
+    const s = {
+      id: W_.nextId++,
+      name: nm,
+      k,
+      founded: G.T,
+      founder: lead.id,
+      founderName: lead.name,
+      people: pt.crew.map(toRecord),
+      know,
+      religion: rel2,
+      food: 40,
+      altar: false,
+      rel: pt.religion ? 10 : 50,
+      free: false,
+      boats: 1,
+      boat: pt.boat,
+      lastTrade: G.T,
+      goods: {},
+      peak: pt.crew.length,
+      events: []
+    };
+    W_.settlements.push(s);
+    if (!W_.names[k]) W_.names[k] = nm;
+    see(k, pt.crew.map((p) => p.id), 1);
+    pt.state = "done";
+    chron(`${names(pt.crew)} land in ${biomeOf(reg).label === "coast" ? "a coast" : "the " + biomeOf(reg).label} beyond the sea and found ${nm}${rel2 && religionById(rel2) ? `, where they follow ${the(religionById(rel2))}` : ""}.`, "f1");
+    addStory("colony", { who: lead.name, n: String(pt.crew.length), thing: nm });
+    hooks.toast(`${nm} is founded beyond the sea.`);
+  }
+  var liveSettlements = () => G.world ? G.world.settlements.filter((s) => !s.gone) : [];
+  function dailySettlements() {
+    for (const s of liveSettlements()) {
+      const reg = regionK(s.k), b = biomeOf(reg), P = s.people;
+      const ad = P.filter((r) => ageAt(r) >= ADULT6);
+      const farm = s.know.includes("farming") ? 1.3 : 1, seasonF = [1, 1.2, 1.3, 0.3][seasonIdx(G.T)];
+      s.food = Math.min(P.length * 60, s.food + ad.length * 2.1 * Math.max(0.15, b.food) * farm * seasonF * (s.know.includes("storage") ? 1.05 : 1) - P.length * 1.4);
+      const hungry = s.food < 0;
+      if (hungry) s.food = 0;
+      const cap = 25 + 70 * b.food * farm, crowd = clamp(1.4 - P.length / cap, 0.05, 1);
+      for (const m of P) {
+        const a = ageAt(m);
+        if (m.sex !== "f" || a < ADULT6 || a > 42 || !m.partner || G.T - (m.lastBirth || -1e12) < 2 * YEAR) continue;
+        const f = P.find((r) => r.id === m.partner);
+        if (!f) continue;
+        if (rnd() < 35e-4 * G.set.fert * (hungry ? 0.2 : 1) * crowd) {
+          m.lastBirth = G.T;
+          const kid = {
+            id: G.nextId++,
+            name: genName(),
+            sex: rnd() < 0.5 ? "m" : "f",
+            born: G.T,
+            parents: [m.id, f.id],
+            partner: 0,
+            kids: [],
+            clan: f.clan,
+            gen: Math.max(m.gen, f.gen) + 1,
+            religion: m.religion,
+            faith: clamp((m.faith + f.faith) / 2 + rr(-0.15, 0.15), 0, 1),
+            traits: { kind: rr(0.15, 0.95), brave: rr(0.15, 0.95), curious: rr(0.15, 0.95), social: rr(0.15, 0.95), temper: rr(0.05, 0.85) },
+            skin: pick([m.skin, f.skin]),
+            hair: pick([m.hair, f.hair]),
+            tunic: m.tunic,
+            life: 60 + rnd() * 30,
+            lastBirth: -1e12,
+            curse: 0,
+            frail: kinship(m, f) === 1 ? 1 : 0
+          };
+          m.kids.push(kid.id);
+          f.kids.push(kid.id);
+          P.push(kid);
+        }
+      }
+      if (Math.floor(G.T / DAY) % 9 === 0) {
+        for (const r of P) {
+          if (r.partner || ageAt(r) < ADULT6) continue;
+          const c = P.find((q) => q !== r && !q.partner && q.sex !== r.sex && ageAt(q) >= ADULT6 && Math.abs(ageAt(q) - ageAt(r)) < 15 && kinship(r, q) < 2 && (kinship(r, q) === 0 || G.set.kin));
+          if (c && rnd() < 0.3) {
+            r.partner = c.id;
+            c.partner = r.id;
+          }
+        }
+      }
+      for (const r of P.slice()) {
+        const a = ageAt(r);
+        const p = a > r.life ? 6e-4 * (a - r.life + 1) * 24 : hungry ? a < 5 || a > 60 ? 4e-3 : 15e-4 : a < 2 ? 2e-4 : 0;
+        if (rnd() < p) colonistDies(s, r, a > r.life ? "old age" : "hunger");
+      }
+      if (!s.people.length) {
+        s.gone = G.T;
+        chron(`No one lives in ${s.name} any more.`, "d1");
+        continue;
+      }
+      s.peak = Math.max(s.peak, s.people.length);
+      if (rnd() < 12e-4 * (1 + ad.length / 15)) {
+        const ks = Object.keys(KNOWLEDGE).filter((k) => !s.know.includes(k) && KNOWLEDGE[k].prereq.every((q) => s.know.includes(q)) && KNOWLEDGE[k].era <= 3 && (!KNOWLEDGE[k].needs || reg.res.some((x) => RESOURCES[x].unlocks === KNOWLEDGE[k].needs)));
+        if (ks.length) {
+          const k = pick(ks);
+          s.know.push(k);
+          s.events.push(`learned ${KNOWLEDGE[k].name.toLowerCase()}`);
+        }
+      }
+      if (!s.altar && s.religion && P.length >= 8) {
+        s.altar = true;
+        chron(`${s.name} raises an altar to the Voice.`, "pk");
+      }
+      if (s.altar && G.shrineBuilt && rnd() < 0.015) remotePrayer(s);
+      for (const res of reg.res) {
+        const it = RESOURCES[res].item;
+        s.goods[it] = Math.min(60, (s.goods[it] || 0) + ad.length * 0.02);
+      }
+      for (const g of b.gives || []) if (g === "furs" || g === "salt") s.goods[g] = Math.min(40, (s.goods[g] || 0) + ad.length * 0.02);
+      relations(s);
+    }
+  }
+  function colonistDies(s, r, cause) {
+    s.people.splice(s.people.indexOf(r), 1);
+    for (const q of s.people) {
+      if (q.partner === r.id) q.partner = 0;
+    }
+    G.dead.push({ id: r.id, name: r.name, born: r.born, died: G.T, cause, parents: r.parents, clan: r.clan, gen: r.gen, where: s.name });
+    if (G.dead.length > 400) G.dead.shift();
+  }
+  function loadTrade(pt, s) {
+    const out = {}, n = pt.wait.length * 5;
+    const food = takeFood(n);
+    if (food) out.food = food;
+    const st = stores()[0];
+    if (st) for (const k of ["jar", "salt", "herbs"]) {
+      const t = Math.min(st.inv[k] || 0, 3);
+      if (t) {
+        st.inv[k] -= t;
+        out[k] = t;
+      }
+    }
+    if (st && villageKnows("coinage")) {
+      const c = Math.min(st.inv.coin || 0, 20);
+      if (c) {
+        st.inv.coin -= c;
+        out.coin = c;
+      }
+    }
+    pt.cargo = out;
+  }
+  function tradeWith(pt, s) {
+    const W_ = Wd(), got = {}, cheat = !villageKnows("measures") && rnd() < 0.15;
+    s.food += pt.cargo && pt.cargo.food || 0;
+    let value = Object.entries(pt.cargo || {}).reduce((v, [k, n]) => v + n * (k === "food" ? 1 : k === "coin" ? 1 : 3), 0) + 10;
+    for (const [it, n] of Object.entries(s.goods).sort((a, b) => b[1] - a[1])) {
+      const v = Object.values(RESOURCES).find((r) => r.item === it)?.value || 2, take = Math.min(Math.floor(n), Math.floor(value / v), pt.crew.length * 4);
+      if (take > 0) {
+        got[it] = take;
+        s.goods[it] -= take;
+        value -= take * v;
+      }
+    }
+    if (cheat) for (const k in got) got[k] = Math.max(0, got[k] - 1);
+    for (const [k, n] of Object.entries(got)) pt.goods[k] = (pt.goods[k] || 0) + n;
+    const theirs = s.know.filter((k) => !villageKnows(k)), ours = [...new Set(pt.crew.flatMap((p) => p.know))].filter((k) => !s.know.includes(k));
+    for (const k of ours.slice(0, 3)) s.know.push(k);
+    for (const k of theirs.slice(0, 2)) {
+      const p = pick(pt.crew);
+      if (p && !p.know.includes(k)) {
+        p.know.push(k);
+        remember(p, `In ${s.name} I learned ${KNOWLEDGE[k].name.toLowerCase()}.`);
+      }
+    }
+    const single = s.people.filter((r) => !r.partner && ageAt(r) >= ADULT6 && ageAt(r) < 35);
+    if (single.length > 2 && s.people.length > 10 && rnd() < 0.25) {
+      const r = pick(single);
+      s.people.splice(s.people.indexOf(r), 1);
+      r.from = s.name;
+      pt.migrants.push(r);
+    }
+    s.lastTrade = G.T;
+    W_.trades++;
+    s.rel = clamp(s.rel + (cheat ? -12 : 8), -100, 100);
+    if (pt.gift) s.rel = clamp(s.rel + 25, -100, 100);
+    s.events.push(cheat ? "felt cheated by the traders from Eden" : `traded with ${names(pt.crew)}`);
+    if (!G.firsts.colonyTrade) {
+      G.firsts.colonyTrade = 1;
+      chron(`${names(pt.crew)} trade with ${s.name}: the first trade between settlements.`, "f1");
+    }
+    if (cheat) chron(`The people of ${s.name} say the traders from Eden gave short measure.`, "");
+  }
+  function relations(s) {
+    const main = mainReligion(), sameFaith = !s.religion || !main || s.religion === main.id || (religionById(s.religion) || {}).parent === main.id;
+    const target = 25 + (sameFaith ? 15 : -25) + (G.T - (s.lastTrade || 0) < 2 * YEAR ? 10 : -10) - (s.free ? 10 : 0);
+    s.rel += (target - s.rel) * 4e-3;
+    if (s.rel < -40 && s.boats && s.people.length >= 8 && rnd() < 4e-3) {
+      const food = takeFood(Math.min(60, 4 * s.people.length));
+      if (food) {
+        s.food += food;
+        chron(`Raiders from ${s.name} land by night and carry off ${food} food from the stores.`, "d1");
+        const v = pick(G.people.filter((p) => age(p) >= ADULT6));
+        if (v && rnd() < 0.3) {
+          v.injury = { until: G.T + 5 * DAY, sev: 1 };
+          v.health -= 8;
+          remember(v, `Raiders from ${s.name} struck me down.`);
+        }
+        for (const p of G.people) if (age(p) >= ADULT6) remember(p, `Raiders from ${s.name} robbed us.`);
+        s.rel -= 5;
+        s.events.push("raided Eden");
+      }
+    }
+    if (s.rel < -30 && G.society && G.society.stage >= 1 && rnd() < 0.01 && !Wd().parties.some((pt) => pt.to === s.id)) {
+      const b = idleBoat(2), crew = b && explorers(3);
+      if (b && crew && crew.length >= 2 && macroPath(EDEN, s.k, b.boat, Wd().routes)) {
+        const pt = newParty("trade", b, crew, s.k, { to: s.id, toName: s.name, gift: true });
+        loadTrade(pt, s);
+        chron(`The leaders send gifts to ${s.name} to make peace.`, "");
+      }
+    }
+    if (!s.free && s.people.length >= 40 && s.rel < 15 && rnd() < 2e-3) {
+      s.free = true;
+      chron(`${s.name} will no longer take counsel from Eden: it rules itself now.`, "");
+    }
+  }
+  function betweenColonies() {
+    const L2 = liveSettlements();
+    if (L2.length < 2) return;
+    const a = pick(L2), b = pick(L2.filter((x) => x !== a));
+    const k = [a.id, b.id].sort().join("-");
+    const R_ = Wd().colRel || (Wd().colRel = {});
+    const same = a.religion === b.religion;
+    R_[k] = clamp((R_[k] ?? 30) + (same ? 0.5 : -1) + rr(-1, 1), -100, 100);
+    if (R_[k] < -50 && rnd() < 0.05) {
+      const t = Math.min(a.food * 0.3, 50);
+      a.food -= t;
+      b.food += t;
+      chron(`${b.name} and ${a.name} quarrel: men from ${b.name} take grain from ${a.name}.`, "");
+      R_[k] -= 5;
+    } else if (R_[k] > 50 && rnd() < 0.05) {
+      for (const it of Object.keys(a.goods)) {
+        const t = Math.min(a.goods[it] * 0.2, 5);
+        a.goods[it] -= t;
+        b.goods[it] = (b.goods[it] || 0) + t;
+      }
+    }
+  }
+  function remotePrayer(s) {
+    const r = pick(s.people.filter((x) => ageAt(x) >= ADULT6));
+    if (!r) return;
+    if (G.inbox.some((m) => m.remote === s.id && !m.answered)) return;
+    const reg = regionK(s.k), b = biomeOf(reg);
+    const text = pick([
+      `Voice, we are far from Eden in ${s.name}. Do you still see us here?`,
+      s.food < s.people.length * 5 ? `Voice, the ${b.label} gives us little. Will you help ${s.name} through the winter?` : `Voice, ${s.name} grows. Thank you for this land.`,
+      `Voice, should ${s.name} keep the ways of Eden, or find our own?`,
+      s.rel < 0 ? `Voice, Eden has wronged us. Must we forgive them?` : `Voice, bless the boats between Eden and ${s.name}.`
+    ]);
+    G.inbox.push({ id: G.nextId++, pid: r.id, name: r.name, text, t: G.T, answered: false, kind: "other", remote: s.id, at: `the altar of ${s.name}` });
+    if (G.inbox.length > 60) G.inbox.shift();
+    hooks.prayer(r);
+  }
+  function remoteSpeaker(sid, pid) {
+    const s = liveSettlements().find((x) => x.id === sid), r = s && s.people.find((x) => x.id === pid);
+    if (!r) return null;
+    const p = fromRecord(r, false);
+    p.remote = s.id;
+    p.x = -50;
+    p.y = -50;
+    p.mem.push(`I live in ${s.name}, beyond the sea from Eden. I kneel at our altar and pray to the Voice.`);
+    return p;
+  }
+  function remoteDone(p) {
+    const s = liveSettlements().find((x) => x.id === p.remote), r = s && s.people.find((x) => x.id === p.id);
+    if (r) {
+      r.faith = +p.faith.toFixed(2);
+      r.religion = p.religion || r.religion;
+      r.heard = p.heard || 0;
+    }
+  }
+  function mint() {
+    if (!villageKnows("coinage")) return;
+    const st = stores().find((s) => (s.inv.copper_ore || 0) > 0);
+    if (!st) return;
+    st.inv.copper_ore--;
+    st.inv.coin = (st.inv.coin || 0) + 6;
+    Wd().coins += 6;
+    if (!G.firsts.coin) {
+      G.firsts.coin = 1;
+      chron("The first coins are struck from copper: stamped pieces everyone will take in trade.", "f1");
+    }
+    if (doyOf(G.T) % 9 === 4) {
+      for (const p of G.people) if (p.job && age(p) >= ADULT6 && (st.inv.coin || 0) > 0 && (p.inv.coin || 0) < 6) {
+        st.inv.coin--;
+        p.inv.coin = (p.inv.coin || 0) + 1;
+      }
+    }
+  }
+  function dailyWorld() {
+    if (!G.world) initWorld();
+    planVoyages();
+    sectExodus();
+    dailySettlements();
+    betweenColonies();
+    mint();
+    if (Math.floor(G.T / DAY) % 9 === 0) forget();
+    if (villageKnows("roads")) {
+      for (const r of Object.values(Wd().routes)) if (r.level === 1 && r.n >= 30) r.level = 2;
+    }
+  }
+  function worldText(p) {
+    if (!G.world) return void 0;
+    const W_ = Wd(), out = [], boat = bestBoat();
+    const mine = Object.entries(W_.known).filter(([k, e]) => e.by.includes(p.id) && k !== EDEN).length;
+    if (p.voyage) out.push("You are about to sail out with a crew: wait at the boat.");
+    if (mine) out.push(`You have sailed beyond the sea yourself and seen ${mine} lands and waters.`);
+    const named = Object.entries(W_.names).filter(([k]) => W_.known[k]).map(([, n]) => n).slice(0, 4);
+    if (named.length) out.push(`Lands the village knows: ${named.join(", ")}.`);
+    const fnd = Object.entries(W_.found).filter(([k]) => W_.known[k]).flatMap(([k, l]) => l.map((r) => `${RESOURCES[r].label} in ${W_.names[k] || "a far land"}`)).slice(0, 3);
+    if (fnd.length) out.push(`Found beyond the sea: ${fnd.join(", ")}.`);
+    const st = liveSettlements().map((s) => `${s.name} (${s.people.length} people${s.rel < -30 ? ", hostile" : s.free ? ", rules itself" : ""})`);
+    if (st.length) out.push(`Settlements of our people beyond the sea: ${st.join(", ")}.`);
+    if (W_.parties.length) out.push(`${W_.parties.length === 1 ? "A boat is" : W_.parties.length + " boats are"} out at sea now.`);
+    if (!out.length) return boat ? `Eden is an island. With ${BOATS[boat].label === "raft" ? "rafts" : BOATS[boat].label + "s"} the village could cross to other land.` : void 0;
+    return out.join(" ");
+  }
+  function worldStats() {
+    if (!G.world) return { known: 0, land: 0, settlements: 0, colonists: 0, parties: 0, voyages: 0, trades: 0, coins: 0 };
+    const W_ = Wd(), L2 = liveSettlements();
+    return {
+      known: knownCount(),
+      land: Object.keys(W_.known).filter((k) => regionK(k).land).length,
+      settlements: L2.length,
+      colonists: L2.reduce((s, x) => s + x.people.length, 0),
+      parties: W_.parties.length,
+      voyages: W_.voyages,
+      trades: W_.trades,
+      coins: W_.coins,
+      found: Object.values(W_.found).flat().length
+    };
+  }
+  var _t = { forget, tradeWith, mint, newParty, see, foundSettlement, relations };
+
   // src/ai/plan.js
   var NONE = Symbol("none");
   var PARAM = {
@@ -4985,10 +6330,10 @@ The world rules decide whether an action works; you may try anything, including 
     return rulesCache.get(k);
   }
   function homeText(p) {
-    const h = homeOf(p);
-    if (!h) return "no hut: you sleep by a fire if there is one";
-    const n = residents(h).length;
-    const whose = isOwner(p, h) ? "your own hut" : `the hut of ${h.owners.map(personById).filter(Boolean).map((o) => o.name).join(" and ") || "nobody"}`;
+    const h2 = homeOf(p);
+    if (!h2) return "no hut: you sleep by a fire if there is one";
+    const n = residents(h2).length;
+    const whose = isOwner(p, h2) ? "your own hut" : `the hut of ${h2.owners.map(personById).filter(Boolean).map((o) => o.name).join(" and ") || "nobody"}`;
     return `${whose}, ${n} of ${HUT_CAP} places taken`;
   }
   function villageText(p) {
@@ -5086,6 +6431,7 @@ The world rules decide whether an action works; you may try anything, including 
       village: villageText(p),
       feuds: houseFeuds(p),
       faith: faithText(p),
+      beyondTheSea: worldText(p),
       nearPlace: placeNear(p.x, p.y, 8) || void 0,
       nearby: near,
       sees,
@@ -5206,7 +6552,7 @@ OUTPUT JSON only: {"tenets":[{"k":"<id from the list>","text":"..."}],"verdict":
   }
 
   // src/ai/shrine.js
-  function startConvo(pid) {
+  function startConvo(pid, remote) {
     if (!G.shrineBuilt) {
       hooks.toast("The shrine is not finished yet.");
       return;
@@ -5215,6 +6561,18 @@ OUTPUT JSON only: {"tenets":[{"k":"<id from the list>","text":"..."}],"verdict":
       hooks.toast("Stop skipping first.");
       return;
     }
+    if (remote && !personById(pid)) {
+      if (G.convo) {
+        hooks.toast("You can only speak to one person at a time. Let them go first.");
+        return;
+      }
+      const r = remoteSpeaker(remote, pid);
+      if (!r) {
+        hooks.toast("No one by that name lives there any more.");
+        return;
+      }
+      G.pmap.set(r.id, r);
+    }
     const p = personById(pid);
     if (!p) return;
     if (G.convo && G.convo.pid !== pid) {
@@ -5222,7 +6580,7 @@ OUTPUT JSON only: {"tenets":[{"k":"<id from the list>","text":"..."}],"verdict":
       return;
     }
     const asked = G.inbox.filter((m) => m.pid === pid && !m.answered).pop();
-    if (!G.convo) G.convo = { pid, hist: [], busy: false, arrived: false, lastT: G.T, q: asked && asked.kind && asked.kind !== "other" ? { kind: asked.kind, ref: asked.ref, text: asked.text } : null };
+    if (!G.convo) G.convo = { pid, remote: p.remote || 0, hist: [], busy: false, arrived: !!p.remote, lastT: G.T, q: asked && asked.kind && asked.kind !== "other" ? { kind: asked.kind, ref: asked.ref, text: asked.text } : null };
     p.asleep = false;
     p.held = false;
     p.kneel = false;
@@ -5242,7 +6600,10 @@ OUTPUT JSON only: {"tenets":[{"k":"<id from the list>","text":"..."}],"verdict":
     if (!c) return;
     const p = personById(c.pid);
     G.convo = null;
-    if (p) {
+    if (p && c.remote) {
+      remoteDone(p);
+      G.pmap.delete(p.id);
+    } else if (p) {
       p.held = false;
       p.kneel = false;
       if (p.cur && p.cur.a === "attend") p.cur = null;
@@ -5273,8 +6634,8 @@ OUTPUT JSON only: {"tenets":[{"k":"<id from the list>","text":"..."}],"verdict":
     let res = null;
     if (ai.sample && G.set.ai) {
       try {
-        const lines = c.hist.slice(0, -1).slice(-8).map((h) => h.who === "lord" ? `The voice said: "${h.text}"` : `${p.name} said: "${h.text}"`).join("\n");
-        const prompt = `You play ${p.name}, a villager in a living-world simulation, kneeling at the stone shrine they built. A mysterious voice that calls itself "The Lord" now speaks to ${p.name}. ${religionOf(p) ? `${p.name} follows ${the(religionOf(p))}, who believe the voice is the Voice that made the valley; they hear it through that faith.` : `${p.name} knows nothing of gods or religion.`} They interpret the voice as they would given their own personality, mood, needs and memories. They may misunderstand, add their own meaning, doubt, fear, revere, bargain or even disagree. They do not repeat the words perfectly: they say what THEY understood.
+        const lines = c.hist.slice(0, -1).slice(-8).map((h2) => h2.who === "lord" ? `The voice said: "${h2.text}"` : `${p.name} said: "${h2.text}"`).join("\n");
+        const prompt = `You play ${p.name}, a villager in a living-world simulation, ${p.remote ? "kneeling at the altar of their own small settlement far beyond the sea from Eden" : "kneeling at the stone shrine they built"}. A mysterious voice that calls itself "The Lord" now speaks to ${p.name}. ${religionOf(p) ? `${p.name} follows ${the(religionOf(p))}, who believe the voice is the Voice that made the valley; they hear it through that faith.` : `${p.name} knows nothing of gods or religion.`} They interpret the voice as they would given their own personality, mood, needs and memories. They may misunderstand, add their own meaning, doubt, fear, revere, bargain or even disagree. They do not repeat the words perfectly: they say what THEY understood.
 
 PERSON:
 ${JSON.stringify(describe(p))}
@@ -5458,19 +6819,19 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
       noPath.clear();
       noPathWorld = G;
     }
-    const reachable = (o) => {
+    const reachable2 = (o) => {
       const t = noPath.get(o.id);
       return !(t > G.T && t <= G.T + NO_PATH_WAIT) && (!ok || ok(o));
     };
-    for (const o of nearestObj(p, type, reachable, 3)) {
+    for (const o of nearestObj(p, type, reachable2, 3)) {
       if (setPathTo(p, o.x, o.y, adj !== false)) return o;
       noPath.set(o.id, G.T + NO_PATH_WAIT);
     }
     return null;
   }
   function homeOf(p) {
-    const h = objById.get(p.home);
-    return h && h.type === "hut" ? h : null;
+    const h2 = objById.get(p.home);
+    return h2 && h2.type === "hut" ? h2 : null;
   }
   function birth(m) {
     const f = personById(m.preg.father);
@@ -5509,17 +6870,17 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
     emit("birth", kid);
     if (rnd() < 0.012 + (m.health < 50 ? 0.04 : 0) && age(m) > 16) die(m, "childbirth");
   }
-  function die(p, cause) {
+  function die(p, cause, away) {
     if (!p.alive) return;
     p.alive = false;
     G.stats.deaths++;
     const a = age(p);
-    chron(`${p.name} died at ${Math.floor(a)} (${cause}).`, "d1");
+    chron(`${p.name} died at ${Math.floor(a)} (${cause})${away ? " beyond the sea" : ""}.`, "d1");
     G.dead.push({ id: p.id, name: p.name, born: p.born, died: G.T, cause, parents: p.parents, clan: p.clan || 0, gen: p.gen || 0 });
     if (G.dead.length > 400) G.dead.shift();
     emit("death", p, cause);
     const gx = Math.floor(p.x), gy = Math.floor(p.y);
-    if (!occ[gy * W + gx] && G.objs.length < 4e3 && G.dead.length < 200) addObj("grave", gx, gy, { name: p.name, y: Math.floor(a) });
+    if (!away && !occ[gy * W + gx] && G.objs.length < 4e3 && G.dead.length < 200) addObj("grave", gx, gy, { name: p.name, y: Math.floor(a) });
     if (G.convo && G.convo.pid === p.id) endConvo(true);
     for (const q of G.people) {
       if (q === p || !q.alive) continue;
@@ -5831,8 +7192,8 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
     const c = G.people.filter((p) => p.alive && age(p) >= 5 && !p.asleep && !p.held && !p.aiBusy && p.src === "rules" && (p.urgent && T - p.lastThink >= 30 || T - p.lastThink >= cd) && !(p.plan.length && p.plan[0].a === "raise"));
     if (!c.length) return;
     c.sort((x, y) => (y.urgent ? 1e9 : 0) + (T - y.lastThink) - ((x.urgent ? 1e9 : 0) + (T - x.lastThink)));
-    const sig = knowSig(c[0]);
-    const batch = c.filter((p) => knowSig(p) === sig).slice(0, 4);
+    const sig2 = knowSig(c[0]);
+    const batch = c.filter((p) => knowSig(p) === sig2).slice(0, 4);
     ai.busy = true;
     ai.last = now;
     batch.forEach((p) => p.aiBusy = true);
@@ -5958,22 +7319,22 @@ OUTPUT JSON only: {"whisper":"..."}`;
       d.nextT = T + rr(0.5, 1.5) * DAY;
       return;
     }
-    const dist = Math.hypot(t.x - d.x, t.y - d.y);
+    const dist2 = Math.hypot(t.x - d.x, t.y - d.y);
     if (!d.asked) {
       d.asked = true;
       whisperRequest(t);
     }
     if (d.delivered) d.vis = Math.max(0, d.vis - dt * 0.02);
     const near = d.whisper ? 2.4 : 7;
-    if (dist > near) {
-      const L2 = dist || 1;
+    if (dist2 > near) {
+      const L2 = dist2 || 1;
       d.x += (t.x - d.x) / L2 * 0.18 * dt;
       d.y += (t.y - d.y) / L2 * 0.18 * dt;
     } else {
       d.x += Math.sin(T * 0.01) * 0.01 * dt;
       d.y += Math.cos(T * 0.013) * 0.01 * dt;
     }
-    if (d.whisper && dist <= 3) {
+    if (d.whisper && dist2 <= 3) {
       deliverWhisper(t, d.whisper);
       d.whisper = null;
       d.delivered = true;
@@ -6044,8 +7405,34 @@ OUTPUT JSON only: {"whisper":"..."}`;
   var temptWords = (kind) => (TEMPTATIONS[kind] || TEMPTATIONS.doubt).whisper;
 
   // src/sim/trade.js
-  var VALUE = { cooked: 3, meat: 3, fish: 2, berries: 1, fruit: 1, crop: 2, smoked: 4, dried: 3, salted: 4, wood: 1, stone: 1, seeds: 1, herbs: 2, clay: 1, salt: 2, jar: 6, spear: 8 };
-  var KEEP = { wood: 6, stone: 3, seeds: 3, herbs: 3, clay: 3, salt: 2, jar: 1, spear: 1 };
+  var VALUE = {
+    cooked: 3,
+    meat: 3,
+    fish: 2,
+    berries: 1,
+    fruit: 1,
+    crop: 2,
+    smoked: 4,
+    dried: 3,
+    salted: 4,
+    wood: 1,
+    stone: 1,
+    seeds: 1,
+    herbs: 2,
+    clay: 1,
+    salt: 2,
+    jar: 6,
+    spear: 8,
+    copper_ore: 4,
+    tin: 5,
+    iron_ore: 4,
+    gold: 12,
+    obsidian: 3,
+    amber: 6,
+    furs: 4,
+    coin: 1
+  };
+  var KEEP = { coin: 0, wood: 6, stone: 3, seeds: 3, herbs: 3, clay: 3, salt: 2, jar: 1, spear: 1 };
   var spare = (p, k) => Math.max(0, inv(p, k) - (FOOD.includes(k) ? Math.max(0, 6 - (foodCount(p) - inv(p, k))) : KEEP[k] ?? 2));
   function worth(p, k, n) {
     const v = (VALUE[k] || 1) * n;
@@ -6282,8 +7669,8 @@ OUTPUT JSON only: {"whisper":"..."}`;
       const w = barterWish(p);
       if (w) return [{ a: "barter", ...w }];
     }
-    const h = hourOf(T);
-    if (h >= 18 && h < 22 && p.know.includes("language") && storiesOf(p).length && nearFire(p, 6) && nearbyPeople(p, 5).length >= 2 && rnd() < 0.08) return [{ a: "tell" }];
+    const h2 = hourOf(T);
+    if (h2 >= 18 && h2 < 22 && p.know.includes("language") && storiesOf(p).length && nearFire(p, 6) && nearbyPeople(p, 5).length >= 2 && rnd() < 0.08) return [{ a: "tell" }];
     if (!isNight(T) && p.know.includes("art") && rnd() < 5e-5 * (0.5 + (p.traits.curious || 0.5))) return [{ a: "paint" }];
     return null;
   }
@@ -6291,7 +7678,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
   rulePlans.strike = strike;
 
   // src/sim/actions-faith.js
-  var ADULT6 = 16;
+  var ADULT7 = 16;
   var toward = (p, a, x, y, dt) => {
     if (!a.s) {
       a.s = "go";
@@ -6427,7 +7814,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     }
   });
   function faithPlan(p) {
-    const a = age(p), T = G.T, h = hourOf(T), f = G.faith;
+    const a = age(p), T = G.T, h2 = hourOf(T), f = G.faith;
     if (!f || a < 10) return null;
     const r = religionOf(p);
     const m = f.mourning;
@@ -6440,14 +7827,14 @@ OUTPUT JSON only: {"whisper":"..."}`;
       if (rnd() < 0.35 * (1 - heldBy(p, "pink")) * (1.2 - p.faith)) return [{ a: "gather", what: "pink_fruit", n: 1 }];
       remember(p, "I wanted the pink fruit, but I turned away from it.");
     }
-    if (a < ADULT6) return null;
+    if (a < ADULT7) return null;
     if (p.job === "priest" && f.toBless && f.toBless.length) {
       const id = f.toBless.shift();
       if (personById(id)) return [{ a: "bless", to: id }];
     }
     if (!r) return null;
-    if (h >= 5 && h < 9 && p.lastWorship !== Math.floor(T / DAY) && rnd() < heldBy(p, "pray")) return [{ a: "worship" }];
-    if (doyOf(T) % 9 === 8 && h >= 8 && h < 17 && rnd() < heldBy(p, "rest") * 0.7) return [{ a: "rest", d: 90 }];
+    if (h2 >= 5 && h2 < 9 && p.lastWorship !== Math.floor(T / DAY) && rnd() < heldBy(p, "pray")) return [{ a: "worship" }];
+    if (doyOf(T) % 9 === 8 && h2 >= 8 && h2 < 17 && rnd() < heldBy(p, "rest") * 0.7) return [{ a: "rest", d: 90 }];
     if (G.shrineBuilt && T - (p.lastOffer || -1e9) > 9 * DAY && foodCount(p) > 3 && rnd() < heldBy(p, "offer") * 0.1) return [{ a: "offer" }];
     if (foodCount(p) > 6 && rnd() < heldBy(p, "share") * 0.3) {
       const q = nearbyPeople(p, 8).find((z) => z.needs.food < 35 && !foodCount(z));
@@ -6477,17 +7864,17 @@ OUTPUT JSON only: {"whisper":"..."}`;
     if (q.length > 10) q.shift();
   });
   function holyBuildings() {
-    const builders = G.people.some((p) => age(p) >= ADULT6);
+    const builders = G.people.some((p) => age(p) >= ADULT7);
     if (!builders || !G.shrineBuilt) return;
-    const sites = (kind) => (byType.site || []).filter((s) => s.kind === kind).length + (byType[kind] || []).length;
+    const sites2 = (kind) => (byType.site || []).filter((s) => s.kind === kind).length + (byType[kind] || []).length;
     for (const r of (G.faith.religions || []).filter((x) => !x.gone && villageKnows("shelter"))) {
       const s = holySite(r);
       if (!s || s.name === "the shrine") continue;
       if (!(byType.altar || []).some((o) => Math.hypot(o.x - s.x, o.y - s.y) < 6) && !(byType.site || []).some((o) => o.kind === "altar" && Math.hypot(o.x - s.x, o.y - s.y) < 6)) createSite("altar", [], s.x + 1, s.y + 1);
     }
     const sh = (byType.shrine || [])[0];
-    if (villageKnows("megaliths") && !sites("stones") && G.people.length >= 25) createSite("stones", [], sh.x + 6, sh.y - 3);
-    if (villageKnows("temples") && !sites("temple") && G.people.length >= 60) createSite("temple", [], sh.x - 6, sh.y - 3);
+    if (villageKnows("megaliths") && !sites2("stones") && G.people.length >= 25) createSite("stones", [], sh.x + 6, sh.y - 3);
+    if (villageKnows("temples") && !sites2("temple") && G.people.length >= 60) createSite("temple", [], sh.x - 6, sh.y - 3);
   }
   rulePlans.faith = faithPlan;
   rulePlans.typedPrayer = (p) => {
@@ -6552,6 +7939,8 @@ OUTPUT JSON only: {"whisper":"..."}`;
     initSociety();
     initCulture();
     initFaith();
+    initWorld();
+    initRoads();
     chron("Adam and Eva wake in a green valley.", "f1");
     rebuildIndex();
     planVillage();
@@ -6576,6 +7965,8 @@ OUTPUT JSON only: {"whisper":"..."}`;
     if (!G.society) initSociety();
     if (!G.culture) initCulture();
     if (!G.faith) initFaith();
+    restoreWorldState();
+    restoreRoads();
     G.devil.pend = false;
     G.devil.asked = false;
     return G;
@@ -6593,8 +7984,8 @@ OUTPUT JSON only: {"whisper":"..."}`;
     updateAnimals(dt);
     updateDevil(dt);
   }
-  function hourly(h) {
-    const hod = h % 24, T = h * 60;
+  function hourly(h2) {
+    const hod = h2 % 24, T = h2 * 60;
     if (hod === 0 || !G.ds) G.ds = fmtT(T).slice(0, -6);
     const dry = droughtNow();
     const SM = [0.8, 1.2, 1.5, 0.12][seasonIdx(T)] * (dry ? 0.4 : 1), tmp = temperature(T) + tempMod();
@@ -6611,9 +8002,14 @@ OUTPUT JSON only: {"whisper":"..."}`;
     }
     if (hod === 6) {
       dailyFaithSystem();
-      if (Math.floor(h / 24) % 6 === 0) holyBuildings();
+      if (Math.floor(h2 / 24) % 6 === 0) holyBuildings();
     }
     if (hod === 8) dailySociety();
+    if (hod === 9) {
+      dailyWorld();
+      dailyRoads();
+    }
+    updateParties();
     if (hod === 20) teachAtHome();
     updateHealth();
     learnByWatching();
@@ -6849,9 +8245,9 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     cv2.width = W * TS;
     cv2.height = H * TS;
     const c = cv2.getContext("2d");
-    const rrect = (x, y, w, h, r) => {
+    const rrect = (x, y, w, h2, r) => {
       c.beginPath();
-      c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h);
+      c.roundRect ? c.roundRect(x, y, w, h2, r) : c.rect(x, y, w, h2);
     };
     c.fillStyle = "#1d5f9a";
     c.fillRect(0, 0, W * TS, H * TS);
@@ -6864,8 +8260,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (ter[y * W + x] === T_SEA) continue;
-      const h = hash2(x, y);
-      c.fillStyle = `hsl(${98 + h * 10},${52 + h * 8}%,${55 + h * 7}%)`;
+      const h2 = hash2(x, y);
+      c.fillStyle = `hsl(${98 + h2 * 10},${52 + h2 * 8}%,${55 + h2 * 7}%)`;
       c.fillRect(x * TS, y * TS, TS + 1, TS + 1);
     }
     for (let i = 0; i < 500; i++) {
@@ -6928,8 +8324,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (ter[y * W + x] !== T_GRASS) continue;
-      const h = hash2(x * 3, y * 5);
-      if (h < 0.5) {
+      const h2 = hash2(x * 3, y * 5);
+      if (h2 < 0.5) {
         c.strokeStyle = "rgba(40,120,50,.55)";
         c.lineWidth = 1.6;
         const px = x * TS + hash2(x, y + 1) * TS, py = y * TS + hash2(x + 1, y) * TS;
@@ -6942,7 +8338,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         c.lineTo(px + 4, py - 5);
         c.stroke();
       }
-      if (h > 0.93) {
+      if (h2 > 0.93) {
         const px = x * TS + hash2(x, y + 2) * TS, py = y * TS + hash2(x + 2, y) * TS;
         c.fillStyle = ["#fff", "#ffe36b", "#ff9ad0", "#9ad0ff"][Math.floor(hash2(x, y + 9) * 4)];
         for (let k = 0; k < 5; k++) {
@@ -7372,6 +8768,10 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         c.strokeRect(X + 2, Y - 17, 12, 12);
         return;
       }
+      case "boat": {
+        drawBoat(c, X, Y, o.boat, tm, !!o.party);
+        return;
+      }
       case "grave": {
         ell(c, X, Y - 2, 10, 4, "#6b5a3a");
         c.fillStyle = "#b9bfc2";
@@ -7735,6 +9135,59 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     lines.forEach((l, i) => c.fillText(l, bx + 6 / z, by + 4 / z + i * fs * 1.25));
     c.textBaseline = "alphabetic";
   }
+  function drawBoat(c, X, Y, kind, tm, ready2) {
+    const bob = Math.sin(tm * 2 + X) * 1.2;
+    Y += bob;
+    ell(c, X, Y + 2, 20, 5, "rgba(0,0,0,.18)");
+    if (kind === "raft") {
+      c.fillStyle = "#9c6b3c";
+      for (let i = 0; i < 5; i++) c.fillRect(X - 15 + i * 6, Y - 8, 5, 9);
+      c.fillStyle = "#d8b27a";
+      c.fillRect(X - 16, Y - 5, 32, 2);
+    } else if (kind === "canoe") {
+      c.fillStyle = "#7a4e2b";
+      c.beginPath();
+      c.moveTo(X - 20, Y - 8);
+      c.quadraticCurveTo(X, Y + 6, X + 20, Y - 8);
+      c.lineTo(X + 16, Y - 5);
+      c.lineTo(X - 16, Y - 5);
+      c.closePath();
+      c.fill();
+      c.fillStyle = "#3e2a17";
+      c.fillRect(X - 14, Y - 8, 28, 3);
+    } else {
+      const big = kind === "galley", L2 = big ? 30 : 22;
+      c.fillStyle = big ? "#6b3f22" : "#8a5a33";
+      c.beginPath();
+      c.moveTo(X - L2, Y - 10);
+      c.quadraticCurveTo(X, Y + 8, X + L2, Y - 10);
+      c.lineTo(X - L2, Y - 10);
+      c.fill();
+      c.fillStyle = "#4a2e18";
+      c.fillRect(X - 1.5, Y - (big ? 44 : 36), 3, big ? 36 : 28);
+      c.fillStyle = "#f3ead6";
+      c.beginPath();
+      c.moveTo(X + 2, Y - (big ? 42 : 34));
+      c.quadraticCurveTo(X + (big ? 20 : 15), Y - (big ? 28 : 22), X + 2, Y - 12);
+      c.fill();
+      if (big) {
+        c.strokeStyle = "#4a2e18";
+        c.lineWidth = 1.5;
+        for (let i = -3; i <= 3; i++) {
+          c.beginPath();
+          c.moveTo(X + i * 7, Y - 4);
+          c.lineTo(X + i * 7 - 4, Y + 6);
+          c.stroke();
+        }
+      }
+    }
+    if (ready2) {
+      c.fillStyle = "#ffe36b";
+      c.beginPath();
+      c.arc(X, Y - (kind === "raft" ? 14 : kind === "canoe" ? 14 : 48), 2.5, 0, 7);
+      c.fill();
+    }
+  }
 
   // src/render/scene.js
   var mr = Math.random;
@@ -7799,19 +9252,20 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       }
       cx.globalAlpha = 1;
     }
+    if (roadInfo.trails || roadInfo.roads) cx.drawImage(roadCanvas(), 0, 0);
     cx.strokeStyle = "rgba(255,255,255,.35)";
     cx.lineWidth = 1.5;
     const tx0 = Math.max(0, Math.floor(vx0 / TS)), tx1 = Math.min(W - 1, Math.floor(vx1 / TS)), ty0 = Math.max(0, Math.floor(vy0 / TS)), ty1 = Math.min(H - 1, Math.floor(vy1 / TS));
     for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) {
       const tt = ter[y * W + x];
       if (tt !== T_WATER && tt !== T_SEA) continue;
-      const h = hash2(x, y);
-      if (h > (tt === T_SEA ? 0.25 : 0.45) || tt === T_SEA && seaDist[y * W + x] > 12) continue;
-      if (RS.SEAI === 3 && tt === T_WATER && h > 0.1) continue;
-      const ph = tm * 0.8 + h * 20, ox = Math.sin(ph) * 5;
+      const h2 = hash2(x, y);
+      if (h2 > (tt === T_SEA ? 0.25 : 0.45) || tt === T_SEA && seaDist[y * W + x] > 12) continue;
+      if (RS.SEAI === 3 && tt === T_WATER && h2 > 0.1) continue;
+      const ph = tm * 0.8 + h2 * 20, ox = Math.sin(ph) * 5;
       cx.beginPath();
-      cx.moveTo(x * TS + 6 + ox, y * TS + 10 + h * 12);
-      cx.quadraticCurveTo(x * TS + 14 + ox, y * TS + 6 + h * 12, x * TS + 22 + ox, y * TS + 10 + h * 12);
+      cx.moveTo(x * TS + 6 + ox, y * TS + 10 + h2 * 12);
+      cx.quadraticCurveTo(x * TS + 14 + ox, y * TS + 6 + h2 * 12, x * TS + 22 + ox, y * TS + 10 + h2 * 12);
       cx.stroke();
     }
     const dr = [];
@@ -7889,6 +9343,19 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     }
     cx.restore();
     weather(cx, tm, sideW);
+    if (G.world) for (const a of G.world.anims) {
+      const f = (G.T - a.t) / 360;
+      if (f < 0 || f > 1) continue;
+      const sh = byType.shrine && byType.shrine[0] || { x: 40, y: 40 };
+      let dx = a.x - sh.x, dy = a.y - sh.y;
+      const L2 = Math.hypot(dx, dy) || 1;
+      dx /= L2;
+      dy /= L2;
+      const d = (a.dir < 0 ? f : 1 - f) * 7;
+      cx.globalAlpha = Math.min(1, (1 - (a.dir < 0 ? f : 1 - f)) * 1.6);
+      drawBoat(cx, (a.x + 0.5 + dx * d) * TS, (a.y + 0.9 + dy * d) * TS, a.boat, tm, false);
+      cx.globalAlpha = 1;
+    }
     const na = G.set.night ? nightAmt(G.T) : 0;
     if (na > 0.02) {
       const nc = nightCanvas(CW, CH);
@@ -7951,13 +9418,49 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     }
   }
   var _nc = null;
-  function nightCanvas(w, h) {
-    if (!_nc || _nc.width !== w || _nc.height !== h) {
+  function nightCanvas(w, h2) {
+    if (!_nc || _nc.width !== w || _nc.height !== h2) {
       _nc = document.createElement("canvas");
       _nc.width = w;
-      _nc.height = h;
+      _nc.height = h2;
     }
     return _nc;
+  }
+  var _rc = null;
+  var _rv = -1;
+  function roadCanvas() {
+    if (!_rc) {
+      _rc = document.createElement("canvas");
+      _rc.width = W * TS;
+      _rc.height = H * TS;
+    }
+    if (_rv === roadInfo.ver) return _rc;
+    _rv = roadInfo.ver;
+    const c = _rc.getContext("2d");
+    c.clearRect(0, 0, _rc.width, _rc.height);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const l = roadLvl[y * W + x];
+      if (!l) continue;
+      const h2 = hash2(x, y);
+      if (l === 1) {
+        c.fillStyle = `rgba(150,118,72,${0.32 + h2 * 0.1})`;
+        c.beginPath();
+        c.roundRect(x * TS + 3, y * TS + 3, TS - 6, TS - 6, 9);
+        c.fill();
+      } else {
+        c.fillStyle = "#b8ab92";
+        c.beginPath();
+        c.roundRect(x * TS + 1, y * TS + 1, TS - 2, TS - 2, 4);
+        c.fill();
+        c.fillStyle = "rgba(120,108,90,.6)";
+        for (let k = 0; k < 5; k++) {
+          c.beginPath();
+          c.ellipse(x * TS + 5 + hash2(x + k, y) * 22, y * TS + 5 + hash2(x, y + k) * 22, 4, 3, 0, 0, 7);
+          c.fill();
+        }
+      }
+    }
+    return _rc;
   }
 
   // src/ui/dom.js
@@ -8006,31 +9509,31 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     const chief = personById(s.chief);
     const stage = ["A band led by its elders", "A village with a chief", "A village ruled by the chief and the council of the houses"][s.stage];
     const L2 = leaders();
-    let h = `<div class="ev"><b>${esc(cu.village || "The village")}</b> \xB7 ${stage}${chief ? ` \xB7 chief ${pl(chief)} since year ${yearOf(s.since)}` : ""}</div>`;
-    h += `<div class="mem">${s.stage === 2 ? "Council" : s.stage === 1 ? "Chief and elders" : "Elders"}: ${L2.map((p) => pl(p) + (p.clan ? " " + dot(G.clans[p.clan].color) : "")).join(", ") || "\u2014"}</div>`;
-    if (s.project) h += `<div class="ev f1">They ask everyone to put first: <b>${esc(PROJECTS[s.project.k].label)}</b> <span class="note">since ${fmtT(s.project.t).slice(0, -6)}${s.project.by === "council AI" ? " \xB7 decided by their own minds" : ""}</span>${s.project.why ? `<br><i>${esc(s.project.why)}</i>` : ""}</div>`;
-    if (s.speech) h += `<div class="mem">\u201C${esc(s.speech)}\u201D</div>`;
+    let h2 = `<div class="ev"><b>${esc(cu.village || "The village")}</b> \xB7 ${stage}${chief ? ` \xB7 chief ${pl(chief)} since year ${yearOf(s.since)}` : ""}</div>`;
+    h2 += `<div class="mem">${s.stage === 2 ? "Council" : s.stage === 1 ? "Chief and elders" : "Elders"}: ${L2.map((p) => pl(p) + (p.clan ? " " + dot(G.clans[p.clan].color) : "")).join(", ") || "\u2014"}</div>`;
+    if (s.project) h2 += `<div class="ev f1">They ask everyone to put first: <b>${esc(PROJECTS[s.project.k].label)}</b> <span class="note">since ${fmtT(s.project.t).slice(0, -6)}${s.project.by === "council AI" ? " \xB7 decided by their own minds" : ""}</span>${s.project.why ? `<br><i>${esc(s.project.why)}</i>` : ""}</div>`;
+    if (s.speech) h2 += `<div class="mem">\u201C${esc(s.speech)}\u201D</div>`;
     const past = s.chiefs.slice(0, -1).reverse().slice(0, 5);
-    if (past.length) h += `<div class="note">Earlier chiefs: ${past.map((c) => `${esc(c.name)} (${yearOf(c.t)}\u2013${c.end ? yearOf(c.end) : "?"})`).join(", ")}</div>`;
+    if (past.length) h2 += `<div class="note">Earlier chiefs: ${past.map((c) => `${esc(c.name)} (${yearOf(c.t)}\u2013${c.end ? yearOf(c.end) : "?"})`).join(", ")}</div>`;
     const norms = Object.entries(s.norms);
-    h += `<div class="sec">Customs and laws</div>` + (norms.length ? norms.map(([k, n]) => `<div class="ev"><b>${esc(NORMS[k].text)}</b><br><span class="note">${n.written ? "written law since year " + yearOf(n.written) : "custom since year " + yearOf(n.t)} \xB7 held ${n.w > 0.7 ? "strongly" : n.w > 0.4 ? "fairly" : "weakly"} (${Math.round(n.w * 100)}%)${n.src !== "custom" ? " \xB7 set by the " + n.src : ""}</span></div>`).join("") : '<p class="note">No customs yet: they come from the first wrongs and hard times.</p>');
+    h2 += `<div class="sec">Customs and laws</div>` + (norms.length ? norms.map(([k, n]) => `<div class="ev"><b>${esc(NORMS[k].text)}</b><br><span class="note">${n.written ? "written law since year " + yearOf(n.written) : "custom since year " + yearOf(n.t)} \xB7 held ${n.w > 0.7 ? "strongly" : n.w > 0.4 ? "fairly" : "weakly"} (${Math.round(n.w * 100)}%)${n.src !== "custom" ? " \xB7 set by the " + n.src : ""}</span></div>`).join("") : '<p class="note">No customs yet: they come from the first wrongs and hard times.</p>');
     const cases = s.cases.slice(-8).reverse();
-    if (cases.length) h += `<div class="sec">Cases</div>` + cases.map((c) => `<div class="ev ${c.verdict === "exile" ? "d1" : ""}"><time>${fmtT(c.t)}</time>${esc(c.an)}: ${esc(c.kind)}${c.item ? ` (${c.n || 1} ${esc(c.item)})` : ""}${c.bn ? " against " + esc(c.bn) : ""}${c.about ? ` \u2013 \u201C${esc(c.about)}\u201D` : ""} \xB7 ${c.proven ? "seen" : "unseen"}<br>${c.open ? '<span class="note">waiting for judgement</span>' : `<b>${esc(PUNISH[c.verdict].label)}</b> by the ${esc(c.by || "")}${c.why ? ` \u2013 <i>${esc(c.why)}</i>` : ""}`}</div>`).join("");
-    if (s.hidden) h += `<div class="note">${s.hidden} thefts nobody saw.</div>`;
+    if (cases.length) h2 += `<div class="sec">Cases</div>` + cases.map((c) => `<div class="ev ${c.verdict === "exile" ? "d1" : ""}"><time>${fmtT(c.t)}</time>${esc(c.an)}: ${esc(c.kind)}${c.item ? ` (${c.n || 1} ${esc(c.item)})` : ""}${c.bn ? " against " + esc(c.bn) : ""}${c.about ? ` \u2013 \u201C${esc(c.about)}\u201D` : ""} \xB7 ${c.proven ? "seen" : "unseen"}<br>${c.open ? '<span class="note">waiting for judgement</span>' : `<b>${esc(PUNISH[c.verdict].label)}</b> by the ${esc(c.by || "")}${c.why ? ` \u2013 <i>${esc(c.why)}</i>` : ""}`}</div>`).join("");
+    if (s.hidden) h2 += `<div class="note">${s.hidden} thefts nobody saw.</div>`;
     const cl = clanList();
-    h += `<div class="sec">Houses</div>` + (cl.length ? cl.map((c) => {
+    h2 += `<div class="sec">Houses</div>` + (cl.length ? cl.map((c) => {
       const bad = cl.filter((o) => o.id !== c.id && clanRel(c.id, o.id) <= -30).map((o) => esc(o.name));
       const good = cl.filter((o) => o.id !== c.id && clanRel(c.id, o.id) >= 30).map((o) => esc(o.name));
       return `<div class="ev">${dot(c.color)} <b>${esc(c.name)}</b> \xB7 ${c.n} living \xB7 head ${c.head ? pl(c.head) : "\u2014"} <span class="note">founded year ${yearOf(c.founded)}${c.parent ? ", branch of the " + esc(clanName(c.parent)) : ""}</span>${bad.length ? `<br><span style="color:var(--red)">Feuding with ${bad.join(", ")}</span>` : ""}${good.length ? `<br><span class="note">Close to ${good.join(", ")}</span>` : ""}</div>`;
     }).join("") : '<p class="note">The children of Adam and Eva found houses when they come of age.</p>');
-    if (cu.festivals.length) h += `<div class="sec">Festivals</div>` + cu.festivals.map((f) => `<div class="ev b1"><b>${esc(f.name)}</b> \xB7 ${SEASONS[f.season]} day ${f.day + 1} \xB7 ${esc(FESTIVALS[f.kind].why)} <span class="note">held ${f.held} times</span></div>`).join("");
+    if (cu.festivals.length) h2 += `<div class="sec">Festivals</div>` + cu.festivals.map((f) => `<div class="ev b1"><b>${esc(f.name)}</b> \xB7 ${SEASONS[f.season]} day ${f.day + 1} \xB7 ${esc(FESTIVALS[f.kind].why)} <span class="note">held ${f.held} times</span></div>`).join("");
     const sts = cu.stories.slice().reverse();
-    if (sts.length) h += `<div class="sec">Stories</div>` + sts.slice(0, 12).map((st) => `<div class="ev ${st.lost ? "" : "pk"}"${st.lost ? ' style="opacity:.5"' : ""}><b>${esc(storyTitle(st))}</b> <span class="note">year ${yearOf(st.t)} \xB7 told ${st.told} times${st.changed ? `, changed ${st.changed}` : ""}${st.written ? " \xB7 written down" : ""}${st.lost ? " \xB7 forgotten" : ""}</span><br>${esc(storyText(st))}${st.changed ? `<br><span class="note">At first: ${esc(storyText(st, true))}</span>` : ""}</div>`).join("");
+    if (sts.length) h2 += `<div class="sec">Stories</div>` + sts.slice(0, 12).map((st) => `<div class="ev ${st.lost ? "" : "pk"}"${st.lost ? ' style="opacity:.5"' : ""}><b>${esc(storyTitle(st))}</b> <span class="note">year ${yearOf(st.t)} \xB7 told ${st.told} times${st.changed ? `, changed ${st.changed}` : ""}${st.written ? " \xB7 written down" : ""}${st.lost ? " \xB7 forgotten" : ""}</span><br>${esc(storyText(st))}${st.changed ? `<br><span class="note">At first: ${esc(storyText(st, true))}</span>` : ""}</div>`).join("");
     const places = cu.places.filter((p) => p.name);
-    if (places.length) h += `<div class="sec">Places</div><div>${places.map((p) => `<span class="tag" title="named by ${esc(p.by)} in year ${yearOf(p.t)}">${esc(placeName(p))}</span>`).join("")}</div>`;
-    if (cu.art.length) h += `<div class="sec">Paintings</div>` + cu.art.slice(-5).reverse().map((a) => `<div class="mem">${esc(a.by)}: ${esc(a.text)} <span class="note">year ${yearOf(a.t)}</span></div>`).join("");
-    if (G.trades) h += `<div class="note" style="margin-top:8px">${G.trades} trades so far.</div>`;
-    return h;
+    if (places.length) h2 += `<div class="sec">Places</div><div>${places.map((p) => `<span class="tag" title="named by ${esc(p.by)} in year ${yearOf(p.t)}">${esc(placeName(p))}</span>`).join("")}</div>`;
+    if (cu.art.length) h2 += `<div class="sec">Paintings</div>` + cu.art.slice(-5).reverse().map((a) => `<div class="mem">${esc(a.by)}: ${esc(a.text)} <span class="note">year ${yearOf(a.t)}</span></div>`).join("");
+    if (G.trades) h2 += `<div class="note" style="margin-top:8px">${G.trades} trades so far.</div>`;
+    return h2;
   }
 
   // src/ui/faith-panel.js
@@ -8055,29 +9558,205 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   function religionHtml(r) {
     const fs = followers(r.id), hp = personById(r.high), site = holySite(r), parent = r.parent && religionById(r.parent);
     const prophets = fs.filter((q) => q.prophet);
-    let h = `<div class="ev pk"${r.gone ? ' style="opacity:.5"' : ""}>${dot2(r.color)} <b>${esc(r.name)}</b>${r.false ? ' <span style="color:var(--red)">false prophet</span>' : ""} \xB7 ${fs.length} follower${fs.length === 1 ? "" : "s"}${r.gone ? ` \xB7 <span class="note">gone since year ${yearOf(r.gone)}</span>` : ""}<br>
+    let h2 = `<div class="ev pk"${r.gone ? ' style="opacity:.5"' : ""}>${dot2(r.color)} <b>${esc(r.name)}</b>${r.false ? ' <span style="color:var(--red)">false prophet</span>' : ""} \xB7 ${fs.length} follower${fs.length === 1 ? "" : "s"}${r.gone ? ` \xB7 <span class="note">gone since year ${yearOf(r.gone)}</span>` : ""}<br>
     <span class="note">founded by ${pl2(r.founder, r.founderName)} in year ${yearOf(r.founded)}${parent ? `, broke from ${esc(the(parent))}` : ""}${hp ? ` \xB7 high priest ${pl2(hp.id)}` : ""}${site ? ` \xB7 holy place: ${esc(site.name)}` : ""}${r.text ? ` \xB7 holy text since year ${yearOf(r.text)}` : ""}</span>`;
-    if (prophets.length) h += `<br><span class="note">Prophets: ${prophets.map((q) => pl2(q.id)).join(", ")}</span>`;
-    h += r.tenets.map((t) => `<div class="mem" style="margin:3px 0 0 10px">\u201C${esc(t.text)}\u201D${t.false ? ' <span style="color:var(--red)">(not from you)</span>' : ""}${t.drift ? `<br><span class="note">As first heard: \u201C${esc(t.base)}\u201D</span>` : ""}${t.by ? ` <span class="note">\xB7 from ${esc(t.by)}</span>` : ""}</div>`).join("");
-    return h + "</div>";
+    if (prophets.length) h2 += `<br><span class="note">Prophets: ${prophets.map((q) => pl2(q.id)).join(", ")}</span>`;
+    h2 += r.tenets.map((t) => `<div class="mem" style="margin:3px 0 0 10px">\u201C${esc(t.text)}\u201D${t.false ? ' <span style="color:var(--red)">(not from you)</span>' : ""}${t.drift ? `<br><span class="note">As first heard: \u201C${esc(t.base)}\u201D</span>` : ""}${t.by ? ` <span class="note">\xB7 from ${esc(t.by)}</span>` : ""}</div>`).join("");
+    return h2 + "</div>";
   }
   function renderFaith() {
     const f = G.faith;
     if (!f) return '<p class="note">Nothing yet.</p>';
-    let h = "";
+    let h2 = "";
     const rs = f.religions.slice().sort((a, b) => !!a.gone - !!b.gone || followers(b.id).length - followers(a.id).length);
     const none = G.people.filter((p) => !p.religion).length;
-    h += `<div class="sec">Faiths</div>` + (rs.length ? rs.map(religionHtml).join("") + `<div class="note">${none} follow no faith.</div>` : `<p class="note">${G.contacted ? "No faith yet: it forms when enough people have heard you and tell it on." : "No faith yet. Speak to someone at the shrine."}</p>`);
-    if (f.pending.length) h += `<div class="note">Teachings waiting for a faith: ${f.pending.map((t) => `\u201C${esc(t.text)}\u201D`).join(" ")}</div>`;
+    h2 += `<div class="sec">Faiths</div>` + (rs.length ? rs.map(religionHtml).join("") + `<div class="note">${none} follow no faith.</div>` : `<p class="note">${G.contacted ? "No faith yet: it forms when enough people have heard you and tell it on." : "No faith yet. Speak to someone at the shrine."}</p>`);
+    if (f.pending.length) h2 += `<div class="note">Teachings waiting for a faith: ${f.pending.map((t) => `\u201C${esc(t.text)}\u201D`).join(" ")}</div>`;
     const cm = Object.entries((G.society || {}).norms || {}).filter(([, n]) => n.src === "voice" || n.voice);
-    if (cm.length) h += `<div class="sec">Commandments</div>` + cm.map(([k, n]) => `<div class="ev"><b>${esc(NORMS[k].text)}</b><br><span class="note">held ${n.w > 0.7 ? "strongly" : n.w > 0.4 ? "fairly" : "weakly"} (${Math.round(n.w * 100)}%)${n.written ? " \xB7 written law" : ""}${n.src !== "voice" ? " \xB7 also an old custom" : ""}</span></div>`).join("");
+    if (cm.length) h2 += `<div class="sec">Commandments</div>` + cm.map(([k, n]) => `<div class="ev"><b>${esc(NORMS[k].text)}</b><br><span class="note">held ${n.w > 0.7 ? "strongly" : n.w > 0.4 ? "fairly" : "weakly"} (${Math.round(n.w * 100)}%)${n.written ? " \xB7 written law" : ""}${n.src !== "voice" ? " \xB7 also an old custom" : ""}</span></div>`).join("");
     const sg = f.signs.slice(-8).reverse();
-    if (sg.length) h += `<div class="sec">Signs</div>` + sg.map((s) => `<div class="ev ${s.how === "doubt" ? "d1" : s.how === "punishment" ? "" : "b1"}"><time>${fmtT(s.t)}</time>${esc(SIGNS[s.what] || s.what)}: ${s.how === "punishment" ? "a punishment from you" : s.how === "blessing" ? "a blessing from you" : "a reason to doubt you"}${s.n > 1 ? ` <span class="note">(${s.n} people)</span>` : ""}</div>`).join("");
+    if (sg.length) h2 += `<div class="sec">Signs</div>` + sg.map((s) => `<div class="ev ${s.how === "doubt" ? "d1" : s.how === "punishment" ? "" : "b1"}"><time>${fmtT(s.t)}</time>${esc(SIGNS[s.what] || s.what)}: ${s.how === "punishment" ? "a punishment from you" : s.how === "blessing" ? "a blessing from you" : "a reason to doubt you"}${s.n > 1 ? ` <span class="note">(${s.n} people)</span>` : ""}</div>`).join("");
     const holy = ["altar", "stones", "temple"].map((k) => [k, (byType[k] || []).length]).filter(([, n]) => n);
-    h += `<div class="sec">Practice</div><div class="mem">Offerings: ${f.offerings || 0} \xB7 pilgrimages: ${f.pilgrims || 0}${holy.length ? " \xB7 " + holy.map(([k, n]) => `${n} ${k === "stones" ? "stone ring" : k}${n > 1 ? "s" : ""}`).join(", ") : ""}</div>`;
+    h2 += `<div class="sec">Practice</div><div class="mem">Offerings: ${f.offerings || 0} \xB7 pilgrimages: ${f.pilgrims || 0}${holy.length ? " \xB7 " + holy.map(([k, n]) => `${n} ${k === "stones" ? "stone ring" : k}${n > 1 ? "s" : ""}`).join(", ") : ""}</div>`;
     const ws = f.words.slice(-10).reverse();
-    if (ws.length) h += `<div class="sec">Your words, as they were understood</div>` + ws.map((w) => `<div class="ev"><time>${fmtT(w.t)}</time>${QUESTIONS[w.kind] ? QUESTIONS[w.kind].icon + " " : ""}To ${pl2(w.pid, w.name)}: \u201C${esc(w.said)}\u201D${w.understood ? `<br><span class="note">Understood: ${esc(w.understood)}</span>` : ""}</div>`).join("");
-    return h;
+    if (ws.length) h2 += `<div class="sec">Your words, as they were understood</div>` + ws.map((w) => `<div class="ev"><time>${fmtT(w.t)}</time>${QUESTIONS[w.kind] ? QUESTIONS[w.kind].icon + " " : ""}To ${pl2(w.pid, w.name)}: \u201C${esc(w.said)}\u201D${w.understood ? `<br><span class="note">Understood: ${esc(w.understood)}</span>` : ""}</div>`).join("");
+    return h2;
+  }
+
+  // src/render/worldmap.js
+  var RES_ICON = { copper_ore: "\u2B22", tin: "\u25C6", iron_ore: "\u25A0", gold: "\u2605", obsidian: "\u25B2", amber: "\u25CF" };
+  var RES_COLOR = { copper_ore: "#e07a3a", tin: "#c9d3dc", iron_ore: "#7b4b3a", gold: "#ffd23f", obsidian: "#222", amber: "#ffb347" };
+  function mapView() {
+    let r = 4;
+    for (const k of Object.keys(G.world.known)) {
+      const [x, y] = unkey(k);
+      r = Math.max(r, Math.abs(x) + 2, Math.abs(y) + 2);
+    }
+    return Math.min(r, 40);
+  }
+  function drawWorldMap(cv2, opts = {}) {
+    const c = cv2.getContext("2d"), Wd2 = G.world, r = mapView(), n = 2 * r + 1;
+    const size = Math.min(cv2.width, cv2.height), cs = size / n, ox = (cv2.width - size) / 2, oy = (cv2.height - size) / 2;
+    const px = (x) => ox + (x + r + 0.5) * cs, py = (y) => oy + (y + r + 0.5) * cs;
+    c.fillStyle = "#0d1b2a";
+    c.fillRect(0, 0, cv2.width, cv2.height);
+    for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+      const k = key(x, y), e = Wd2.known[k];
+      const X = ox + (x + r) * cs, Y = oy + (y + r) * cs;
+      if (!e) {
+        c.fillStyle = x + y & 1 ? "#16263a" : "#14233a";
+        c.fillRect(X, Y, cs + 0.5, cs + 0.5);
+        continue;
+      }
+      const reg = regionK(k), b = x === 0 && y === 0 ? { color: "#6cc46a" } : BIOMES[reg.biome];
+      c.globalAlpha = Wd2.charted[k] || e.home ? 1 : 0.62;
+      c.fillStyle = b.color;
+      c.fillRect(X, Y, cs + 0.5, cs + 0.5);
+      c.globalAlpha = 1;
+    }
+    c.lineCap = "round";
+    for (const [rk, rt] of Object.entries(Wd2.routes)) {
+      if (!rt.level) continue;
+      const [a, b] = rk.split(">").map(unkey);
+      c.strokeStyle = rt.level >= 2 ? "rgba(255,236,170,.9)" : "rgba(255,255,255,.45)";
+      c.lineWidth = Math.max(1, cs * (rt.level >= 2 ? 0.18 : 0.1));
+      c.setLineDash(rt.level >= 2 ? [] : [cs * 0.25, cs * 0.2]);
+      c.beginPath();
+      c.moveTo(px(a[0]), py(a[1]));
+      c.lineTo(px(b[0]), py(b[1]));
+      c.stroke();
+    }
+    c.setLineDash([]);
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    for (const [k, l] of Object.entries(Wd2.found)) {
+      if (!Wd2.known[k]) continue;
+      const [x, y] = unkey(k);
+      l.forEach((res, i) => {
+        c.fillStyle = RES_COLOR[res];
+        c.font = `${Math.max(8, cs * 0.55)}px sans-serif`;
+        c.fillText(RES_ICON[res] || "\u2022", px(x) + (i - (l.length - 1) / 2) * cs * 0.45, py(y));
+      });
+    }
+    const label = (t, x, y) => {
+      if (!opts.labels) return;
+      c.font = `${Math.max(10, cs * 0.5)}px sans-serif`;
+      c.lineWidth = 3;
+      c.strokeStyle = "rgba(0,0,0,.7)";
+      c.strokeText(t, x, y);
+      c.fillStyle = "#fff";
+      c.fillText(t, x, y);
+    };
+    c.fillStyle = "#fff";
+    c.beginPath();
+    c.arc(px(0), py(0), Math.max(3, cs * 0.32), 0, 7);
+    c.fill();
+    c.fillStyle = "#e94f8a";
+    c.beginPath();
+    c.arc(px(0), py(0), Math.max(2, cs * 0.2), 0, 7);
+    c.fill();
+    label("Eden", px(0), py(0) - cs * 0.75);
+    for (const s of liveSettlements()) {
+      const [x, y] = unkey(s.k), R2 = Math.max(3, cs * (0.22 + Math.min(0.2, s.people.length / 200)));
+      c.fillStyle = s.rel < -30 ? "#e74c3c" : s.free ? "#f5b041" : "#fff";
+      c.beginPath();
+      c.arc(px(x), py(y), R2, 0, 7);
+      c.fill();
+      c.strokeStyle = "#000";
+      c.lineWidth = 1;
+      c.stroke();
+      label(`${s.name} (${s.people.length})`, px(x), py(y) - cs * 0.75);
+    }
+    for (const pt of Wd2.parties) {
+      if (!pt.pos) continue;
+      const [x, y] = unkey(pt.pos);
+      c.font = `${Math.max(10, cs * 0.7)}px sans-serif`;
+      c.fillText("\u26F5", px(x), py(y));
+    }
+    if (opts.labels) for (const [k, nm] of Object.entries(Wd2.names)) {
+      if (!Wd2.known[k] || liveSettlements().some((s) => s.k === k)) continue;
+      const [x, y] = unkey(k);
+      c.globalAlpha = 0.85;
+      label(nm, px(x), py(y) + cs * 0.8);
+      c.globalAlpha = 1;
+    }
+    return { r, cs };
+  }
+  var RES_LEGEND = () => Object.entries(RESOURCES).map(([k, d]) => `<span style="color:${RES_COLOR[k]}">${RES_ICON[k]}</span> ${d.label}`).join(" \xB7 ");
+
+  // src/ui/world-panel.js
+  var relWord = (r) => r < -40 ? '<span style="color:var(--red)">hostile</span>' : r < -10 ? "cold" : r < 30 ? "wary" : r < 60 ? "friendly" : "close";
+  var sig = () => {
+    const w = G.world;
+    return `${Object.keys(w.known).length}|${Object.keys(w.found).length}|${w.parties.map((p) => p.pos).join()}|${liveSettlements().map((s) => s.people.length).join()}|${Object.keys(w.routes).length}`;
+  };
+  function renderWorld() {
+    if (!G.world) return '<p class="note">Nothing yet.</p>';
+    const W2 = G.world, st = worldStats(), boat = bestBoat(), boats = byType.boat || [];
+    let h2 = `<canvas id="wmini" width="560" height="560" style="width:100%;aspect-ratio:1;border-radius:8px;cursor:zoom-in" title="Open the world map (M)"></canvas>
+    <div class="note" style="margin-top:3px">${RES_LEGEND()}</div>`;
+    h2 += `<div class="sec">Beyond the sea</div><div class="mem">`;
+    h2 += boat ? `The village can build ${BOATS[boat].label === "raft" ? "rafts" : BOATS[boat].label + "s"} (up to ${BOATS[boat].crew} people, ${BOATS[boat].deep ? "across open sea" : "along shallow water only"}).` : "Eden is an island and no one knows how to cross the sea yet. A raft needs cordage and fishing.";
+    h2 += `<br>Boats at the shore: ${boats.length ? boats.map((b) => BOATS[b.boat].label).join(", ") : "none"}${(byType.site || []).some((s) => s.kind === "boat") ? " \xB7 one being built" : ""}`;
+    h2 += `<br>Known: ${st.known} regions (${st.land} of them land)${Object.keys(W2.charted).length ? ` \xB7 ${Object.keys(W2.charted).length} drawn on maps` : " \xB7 not on any map: what the explorers saw dies with them"}`;
+    h2 += `<br>Voyages home: ${st.voyages} \xB7 trade voyages: ${st.trades}${st.coins ? ` \xB7 coins struck: ${st.coins}` : ""}`;
+    h2 += `<br>Trails on the island: ${roadInfo.trails} tiles${roadInfo.roads ? ` \xB7 paved road: ${roadInfo.roads} tiles` : ""}</div>`;
+    if (W2.parties.length) h2 += `<div class="sec">At sea</div>` + W2.parties.map((pt) => {
+      const crew = pt.state === "gather" ? pt.wait.length : pt.crew.length;
+      const where = pt.state === "gather" ? "gathering at the boat" : pt.state === "stay" ? `ashore at ${esc(W2.names[pt.target] || "a far land")}` : pt.leg === "home" ? "sailing home" : `on the way${pt.toName ? " to " + esc(pt.toName) : W2.names[pt.target] ? " to " + esc(W2.names[pt.target]) : " to unknown land"}`;
+      return `<div class="ev">\u26F5 <b>${PARTY_KINDS[pt.kind].label}</b> \xB7 ${crew} aboard a ${esc(BOATS[pt.boat].label)} \xB7 ${where}${pt.departed ? ` \xB7 ${Math.round((G.T - pt.departed) / DAY)} days out` : ""}${pt.dead.length ? `<br><span class="note">lost: ${esc(pt.dead.join(", "))}</span>` : ""}</div>`;
+    }).join("");
+    const L2 = liveSettlements(), gone = W2.settlements.filter((s) => s.gone);
+    if (L2.length || gone.length) h2 += `<div class="sec">Settlements</div>` + L2.map((s) => {
+      const reg = regionK(s.k), r = s.religion && religionById(s.religion);
+      const kids = s.people.filter((x) => (G.T - x.born) / (36 * DAY) < 16).length;
+      return `<div class="ev"><b>${esc(s.name)}</b> \xB7 ${s.people.length} people (${kids} children) \xB7 ${esc(BIOMES[reg.biome].label)}<br>
+      <span class="note">founded year ${yearOf(s.founded)} by ${esc(s.founderName)} \xB7 with Eden: ${relWord(s.rel)}${s.free ? " \xB7 rules itself" : ""}${r ? ` \xB7 ${esc(the(r))}` : ""}${s.altar ? " \xB7 has an altar" : ""} \xB7 food ${Math.round(s.food)}</span>
+      ${s.events.length ? `<br><span class="note">Lately: ${esc(s.events.slice(-3).join("; "))}</span>` : ""}</div>`;
+    }).join("") + (gone.length ? `<div class="note">Abandoned: ${gone.map((s) => `${esc(s.name)} (year ${yearOf(s.founded)}\u2013${yearOf(s.gone)})`).join(", ")}</div>` : "");
+    const found2 = Object.entries(W2.found).filter(([k]) => W2.known[k]);
+    if (found2.length) h2 += `<div class="sec">Found</div>` + found2.map(([k, l]) => `<div class="ev">${l.map((r) => esc(RESOURCES[r].label)).join(", ")} in <b>${esc(W2.names[k] || "a far land")}</b> <span class="note">(${esc(BIOMES[regionK(k).biome].label)})</span></div>`).join("");
+    return h2;
+  }
+  var miniSig = "";
+  function drawMini(force) {
+    const cv2 = document.getElementById("wmini");
+    if (!cv2 || !G.world) return;
+    const s = sig();
+    if (!force && s === miniSig && cv2.dataset.drawn) return;
+    miniSig = s;
+    cv2.dataset.drawn = 1;
+    drawWorldMap(cv2, { labels: false });
+  }
+  function openMap() {
+    const el = document.getElementById("worldmap");
+    if (!el || !G.world) return;
+    el.classList.add("show");
+    ui.map = true;
+    drawBig();
+  }
+  function closeMap() {
+    const el = document.getElementById("worldmap");
+    if (el) el.classList.remove("show");
+    ui.map = false;
+  }
+  var toggleMap = () => ui.map ? closeMap() : openMap();
+  var bigSig = "";
+  function drawBig(force) {
+    if (!ui.map) return;
+    const cv2 = document.getElementById("wmCanvas");
+    if (!cv2) return;
+    const s = sig() + innerWidth + "x" + innerHeight;
+    if (!force && s === bigSig) return;
+    bigSig = s;
+    const side = Math.min(innerWidth - 40, innerHeight - 110);
+    cv2.width = cv2.height = Math.max(200, side) * (devicePixelRatio || 1);
+    cv2.style.width = cv2.style.height = Math.max(200, side) + "px";
+    const c = cv2.getContext("2d");
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    const st = worldStats();
+    drawWorldMap(cv2, { labels: true });
+    document.getElementById("wmInfo").textContent = `${st.known} regions known \xB7 ${st.settlements} settlement${st.settlements === 1 ? "" : "s"} \xB7 ${st.parties} boat${st.parties === 1 ? "" : "s"} at sea \xB7 ${fmtT(G.T).slice(0, -6)}`;
   }
 
   // src/ui/panels.js
@@ -8118,10 +9797,10 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     const p = personById(ui.sel);
     const e = $("tabBody");
     if (!p) {
-      const h2 = '<p class="note">Click a villager on the map, or open the People tab.</p><p class="note">Each one has needs, memories and opinions, and decides for themselves what to do.</p>';
-      if (lastHtml.vil !== h2) {
-        e.innerHTML = h2;
-        lastHtml.vil = h2;
+      const h3 = '<p class="note">Click a villager on the map, or open the People tab.</p><p class="note">Each one has needs, memories and opinions, and decides for themselves what to do.</p>';
+      if (lastHtml.vil !== h3) {
+        e.innerHTML = h3;
+        lastHtml.vil = h3;
       }
       return;
     }
@@ -8138,7 +9817,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     if (p.curse) st.push("cursed");
     if (p.frail) st.push("frail");
     if (p.preg) st.push("pregnant");
-    let h = `<div style="display:flex;justify-content:space-between;align-items:center"><div><b style="font-size:17px">${esc(p.name)}</b> <span class="note">${p.sex === "f" ? "woman" : "man"}${a < 16 ? " (child)" : ""}, age ${a}</span></div><div><button data-act="follow">${ui.follow === p.id ? "Unfollow" : "Follow"}</button> <button data-act="call">Call</button></div></div>
+    let h2 = `<div style="display:flex;justify-content:space-between;align-items:center"><div><b style="font-size:17px">${esc(p.name)}</b> <span class="note">${p.sex === "f" ? "woman" : "man"}${a < 16 ? " (child)" : ""}, age ${a}</span></div><div><button data-act="follow">${ui.follow === p.id ? "Unfollow" : "Follow"}</button> <button data-act="call">Call</button></div></div>
   <div class="note" style="margin-top:4px">${esc(actText(p))}${st.length ? " \xB7 " + st.join(", ") : ""}</div>
   ${p.thought ? `<div class="mem" style="margin-top:6px"><i>\u201C${esc(p.thought)}\u201D</i></div>` : ""}
   <div class="sec">Needs</div>
@@ -8160,9 +9839,9 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   <div class="sec">Friends and rivals</div><div class="mem">${fr.slice(0, 3).filter((x) => x[1] > 5).map(([q, v]) => pl3(q) + " (" + Math.round(v) + ")").join(", ") || "\u2014"}${fr.length && fr[fr.length - 1][1] < -5 ? "<br>Dislikes: " + fr.slice(-2).filter((x) => x[1] < -5).map(([q, v]) => pl3(q) + " (" + Math.round(v) + ")").join(", ") : ""}</div>
   ${p.beliefs.length ? `<div class="sec">What they believe about the Voice</div>${p.beliefs.slice(-3).map((b) => `<div class="mem">${esc(b)}</div>`).join("")}` : ""}
   <div class="sec">Memories</div>${p.mem.slice(-7).reverse().map((m) => `<div class="mem">${esc(m)}</div>`).join("") || '<div class="note">\u2014</div>'}`;
-    if (lastHtml.vil !== h) {
-      e.innerHTML = h;
-      lastHtml.vil = h;
+    if (lastHtml.vil !== h2) {
+      e.innerHTML = h2;
+      lastHtml.vil = h2;
     }
   }
   var pplFilter = "";
@@ -8183,11 +9862,11 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     let list = G.people.filter((p) => !f || p.name.toLowerCase().includes(f)).sort((a, b) => age(b) - age(a));
     const tot = list.length;
     list = list.slice(0, 150);
-    const h = list.map((p) => `<div class="pr" data-sel="${p.id}"><span>${esc(p.name)} <small>${p.sex === "f" ? "\u2640" : "\u2642"} ${ageY(p)}</small></span><small>${esc(actText(p))}</small></div>`).join("") + (tot > 150 ? `<div class="note">\u2026and ${tot - 150} more. Use search.</div>` : "");
+    const h2 = list.map((p) => `<div class="pr" data-sel="${p.id}"><span>${esc(p.name)} <small>${p.sex === "f" ? "\u2640" : "\u2642"} ${ageY(p)}</small></span><small>${esc(actText(p))}</small></div>`).join("") + (tot > 150 ? `<div class="note">\u2026and ${tot - 150} more. Use search.</div>` : "");
     const pl3 = $("pl");
-    if (pl3 && lastHtml.ppl !== h) {
-      pl3.innerHTML = h;
-      lastHtml.ppl = h;
+    if (pl3 && lastHtml.ppl !== h2) {
+      pl3.innerHTML = h2;
+      lastHtml.ppl = h2;
     }
   }
   function renderVillage() {
@@ -8195,23 +9874,23 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     const cnt = (t) => (byType[t] || []).length;
     let st = {};
     for (const o of byType.storage || []) for (const k in o.inv) st[k] = (st[k] || 0) + o.inv[k];
-    const sites = (byType.site || []).map((s) => {
+    const sites2 = (byType.site || []).map((s) => {
       const need = Object.entries(s.need).map(([k, v]) => `${k} ${s.have[k] || 0}/${v}`).join(", ");
       const who = s.forIds.map((i) => personById(i)).filter(Boolean).map((q) => q.name).join(", ");
       return `<div class="ev"><b>${esc((BUILDINGS[s.kind] || { label: s.kind }).label)}</b> \xB7 ${Math.round(s.prog * 100)}% built<br><span class="note">${esc(need)}${who ? " \xB7 for " + esc(who) : ""}</span></div>`;
     }).join("") || '<p class="note">No open building tasks.</p>';
     const fires = (byType.fire || []).map((f) => f.fuel > 0 ? `lit (${Math.round(f.fuel)}h)` : "out").join(", ") || "none";
     const homeless = G.people.filter((p) => age(p) >= 16 && !homeOf(p)).length;
-    const h = `<div class="ev f1"><b>${SEASONS[sea]}</b>, day ${doyOf(T) % 9 + 1} of 9 \xB7 ${Math.round(tp)}\xB0C \xB7 ${isNight(T) ? "night" : "day"} (sun ${sunrise(T).toFixed(1)}\u2013${sunset(T).toFixed(1)}h)</div>
+    const h2 = `<div class="ev f1"><b>${SEASONS[sea]}</b>, day ${doyOf(T) % 9 + 1} of 9 \xB7 ${Math.round(tp)}\xB0C \xB7 ${isNight(T) ? "night" : "day"} (sun ${sunrise(T).toFixed(1)}\u2013${sunset(T).toFixed(1)}h)</div>
   <div class="ev">Population <b>${G.people.length}</b> \xB7 huts <b>${cnt("hut")}</b> \xB7 homeless adults <b>${homeless}</b><br>Fires: ${fires}<br>Fields ${cnt("field")} \xB7 storage ${cnt("storage")}<br>Stored: ${Object.entries(st).map(([k, v]) => k + " " + v).join(", ") || "nothing"}<br>Food put by: ${foodText()}</div>
   ${troubles()}
   <h4 style="margin:10px 0 4px">Work</h4>${work()}
   <h4 style="margin:10px 0 4px">Health and land</h4>${land()}
-  <h4 style="margin:10px 0 4px">Building tasks</h4>${sites}
+  <h4 style="margin:10px 0 4px">Building tasks</h4>${sites2}
   <h4 style="margin:12px 0 4px">Homes</h4>${huts()}`;
-    if (lastHtml.vg !== h) {
-      e.innerHTML = h;
-      lastHtml.vg = h;
+    if (lastHtml.vg !== h2) {
+      e.innerHTML = h2;
+      lastHtml.vg = h2;
     }
   }
   function troubles() {
@@ -8220,10 +9899,10 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     return `<div class="ev d1"><b>Hard times:</b> ${ev.map((e) => esc(DISASTERS[e.kind].name) + ` (${Math.max(1, Math.ceil((e.until - G.T) / 1440))} more day${Math.ceil((e.until - G.T) / 1440) > 1 ? "s" : ""})`).join(", ")}</div>`;
   }
   function land() {
-    const h = healthCounts(), an = animalCounts(), fl = byType.field || [];
+    const h2 = healthCounts(), an = animalCounts(), fl = byType.field || [];
     const tired = fl.filter((f) => (f.fert ?? 1) < 0.4).length;
     const disc = (G.discoveries || []).slice(-4).reverse().map((d) => `${esc(d.name)}: ${esc((KNOWLEDGE[d.k] || { name: d.k }).name.toLowerCase())}`).join(" \xB7 ");
-    return `<div class="ev">Ill <b>${h.ill}</b> \xB7 hurt <b>${h.hurt}</b> \xB7 healers ${h.healers} \xB7 herbs stored ${h.herbs}<br>Deer ${an.deer} \xB7 rabbits ${an.rabbit}${herdGoal(G.T) ? ' <span class="note">(herds moving ' + (seasonIdx(G.T) === 3 ? "south" : "north") + ")</span>" : ""}<br>Worn-out fields: ${tired} of ${fl.length} \xB7 food spoiled so far: ${G.stats.spoiled || 0}${disc ? "<br>Discoveries: " + disc : ""}</div>`;
+    return `<div class="ev">Ill <b>${h2.ill}</b> \xB7 hurt <b>${h2.hurt}</b> \xB7 healers ${h2.healers} \xB7 herbs stored ${h2.herbs}<br>Deer ${an.deer} \xB7 rabbits ${an.rabbit}${herdGoal(G.T) ? ' <span class="note">(herds moving ' + (seasonIdx(G.T) === 3 ? "south" : "north") + ")</span>" : ""}<br>Worn-out fields: ${tired} of ${fl.length} \xB7 food spoiled so far: ${G.stats.spoiled || 0}${disc ? "<br>Discoveries: " + disc : ""}</div>`;
   }
   function work() {
     const v = G.village || {};
@@ -8238,9 +9917,9 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   }
   function huts() {
     const pl3 = (q) => `<span class="link" data-sel="${q.id}">${esc(q.name)}</span>`;
-    const rows = (byType.hut || []).map((h) => {
-      const rs = residents(h).sort((a, b) => age(b) - age(a));
-      const own = new Set(h.owners || []);
+    const rows = (byType.hut || []).map((h2) => {
+      const rs = residents(h2).sort((a, b) => age(b) - age(a));
+      const own = new Set(h2.owners || []);
       return `<div class="ev"><b>${rs.length}/${HUT_CAP}</b> ${rs.length ? rs.map((q) => (own.has(q.id) ? "<b>" : "") + pl3(q) + (own.has(q.id) ? "</b>" : "") + ` <span class="note">${ageY(q)}</span>`).join(", ") : '<span class="note">empty</span>'}</div>`;
     }).join("");
     const out = G.people.filter((p) => age(p) >= 16 && !homeOf(p));
@@ -8278,18 +9957,18 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       return `<div class="sec">${name}</div><div>${items}</div>`;
     }).join("");
     const myths = (G.myths || []).slice(-3).reverse().map((m) => `<div class="ev pk"><time>${fmtT(m.t)}</time>${esc(m.name)} tells: \u201C${esc(m.text || "")}\u201D</div>`).join("");
-    const h = head + det + eras + (myths ? '<div class="sec">Myths</div>' + myths : "");
-    if (lastHtml.tree !== h) {
-      e.innerHTML = h;
-      lastHtml.tree = h;
+    const h2 = head + det + eras + (myths ? '<div class="sec">Myths</div>' + myths : "");
+    if (lastHtml.tree !== h2) {
+      e.innerHTML = h2;
+      lastHtml.tree = h2;
     }
   }
   function renderChron() {
     const e = $("tabBody");
-    const h = G.chron.slice(-150).reverse().map((c) => `<div class="ev ${c.kind === "d1" ? "d1" : c.kind === "b1" ? "b1" : c.kind === "f1" ? "f1" : c.kind === "dv" ? "dv" : c.kind === "pk" ? "pk" : ""}"><time>${fmtT(c.t)}</time>${esc(c.text)}</div>`).join("") || '<p class="note">Nothing yet.</p>';
-    if (lastHtml.chr !== h) {
-      e.innerHTML = h;
-      lastHtml.chr = h;
+    const h2 = G.chron.slice(-150).reverse().map((c) => `<div class="ev ${c.kind === "d1" ? "d1" : c.kind === "b1" ? "b1" : c.kind === "f1" ? "f1" : c.kind === "dv" ? "dv" : c.kind === "pk" ? "pk" : ""}"><time>${fmtT(c.t)}</time>${esc(c.text)}</div>`).join("") || '<p class="note">Nothing yet.</p>';
+    if (lastHtml.chr !== h2) {
+      e.innerHTML = h2;
+      lastHtml.chr = h2;
     }
   }
   function renderOptions() {
@@ -8334,6 +10013,10 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       selectP(+s.dataset.sel);
       return;
     }
+    if (e.target.id === "wmini") {
+      openMap();
+      return;
+    }
     const t = e.target.closest("[data-tech]");
     if (t) {
       if (ui.tab !== "tree") {
@@ -8359,16 +10042,16 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       ib.innerHTML = '<div class="note">Adam and Eva are raising a shrine of stones. When it is done, you may speak to them here.</div>';
     } else {
       const list = G.inbox.slice(-20).reverse();
-      const h = list.map((m) => `<div class="msg ${m.answered ? "done" : ""}"><span class="who">${m.kind && QUESTIONS[m.kind] && m.kind !== "other" ? `<span title="${QUESTIONS[m.kind].label}">${QUESTIONS[m.kind].icon}</span> ` : ""}${esc(m.name)}${m.at ? ` <span class="note">at ${esc(m.at)}</span>` : ""}</span><span class="when">${fmtT(m.t)}</span><div>\u201C${esc(m.text)}\u201D</div>${!m.answered && personById(m.pid) ? `<div class="row"><button data-ans="${m.id}">Answer</button></div>` : ""}</div>`).join("") || '<div class="note">No prayers yet. You can call someone to the shrine below.</div>';
-      if (lastHtml.inbox !== h) {
-        ib.innerHTML = h;
-        lastHtml.inbox = h;
+      const h2 = list.map((m) => `<div class="msg ${m.answered ? "done" : ""}"><span class="who">${m.kind && QUESTIONS[m.kind] && m.kind !== "other" ? `<span title="${QUESTIONS[m.kind].label}">${QUESTIONS[m.kind].icon}</span> ` : ""}${esc(m.name)}${m.at ? ` <span class="note">at ${esc(m.at)}</span>` : ""}</span><span class="when">${fmtT(m.t)}</span><div>\u201C${esc(m.text)}\u201D</div>${!m.answered && (personById(m.pid) || m.remote) ? `<div class="row"><button data-ans="${m.id}">Answer</button></div>` : ""}</div>`).join("") || '<div class="note">No prayers yet. You can call someone to the shrine below.</div>';
+      if (lastHtml.inbox !== h2) {
+        ib.innerHTML = h2;
+        lastHtml.inbox = h2;
       }
     }
     ib.style.display = G.convo ? "none" : "flex";
     const sel = $("callSel");
     const opts = G.people.slice().sort((a, b) => a.name.localeCompare(b.name));
-    const sig = opts.map((p) => p.id).join(",") + "|" + (sel.dataset.sig || "");
+    const sig2 = opts.map((p) => p.id).join(",") + "|" + (sel.dataset.sig || "");
     if (sel.dataset.sig !== opts.map((p) => p.id).join(",")) {
       const cur = sel.value;
       sel.innerHTML = opts.map((p) => `<option value="${p.id}">${esc(p.name)} (${ageY(p)})</option>`).join("");
@@ -8382,7 +10065,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     const b = e.target.closest("[data-ans]");
     if (!b) return;
     const m = G.inbox.find((x) => x.id === +b.dataset.ans);
-    if (m) startConvo(m.pid);
+    if (m) startConvo(m.pid, m.remote);
   });
   $("callBtn").onclick = () => {
     const v = +$("callSel").value;
@@ -8401,10 +10084,10 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     }
     $("cvHead").textContent = c.arrived ? `${p.name} kneels at the shrine and listens.` : `${p.name} feels a pull toward the shrine and is walking there\u2026`;
     const log = $("cvLog");
-    const h = (c.arrived && !c.hist.length ? '<div class="b sys">Speak. They will tell you how they understood it.</div>' : "") + c.hist.map((m) => `<div class="b ${m.who === "lord" ? "lord" : "p"}">${m.who === "lord" ? "" : "<b>" + esc(p.name) + ":</b> "}${esc(m.text)}</div>`).join("") + (c.busy ? '<div class="b sys">\u2026</div>' : "");
-    if (lastHtml.cv !== h) {
-      log.innerHTML = h;
-      lastHtml.cv = h;
+    const h2 = (c.arrived && !c.hist.length ? '<div class="b sys">Speak. They will tell you how they understood it.</div>' : "") + c.hist.map((m) => `<div class="b ${m.who === "lord" ? "lord" : "p"}">${m.who === "lord" ? "" : "<b>" + esc(p.name) + ":</b> "}${esc(m.text)}</div>`).join("") + (c.busy ? '<div class="b sys">\u2026</div>' : "");
+    if (lastHtml.cv !== h2) {
+      log.innerHTML = h2;
+      lastHtml.cv = h2;
       log.scrollTop = log.scrollHeight;
     }
     $("cvIn").disabled = !c.arrived || c.busy;
@@ -8433,18 +10116,26 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     else if (ui.tab === "chr") renderChron();
     else if (ui.tab === "tree") renderTree();
     else if (ui.tab === "soc") {
-      const h = renderSociety();
-      if (lastHtml.soc !== h) {
-        $("tabBody").innerHTML = h;
-        lastHtml.soc = h;
+      const h2 = renderSociety();
+      if (lastHtml.soc !== h2) {
+        $("tabBody").innerHTML = h2;
+        lastHtml.soc = h2;
       }
     } else if (ui.tab === "fth") {
-      const h = renderFaith();
-      if (lastHtml.fth !== h) {
-        $("tabBody").innerHTML = h;
-        lastHtml.fth = h;
+      const h2 = renderFaith();
+      if (lastHtml.fth !== h2) {
+        $("tabBody").innerHTML = h2;
+        lastHtml.fth = h2;
       }
+    } else if (ui.tab === "wld") {
+      const h2 = renderWorld();
+      if (lastHtml.wld !== h2) {
+        $("tabBody").innerHTML = h2;
+        lastHtml.wld = h2;
+      }
+      drawMini();
     }
+    drawBig();
   }
 
   // src/ui/input.js
@@ -8507,7 +10198,9 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       e.preventDefault();
       ui.paused ? setSpeed(ui.speed || 1) : setSpeed(0);
     } else if ("12345".includes(e.key) && e.key.length === 1) setSpeed([1, 2, 4, 8, 16][+e.key - 1]);
+    else if (e.key === "m" || e.key === "M") toggleMap();
     else if (e.key === "Escape") {
+      if (ui.map) closeMap();
       ui.sel = null;
       ui.follow = null;
     } else if (e.key === "f" && ui.sel) ui.follow = ui.follow ? null : ui.sel;
@@ -8574,6 +10267,11 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   }
   $("skipBtn").onclick = () => startSkip(+$("skipSel").value);
   $("skipCancel").onclick = endSkip;
+  document.getElementById("mapBtn").onclick = () => toggleMap();
+  document.getElementById("wmClose").onclick = () => closeMap();
+  document.getElementById("worldmap").addEventListener("pointerdown", (e) => {
+    if (e.target.id === "worldmap") closeMap();
+  });
 
   // src/main.js
   hooks.toast = toast;
@@ -8661,8 +10359,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     createWorld();
     begin();
   };
-  hasSave().then((h) => {
-    if (h) $("contBtn").style.display = "";
+  hasSave().then((h2) => {
+    if (h2) $("contBtn").style.display = "";
   });
   window.__eden = {
     get G() {
@@ -8687,7 +10385,11 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     fallbackPlan,
     saveWorld,
     readSave,
-    serialize
+    serialize,
+    explore: _t,
+    nameLand,
+    reachable,
+    regionK
   };
   requestAnimationFrame(frame);
 })();
