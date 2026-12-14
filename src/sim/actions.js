@@ -5,16 +5,16 @@
 //   doc       prompt line; <name> is replaced by the allowed values of param `name` for that person
 //   label     short text for the UI ("Gathering wood")
 //   run       (p, a, dt) -> true when finished
-import { W, CAP, rnd, rr, ri, pick, clamp } from '../core/util.js';
+import { W, H, CAP, rnd, rr, ri, pick, clamp } from '../core/util.js';
 import { DAY } from '../core/time.js';
 import { G, hooks, age, personById, chron, remember } from '../state.js';
 import { BUILDINGS, RECIPES, FOOD, FV, GIVEABLE, GATHER_KNOW, itemCap } from '../data/registry.js';
 import { knowsAll } from '../data/knowledge.js';
 import { occ, shore, seaShore, isWat, tAt, walk } from '../world/terrain.js';
-import { objById, byType, nearFire, openSites } from '../world/objects.js';
-import { setPathTo, moveAlong } from '../world/path.js';
+import { objById, byType, nearFire, openSites, fireWanted } from '../world/objects.js';
+import { setPathTo, setPathToNearest, moveAlong } from '../world/path.js';
 import { inv, addInv, foodCount, rel, bumpRel, kinship, isFertile, nearbyPeople, pathToNearest, homeOf } from './people.js';
-import { createSite, completeSite, canBuild } from './sites.js';
+import { createSite, completeSite, canBuild, siteUnreachable } from './sites.js';
 import { prayerText } from './behaviour.js';
 import { convoArrived } from '../ai/shrine.js';
 import { skillFor, practice, workSpeed, skill } from './skills.js';
@@ -57,9 +57,20 @@ function nearestFreeTile(p, list) {
   return best;
 }
 // Walk to the nearest reachable tile in `list`. Sets a.s='go'; returns false if unreachable.
+// The nearest in a straight line is tried first (cheap); if there is no way there, the nearest by the way there.
+const onList = new WeakMap();
+function tileSet(list) {
+  let s = onList.get(list);
+  if (!s || s.n !== list.length) { s = new Uint8Array(W * H); s.n = list.length; for (const [x, y] of list) s[y * W + x] = 1; onList.set(list, s); }
+  return s;
+}
 function goToShore(p, a, list) {
   const best = nearestFreeTile(p, list);
-  if (!best || !setPathTo(p, best[0], best[1], false)) return false;
+  if (!best) return false;
+  if (!setPathTo(p, best[0], best[1], false)) {
+    const set = tileSet(list);
+    if (!setPathToNearest(p, (x, y) => set[y * W + x] === 1 && !occ[y * W + x])) return false;
+  }
   a.s = 'go'; return true;
 }
 
@@ -95,7 +106,7 @@ export function speak(p, text, tone, toId) {
 export const GATHER = {
   fruit: { type: 'fruit', ok: o => o.fruit > 0, time: 15, n: 4, label: 'fruit tree', take(p, o) { o.fruit--; addInv(p, 'fruit', 1); if (rnd() < .2) addInv(p, 'seeds', 1); } },
   berries: { type: 'bush', ok: o => o.berries > 0, time: 10, n: 5, label: 'berry bush', take(p, o) { o.berries--; addInv(p, 'berries', 1); if (rnd() < .15) addInv(p, 'seeds', 1); } },
-  wood: { type: 'tree', ok: o => o.wood > 0, time: 35, n: 4, label: 'tree', take(p, o) { o.wood--; addInv(p, 'wood', 1); if (o.wood <= 0) { o.cuts = (o.cuts || 0) + 1; o.regrow = G.T + Math.min(15, 3 * (1 + .6 * o.cuts)) / (1 + villageFx('forest')) * DAY; } } },
+  wood: { type: 'tree', ok: o => o.wood > 0, coppice: o => o.wood > 1, time: 35, n: 4, label: 'tree', take(p, o) { o.wood--; addInv(p, 'wood', 1); if (o.wood <= 0) { o.cuts = (o.cuts || 0) + 1; o.regrow = G.T + Math.min(15, 3 * (1 + .6 * o.cuts)) / (1 + villageFx('forest')) * DAY; } } },
   stone: { type: 'rock', ok: o => o.stone > 0, time: 45, n: 2, label: 'rock', take(p, o) { o.stone--; addInv(p, 'stone', 1); } },
   pink_fruit: { type: 'pinktree', ok: o => o.fruit > 0 && (G.T - o.bornT) > 180, time: 8, n: 1, label: 'pink tree', take(p, o) { o.fruit--; eatPink(p); } },
   // Found in a place rather than on an object: in the grass anywhere, on the sea shore, at the river bank.
@@ -136,19 +147,29 @@ defineAction('gather', {
       return a.got >= a.n;
     }
     if (!a.s) {
-      const o = pathToNearest(p, gi.type, gi.ok); if (!o) return fail(p, a, `found no ${gi.label} to use`);
-      a.oid = o.id; a.want = clamp(a.n || gi.n, 1, 8); a.got = 0; a.s = 'go'; a.t = 0;
+      // Coppicing (forestry): take from trees with wood to spare and leave each one standing, so it grows again
+      // without being felled. Only when no such tree is near is one cut down.
+      const cop = gi.coppice && villageFx('forest') > 0;
+      let o = cop ? pathToNearest(p, gi.type, gi.coppice) : null;
+      a.cop = !!o;
+      if (!o && a.hops) return a.got > 0 || fail(p, a, `found no ${gi.label} with wood to spare`);   // moving on from a coppiced tree: never fell one to fill the load
+      if (!o) o = pathToNearest(p, gi.type, gi.ok);
+      if (!o) return a.got > 0 || fail(p, a, `found no ${gi.label} to use`);
+      a.oid = o.id; a.want = clamp(a.n || gi.n, 1, 8); a.got = a.got || 0; a.s = 'go'; a.t = 0;
     }
     if (a.s === 'go') { if (moveAlong(p, dt)) a.s = 'work'; else return false; }
     const o = objById.get(a.oid);
     if (!o || !gi.ok(o)) return a.got > 0 || fail(p, a, 'it was already used up');
     faceTo(p, o); a.t += dt;
-    while (a.t >= gi.time && gi.ok(o) && a.got < a.want) {
+    const more = () => a.cop ? gi.coppice(o) : gi.ok(o);
+    while (a.t >= gi.time && more() && a.got < a.want) {
       a.t -= gi.time;
       if (a.what !== 'pink_fruit' && inv(p, a.what) >= itemCap(a.what)) { a.got = a.want; break; }
       gi.take(p, o); a.got++;
     }
-    return a.got >= a.want || !gi.ok(o);
+    // A coppiced tree has given what it can spare: go on to the next one (up to three) to fill the load.
+    if (a.cop && !more() && a.got < a.want && (a.hops = (a.hops || 0) + 1) <= 3) { a.s = null; return false; }
+    return a.got >= a.want || !more();
   },
 });
 
@@ -319,7 +340,7 @@ defineAction('build', {
         site = createSite(kind, forIds, ax, ay); if (!site) return fail(p, a, 'found no good place');
       }
       a.sid = site.id;
-      if (!setPathTo(p, site.x, site.y, true)) return fail(p, a, 'could not reach the building place');
+      if (!setPathTo(p, site.x, site.y, true)) { siteUnreachable(site); return fail(p, a, 'could not reach the building place'); }
       a.s = 'go'; a.t = 0;
     }
     if (a.s === 'go') { if (moveAlong(p, dt)) { a.s = 'work'; a.dl = 0; } else return false; }
@@ -417,7 +438,8 @@ defineAction('tend_fire', {
     if (!a.s) {
       if (inv(p, 'wood') < 1) return fail(p, a, 'had no wood for the fire');
       let best = null, bd = 1e9;
-      for (const f of byType.fire || []) { const d = Math.hypot(f.x - p.x, f.y - p.y); if ((f.fuel || 0) < 30 && d < bd) { bd = d; best = f; } }
+      const relight = fireWanted();   // in warm weather a cold fire pit is left cold unless more fires are needed
+      for (const f of byType.fire || []) { const d = Math.hypot(f.x - p.x, f.y - p.y); if ((f.fuel || 0) < 30 && (relight || f.fuel > 0) && d < bd) { bd = d; best = f; } }
       if (!best) return true;
       a.fid = best.id;
       if (!setPathTo(p, best.x, best.y, true)) return fail(p, a, 'could not reach the fire');
@@ -483,7 +505,7 @@ defineAction('wander', {
   doc: '{"a":"wander"}', label: () => 'Wandering',
   run(p, a, dt) {
     if (!a.s) {
-      for (let k = 0; k < 12; k++) { const x = Math.floor(p.x + rr(-9, 9)), y = Math.floor(p.y + rr(-9, 9)); if (walk(x, y) && setPathTo(p, x, y, false)) { a.s = 'go'; break; } }
+      for (let k = 0; k < 12; k++) { const x = Math.floor(p.x + rr(-9, 9)), y = Math.floor(p.y + rr(-9, 9)); if (walk(x, y) && setPathTo(p, x, y, false, 300)) { a.s = 'go'; break; } }
       if (!a.s) return true;
     }
     return moveAlong(p, dt);

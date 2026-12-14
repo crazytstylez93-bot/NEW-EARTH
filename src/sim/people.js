@@ -63,16 +63,37 @@ export function kinship(p, q) {
 export function isFertile(p) { const a = age(p); return p.sex === 'f' && a >= 16 && a <= 42; }
 
 /* surroundings */
+// Who is near: people are put in 8 × 8 cells once per moment of game time (Phase 8: a big village asks this
+// thousands of times a step). Someone may walk a few tiles during the step, so the cells searched reach a little
+// further than r; the distance itself is always measured from where everyone stands now.
+const CELL = 8, SLACK = 4;
+let gridT = -1, gridWorld = null, gridN = -1;
+const grid = new Map();
+function buildGrid() {
+  grid.clear(); gridT = G.T; gridWorld = G; gridN = G.people.length;
+  for (const q of G.people) { const c = (Math.floor(q.y / CELL) + 1) * 64 + Math.floor(q.x / CELL) + 1; const l = grid.get(c); if (l) l.push(q); else grid.set(c, [q]); }
+}
 export function nearbyPeople(p, r) {
-  const out = [];
-  for (const q of G.people) if (q !== p && Math.abs(q.x - p.x) <= r && Math.abs(q.y - p.y) <= r && Math.hypot(q.x - p.x, q.y - p.y) <= r) out.push(q);
+  if (gridT !== G.T || gridWorld !== G || gridN !== G.people.length) buildGrid();
+  const out = [], R = r + SLACK;
+  const x0 = Math.floor((p.x - R) / CELL), x1 = Math.floor((p.x + R) / CELL), y0 = Math.floor((p.y - R) / CELL), y1 = Math.floor((p.y + R) / CELL);
+  for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
+    const l = grid.get((cy + 1) * 64 + cx + 1); if (!l) continue;
+    for (const q of l) if (q !== p && Math.abs(q.x - p.x) <= r && Math.abs(q.y - p.y) <= r && Math.hypot(q.x - p.x, q.y - p.y) <= r && G.pmap.get(q.id) === q) out.push(q);
+  }
   return out;
 }
 export function nearestObj(p, type, ok, n) {
-  const a = byType[type] || [], c = [];
-  for (const o of a) { if (ok && !ok(o)) continue; c.push([(o.x + .5 - p.x) ** 2 + (o.y + .5 - p.y) ** 2, o]); }
-  c.sort((x, y) => x[0] - y[0]);
-  return c.slice(0, n || 1).map(v => v[1]);
+  // The n nearest, kept in a short sorted list as we go (no sort of the whole list: Phase 8, speed).
+  const a = byType[type] || [], k = n || 1, best = [];
+  for (const o of a) {
+    const d = (o.x + .5 - p.x) ** 2 + (o.y + .5 - p.y) ** 2;
+    if (best.length === k && d >= best[k - 1][0]) continue;
+    if (ok && !ok(o)) continue;
+    let i = best.length; while (i > 0 && best[i - 1][0] > d) i--;
+    best.splice(i, 0, [d, o]); if (best.length > k) best.pop();
+  }
+  return best.map(v => v[1]);
 }
 // A target nobody could find a way to is skipped for a while, so one cut-off field or bush does not
 // cost a full path search every tick (runtime only: not saved).
@@ -95,9 +116,11 @@ export function homeOf(p) { const h = objById.get(p.home); return h && h.type ==
 /* life events */
 export function birth(m) {
   const f = personById(m.preg.father);
-  // A small village where every young person is of one sex has no future: the next child leans the other way.
+  // A small village where the young are mostly of one sex has little future: the next child leans the other way,
+  // the more so the more lopsided they are (Phase 8: seed 3 once had four women to eleven men). A big village
+  // evens out by itself.
   const young = G.people.filter(q => age(q) < 30 && q !== m && q !== f), ms = young.filter(q => q.sex === 'm').length, fs = young.length - ms;
-  const pM = young.length >= 3 && (!ms || !fs) ? (ms ? .15 : .85) : .5;
+  const pM = young.length < 3 ? .5 : (!ms || !fs) ? (ms ? .15 : .85) : G.people.length < 60 ? .5 + .35 * (fs - ms) / young.length : .5;
   const kid = mkPerson({ sex: rnd() < pM ? 'm' : 'f', born: G.T, x: m.x, y: m.y, parents: [m.id].concat(f ? [f.id] : []) });
   const fa = f || m;
   for (const k in kid.traits) kid.traits[k] = clamp((m.traits[k] + fa.traits[k]) / 2 + rr(-.2, .2), .05, .98);
@@ -115,7 +138,10 @@ export function birth(m) {
   if (f) { remember(f, `${m.name} gave birth to our child ${kid.name}.`); f.mood += 12; f.urgent = true; }
   chron(`${kid.name} is born to ${m.name}${f ? ' and ' + f.name : ''}.${kid.curse ? ' A shadow lies on the child.' : ''}`, 'b1');
   emit('birth', kid);
-  if (rnd() < .012 + (m.health < 50 ? .04 : 0) && age(m) > 16) die(m, 'childbirth');
+  // The only woman who could still bear children is spared more often: one unlucky birth should not end the island
+  // in its first years (Phase 8: Eva died in childbirth in year 1 and seed 2 had only men left).
+  const onlyMother = !G.people.some(q => q !== m && q.sex === 'f' && age(q) >= 12 && age(q) <= 42);
+  if (rnd() < (.012 + (m.health < 50 ? .04 : 0)) * (onlyMother ? .1 : 1) && age(m) > 16) die(m, 'childbirth');
 }
 
 export function die(p, cause, away) {   // away: died beyond the sea (no grave here)

@@ -4,6 +4,7 @@
 //   npm run sim -- --years 50 --seeds 1,2,3 --every 5
 //   npm run sim -- --save tests/fixtures/v2-save.json   continue from a save file
 //   npm run sim -- --lord 4             the Lord answers a prayer every 4 days (canned words, keyword reading)
+//   npm run sim -- --saveat 100,120     also write saves at those years, to continue or profile from later
 //
 // Exits with code 1 if any run dies out before the end, so it can be used as a survival check.
 import fs from 'fs';
@@ -12,7 +13,7 @@ import { YEAR, yearOf } from '../src/core/time.js';
 import { G, age } from '../src/state.js';
 import { eraReached } from '../src/sim/research.js';
 import { createWorld, restoreWorld, stepSim } from '../src/sim/world.js';
-import { deserialize } from '../src/persist/migrate.js';
+import { deserialize, serialize } from '../src/persist/migrate.js';
 import { FOOD } from '../src/data/registry.js';
 import { KNOWLEDGE } from '../src/data/knowledge.js';
 import { homeOf } from '../src/sim/people.js';
@@ -29,6 +30,7 @@ const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return
 const YEARS = +arg('years', 100), EVERY = +arg('every', 10), STEP = +arg('step', 10);
 const SEEDS = String(arg('seeds', arg('seed', '1'))).split(',').map(Number);
 const SAVE = arg('save', null), LORD = +arg('lord', 0);
+const SAVEAT = String(arg('saveat', '')).split(',').filter(Boolean).map(Number);   // write a save at these years (tests/out/save-seedS-yY.json)
 
 // A stand-in for the player: answers the oldest open prayer with words that carry a teaching or a verdict.
 const LORD_WORDS = ['Be kind to one another and share your food with the hungry.', 'Do not eat the pink fruit.', 'Do not steal; give back what you took.',
@@ -51,7 +53,8 @@ function snapshot() {
   return {
     year: yearOf(G.T), pop: ppl.length, adults: ppl.filter(p => age(p) >= 16).length, births: G.stats.births, deaths: G.stats.deaths,
     huts: count('hut'), fields: count('field'), storage: count('storage'), fires: count('fire'), litFires: G.objs.filter(o => o.type === 'fire' && o.fuel > 0).length,
-    storedFood: stored, foodYears: +foodYears().toFixed(2), wood: (G.village && G.village.wood) ? G.village.wood.have + '/' + G.village.wood.want : '-', jobs: jobsText(), health: Math.round(ppl.reduce((s, p) => s + p.health, 0) / n), faith: +(ppl.reduce((s, p) => s + p.faith, 0) / n).toFixed(2),
+    storedFood: stored, foodYears: +foodYears().toFixed(2), wood: (G.village && G.village.wood) ? G.village.wood.have + '/' + G.village.wood.want : '-',
+    trees: (() => { const t = G.objs.filter(o => o.type === 'tree'); return t.filter(o => o.wood > 0).length + '/' + t.length; })(), jobs: jobsText(), health: Math.round(ppl.reduce((s, p) => s + p.health, 0) / n), faith: +(ppl.reduce((s, p) => s + p.faith, 0) / n).toFixed(2),
     homeless: ppl.filter(p => age(p) >= 16 && !homeOf(p)).length, knowers,
     maxInHut: Math.max(0, ...G.objs.filter(o => o.type === 'hut').map(h => ppl.filter(p => p.home === h.id).length)),
     hutSites: G.objs.filter(o => o.type === 'site' && o.kind === 'hut').length,
@@ -71,7 +74,7 @@ function snapshot() {
 }
 
 const causes = () => G.dead.reduce((m, d) => (m[d.cause] = (m[d.cause] || 0) + 1, m), {});
-const cols = ['year', 'pop', 'adults', 'births', 'deaths', 'huts', 'maxInHut', 'homeless', 'fields', 'storedFood', 'foodYears', 'wood', 'health', 'faith', 'known', 'era', 'lost', 'rule', 'houses', 'cases', 'norms', 'trades', 'culture', 'faiths', 'world', 'roads', 'minds'];
+const cols = ['year', 'pop', 'adults', 'births', 'deaths', 'huts', 'maxInHut', 'homeless', 'fields', 'storedFood', 'foodYears', 'wood', 'trees', 'health', 'faith', 'known', 'era', 'lost', 'rule', 'houses', 'cases', 'norms', 'trades', 'culture', 'faiths', 'world', 'roads', 'minds'];
 const pad = (v, w) => String(v).padStart(w);
 
 let failed = false;
@@ -85,8 +88,10 @@ for (const seed of SEEDS) {
   let next = start + EVERY * YEAR, nextLord = start + LORD * DAY;
   const print = r => console.log(cols.map(c => pad(r[c], Math.max(5, c.length))).join(' '));
   print(snapshot());
+  const saveAt = SAVEAT.slice().sort((a, b) => a - b);
   while (G.T < end && G.people.length) {
     stepSim(Math.min(STEP, end - G.T));
+    if (saveAt.length && G.T >= start + saveAt[0] * YEAR) fs.writeFileSync(new URL(`./out/save-seed${seed}-y${saveAt.shift()}.json`, import.meta.url), serialize(G));
     if (LORD && G.T >= nextLord) { lordSpeaks(); nextLord += LORD * DAY; }
     if (G.T >= next || G.T >= end) { const r = snapshot(); rows.push(r); print(r); next += EVERY * YEAR; }
   }

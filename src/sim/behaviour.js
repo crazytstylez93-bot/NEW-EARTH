@@ -4,11 +4,11 @@ import { DAY, isNight, seasonIdx } from '../core/time.js';
 import { G, age, personById, remember, memText } from '../state.js';
 import { FOOD, FV } from '../data/registry.js';
 import { knows, withinReach } from '../data/knowledge.js';
-import { byType, hasObj, litFires, nearFire } from '../world/objects.js';
+import { byType, hasObj, litFires, nearFire, fireWanted } from '../world/objects.js';
 import { setPathTo, moveAlong } from '../world/path.js';
 import { inv, addInv, foodCount, rel, bumpRel, kinship, nearbyPeople, die, homeOf } from './people.js';
 import { pickSite, siteWorkPlan, gatherFor } from './sites.js';
-import { jobPlan } from './planner.js';
+import { jobPlan, woodPlenty } from './planner.js';
 import { playRole } from './learning.js';
 import { isIll, isHurt } from './health.js';
 import { activeEvents, disasterPrayers, droughtNow } from './disasters.js';
@@ -55,6 +55,18 @@ export function prayerText(p) {
   const rec = G.inbox.slice(-8).map(m => m.text);
   const fresh = c.filter(x => !(p.prayed || []).includes(x) && !rec.includes(x));
   return pick(fresh.length ? fresh : c);
+}
+
+// Who to court: someone free to marry, the one you are fondest of rather than whoever happens to be nearest,
+// so that liking can grow into a bond instead of being spread thin over everyone who walks past.
+export function courtPlan(p) {
+  const all = G.people.filter(q => q !== p && age(q) >= 16 && q.sex !== p.sex && !q.partner && kinship(p, q) < 2), unrelated = all.filter(q => kinship(p, q) === 0);
+  // A commandment against marrying kin binds the faithful, but only once there is someone else to marry.
+  const taboo = unrelated.length && rulePlans.kinTaboo && rnd() < rulePlans.kinTaboo(p);
+  const score = q => rel(p, q) + rel(q, p) / 2 - Math.hypot(q.x - p.x, q.y - p.y) / 2;
+  const c = (taboo || !G.set.kin ? unrelated : all).sort((x, y) => score(y) - score(x))[0];
+  if (!c) return null;
+  return rel(p, c) >= 20 ? [{ a: 'court', to: c.id }] : [{ a: 'talk', to: c.id, say: pick(['Shall we gather fruit together?', 'Walk with me a while.', 'You are good company.']), tone: 'friendly' }];
 }
 
 export function fallbackPlan(p) {
@@ -106,12 +118,16 @@ export function fallbackPlan(p) {
   // (the shadow's whisper of sloth makes a worker idle)
   const sloth = p.tempted && p.tempted.kind === 'sloth' && p.tempted.until > G.T;
   if (p.job && rnd() < (sloth ? .35 : .75)) { const jp = jobPlan(p); if (jp) return jp; }
+  // Looking for a partner comes before the everyday chores below: a single adult who kept putting every bit of food
+  // in the sheds would otherwise always be off gathering, and never court anyone (Phase 8, seed 3).
+  if (ad && !p.partner && rnd() < .25) { const cp = courtPlan(p); if (cp) return cp; }
   // development: anyone may lend a hand on a building site
   const sitePick = pickSite(p);
   if (sitePick && rnd() < (p.job ? .2 : .8)) return siteWorkPlan(p, sitePick);
   const lf = litFires(), fireKeeper = knows(p, 'fire');
-  if (fireKeeper && inv(p, 'wood') > 0 && (byType.fire || []).some(f => (f.fuel || 0) < 12 && Math.hypot(f.x - p.x, f.y - p.y) < 25) && rnd() < .6) return [{ a: 'tend_fire' }];
-  if (fireKeeper && (byType.fire || []).some(f => (f.fuel || 0) < 10) && inv(p, 'wood') < 2 && rnd() < .3) return [{ a: 'gather', what: 'wood', n: 6 }, { a: 'tend_fire' }];
+  const relight = fireWanted(), needsFuel = (f, n) => (f.fuel || 0) < n && (relight || f.fuel > 0);
+  if (fireKeeper && inv(p, 'wood') > 0 && (byType.fire || []).some(f => needsFuel(f, 12) && Math.hypot(f.x - p.x, f.y - p.y) < 25) && rnd() < .6) return [{ a: 'tend_fire' }];
+  if (fireKeeper && (byType.fire || []).some(f => needsFuel(f, 10)) && inv(p, 'wood') < 2 && rnd() < .3) return [{ a: 'gather', what: 'wood', n: 6 }, { a: 'tend_fire' }];
   if (knows(p, 'spear') && !inv(p, 'spear') && inv(p, 'wood') >= 2 && inv(p, 'stone') >= 1 && rnd() < .6) return [{ a: 'craft', what: 'spear' }];
   if (knows(p, 'cooking') && inv(p, 'meat') + inv(p, 'fish') > 0 && lf.length) return [{ a: 'cook' }];
   if (knows(p, 'farming') && hasObj('field')) {
@@ -131,18 +147,11 @@ export function fallbackPlan(p) {
   }
   if (a >= 14 && rnd() < (p.hints && Object.keys(p.hints).length ? .2 : .002 * (p.traits.curious || .5)) * (proj.experiment || 1)) return [{ a: 'experiment' }];
   // social & partnership
-  if (ad && !p.partner) {
-    const all = G.people.filter(q => q !== p && age(q) >= 16 && q.sex !== p.sex && !q.partner && kinship(p, q) < 2), unrelated = all.filter(q => kinship(p, q) === 0);
-    // A commandment against marrying kin binds the faithful, but only once there is someone else to marry.
-    const taboo = unrelated.length && rulePlans.kinTaboo && rnd() < rulePlans.kinTaboo(p);
-    const c = (taboo || !G.set.kin ? unrelated : all)
-      .sort((x, y) => Math.hypot(x.x - p.x, x.y - p.y) - Math.hypot(y.x - p.x, y.y - p.y))[0];
-    if (c && rnd() < .5) return rel(p, c) >= 20 ? [{ a: 'court', to: c.id }] : [{ a: 'talk', to: c.id, say: pick(['Shall we gather fruit together?', 'Walk with me a while.', 'You are good company.']), tone: 'friendly' }];
-  }
+  if (ad && !p.partner && rnd() < .5) { const cp = courtPlan(p); if (cp) return cp; }
   const q = nearbyPeople(p, 12).filter(z => age(z) >= 5)[0];
   if (q && rnd() < .35) return [{ a: 'talk', to: q.id, say: pick(['How was your day?', 'Have you eaten?', 'The valley is beautiful today.', 'Do you ever wonder where we came from?']), tone: 'friendly' }];
   if (rnd() < .25 && p.home && hasObj('fire') && inv(p, 'wood') < 4) return [{ a: 'gather', what: 'wood', n: 4 }];
-  return pick([[{ a: 'wander' }], [{ a: 'rest', d: 45 }], [{ a: 'gather', what: 'fruit', n: 3 }], [{ a: 'gather', what: 'wood', n: 3 }], knows(p, 'fishing') ? [{ a: 'fish' }] : [{ a: 'wander' }]]);
+  return pick([[{ a: 'wander' }], [{ a: 'rest', d: 45 }], [{ a: 'gather', what: 'fruit', n: 3 }], woodPlenty() ? [{ a: 'rest', d: 45 }] : [{ a: 'gather', what: 'wood', n: 3 }], knows(p, 'fishing') ? [{ a: 'fish' }] : [{ a: 'wander' }]]);
 }
 
 // Food before sleep: someone starving and exhausted must eat first, or hunger wakes them every time they
@@ -171,6 +180,7 @@ function startNext(p) {
   p.cur = p.plan.shift() || { a: 'rest', d: 30 };
 }
 
+const FOOD_ACTS = new Set(['eat', 'withdraw', 'gather', 'fish', 'hunt', 'cook', 'drink', 'attend']);
 export function updatePerson(p, dt) {
   const a = age(p), hrs = dt / 60, kid = a < 5, T = G.T;
   p.needs.food = Math.max(0, p.needs.food - (kid ? .7 : 1.2) * hrs * (p.asleep ? .6 : 1));
@@ -228,8 +238,14 @@ export function updatePerson(p, dt) {
       if (p.needs.thirst < 45 && c.needs.thirst > 80 && !c.asleep) p.needs.thirst = Math.min(100, p.needs.thirst + dt * .5);
     } else {
       p.carer = 0;
-      const o = G.people.find(q => q.alive && age(q) >= 16 && (p.parents.includes(q.id) || p.kids.includes(q.id) || q.parents.some(z => p.parents.includes(z))));
-      if (o) p.carer = o.id;
+      // Family first; an orphan with no grown kin is taken in by someone from their hut, or else by any grown
+      // woman of the village (Phase 8: small children with no one left died of thirst).
+      const ok = q => q.alive && age(q) >= 16 && age(q) < 70 && !q.voyage;
+      const o = G.people.find(q => ok(q) && (p.parents.includes(q.id) || p.kids.includes(q.id) || q.parents.some(z => p.parents.includes(z))))
+        || (p.home && G.people.find(q => ok(q) && q.home === p.home))
+        || G.people.filter(q => ok(q) && q.sex === 'f').sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]
+        || G.people.find(ok);
+      if (o) { p.carer = o.id; if (!p.parents.includes(o.id)) { remember(o, `I took in ${p.name}, who had no one left to care for them.`);} }
     }
     return;
   }
@@ -240,6 +256,9 @@ export function updatePerson(p, dt) {
     if (crit || p.needs.energy >= 96 || (p.needs.energy >= 60 && !isNight(T))) { p.asleep = false; p.cur = null; p.kneel = false; p.inside = 0; }
     return;
   }
+  // Thirst or hunger that has become dangerous breaks off whatever someone is doing (Phase 8: people walked far for
+  // wood or worked on with an empty water skin until they died). Drinking, eating and fetching food go on.
+  if (p.cur && ((p.needs.thirst < 6 && p.cur.a !== 'drink' && p.cur.a !== 'attend') || (p.needs.food < 5 && p.needs.thirst >= 6 && !FOOD_ACTS.has(p.cur.a)))) { p.cur = null; p.path = []; }
   if (!p.cur) startNext(p);
   let done = false;
   try { done = runAct(p, dt); } catch (e) { console.error(e); done = true; }

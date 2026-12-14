@@ -15,7 +15,7 @@ import { spoilDaily } from './spoil.js';
 import { dailyEcology, steerAnimal } from './ecology.js';
 import { dailyDisasters, tempMod, droughtNow } from './disasters.js';
 import { updateHousing, roomForBaby } from './housing.js';
-import { fertilityFactor, recordFood } from './food.js';
+import { fertilityFactor, familyFactor, recordFood } from './food.js';
 import { updatePerson } from './behaviour.js';
 import { updateDevil } from './devil.js';
 import { villageFx } from './tech.js';
@@ -121,9 +121,10 @@ function hourly(h) {
       const m = personById(f.partner);
       if (!m || !m.alive || Math.hypot(m.x - f.x, m.y - f.y) > 14) continue;
       if (T - f.lastBirth < BIRTH_GAP || f.needs.food < 35 || f.health < 45 || !roomForBaby(f)) continue;
-      if (rnd() < .04 * G.set.fert * fertilityFactor(f)) { f.preg = { due: T + .75 * YEAR, father: m.id }; remember(f, 'I think I am carrying a child.'); f.urgent = true; }
+      if (rnd() < .04 * G.set.fert * fertilityFactor(f) * familyFactor(f)) { f.preg = { due: T + .75 * YEAR, father: m.id }; remember(f, 'I think I am carrying a child.'); f.urgent = true; }
     }
-    for (const p of G.people) for (const k in p.rel) { p.rel[k] *= .995; if (!G.pmap.has(+k) && Math.abs(p.rel[k]) < 2) delete p.rel[k]; }
+    // Feelings fade (.995 a day), worked out every sixth day to save time in a big village.
+    if (Math.floor(h / 24) % 6 === 0) for (const p of G.people) for (const k in p.rel) { p.rel[k] *= .9704; if (!G.pmap.has(+k) && Math.abs(p.rel[k]) < 2) delete p.rel[k]; }
   }
   const b0 = G.stats.births;
   for (const f of G.people.slice()) if (f.alive && f.preg && T >= f.preg.due) birth(f);

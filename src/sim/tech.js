@@ -4,7 +4,7 @@
 // - villageFx(kind): effects that help everyone as long as someone alive knows (warm clothes, granaries,
 //   forestry, medicine…). Recomputed at most once a game hour.
 import { G } from '../state.js';
-import { KNOWLEDGE } from '../data/knowledge.js';
+import { KNOWLEDGE, knowGen } from '../data/knowledge.js';
 
 let cacheKey = '', cacheWorld = null, vSet = new Set(), vFx = {};
 
@@ -17,7 +17,7 @@ function rebuild() {
   }
 }
 function fresh() {
-  const key = `${Math.floor(G.T / 60)}|${G.people.length}|${G.nextId}`;
+  const key = `${Math.floor(G.T / 60)}|${G.people.length}|${knowGen}`;
   if (key !== cacheKey || cacheWorld !== G) { cacheKey = key; cacheWorld = G; rebuild(); }
 }
 // Call after changing what people know when the effect must show at once (tests, migrations).
@@ -30,12 +30,21 @@ export function villageFx(kind) { fresh(); return vFx[kind] || 0; }
 // A share taken off something bad (spoilage, cold, illness): never more than 70%.
 export const cut = kind => Math.max(.3, 1 - villageFx(kind));
 
+// What someone's knowledge adds up to, cached per person until they learn something (their list only grows,
+// or is replaced whole).
+const pfx = new WeakMap();
 export function personFx(p, kind, key) {
-  let s = 0;
+  let c = pfx.get(p);
+  if (!c || c.know !== p.know || c.n !== p.know.length) pfx.set(p, c = { know: p.know, n: p.know.length, v: new Map() });
+  const ck = key === undefined ? kind : kind + '|' + key;
+  let s = c.v.get(ck);
+  if (s !== undefined) return s;
+  s = 0;
   for (const k of p.know) {
     const fx = KNOWLEDGE[k] && KNOWLEDGE[k].fx; if (!fx || fx[kind] === undefined) continue;
     s += typeof fx[kind] === 'number' ? fx[kind] : (fx[kind][key] || 0);
   }
+  c.v.set(ck, s);
   return s;
 }
 

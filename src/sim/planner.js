@@ -13,12 +13,13 @@ import { rawInStorage } from './spoil.js';
 import { needsCare } from './health.js';
 import { G, age, personById, remember } from '../state.js';
 import { knowsAll } from '../data/knowledge.js';
-import { byType, openSites } from '../world/objects.js';
+import { byType, openSites, fireWanted, firesWanted } from '../world/objects.js';
 import { inv, foodCount } from './people.js';
 import { householdsNeedingHuts } from './housing.js';
 import { canBuild, createSite, pickSite, siteWorkPlan } from './sites.js';
 import { foodYears, foodBalance } from './food.js';
 import { PROJECTS } from '../data/society.js';
+import { treeCap } from './ecology.js';
 
 const ADULT = 16, OLD = 65;
 const WOOD_PER_FIRE_WINTER = 30;   // a fire burns about 3 wood a day; winter lasts 9 days
@@ -57,6 +58,12 @@ export function planVillage() {
   planJobs(v);
 }
 
+// How much wood is plenty: twice what is wanted now, and a stock for every person (huts, tools, a hard winter).
+export const woodPlentyAt = (want, pop) => 2 * want + 50 + 3 * pop;
+export const woodPlenty = () => !!(G.village && G.village.wood && G.village.wood.plenty);
+// With forestry the woodcutters plant saplings where the island has room for more trees.
+const wantSaplings = p => p.know.includes('forestry') && (byType.tree || []).length < treeCap() - 1;
+
 // Standing wood is low when fewer than one tree in six has wood on it: the village cuts faster than it grows.
 export function forestThin() { const t = byType.tree || []; return t.length > 0 && t.filter(o => o.wood > 0).length < t.length / 6; }
 
@@ -72,10 +79,12 @@ function planBuildings(v) {
       const s = createSite('hut', g, sh.x + rr(-6, 6), sh.y + rr(2, 9)); if (s) hs.push(s);
     }
   }
-  // Fires: one for every ten people, but no new fire pit while there is not enough wood for the ones there are.
+  // Fires: one for every ten people up to 150, then one for every 25 more (a big village shares its fires; Phase 8:
+  // 74 fires for 737 people burned more than the island's forest grows). No new fire pit while there is not enough
+  // wood for the ones there are.
   const fires = (byType.fire || []).length + openSites('fire').length;
   const woodOk = (!v.wood || v.wood.have >= v.wood.want) && !forestThin();
-  if (someoneCanBuild('fire') && fires < Math.ceil(pop / 10) && !openSites('fire').length && (woodOk || !(byType.fire || []).length)) {
+  if (someoneCanBuild('fire') && fires < firesWanted(pop) && !openSites('fire').length && (woodOk || !(byType.fire || []).length)) {
     const hut = pick((byType.hut || []).concat([{ x: sh.x, y: sh.y + 3 }]));
     createSite('fire', [], hut.x + rr(-3, 3), hut.y + rr(1, 4));
   }
@@ -118,9 +127,12 @@ export function jobQuotas(workers) {
 
   // Wood: before and during winter every fire needs a stock; building sites need wood too.
   let siteWood = 0; for (const s of byType.site || []) siteWood += Math.max(0, (s.need.wood || 0) - (s.have.wood || 0));
+  // Enough is enough: once the sheds hold far more than the village will burn and build with, nobody cuts for
+  // the store, so the forest is not cut faster than it grows (Phase 8).
   const wood = stored('wood') + held('wood'), woodWanted = fires * (coldSoon ? WOOD_PER_FIRE_WINTER : 10) + siteWood;
+  const plenty = wood >= woodPlentyAt(woodWanted, G.people.length);
   if (wood < woodWanted) { q.woodcutter = Math.max(1, Math.ceil(W * (coldSoon ? .2 : .1))); needs.push(coldSoon ? 'wood for winter' : 'wood'); }
-  else q.woodcutter = W >= 10 ? 1 : 0;
+  else q.woodcutter = W >= 10 && !plenty ? 1 : 0;
   if (forestThin()) needs.push('the forest is thin: trees are cut faster than they grow back');
 
   // Professions: healers for the sick, a priest for the shrine, crafters for jars, food keepers for raw food.
@@ -155,7 +167,7 @@ export function jobQuotas(workers) {
   q.hunter = Math.min(able('hunter'), rest, Math.floor(G.animals.length / 4)); rest -= q.hunter;
   q.fisher = Math.min(able('fisher'), Math.ceil(rest * .45)); rest -= q.fisher;
   q.forager = rest;
-  return { q, needs, wood: { have: wood, want: woodWanted }, foresight: fs };
+  return { q, needs, wood: { have: wood, want: woodWanted, plenty }, foresight: fs };
 }
 
 // Looking ahead to winter: how many days of food per person the village will still have when winter comes,
@@ -201,8 +213,16 @@ function planJobs(v) {
       if (cand.job !== job) { if (cand.job) remember(cand, `The village needs me as a ${JOBS[job].label} now.`); cand.job = job; }
     }
   }
-  for (const p of free) { const j = ['forager', 'woodcutter'].find(j => canDo(p, j)) || ''; if (p.job !== j) p.job = j; }
+  const spare = wood.plenty ? ['forager'] : ['forager', 'woodcutter'];
+  for (const p of free) { const j = spare.find(j => canDo(p, j)) || ''; if (p.job !== j) p.job = j; }
   v.quotas = q; v.needs = needs; v.wood = wood; v.foresight = foresight; v.t = G.T;
+}
+
+// Who needs a healer, worked out once per moment of game time (every healer asks).
+let careT = -1, careWorld = null, careN = -1, cares = [];
+function careList() {
+  if (careT !== G.T || careWorld !== G || careN !== G.people.length) { careT = G.T; careWorld = G; careN = G.people.length; cares = G.people.filter(needsCare); }
+  return cares;
 }
 
 // What someone does for their job: a short plan, or null to let other rules decide.
@@ -226,8 +246,17 @@ export function jobPlan(p) {
     case 'hunter':
       if (!inv(p, 'spear')) return inv(p, 'wood') >= 2 && inv(p, 'stone') >= 1 ? [{ a: 'craft', what: 'spear' }] : [{ a: 'gather', what: 'wood', n: 2 }, { a: 'gather', what: 'stone', n: 1 }, { a: 'craft', what: 'spear' }];
       return G.animals.length ? [{ a: 'hunt' }, ...deposit] : null;
-    case 'woodcutter': return [{ a: 'gather', what: 'wood', n: 10 }, ...deposit];
-    case 'builder': { const s = pickSite(p); return s ? siteWorkPlan(p, s) : [{ a: 'gather', what: 'wood', n: 8 }, ...deposit]; }
+    case 'woodcutter': {
+      // Planting while the sheds have what is needed: always when there is plenty or the forest is thin, now and
+      // then otherwise. While wood is short, cutting comes first.
+      const v = G.village && G.village.wood, short = v && v.have < v.want;
+      if (wantSaplings(p) && !short && (forestThin() || woodPlenty() || rnd() < .2)) return [{ a: 'plant_tree' }, { a: 'plant_tree' }];
+      return woodPlenty() ? null : [{ a: 'gather', what: 'wood', n: 10 }, ...deposit];
+    }
+    case 'builder': {
+      const s = pickSite(p); if (s) return siteWorkPlan(p, s);
+      return woodPlenty() ? null : [{ a: 'gather', what: 'wood', n: 8 }, ...deposit];
+    }
     case 'keeper': {
       const how = ['smoke', 'salt', 'dry'].find(h => knowsAll(p, PRESERVE[h].requires)
         && (h !== 'dry' || (seasonIdx(G.T) !== 3)) && (h !== 'smoke' || (byType.fire || []).some(f => f.fuel > 0))
@@ -240,7 +269,8 @@ export function jobPlan(p) {
       return out;
     }
     case 'healer': {
-      const patient = G.people.filter(q => q !== p && needsCare(q)).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+      let patient = null, pd = 1e9;
+      for (const q of careList()) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (q !== p && d < pd) { pd = d; patient = q; } }
       const herbs = inv(p, 'herbs') > 0 ? [] : store && stored('herbs') > 0 ? [{ a: 'withdraw', what: 'herbs' }] : [{ a: 'gather', what: 'herbs', n: 3 }];
       if (patient) return [...herbs, { a: 'heal', to: patient.id }];
       return inv(p, 'herbs') < 4 ? [{ a: 'gather', what: 'herbs', n: 3 }, ...deposit] : null;
@@ -250,7 +280,7 @@ export function jobPlan(p) {
       if (inv(p, 'clay') >= 2 && inv(p, 'wood') >= 1) return [{ a: 'craft', what: 'jar' }, ...deposit];
       return [{ a: 'gather', what: 'clay', n: 4 }, ...(inv(p, 'wood') < 2 ? [{ a: 'gather', what: 'wood', n: 2 }] : []), { a: 'craft', what: 'jar' }, { a: 'craft', what: 'jar' }, ...deposit];
     case 'firekeeper': {
-      const low = (byType.fire || []).some(f => (f.fuel || 0) < 20);
+      const relight = fireWanted(), low = (byType.fire || []).some(f => (f.fuel || 0) < 20 && (relight || f.fuel > 0));
       if (!low) return null;
       if (inv(p, 'wood') >= 2) return [{ a: 'tend_fire' }];
       if (store && stored('wood') >= 3) return [{ a: 'withdraw', what: 'wood' }, { a: 'tend_fire' }];

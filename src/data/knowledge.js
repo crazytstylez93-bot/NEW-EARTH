@@ -98,7 +98,9 @@ export const START_KNOWLEDGE = ['foraging', 'fire', 'shelter', 'fishing', 'hunti
 
 export function knows(p, id) { return !id || (p.know && p.know.includes(id)); }
 export function knowsAll(p, ids) { return !ids || ids.every(id => knows(p, id)); }
-export function learn(p, id) { if (KNOWLEDGE[id] && !p.know.includes(id)) { p.know.push(id); return true; } return false; }
+// knowGen counts every lesson learned, so cached village knowledge (sim/tech.js) knows when to look again.
+export let knowGen = 0;
+export function learn(p, id) { if (KNOWLEDGE[id] && !p.know.includes(id)) { p.know.push(id); knowGen++; return true; } return false; }
 // A stable key for "this person knows exactly these things", used to batch minds with identical rules.
 export function knowSig(p) { return p.know.slice().sort().join(','); }
 // Can this person learn or work out k: they know all it builds on, and nothing the island lacks is needed.

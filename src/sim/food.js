@@ -69,3 +69,19 @@ function villageFactor() {
   const byBalance = b >= 1 ? 1 : b <= .85 ? LOW : LOW + (1 - LOW) * (b - .85) / .15;
   return Math.min(byStock, byBalance);
 }
+
+// Beyond food (Phase 8): with every adult able to find a partner, a woman could have a child every two and a half
+// years from 16 to 42, and a big village grew children faster than hands to feed them (seed 2: 286 children to 267
+// working adults at year 115, then a famine). So:
+//  - a mother with several small children is less likely to conceive again, and fewer children come after 35;
+//  - when children begin to outnumber the working adults, the village has fewer.
+// A village under 30 people is not held back by the second rule: it needs its children.
+export function familyFactor(f) {
+  const a = age(f), small = f.kids.reduce((n, id) => { const k = G.pmap.get(id); return n + (k && age(k) < 10 ? 1 : 0); }, 0);
+  const own = (a > 35 ? .5 : 1) / (1 + .35 * small);
+  if (G.people.length < 30) return own;
+  let kids = 0, adults = 0;
+  for (const p of G.people) { const b = age(p); if (b < 16) kids++; else if (b < 65) adults++; }
+  const r = kids / Math.max(1, adults);
+  return own * (r <= .7 ? 1 : r >= 1.1 ? .1 : 1 - .9 * (r - .7) / .4);
+}

@@ -6,7 +6,7 @@ Technology stops at the classical (ancient) era: no gunpowder, printing or engin
 
 **Status:** ✅ done · 🔨 in progress · ⬜ not started · ★ essential
 
-**Now working on:** nothing: all eight phases (0–7) are done. Next is whatever you want to add.
+**Now working on:** nothing: all nine phases (0–8) are done. Next is whatever you want to add.
 
 **How we work:** one full phase at a time, not step by step. Each phase ends with tests, 100-year runs, both builds
 and a log entry, and every report says what is still left (phases and steps).
@@ -23,6 +23,7 @@ and a log entry, and every report says what is still left (phases and steps).
 | 5 | A vast world and exploration | ✅ |
 | 6 | AI architecture at scale | ✅ |
 | 7 | Following along (history, faith panel) | ✅ |
+| 8 | Open threads: couples, wood, thirst, speed | ✅ |
 
 Each phase ends with a playable build, a test run and a short "what changed" note in the log at the bottom.
 
@@ -455,9 +456,68 @@ What was built:
   bottom of the screen; the Chronicle and the history book can be filtered by kind.
 - Saves move to version 11.
 
+## Phase 8 – Open threads ✅
+The four things left open after Phase 7, taken as one phase.
+- ✅ 47. Seed 3 grew slowly: found and fixed (it was not chance).
+- ✅ 48. ★ Wood: the forest lasts in big villages.
+- ✅ 49. ★ Thirst: nobody dies of thirst next to a river.
+- ✅ 50. Speed: big villages run about twice as fast.
+
+What was found and built:
+- **Seed 3 (47).** Two causes. First, single adults stopped courting: in the rule brain, looking for a partner
+  came after "carry fewer than three food → go gathering", and a village that puts every bit of food in its sheds
+  never got past that line. At year 100 seed 3 had fifteen women and over twenty men aged 17–36 who liked each
+  other a great deal and never paired. Courtship now comes before the everyday chores, and people court the one
+  they are fondest of instead of whoever is nearest, so liking grows into a bond. Second, seed 3's first
+  generation was mostly sons (four women to eleven men at year 45): in a village under 60 people the next child
+  now leans gently toward the sex that is short (before, only when there were none at all). Also: the only woman
+  who can still bear children is ten times less likely to die in childbirth, so one unlucky birth cannot end the
+  island in its first years (it did once in testing: Eva died in year 1 and only men were left).
+  With everyone able to pair, a woman could have a child every two and a half years from 16 to 42, and a big
+  village grew children faster than hands to feed them (seed 2 at year 115: 286 children to 267 working adults,
+  then 228 starved within two years). Now a mother with several small children is less likely to conceive again,
+  fewer children come after 35, and when children begin to outnumber the working adults the village has fewer.
+- **Wood (48).** Villages cut far more than they used (10,000–16,000 wood in the sheds by year 60–80, against a
+  need of 40–60), wore every tree down (trees cut 200+ times regrew as slowly as possible) and then ran short as
+  they grew: 14,000 wood at year 81 fell to 10 by year 101. Now nobody cuts for the store once it holds plenty
+  (twice what is needed plus a stock per person); idle builders and spare hands forage instead. With forestry,
+  woodcutters coppice (take what a tree can spare and leave it standing to grow again, moving on to the next tree
+  to fill a load) and plant saplings by the forest, away from houses, fields and the shrine; a tended forest can
+  hold twice as many trees (was 30% more). Old cuts heal by half each year (was one a year). Fires: one for every
+  ten people up to 150, then one for every 25 more (737 people had 74 fires, more than the forest could feed);
+  from autumn, and whenever a cold night is near, they are kept going; in the warm weeks only about one for every
+  25 people is kept lit for cooking.
+- **Thirst (49).** Reproduced in a village of 812 (from an old-code run to year 130): 6 thirst deaths in one year.
+  Causes and fixes: people walked to the river bank nearest in a straight line, and when there was no way there
+  (across the river, or walled in) tried it again and again; now they look for the nearest bank they can actually
+  reach. Trees spreading on their own could shut someone into a pocket of ground with no way out; now nothing
+  solid (a tree, a sapling, a building) may be put where it would close a pocket, and anyone already shut in
+  pushes through. Dangerous thirst (or hunger) now breaks off whatever someone is doing; before, they finished a
+  long walk for wood first. A small child with no family left is taken in by someone from their hut or a woman of
+  the village. Building sites nobody can reach are given up after 40 tries and their materials go to the shed.
+  After the fixes: no thirst deaths in a year of the same 812-person village.
+- **Speed (50).** Same 812-person village, one game year: 98 s before, 55 s now (1.8×). A search that found no way
+  is remembered for an hour (one walled-in site cost a full search for everyone, every tick); a short stroll uses a
+  short search; who is near and who can watch whom are looked up in 8 × 8 cells instead of across the village;
+  current disasters, reputation and who needs a healer are worked out once per moment; what a person's knowledge
+  adds up to is kept until they learn something; feelings fade every sixth day in one go (same pace); illness
+  spreads only to people near or under the same roof; the nearest object no longer sorts the whole list.
+- Tests: 15 new unit tests (`tests/unit/phase8.test.mjs`). The test harness can save the world at chosen years
+  (`--saveat 100,120`), to continue or profile from, and prints the trees (with wood / all).
+
 ---
 
 ## Log
+- **2026-12-14** – Phase 8 done (steps 47–50 as one piece): the four open threads. Seed 3 was not chance: single
+  adults never courted while they carried no food, and its first generation was mostly sons; courtship now comes
+  first, small villages lean toward the sex that is short, and the only possible mother rarely dies in childbirth.
+  Wood: no cutting for the store once it holds plenty, coppicing and planting with forestry, over-cut trees
+  recover, fewer fires lit in the warm weeks. Thirst: the nearest reachable river bank, no pockets of ground shut
+  in by trees or buildings, dangerous thirst breaks off work, orphaned toddlers taken in, unreachable building
+  sites given up. Speed: 1.8× faster at 800+ people. Tests: 120 unit tests and 13 browser checks pass on both
+  builds. 100-year runs, five seeds, stand-in Lord every 4 days: all survive with 233–300 people (before:
+  51–274; seed 3 233, was 51), health 80–98, no thirst deaths (11 before), 2 cold deaths (7 before), one
+  starvation; 211–240 of 240 trees carry wood at year 101.
 - **2026-12-14** – Phase 7 done (steps 44–46 as one piece): a yearly record and a history book kept for the whole
   game, a History tab with graphs (hover readout, table view) and the book filtered by kind, the family of faiths,
   followers over time and a map of holy places in the Faith tab, and pop-up news you can filter by kind. Tests: 105

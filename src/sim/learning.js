@@ -26,9 +26,14 @@ export function learnByWatching() {
   const doers = [];
   for (const q of G.people) if (!q.asleep && q.cur && age(q) >= 12) { const ks = shows(q.cur).filter(k => q.know.includes(k)); if (ks.length) doers.push([q, ks]); }
   if (!doers.length) return;
+  // Doers by area (8 × 8 tiles; WATCH_RANGE is less than a cell), so each watcher only looks at the cells round them.
+  const cells = new Map(), cell = (x, y) => (y >> 3) * 16 + (x >> 3);
+  for (const d of doers) { const c = cell(Math.floor(d[0].x), Math.floor(d[0].y)); (cells.get(c) || cells.set(c, []).get(c)).push(d); }
   for (const p of G.people) {
     if (p.asleep || age(p) < 2) continue;
-    for (const [q, ks] of doers) {
+    const cx = Math.floor(p.x) >> 3, cy = Math.floor(p.y) >> 3, near = [];
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const l = cells.get((cy + j) * 16 + cx + i); if (l && cx + i >= 0 && cy + j >= 0) near.push(...l); }
+    for (const [q, ks] of near) {
       if (q === p || Math.abs(q.x - p.x) > WATCH_RANGE || Math.abs(q.y - p.y) > WATCH_RANGE) continue;
       for (const k of ks) {
         if (!canLearn(p, k)) continue;

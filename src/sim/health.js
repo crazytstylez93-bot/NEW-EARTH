@@ -11,6 +11,7 @@ import { afterWork } from './work.js';
 import { skillFor } from './skills.js';
 import { KNOWLEDGE } from '../data/knowledge.js';
 import { cut } from './tech.js';
+import { nearbyPeople } from './people.js';
 
 export const ILLNESSES = {
   fever: { name: 'fever', days: [3, 6], spread: .025, winter: 2, immune: YEAR },
@@ -73,9 +74,14 @@ export function updateHealth() {
     if (p.ill) sick.push(p);
   }
   // Spreading: people close by (or sleeping in the same hut) can catch it.
+  // (Phase 8: only those near or under the same roof are looked at, not the whole village for every sick person.)
+  if (!sick.length) return;
+  const byRoof = new Map();
+  for (const q of G.people) if (q.inside) { const l = byRoof.get(q.inside); if (l) l.push(q); else byRoof.set(q.inside, [q]); }
   for (const s of sick) {
     const d = ILLNESSES[s.ill.kind], ch = d.spread * (winter ? d.winter : 1);
-    for (const q of G.people) {
+    const near = nearbyPeople(s, 2), roof = s.inside ? byRoof.get(s.inside) || [] : [];
+    for (const q of roof.length ? [...new Set(near.concat(roof))] : near) {
       if (q === s || q.ill) continue;
       const sameHut = s.inside && s.inside === q.inside;
       if (!sameHut && Math.abs(q.x - s.x) + Math.abs(q.y - s.y) > 2) continue;

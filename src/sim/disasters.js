@@ -24,8 +24,14 @@ export const DISASTERS = {
   famine: { name: 'famine', text: 'There is no food left in the stores, and people are starving.', prayer: ['Voice, we are starving. Show us where to find food.', 'Our children are hungry, Voice. Please help us.'] },
 };
 
-export const active = kind => (G.events || []).find(e => e.kind === kind && e.until > G.T);
-export const activeEvents = () => (G.events || []).filter(e => e.until > G.T);
+// What is happening now, worked out once per moment of game time (asked for every person at every step).
+let nowT = -1, nowWorld = null, nowLast = null, now = [];
+export const activeEvents = () => {
+  const ev = G.events || [];
+  if (nowT !== G.T || nowWorld !== G || nowLast !== ev[ev.length - 1]) { nowT = G.T; nowWorld = G; nowLast = ev[ev.length - 1]; now = ev.filter(e => e.until > G.T); }
+  return now;
+};
+export const active = kind => activeEvents().find(e => e.kind === kind);
 export const droughtNow = () => !!active('drought');
 export const tempMod = () => (active('harsh_winter') ? -5 : 0);
 

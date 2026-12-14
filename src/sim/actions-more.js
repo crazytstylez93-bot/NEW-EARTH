@@ -1,12 +1,14 @@
 // Actions added in Phase 1: keeping food (step 7), healing (step 9), the priest's preaching (step 8) and
 // children's play (step 12); in Phase 2: teaching and experimenting (steps 13 and 14).
 // Registered with defineAction like the rest; AI minds see those with a `doc`.
-import { rnd, pick } from '../core/util.js';
-import { isNight, seasonIdx } from '../core/time.js';
+import { W, rnd, ri, pick } from '../core/util.js';
+import { YEAR, isNight, seasonIdx } from '../core/time.js';
 import { G, age, personById, remember, chron, hooks } from '../state.js';
 import { PRESERVE } from '../data/registry.js';
 import { KNOWLEDGE, knowsAll, learn, withinReach } from '../data/knowledge.js';
-import { nearFire } from '../world/objects.js';
+import { nearFire, byType, objById, addObj, keepsWaysOpen } from '../world/objects.js';
+import { occ, free, walk } from '../world/terrain.js';
+import { treeCap } from './ecology.js';
 import { setPathTo, moveAlong } from '../world/path.js';
 import { inv, addInv, bumpRel, nearbyPeople, pathToNearest } from './people.js';
 import { defineAction, fail, speak, faceTo } from './actions.js';
@@ -156,6 +158,48 @@ defineAction('experiment', {
     a.t += dt; if (a.t < 60) return false;
     if (a.idea && p.src === 'ai' && hooks.judgeIdea) hooks.judgeIdea(p, a.idea);
     else tryIdea(p);
+    return true;
+  },
+});
+
+// Planting a sapling (forestry, Phase 8): woodcutters plant young trees beside the forest where the island has
+// room, away from houses, fields and the shrine. A sapling has wood after a year.
+const BUILT = new Set(['hut', 'storage', 'shrine', 'fire', 'altar', 'stones', 'temple', 'site', 'boat']);
+export function saplingSpot(p) {
+  const trees = (byType.tree || []).map(t => [(t.x - p.x) ** 2 + (t.y - p.y) ** 2, t]).sort((a, b) => a[0] - b[0]).slice(0, 8);
+  const fields = new Set((byType.field || []).map(f => f.y * W + f.x));
+  const ok = (x, y) => {
+    if (!free(x, y) || fields.has(y * W + x) || Math.hypot(x - G.shrinePos.x, y - G.shrinePos.y) < 8) return false;
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) {
+      const id = occ[(y + j) * W + x + i], o = id && objById.get(id);
+      if (o && BUILT.has(o.type)) return false;
+      if (Math.abs(i) <= 1 && Math.abs(j) <= 1 && fields.has((y + j) * W + x + i)) return false;
+    }
+    return [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([i, j]) => walk(x + i, y + j)).length >= 3 && keepsWaysOpen(x, y);   // never wall in a path
+  };
+  for (const [, t] of trees) for (let k = 0; k < 6; k++) {
+    const x = t.x + ri(-3, 3), y = t.y + ri(-3, 3);
+    if (ok(x, y)) return [x, y];
+  }
+  return null;
+}
+defineAction('plant_tree', {
+  requires: ['forestry'],
+  doc: '{"a":"plant_tree"}   (plant a sapling beside the forest, so there is wood in years to come)',
+  label: () => 'Planting a tree',
+  run(p, a, dt) {
+    if (!a.s) {
+      if ((byType.tree || []).length >= treeCap()) return fail(p, a, 'the island had no room for more trees');
+      const s = saplingSpot(p); if (!s || !setPathTo(p, s[0], s[1], true)) return fail(p, a, 'found no good ground for a sapling');
+      a.x = s[0]; a.y = s[1]; a.s = 'go'; a.t = 0;
+    }
+    if (a.s === 'go') { if (moveAlong(p, dt)) a.s = 'work'; else return false; }
+    a.t += dt;
+    if (a.t < 30) return false;
+    if (!free(a.x, a.y) || !keepsWaysOpen(a.x, a.y)) return fail(p, a, 'someone had used that ground');
+    addObj('tree', a.x, a.y, { wood: 0, regrow: G.T + YEAR, cuts: 0, planted: 1 });
+    G.stats.planted = (G.stats.planted || 0) + 1;
+    if (!G.firsts.plant_tree) { G.firsts.plant_tree = 1; chron(`${p.name} was the first to plant a tree for the years to come.`, 'f1'); }
     return true;
   },
 });

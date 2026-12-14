@@ -45,7 +45,15 @@ afterWork.push((p, a) => { const d = DEED[a.a]; if (d) bumpRep(p, d); });
 on('discovery', (p, k, first) => bumpRep(p, first ? 8 : 2));
 
 // How much weight someone carries with the others: reputation, years, skill, friends and family.
+// Worked out once per person per moment of game time: the council sorts the village by it (Phase 8: speed).
+const stCache = new Map(); let stT = -1, stWorld = null;
 export function standing(p) {
+  if (stT !== G.T || stWorld !== G) { stCache.clear(); stT = G.T; stWorld = G; }
+  let v = stCache.get(p.id);
+  if (v === undefined) stCache.set(p.id, v = standingNow(p));
+  return v;
+}
+function standingNow(p) {
   const a = age(p);
   let friends = 0; for (const q of G.people) if (q !== p && rel(q, p) > 30) friends++;
   const sk = Object.values(p.skill || {}).reduce((s, v) => s + v, 0);

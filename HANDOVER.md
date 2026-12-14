@@ -8,7 +8,7 @@ Paste this into a new chat to pick the project up where we left off. The full de
 | What | Where |
 |---|---|
 | Repository | `crazytstylez93-bot/new-earth` on GitHub |
-| Branches | `claude/gifted-bohr-rnkxvk` (working branch, GitHub default) and `main` (same work, created when we merged) |
+| Branches | `claude/loving-einstein-crk307` (Phase 8 work), `claude/gifted-bohr-rnkxvk` (Phases 0–7, GitHub default) and `main` (Phases 0–7) |
 | Playable page with AI minds | "Eden — a living world": https://claude.ai/artifact/UoymDf4GRZwvviyZ5iRR5t (private to the owner; artifact slug `e135f034-7fcf-4ce8-b646-f6ce19e8014b`). Updated to the Phase 7 build on 2026-12-14 |
 | Standalone file | `release/index.html` (about 330 KB). It opens in any browser, but outside claude.ai the villagers run on rules only, with no AI |
 | Plan and log | `ROADMAP.md` |
@@ -53,7 +53,7 @@ npm run -s release             # minified → release/index.html (this is what g
 ```
 
 ```bash
-npm test                       # 105 unit tests (node --test tests/unit)
+npm test                       # 120 unit tests (node --test tests/unit)
 ```
 
 ```bash
@@ -79,7 +79,7 @@ node tests/e2e.mjs && node tests/e2e.mjs ../release/index.html
 
 ## Phases and what each one built
 
-All eight phases are done ✅.
+All nine phases are done ✅.
 
 ### Phase 0: Foundation (steps 0.1–0.8)
 - Committed the original single-file v2 game in `legacy/`. Its baseline: 10 people after 21 years.
@@ -208,13 +208,26 @@ All eight phases are done ✅.
 - **Filterable news.** Each news line has a kind. Options sets which kinds pop up, and the Chronicle and the
   history book can be filtered by kind.
 
-## Results at the end (2026-12-14)
+### Phase 8: Open threads (steps 47–50)
+- **Seed 3 was not chance.** Single adults never courted when they carried no food (courtship came after "go
+  gathering" in the rules); now it comes first, and people court the one they like most. In small villages the
+  next child leans toward the sex that is short, and the only possible mother rarely dies in childbirth.
+  Mothers with several small children, or over 35, conceive less often, and when children begin to outnumber
+  working adults the village has fewer (without this, a baby boom ended in famine around year 115).
+- **Wood:** nobody cuts for the store once it holds plenty; with forestry, woodcutters coppice and plant saplings;
+  over-cut trees recover; a tended forest holds twice the trees; one fire per 10 people up to 150, then one per
+  25 more, and in the warm weeks only about one per 25 people is kept lit.
+- **Thirst:** people find the nearest river bank they can actually reach; nothing may shut ground into a pocket
+  (anyone shut in pushes through); dangerous thirst breaks off work; orphaned toddlers are taken in; building
+  sites nobody can reach are given up.
+- **Speed:** about 1.8× faster at 800+ people (98 s → 55 s per game year).
 
-- **Tests:** 105 unit tests and 13 browser checks pass on both builds.
+## Results at the end (2026-12-14, after Phase 8)
+
+- **Tests:** 120 unit tests and 13 browser checks pass on both builds.
 - **100-year runs** (five seeds, with the stand-in Lord answering every 4 days):
-  - every village survives
-  - four seeds reach 189–274 people
-  - seed 3 reached 51 in the Phase 6 run, against 202 before; no fault found, thought to be chance
+  - every village survives with 233–300 people (seed 3: 233, was 51)
+  - no thirst deaths (11 before), 2 cold deaths (7 before)
 - **Sea age:**
   - Sail and galleys belong to era 3–4, so they normally arrive after the first century.
   - A test run that gave the village sail at year 35 reached 868 regions, 17 voyages, 10 finds, one colony
@@ -222,8 +235,6 @@ All eight phases are done ✅.
 
 ## Open threads and things to watch
 
-- Seed 3 grew more slowly after year 40 in the Phase 6 run. Thought to be chance, but not proved.
-- **Wood:** after about 90 years the biggest villages cut the forest faster than it regrows.
-- **Thirst:** a few thirst deaths were seen once at about 490 people and have not been reproduced.
-- **Speed:** long runs with 450+ people get slow.
-- **Ideas for later:** none planned yet. Anything new would become Phase 8 in `ROADMAP.md`.
+- **Wood in the sheds** is low at the end of each winter in villages of 250+ (the forest itself stays full).
+  The five 100-year runs had 2 deaths from cold in all; it is the thing to watch.
+- **Ideas for later:** none planned yet. Anything new would become Phase 9 in `ROADMAP.md`.

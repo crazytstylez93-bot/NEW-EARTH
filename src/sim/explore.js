@@ -17,7 +17,7 @@ import { rnd, rr, pick, clamp, W, H } from '../core/util.js';
 import { DAY, YEAR, seasonIdx, hourOf, doyOf } from '../core/time.js';
 import { G, ui, age, personById, chron, remember, hooks } from '../state.js';
 import { BIOMES, RESOURCES, BOATS, BOAT_ORDER, PARTY_KINDS, LAND_FORMS, SETTLEMENT_FORMS } from '../data/world.js';
-import { KNOWLEDGE, resources } from '../data/knowledge.js';
+import { KNOWLEDGE, resources, learn } from '../data/knowledge.js';
 import { FOOD } from '../data/registry.js';
 import { PROJECTS } from '../data/society.js';
 import { byType, objById, addObj, delObj } from '../world/objects.js';
@@ -515,7 +515,7 @@ function tradeWith(pt, s) {
   // Knowledge travels with traders, both ways.
   const theirs = s.know.filter(k => !villageKnows(k)), ours = [...new Set(pt.crew.flatMap(p => p.know))].filter(k => !s.know.includes(k));
   for (const k of ours.slice(0, 3)) s.know.push(k);
-  for (const k of theirs.slice(0, 2)) { const p = pick(pt.crew); if (p && !p.know.includes(k)) { p.know.push(k); remember(p, `In ${s.name} I learned ${KNOWLEDGE[k].name.toLowerCase()}.`); } }
+  for (const k of theirs.slice(0, 2)) { const p = pick(pt.crew); if (p && learn(p, k)) { remember(p, `In ${s.name} I learned ${KNOWLEDGE[k].name.toLowerCase()}.`); } }
   // Someone may come back to Eden with them.
   const single = s.people.filter(r => !r.partner && ageAt(r) >= ADULT && ageAt(r) < 35);
   if (single.length > 2 && s.people.length > 10 && rnd() < .25) { const r = pick(single); s.people.splice(s.people.indexOf(r), 1); r.from = s.name; pt.migrants.push(r); }

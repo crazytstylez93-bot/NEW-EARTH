@@ -21,6 +21,19 @@ export function createSite(kind, forIds, ax, ay) {
   return s;
 }
 
+// A site nobody can reach (walled in by later buildings and trees) is given up after many tries, and what was
+// brought to it goes to the nearest shed (Phase 8). The planner marks a new one where it is needed.
+const GIVE_UP = 40;
+export function siteUnreachable(s) {
+  s.miss = (s.miss || 0) + 1;
+  if (s.miss < GIVE_UP || s.prog > 0) return false;
+  delObj(s);
+  const shed = (byType.storage || []).slice().sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0];
+  if (shed) for (const k in s.have) shed.inv[k] = (shed.inv[k] || 0) + s.have[k];
+  chron(`The villagers gave up the place marked for ${BUILDINGS[s.kind].article}: nobody could get to it.`, '');
+  return true;
+}
+
 export function completeSite(s, p) {
   const kind = s.kind, b = BUILDINGS[kind];
   delObj(s);
