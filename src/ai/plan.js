@@ -12,6 +12,9 @@ import { ACTIONS, ALIASES } from '../sim/actions.js';
 import { canBuild } from '../sim/sites.js';
 import { residents, isOwner, HUT_CAP } from '../sim/housing.js';
 import { jobText } from '../sim/planner.js';
+import { topSkills } from '../sim/skills.js';
+import { ILLNESSES } from '../sim/health.js';
+import { activeEvents, DISASTERS } from '../sim/disasters.js';
 
 /* ---------- plan validation ---------- */
 const NONE = Symbol('none');
@@ -110,6 +113,8 @@ export function describe(p) {
   if (T < p.dreadUntil) st.push('haunted by nightmares');
   if (p.curse) st.push('feels a cold mark inside');
   if (p.preg) st.push('pregnant');
+  if (p.ill) st.push(`ill with ${ILLNESSES[p.ill.kind].name}`);
+  if (p.injury) st.push('hurt (a wound that needs time or herbs)');
   const fm = p.kids.map(id => personById(id)).filter(Boolean).map(k => `${k.name}(${k.id},${ageY(k)})`);
   const part = personById(p.partner);
   const tmp = temperature(T);
@@ -122,6 +127,8 @@ export function describe(p) {
     carrying: Object.entries(p.inv).filter(([, v]) => v > 0).map(([k, v]) => k + ':' + v).join(' ') || 'nothing',
     home: homeText(p),
     job: jobText(p),
+    goodAt: topSkills(p, 3).map(s => `${s.name} (${s.word})`).join(', ') || undefined,
+    hardTimes: activeEvents().map(e => DISASTERS[e.kind].text).join(' ') || undefined,
     partner: part ? { id: part.id, name: part.name } : null, children: fm.join(', ') || 'none', status: st,
     personality: {
       kindness: word(p.traits.kind, 'cold', 'balanced', 'warm'), courage: word(p.traits.brave, 'timid', 'steady', 'bold'),

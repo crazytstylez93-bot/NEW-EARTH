@@ -5,9 +5,15 @@ import { G, setG, DEFAULTSET, personById, chron, remember } from '../state.js';
 import { START_KNOWLEDGE } from '../data/knowledge.js';
 import { SAVE_VERSION } from '../persist/migrate.js';
 import { ter, walk, genTerrain, T_SAND } from '../world/terrain.js';
-import { byType, genObjects, resetIndex, rebuildIndex, findClear, spawnAnimal, removeBlockedFields } from '../world/objects.js';
+import { byType, genObjects, resetIndex, rebuildIndex, findClear, removeBlockedFields } from '../world/objects.js';
 import { mkPerson, isFertile, birth } from './people.js';
 import { planVillage } from './planner.js';
+import { dailyFaith } from './actions-more.js';
+import { learnByWatching, teachAtHome } from './learning.js';
+import { updateHealth, dailyHealth } from './health.js';
+import { spoilDaily } from './spoil.js';
+import { dailyEcology, steerAnimal } from './ecology.js';
+import { dailyDisasters, tempMod, droughtNow } from './disasters.js';
 import { updateHousing, roomForBaby } from './housing.js';
 import { fertilityFactor, recordFood } from './food.js';
 import { updatePerson } from './behaviour.js';
@@ -56,7 +62,7 @@ export function restoreWorld(g) {
 }
 
 export function stepSim(dt) {
-  G.T += dt; const T = G.T; G.tmp = temperature(T);
+  G.T += dt; const T = G.T; G.tmp = temperature(T) + tempMod();
   const h1 = Math.floor(T / 60);
   while (G.lastHour < h1) { G.lastHour++; hourly(G.lastHour); }
   for (const p of G.people.slice()) if (p.alive) updatePerson(p, dt);
@@ -66,16 +72,20 @@ export function stepSim(dt) {
 function hourly(h) {
   const hod = h % 24, T = h * 60;
   if (hod === 0 || !G.ds) G.ds = fmtT(T).slice(0, -6);
-  const SM = [.8, 1.2, 1.5, .12][seasonIdx(T)], tmp = temperature(T); G.tmp = tmp;
+  const dry = droughtNow();
+  const SM = [.8, 1.2, 1.5, .12][seasonIdx(T)] * (dry ? .4 : 1), tmp = temperature(T) + tempMod(); G.tmp = tmp;
+  if (hod === 1) { spoilDaily(); dailyEcology(); dailyDisasters(); dailyHealth(); dailyFaith(); }
+  if (hod === 20) teachAtHome();
+  updateHealth(); learnByWatching();
   for (const o of byType.fruit || []) if (o.fruit < 6 && rnd() < .028 * SM) o.fruit++;
   for (const o of byType.bush || []) if (o.berries < 4 && rnd() < .04 * SM) o.berries++;
   for (const o of byType.tree || []) { if (o.wood <= 0 && o.regrow && T >= o.regrow) { o.wood = 2; o.regrow = 0; } else if (o.wood > 0 && o.wood < 4 && rnd() < .014 * (SM > 1 ? 1 : .5)) o.wood++; }
   for (const o of byType.rock || []) if (o.stone < 6 && rnd() < .0021) o.stone++;
-  for (const o of byType.fire || []) if (o.fuel > 0) o.fuel = Math.max(0, o.fuel - 1);
+  const burn = [.6, .4, .6, 1][seasonIdx(T)];   // fires are kept low in warm weather, high in winter
+  for (const o of byType.fire || []) if (o.fuel > 0) o.fuel = Math.max(0, o.fuel - burn);
   if (hod % 3 === 0) { updateHousing(); planVillage(); }
   for (const o of byType.pinktree || []) if (o.fruit < 5 && (T - o.bornT) > 180 && rnd() < .04) o.fruit++;
-  for (const o of byType.field || []) if (o.state === 'planted') { if (tmp > 5) o.grow = (o.grow || 0) + 1; if (o.grow >= 216) o.state = 'ripe'; }
-  if (hod === 3 && G.animals.length < 26 && rnd() < .5) spawnAnimal();
+  for (const o of byType.field || []) if (o.state === 'planted') { if (tmp > 5 && (!dry || rnd() < .4)) o.grow = (o.grow || 0) + 1; if (o.grow >= 216) o.state = 'ripe'; }
   recordFood();
   if (hod === 4) {
     // Mothers nurse for about two years before the next child, and a hungry village has fewer children.
@@ -84,7 +94,7 @@ function hourly(h) {
       const m = personById(f.partner);
       if (!m || !m.alive || Math.hypot(m.x - f.x, m.y - f.y) > 14) continue;
       if (T - f.lastBirth < BIRTH_GAP || f.needs.food < 35 || f.health < 45 || !roomForBaby(f)) continue;
-      if (rnd() < .03 * G.set.fert * fertilityFactor(f)) { f.preg = { due: T + .75 * YEAR, father: m.id }; remember(f, 'I think I am carrying a child.'); f.urgent = true; }
+      if (rnd() < .04 * G.set.fert * fertilityFactor(f)) { f.preg = { due: T + .75 * YEAR, father: m.id }; remember(f, 'I think I am carrying a child.'); f.urgent = true; }
     }
     for (const p of G.people) for (const k in p.rel) { p.rel[k] *= .995; if (!G.pmap.has(+k) && Math.abs(p.rel[k]) < 2) delete p.rel[k]; }
   }
@@ -96,7 +106,7 @@ function hourly(h) {
 function updateAnimals(dt) {
   for (const an of G.animals) {
     if (an.flee > G.T) { const L = Math.hypot(an.fx, an.fy) || 1; nudge(an, an.fx / L * .2 * dt, an.fy / L * .2 * dt); }
-    else if (rnd() < .2) { an.dir += rr(-.8, .8); nudge(an, Math.cos(an.dir) * .04 * dt, Math.sin(an.dir) * .04 * dt); }
+    else if (rnd() < .2) { steerAnimal(an); an.dir += rr(-.8, .8); nudge(an, Math.cos(an.dir) * .04 * dt, Math.sin(an.dir) * .04 * dt); }
   }
 }
 function nudge(an, dx, dy) {

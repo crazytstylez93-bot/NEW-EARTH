@@ -9,8 +9,9 @@ import { YD, YEAR } from '../core/time.js';
 
 // Food points one person eats in a day (needs.food falls 1.2/h awake, less asleep; small children eat less).
 const DAILY = { adult: 22, child: 13 };
-const SAFE_YEARS = 3;          // below this much put by, fewer children
-const PLENTY_YEARS = 20;       // above this, a bad year does not matter
+// Food spoils (spoil.js), so a village cannot hoard for years: half a year put by is safe.
+const SAFE_YEARS = .75;        // below this much put by, fewer children
+const PLENTY_YEARS = 3;        // above this, a bad year does not matter
 const SAMPLE = YEAR / 4;       // how often the stock is written down
 
 export function foodValue(inv) { let v = 0; for (const k of FOOD) v += (inv[k] || 0) * FV[k]; return v; }
@@ -53,10 +54,11 @@ const LOW = .02;
 export function fertilityFactor(f) {
   if (!(byType.storage || []).length) return f.needs.food > 60 ? 1 : .4;
   const y = foodYears();
-  const byStock = y >= SAFE_YEARS ? 1 : LOW + (1 - LOW) * Math.max(0, y) / SAFE_YEARS;
+  const byStock = y >= SAFE_YEARS ? 1 : LOW + (1 - LOW) * (Math.max(0, y) / SAFE_YEARS) ** 2;   // falls fast when the stores are nearly empty
   const b = foodBalance();
   if (b === null || y >= PLENTY_YEARS) return byStock;
-  // Harvests that cover 110% of what is eaten: no worry. 90% or less: hardly any children.
-  const byBalance = b >= 1.1 ? 1 : b <= .9 ? LOW : LOW + (1 - LOW) * (b - .9) / .2;
+  // The stock is shrinking (harvests no longer cover eating and spoilage): fewer children, the faster it
+  // shrinks the fewer. A stock that holds steady is fine: spoilage keeps it from growing for ever.
+  const byBalance = b >= 1 ? 1 : b <= .85 ? LOW : LOW + (1 - LOW) * (b - .85) / .15;
   return Math.min(byStock, byBalance);
 }

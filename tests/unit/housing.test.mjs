@@ -7,6 +7,8 @@ import { G } from '../../src/state.js';
 import { createWorld, stepSim } from '../../src/sim/world.js';
 import { addObj, delObj, byType, findClear } from '../../src/world/objects.js';
 import { mkPerson } from '../../src/sim/people.js';
+import { runAct } from '../../src/sim/actions.js';
+import { completeSite } from '../../src/sim/sites.js';
 import { updateHousing, householdsNeedingHuts, residents, roomForBaby, settleNewHut, HUT_CAP } from '../../src/sim/housing.js';
 
 // A small empty village: no people, no huts.
@@ -107,6 +109,22 @@ test('homeless adults find room: an old widow with her children first, others wi
   stranger.rel[m.id] = 50; m.rel[stranger.id] = 50;
   updateHousing();
   assert.equal(stranger.home, h.id);
+});
+
+test('helping finish a hut leaves no stale order to start another one', () => {
+  village();
+  const a = person('Ama', 'f', 30, { know: ['shelter'] }), b = person('Bo', 'm', 31); couple(a, b);
+  const home = hut(a, b);
+  const [x, y] = findClear(G.shrinePos.x - 6, G.shrinePos.y + 6, 1);
+  const s = addObj('site', x, y, { kind: 'hut', need: { wood: 8 }, have: {}, prog: 0, forIds: [], work: 0 });
+  a.missing = { wood: 8 }; a.siteId = s.id; a.siteKind = 'hut';
+  s.have.wood = 8; completeSite(s);
+  assert.ok(!a.siteKind && !a.missing, 'the finished site is forgotten');
+  // Even an explicit order to build a hut makes no new site for someone who has a home.
+  a.cur = { a: 'build', kind: 'hut' }; runAct(a, 10);
+  assert.equal((byType.site || []).length, 0);
+  assert.match(a.lastFail.msg, /already had a home/);
+  assert.equal(a.home, home.id);
 });
 
 test('an empty hut is taken over', () => {

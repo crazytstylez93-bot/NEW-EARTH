@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { KNOWLEDGE } from '../../src/data/knowledge.js';
-import { ITEMS, BUILDINGS, RECIPES, GATHER_KNOW, FOOD } from '../../src/data/registry.js';
+import { ITEMS, BUILDINGS, RECIPES, GATHER_KNOW, FOOD, PRESERVE } from '../../src/data/registry.js';
 import { ACTIONS, GATHER } from '../../src/sim/actions.js';
 
 const allKnow = ids => ids.every(id => KNOWLEDGE[id]);
@@ -26,7 +26,13 @@ test('buildings, recipes and gathering need real knowledge and real items', () =
     for (const m in { ...r.in, ...r.out }) assert.ok(ITEMS[m], `recipe ${k} uses unknown item ${m}`);
   }
   for (const [k, req] of Object.entries(GATHER_KNOW)) { assert.ok(allKnow(req), `gather ${k}`); assert.ok(k in GATHER, `no gather source for ${k}`); }
-  assert.deepEqual(FOOD, ['cooked', 'meat', 'fish', 'crop', 'fruit', 'berries']);
+  assert.deepEqual(FOOD, ['cooked', 'meat', 'fish', 'berries', 'fruit', 'crop', 'smoked', 'dried', 'salted']);
+  // Every food spoils at some rate, and preserved food keeps far longer than raw.
+  for (const k of FOOD) assert.ok(ITEMS[k].spoil > 0, `${k} has no spoil rate`);
+  for (const [how, m] of Object.entries(PRESERVE)) {
+    assert.ok(allKnow(m.requires), `preserve ${how}`);
+    for (const k of m.from) assert.ok(ITEMS[m.to].spoil * 10 < ITEMS[k].spoil, `${how}: ${m.to} should keep much longer than ${k}`);
+  }
 });
 
 test('every action has a handler, real knowledge, and a doc that matches its params', () => {

@@ -6,15 +6,18 @@ Technology stops at the classical (ancient) era: no gunpowder, printing or engin
 
 **Status:** ✅ done · 🔨 in progress · ⬜ not started · ★ essential
 
-**Now working on:** Phase 1, step 7 (food preservation and storage)
+**Now working on:** Phase 2 (knowledge and research tree), all of it as one piece
+
+**How we work:** one full phase at a time, not step by step. Each phase ends with tests, 100-year runs, both builds
+and a log entry, and every report says what is still left (phases and steps).
 
 ## Overview
 
 | Phase | Theme | Status |
 |---|---|---|
 | 0 | Foundation (code structure, saves, tests) | ✅ |
-| 1 | Survival without help | 🔨 in progress |
-| 2 | Knowledge and research tree | ⬜ |
+| 1 | Survival without help | ✅ |
+| 2 | Knowledge and research tree | 🔨 next |
 | 3 | Society | ⬜ |
 | 4 | Faith as a system | ⬜ |
 | 5 | A vast world and exploration | ⬜ |
@@ -42,7 +45,7 @@ Nothing changes in gameplay yet. This phase makes everything after it possible.
 
 **Done when:** the built game plays the same as v2, old saves load, and `npm test` plus `npm run sim` pass.
 
-## Phase 1 – Survival without help 🔨
+## Phase 1 – Survival without help ✅
 
 ### Found by the Phase 0 test harness (fix first)
 The 100-year runs (`npm run sim -- --seeds 1,2,3`) show the population booming to ~100 and then crashing:
@@ -100,12 +103,66 @@ How it works (`src/sim/housing.js`, tests in `tests/unit/housing.test.mjs`):
   Result: all three seeds survive 100 years, 0 starvation deaths, 11–12 fires instead of 15.
   Found: wood runs short after ~90 years because trees regrow slowly (only 21 of 94 trees had wood left), and food
   piles up (50+ years). Both belong to step 10 (ecology) and step 7 (spoilage).
-- ⬜ 7. ★ Food preservation and storage (drying, smoking, salting, pottery jars, spoilage).
-- ⬜ 8. ★ Professions and labour division (skill XP for every activity).
-- ⬜ 9. Health: injuries, contagious disease, herbal medicine, healers, old age.
-- ⬜ 10. Ecology: breeding/migrating animals, over-hunting, regrowth limits, soil exhaustion.
-- ⬜ 11. Disasters: drought, harsh winter, storm, flood, wildfire, famine.
-- ⬜ 12. Children learn by watching parents and elders.
+- ✅ 7. ★ Food preservation and storage. `src/sim/spoil.js`, `preserve` in `src/sim/actions-more.js`.
+  - Every food spoils at its own daily rate (`ITEMS[k].spoil`): fish and meat in days, berries and fruit in weeks,
+    grain over seasons; dried, smoked and salted food hardly at all. Winter cold halves it.
+  - New knowledge: drying (sun, not at night or in winter), smoking (by a lit fire), salting (needs salt from the
+    shore), pottery. Clay jars (2 clay + 1 wood) in a shed protect about 30 items each from 60% of the spoiling.
+  - New items: herbs, clay, salt, jar, dried, smoked, salted. Clay from the river bank, salt from the sea shore.
+  - Food keepers take raw food from the sheds and preserve it. The Village tab shows how much food has spoiled.
+- ✅ 6b. The planner looks ahead: "winter is in N days: 14 days of food per person needed, Y that will keep"
+  (counting what will spoil before then). If short, more people go to food and to food keeping.
+- ✅ 8. ★ Professions and skills. `src/sim/skills.js`.
+  - Twelve skills (foraging, woodcutting, stone work, farming, fishing, hunting, building, cooking, crafting,
+    keeping food, healing, faith and lore). Every finished action practises its skill; learning slows as you get
+    better, curious people learn faster. Skill makes work faster (up to 1.6×) and better (yield, hunting).
+  - New jobs: food keeper, healer (kind people), priest (faith 0.5 or more; preaches at the shrine), crafter
+    (curious people; jars). Jobs go to the most skilled, then by character.
+  - The Villager tab shows each person's best skills (learning, skilled, master); AI minds are told them.
+- ✅ 9. Health. `src/sim/health.js`.
+  - Illnesses (fever, cough, belly flux) start now and then (more in winter, in crowded huts, for the weak, the very
+    young and old), spread to people close by or in the same hut, and leave immunity for a while.
+  - Injuries from hunting, building, cutting wood and stone: they drain health and slow walking until healed.
+  - Herbal medicine (new knowledge, discovered while gathering berries): healers treat the sick and hurt with herbs.
+    The sick rest at home or by a fire, which halves the harm.
+  - Old age and lifespan: each child is born with more years of life the more the village knows (cooking,
+    herbs, pottery, preserved food: up to +10 years).
+- ✅ 10. Ecology. `src/sim/ecology.js`.
+  - Deer and rabbits breed in spring and summer up to what the island can feed; over-hunted, they are gone until a
+    few wander in from the edge of the island. Herds move north in summer and south in winter.
+  - Trees cut again and again regrow slower (up to 15 days); forests spread by saplings each year, up to a limit.
+    The planner says when the forest is thin and builds no new fire pits then.
+  - Soil: each harvest wears a field out a little; farmers rest worn fields while others are fit, and fields
+    recover when left empty and over winter.
+- ✅ 11. Disasters. `src/sim/disasters.js`.
+  - Spring floods (fields by the river washed out but more fertile, wet food in sheds by the river lost), summer
+    droughts (crops grow slowly, people thirst faster, fruit regrows slower), wildfire during droughts (trees,
+    bushes and sometimes huts), harsh winters (5 degrees colder), storms (fires blown out, crops flattened), famine.
+  - People in a disaster pray three times as often, with prayers about it; the Village tab lists the hard times and
+    AI minds are told about them.
+- ✅ 12. Children and education. `src/sim/learning.js`.
+  - People learn knowledge by watching someone use it nearby (children much faster than adults; faster from kin
+    and elders, and for curious people). Children also pick up a little of the skill.
+  - Families teach at home: each day a child may learn something a grown-up in the hut knows.
+  - Children play at their parents' work ("Playing at fishing").
+  - Discovery by doing: new knowledge can be worked out by doing related work (herbal medicine while gathering
+    berries, drying while gathering fruit, smoking while cooking, pottery while tending fire, salting while
+    fishing). It goes into the chronicle and the Village tab.
+
+Results (rules only, 100 years, seeds 1–5): all survive; 66–270 people; 0 starvation deaths on four seeds and 1
+on the fifth; cold deaths 0–7 (babies are now carried, small children shelter at home); faith settles at 0.06–0.8
+depending on the village. 53 unit tests, 9 browser checks on both builds.
+
+Found along the way and fixed:
+- Empty huts built over and over (14 in one year on seed 1): someone who helped finish a hut kept an old order to
+  build one, and the build action made a new site for them. A hut site is now only made for a household without one.
+- Faith crept up to 1.0 everywhere: faith now fades slowly toward each person's inborn faith unless tended.
+- Fires burned the same all year: they are now kept low in warm weather.
+- Floods washed away stored wood and stone: now only food and seeds.
+
+To watch in later phases: after ~90 years the biggest villages cut the forest faster than it grows (wood runs out in
+4 of 5 seeds by year 100) and live close to their food limit. That is the pressure that should drive forestry,
+better farming (Phase 2) and moving out to new land (Phase 5).
 
 **Done when:** rules-only, the population survives 100 years in every test seed without a starvation crash, nobody lives in a hut with more than 8 people, and the number of buildings stays sensible.
 
@@ -170,6 +227,11 @@ How it works (`src/sim/housing.js`, tests in `tests/unit/housing.test.mjs`):
 ---
 
 ## Log
+- **2026-12-14** – Phase 1 done (steps 7–12 as one piece): food spoils and is dried, smoked and salted and kept in jars;
+  skills grow with practice and new jobs (food keeper, healer, priest, crafter); illness spreads, injuries heal,
+  herbs help; animals breed and migrate, forests and fields wear out and recover; floods, droughts, wildfires,
+  harsh winters, storms and famine; children learn by watching, at home and by play, and adults discover new
+  knowledge by working. 53 unit tests, 9 browser checks, five seeds survive 100 years. Next: Phase 2.
 - **2026-12-14** – Step 6 done: the settlement planner gives every adult a job (farmer, forager, fisher, hunter,
   woodcutter, builder, fire keeper) from what the village needs, puts wood by before winter and adds fields when the
   harvest falls short. 40 unit tests, 9 browser checks. Next: step 7, food preservation.

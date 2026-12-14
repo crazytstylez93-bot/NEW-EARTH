@@ -6,8 +6,11 @@
 //     job while it is still needed, and new jobs go to whoever is most skilled at them.
 // The rule brain (behaviour.js) follows the job most of the time; AI minds are told their job and why.
 // The result is kept in G.village so the Village tab and the prompts can show it.
-import { rr, pick } from '../core/util.js';
-import { seasonIdx } from '../core/time.js';
+import { rr, rnd, pick } from '../core/util.js';
+import { seasonIdx, doyOf } from '../core/time.js';
+import { ITEMS, FOOD, FV, PRESERVE } from '../data/registry.js';
+import { rawInStorage } from './spoil.js';
+import { needsCare } from './health.js';
 import { G, age, personById, remember } from '../state.js';
 import { knowsAll } from '../data/knowledge.js';
 import { byType, openSites } from '../world/objects.js';
@@ -27,9 +30,19 @@ export const JOBS = {
   hunter: { label: 'hunter', requires: ['hunting', 'spear'], skill: 'hunt', why: 'to hunt animals' },
   woodcutter: { label: 'woodcutter', requires: [], why: 'to put wood by for fires and building' },
   builder: { label: 'builder', requires: ['shelter'], skill: 'build', why: 'to finish the buildings the village needs' },
-  firekeeper: { label: 'fire keeper', requires: ['fire'], why: 'to keep the fires burning' },
+  firekeeper: { label: 'fire keeper', requires: ['fire'], skill: 'cook', why: 'to keep the fires burning' },
+  // Professions added in step 8.
+  keeper: { label: 'food keeper', requires: [], anyOf: ['drying', 'smoking', 'salting'], skill: 'preserve', why: 'to dry, smoke and salt food so it keeps through winter' },
+  healer: { label: 'healer', requires: ['herbalism'], skill: 'heal', trait: 'kind', why: 'to care for the sick and the hurt with herbs' },
+  priest: { label: 'priest', requires: [], skill: 'lore', faith: .5, why: 'to pray at the shrine and speak of the Voice to the others' },
+  crafter: { label: 'crafter', requires: ['pottery'], skill: 'craft', trait: 'curious', why: 'to make clay jars that keep the food in the sheds' },
 };
-const canDo = (p, job) => knowsAll(p, JOBS[job].requires);
+// Which trait makes someone suited to a job (on top of skill).
+const TRAIT = { hunter: 'brave', builder: 'brave', healer: 'kind', crafter: 'curious', keeper: 'curious', priest: null };
+const canDo = (p, job) => {
+  const j = JOBS[job];
+  return knowsAll(p, j.requires) && (!j.anyOf || j.anyOf.some(k => p.know.includes(k))) && (!j.faith || p.faith >= j.faith);
+};
 
 const someoneCanBuild = kind => G.people.some(p => age(p) >= ADULT && canBuild(p, kind));
 const stored = k => (byType.storage || []).reduce((s, o) => s + (o.inv[k] || 0), 0);
@@ -42,6 +55,9 @@ export function planVillage() {
   planBuildings(v);
   planJobs(v);
 }
+
+// Standing wood is low when fewer than one tree in six has wood on it: the village cuts faster than it grows.
+export function forestThin() { const t = byType.tree || []; return t.length > 0 && t.filter(o => o.wood > 0).length < t.length / 6; }
 
 function planBuildings(v) {
   const pop = G.people.length, season = seasonIdx(G.T), sh = G.shrinePos;
@@ -57,7 +73,7 @@ function planBuildings(v) {
   }
   // Fires: one for every ten people, but no new fire pit while there is not enough wood for the ones there are.
   const fires = (byType.fire || []).length + openSites('fire').length;
-  const woodOk = !v.wood || v.wood.have >= v.wood.want;
+  const woodOk = (!v.wood || v.wood.have >= v.wood.want) && !forestThin();
   if (someoneCanBuild('fire') && fires < Math.ceil(pop / 10) && !openSites('fire').length && (woodOk || !(byType.fire || []).length)) {
     const hut = pick((byType.hut || []).concat([{ x: sh.x, y: sh.y + 3 }]));
     createSite('fire', [], hut.x + rr(-3, 3), hut.y + rr(1, 4));
@@ -85,8 +101,10 @@ export function jobQuotas(workers) {
   const able = job => workers.filter(p => canDo(p, job)).length;
   const needs = [];
   const y = foodYears(), b = foodBalance();
-  const hungry = y < 1 || (b !== null && b < .95 && y < 5);
-  if (hungry) needs.push('more food');
+  const fs = winterForesight();
+  const hungry = y < 1 || (b !== null && b < .95 && y < 5) || fs.short;
+  if (fs.short) needs.push(`food for winter (in ${fs.daysToWinter} days: ${fs.need} days of food per person needed, ${fs.have} that will keep)`);
+  else if (hungry) needs.push('more food');
 
   // Building: up to two people per open site, at most a quarter of the workers (less when food is short).
   const sites = (byType.site || []).length;
@@ -102,31 +120,60 @@ export function jobQuotas(workers) {
   const wood = stored('wood') + held('wood'), woodWanted = fires * (coldSoon ? WOOD_PER_FIRE_WINTER : 10) + siteWood;
   if (wood < woodWanted) { q.woodcutter = Math.max(1, Math.ceil(W * (coldSoon ? .2 : .1))); needs.push(coldSoon ? 'wood for winter' : 'wood'); }
   else q.woodcutter = W >= 10 ? 1 : 0;
+  if (forestThin()) needs.push('the forest is thin: trees are cut faster than they grow back');
+
+  // Professions: healers for the sick, a priest for the shrine, crafters for jars, food keepers for raw food.
+  const pop = G.people.length;
+  const careNeeded = G.people.filter(needsCare).length;
+  q.healer = Math.min(able('healer'), careNeeded ? Math.max(1, Math.ceil(careNeeded / 4)) : Math.ceil(pop / 60), Math.ceil(W * .1));
+  q.priest = G.shrineBuilt ? Math.min(able('priest'), Math.max(1, Math.floor(pop / 40))) : 0;
+  const jars = (byType.storage || []).reduce((t, o) => t + (o.jars || 0), 0), jarsWanted = (byType.storage || []).length * 6;
+  q.crafter = jars < jarsWanted ? Math.min(able('crafter'), Math.max(1, Math.floor(pop / 60))) : 0;
+  const raw = rawInStorage();
+  q.keeper = Math.min(able('keeper'), raw > pop * 2 || fs.short ? Math.max(1, Math.ceil(W * (fs.short ? .15 : .08))) : 0);
+  if (raw > pop * 2 && able('keeper')) needs.push('raw food kept before it spoils');
 
   // Everyone else gets food: fields first (two farmers for every three fields), then hunting, fishing, foraging.
   // Food always gets at least half the workers.
-  let over = q.builder + q.firekeeper + q.woodcutter - (W - Math.ceil(W * .5));
-  for (const k of ['woodcutter', 'builder', 'firekeeper']) {
+  const notFood = ['woodcutter', 'builder', 'firekeeper', 'crafter', 'priest', 'healer', 'keeper'];
+  let over = notFood.reduce((t, k) => t + q[k], 0) - (W - Math.ceil(W * .5));
+  for (const k of ['crafter', 'woodcutter', 'builder', 'priest', 'keeper', 'healer', 'firekeeper']) {
     if (over <= 0) break;
     const d = Math.min(over, q[k] - (k === 'firekeeper' && fires ? 1 : 0));
     if (d > 0) { q[k] -= d; over -= d; }
   }
-  let rest = W - q.builder - q.firekeeper - q.woodcutter;
+  let rest = W - notFood.reduce((t, k) => t + q[k], 0);
   const fields = (byType.field || []).length;
   q.farmer = Math.min(able('farmer'), rest, Math.ceil(fields * 2 / 3)); rest -= q.farmer;
   q.hunter = Math.min(able('hunter'), rest, Math.floor(G.animals.length / 4)); rest -= q.hunter;
   q.fisher = Math.min(able('fisher'), Math.ceil(rest * .45)); rest -= q.fisher;
   q.forager = rest;
-  return { q, needs, wood: { have: wood, want: woodWanted } };
+  return { q, needs, wood: { have: wood, want: woodWanted }, foresight: fs };
+}
+
+// Looking ahead to winter: how many days of food per person the village will still have when winter comes,
+// counting what will spoil before then, against the 9 days of winter plus a margin.
+export function winterForesight() {
+  const doy = doyOf(G.T), s = seasonIdx(G.T);
+  const daysToWinter = s === 3 ? 0 : 27 - doy;
+  const pop = G.people.length || 1;
+  let points = 0;
+  const cold = s === 3 ? .5 : 1, days = s === 3 ? 4 : daysToWinter + 4;
+  const keepFor = (k, n) => n * FV[k] * Math.pow(1 - ITEMS[k].spoil * cold, days);
+  for (const o of byType.storage || []) for (const k of FOOD) if (o.inv[k]) points += keepFor(k, o.inv[k]);
+  for (const p of G.people) for (const k of FOOD) if (p.inv[k]) points += keepFor(k, p.inv[k]);
+  const have = Math.round(points / (pop * 20)), need = 14;   // about 20 food points a person a day; winter is 9 days
+  return { daysToWinter, need, have, short: daysToWinter <= 12 && have < need };
 }
 
 function planJobs(v) {
   const workers = G.people.filter(p => age(p) >= ADULT && age(p) < OLD);
   for (const p of G.people) if (age(p) < ADULT || age(p) >= OLD) p.job = '';
-  const { q, needs, wood } = jobQuotas(workers);
+  const { q, needs, wood, foresight } = jobQuotas(workers);
   // Keep people in jobs that are still wanted (most skilled stay), free the rest.
   const left = { ...q }, free = [];
-  const score = (p, job) => (JOBS[job] && JOBS[job].skill ? p.skill[JOBS[job].skill] || 0 : 0);
+  const score = (p, job) => !JOBS[job] ? 0 : (JOBS[job].skill ? p.skill[JOBS[job].skill] || 0 : 0)
+    + (TRAIT[job] ? .3 * (p.traits[TRAIT[job]] || 0) : 0) + (job === 'priest' ? .5 * p.faith : 0);
   const byJob = {};
   for (const p of workers) (byJob[p.job] || (byJob[p.job] = [])).push(p);
   for (const job in byJob) {
@@ -146,7 +193,7 @@ function planJobs(v) {
     }
   }
   for (const p of free) { const j = ['forager', 'woodcutter'].find(j => canDo(p, j)) || ''; if (p.job !== j) p.job = j; }
-  v.quotas = q; v.needs = needs; v.wood = wood; v.t = G.T;
+  v.quotas = q; v.needs = needs; v.wood = wood; v.foresight = foresight; v.t = G.T;
 }
 
 // What someone does for their job: a short plan, or null to let other rules decide.
@@ -172,6 +219,27 @@ export function jobPlan(p) {
       return G.animals.length ? [{ a: 'hunt' }, ...deposit] : null;
     case 'woodcutter': return [{ a: 'gather', what: 'wood', n: 10 }, ...deposit];
     case 'builder': { const s = pickSite(p); return s ? siteWorkPlan(p, s) : [{ a: 'gather', what: 'wood', n: 8 }, ...deposit]; }
+    case 'keeper': {
+      const how = ['smoke', 'salt', 'dry'].find(h => knowsAll(p, PRESERVE[h].requires)
+        && (h !== 'dry' || (seasonIdx(G.T) !== 3)) && (h !== 'smoke' || (byType.fire || []).some(f => f.fuel > 0))
+        && (h !== 'salt' || inv(p, 'salt') > 0 || stored('salt') > 0 || rnd() < .3));
+      if (!how) return null;
+      const out = [];
+      if (how === 'salt' && inv(p, 'salt') < 2) out.push(stored('salt') >= 2 && store ? { a: 'withdraw', what: 'salt' } : { a: 'gather', what: 'salt', n: 3 });
+      out.push(store && rawInStorage() ? { a: 'withdraw', what: 'raw' } : how === 'dry' ? { a: 'gather', what: 'fruit', n: 6 } : { a: 'fish' });
+      out.push({ a: 'preserve', how }, ...deposit);
+      return out;
+    }
+    case 'healer': {
+      const patient = G.people.filter(q => q !== p && needsCare(q)).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+      const herbs = inv(p, 'herbs') > 0 ? [] : store && stored('herbs') > 0 ? [{ a: 'withdraw', what: 'herbs' }] : [{ a: 'gather', what: 'herbs', n: 3 }];
+      if (patient) return [...herbs, { a: 'heal', to: patient.id }];
+      return inv(p, 'herbs') < 4 ? [{ a: 'gather', what: 'herbs', n: 3 }, ...deposit] : null;
+    }
+    case 'priest': return rnd() < .5 ? [{ a: 'pray' }] : [{ a: 'preach' }];
+    case 'crafter':
+      if (inv(p, 'clay') >= 2 && inv(p, 'wood') >= 1) return [{ a: 'craft', what: 'jar' }, ...deposit];
+      return [{ a: 'gather', what: 'clay', n: 4 }, ...(inv(p, 'wood') < 2 ? [{ a: 'gather', what: 'wood', n: 2 }] : []), { a: 'craft', what: 'jar' }, { a: 'craft', what: 'jar' }, ...deposit];
     case 'firekeeper': {
       const low = (byType.fire || []).some(f => (f.fuel || 0) < 20);
       if (!low) return null;

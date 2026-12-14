@@ -230,29 +230,103 @@ button:disabled{opacity:.4;cursor:default}
 
   // src/data/knowledge.js
   var KNOWLEDGE = {
-    foraging: { name: "Foraging", era: 0, prereq: [], desc: "Find fruit, berries and wild seeds." },
-    fire: { name: "Fire-keeping", era: 0, prereq: [], desc: "Build a fire pit and keep it burning." },
-    shelter: { name: "Hut building", era: 0, prereq: [], desc: "Build a hut of wood and stone to sleep in." },
-    fishing: { name: "Fishing", era: 0, prereq: [], desc: "Catch fish from the shore." },
-    hunting: { name: "Hunting", era: 0, prereq: [], desc: "Stalk and kill deer and rabbits." },
-    spear: { name: "Spear making", era: 1, prereq: ["hunting"], desc: "Bind a sharp stone to a shaft." },
-    cooking: { name: "Cooking", era: 1, prereq: ["fire"], desc: "Cook meat and fish over a fire." },
-    storage: { name: "Shared storage", era: 1, prereq: ["shelter"], desc: "Build a shed to keep food and materials for all." },
-    farming: { name: "Farming", era: 2, prereq: ["foraging"], desc: "Plant seeds in a field and harvest crops." }
+    foraging: { name: "Foraging", era: 0, prereq: [], desc: "Find fruit, berries and wild seeds.", shownBy: ["gather:fruit", "gather:berries", "gather:seeds"] },
+    fire: { name: "Fire-keeping", era: 0, prereq: [], desc: "Build a fire pit and keep it burning.", shownBy: ["tend_fire"] },
+    shelter: { name: "Hut building", era: 0, prereq: [], desc: "Build a hut of wood and stone to sleep in.", shownBy: ["build"] },
+    fishing: { name: "Fishing", era: 0, prereq: [], desc: "Catch fish from the shore.", shownBy: ["fish"] },
+    hunting: { name: "Hunting", era: 0, prereq: [], desc: "Stalk and kill deer and rabbits.", shownBy: ["hunt"] },
+    spear: { name: "Spear making", era: 1, prereq: ["hunting"], desc: "Bind a sharp stone to a shaft.", shownBy: ["craft:spear"] },
+    cooking: { name: "Cooking", era: 1, prereq: ["fire"], desc: "Cook meat and fish over a fire.", shownBy: ["cook"] },
+    storage: { name: "Shared storage", era: 1, prereq: ["shelter"], desc: "Build a shed to keep food and materials for all.", shownBy: ["deposit", "withdraw"] },
+    farming: { name: "Farming", era: 2, prereq: ["foraging"], desc: "Plant seeds in a field and harvest crops.", shownBy: ["farm"] },
+    // Phase 1: keeping food, healing, pots.
+    herbalism: { name: "Herbal medicine", era: 1, prereq: ["foraging"], desc: "Know which herbs ease fever and close wounds.", shownBy: ["heal", "gather:herbs"], discover: { by: "gather:berries", chance: 6e-4 } },
+    drying: { name: "Drying food", era: 1, prereq: ["foraging"], desc: "Dry fruit, berries, meat and fish in the sun so they keep.", shownBy: ["preserve:dry"], discover: { by: "gather:fruit", chance: 4e-4 } },
+    smoking: { name: "Smoking food", era: 1, prereq: ["cooking"], desc: "Smoke meat and fish over a fire so they keep for a season.", shownBy: ["preserve:smoke"], discover: { by: "cook", chance: 8e-4 } },
+    pottery: { name: "Pottery", era: 2, prereq: ["fire"], desc: "Shape clay into jars and fire them; food in jars keeps longer.", shownBy: ["craft:jar", "gather:clay"], discover: { by: "tend_fire", chance: 4e-4 } },
+    salting: { name: "Salting", era: 2, prereq: ["fishing", "drying"], desc: "Gather salt from the sea and pack fish and meat in it.", shownBy: ["preserve:salt", "gather:salt"], discover: { by: "fish", chance: 4e-4 } }
   };
-  var START_KNOWLEDGE = Object.keys(KNOWLEDGE);
+  var START_KNOWLEDGE = ["foraging", "fire", "shelter", "fishing", "hunting", "spear", "cooking", "storage", "farming"];
   function knows(p, id) {
     return !id || p.know && p.know.includes(id);
   }
   function knowsAll(p, ids) {
     return !ids || ids.every((id) => knows(p, id));
   }
+  function learn(p, id) {
+    if (KNOWLEDGE[id] && !p.know.includes(id)) {
+      p.know.push(id);
+      return true;
+    }
+    return false;
+  }
   function knowSig(p) {
     return p.know.slice().sort().join(",");
   }
 
+  // src/sim/skills.js
+  var SKILLS = {
+    forage: "foraging",
+    woodcut: "woodcutting",
+    mason: "stone work",
+    farm: "farming",
+    fish: "fishing",
+    hunt: "hunting",
+    build: "building",
+    cook: "cooking",
+    craft: "crafting",
+    preserve: "keeping food",
+    heal: "healing",
+    lore: "faith and lore"
+  };
+  function skillFor(a) {
+    if (!a) return "";
+    switch (a.a) {
+      case "gather":
+        return a.what === "wood" ? "woodcut" : a.what === "stone" || a.what === "clay" ? "mason" : a.what === "herbs" ? "heal" : "forage";
+      case "fish":
+        return "fish";
+      case "hunt":
+        return "hunt";
+      case "build":
+        return "build";
+      case "farm":
+        return "farm";
+      case "cook":
+        return "cook";
+      case "craft":
+        return "craft";
+      case "preserve":
+        return "preserve";
+      case "heal":
+        return "heal";
+      case "pray":
+      case "preach":
+        return "lore";
+      case "play":
+        return a.role || "";
+    }
+    return "";
+  }
+  var skill = (p, s) => p.skill && p.skill[s] || 0;
+  function practice(p, s, amt = 0.03) {
+    if (!s || !SKILLS[s]) return;
+    if (!p.skill) p.skill = {};
+    const cur = p.skill[s] || 0, rate = 0.8 + 0.4 * (p.traits && p.traits.curious || 0.5);
+    p.skill[s] = Math.min(1, cur + amt * rate * (1 - cur));
+  }
+  var workSpeed = (p, s) => 1 + 0.6 * skill(p, s);
+  function topSkills(p, n = 3) {
+    return Object.entries(p.skill || {}).filter(([k, v]) => SKILLS[k] && v >= 0.05).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => ({ key: k, name: SKILLS[k], level: v, word: v >= 0.7 ? "master" : v >= 0.4 ? "skilled" : "learning" }));
+  }
+  function fillSkills(p) {
+    p.skill = p.skill || {};
+    for (const k in SKILLS) if (typeof p.skill[k] !== "number") p.skill[k] = 0;
+    return p;
+  }
+
   // src/persist/migrate.js
-  var SAVE_VERSION = 4;
+  var SAVE_VERSION = 5;
   var OLDEST_SUPPORTED = 2;
   var TRANSIENT_WORLD = ["pmap", "_sf", "_si"];
   var TRANSIENT_PERSON = ["aiBusy"];
@@ -284,6 +358,18 @@ button:disabled{opacity:.4;cursor:default}
         }
       }
       g.v = 4;
+      return g;
+    },
+    // v4 → v5 (Phase 1): every skill, field fertility, disasters list, jobs.
+    4(g) {
+      for (const p of g.people || []) {
+        fillSkills(p);
+        if (typeof p.job !== "string") p.job = "";
+        if (typeof p.faith0 !== "number") p.faith0 = Math.min(p.faith, 0.65);
+      }
+      for (const o of g.objs || []) if (o.type === "field" && typeof o.fert !== "number") o.fert = 1;
+      if (!Array.isArray(g.events)) g.events = [];
+      g.v = 5;
       return g;
     }
   };
@@ -561,17 +647,29 @@ button:disabled{opacity:.4;cursor:default}
 
   // src/data/registry.js
   var ITEMS = {
-    cooked: { label: "cooked food", food: 55 },
-    meat: { label: "raw meat", food: 35, raw: true },
-    fish: { label: "raw fish", food: 30, raw: true },
-    crop: { label: "crops", food: 30 },
-    fruit: { label: "fruit", food: 25 },
-    berries: { label: "berries", food: 12 },
+    cooked: { label: "cooked food", food: 55, spoil: 0.08 },
+    meat: { label: "raw meat", food: 35, raw: true, spoil: 0.15 },
+    fish: { label: "raw fish", food: 30, raw: true, spoil: 0.18 },
+    berries: { label: "berries", food: 12, spoil: 0.08 },
+    fruit: { label: "fruit", food: 25, spoil: 0.05 },
+    crop: { label: "crops", food: 30, spoil: 6e-3 },
+    smoked: { label: "smoked meat and fish", food: 40, spoil: 6e-3 },
+    dried: { label: "dried food", food: 22, spoil: 4e-3 },
+    salted: { label: "salted fish and meat", food: 32, spoil: 2e-3 },
     water: { label: "water" },
     wood: { label: "wood", cap: 14 },
     stone: { label: "stone" },
     seeds: { label: "seeds" },
+    herbs: { label: "healing herbs" },
+    clay: { label: "clay" },
+    salt: { label: "sea salt" },
+    jar: { label: "clay jar" },
     spear: { label: "spear", tool: true, giveable: false }
+  };
+  var PRESERVE = {
+    dry: { label: "Drying", from: ["fruit", "berries", "meat", "fish"], to: "dried", requires: ["drying"], time: 30, batch: 4, noWinter: true },
+    smoke: { label: "Smoking", from: ["meat", "fish"], to: "smoked", requires: ["smoking"], time: 25, batch: 3, fire: true },
+    salt: { label: "Salting", from: ["fish", "meat"], to: "salted", requires: ["salting"], time: 20, batch: 3, uses: { salt: 1 } }
   };
   var FOOD = Object.keys(ITEMS).filter((k) => ITEMS[k].food);
   var FV = Object.fromEntries(FOOD.map((k) => [k, ITEMS[k].food]));
@@ -617,7 +715,8 @@ button:disabled{opacity:.4;cursor:default}
     }
   };
   var RECIPES = {
-    spear: { label: "spear", in: { wood: 2, stone: 1 }, out: { spear: 1 }, time: 40, requires: ["spear"], unique: true }
+    spear: { label: "spear", in: { wood: 2, stone: 1 }, out: { spear: 1 }, time: 40, requires: ["spear"], unique: true },
+    jar: { label: "clay jar", in: { clay: 2, wood: 1 }, out: { jar: 1 }, time: 50, requires: ["pottery"] }
   };
   var GATHER_KNOW = {
     fruit: ["foraging"],
@@ -625,7 +724,10 @@ button:disabled{opacity:.4;cursor:default}
     seeds: ["foraging"],
     wood: [],
     stone: [],
-    pink_fruit: []
+    pink_fruit: [],
+    herbs: ["herbalism"],
+    clay: ["pottery"],
+    salt: ["salting"]
   };
   var costText = (c) => Object.entries(c).map(([k, v]) => `${v} ${k}`).join(" + ");
 
@@ -731,6 +833,7 @@ button:disabled{opacity:.4;cursor:default}
     const a = age(p);
     let s = a < 16 ? 0.6 + 0.4 * a / 16 : a > 60 ? 0.8 : 1;
     if (G.T < p.sickUntil) s *= 0.6;
+    if (p.injury) s *= 0.7;
     return s;
   }
   function moveAlong(p, dt) {
@@ -1050,7 +1153,6 @@ button:disabled{opacity:.4;cursor:default}
     const o = addObj(kind, s.x, s.y, b.init());
     if (kind === "hut") settleNewHut(o, s.forIds);
     if (p) {
-      p.skill.build = Math.min(1, p.skill.build + 0.04);
       remember(p, `I helped build a ${kind}.`);
       p.mood += 6;
     }
@@ -1058,7 +1160,11 @@ button:disabled{opacity:.4;cursor:default}
       G.firsts[kind] = 1;
       chron(`${p ? p.name : "The villagers"} finished the first ${kind}.`, "f1");
     } else if (kind === "hut" || kind === "storage") chron(`A new ${kind} stands: ${b.article}.`, "f1");
-    for (const q of G.people) if (q.siteId === s.id) q.siteId = 0;
+    for (const q of G.people) if (q.siteId === s.id) {
+      q.siteId = 0;
+      q.siteKind = null;
+      q.missing = null;
+    }
   }
   function siteMissing(p, s) {
     const m = {};
@@ -1101,10 +1207,166 @@ button:disabled{opacity:.4;cursor:default}
     return best;
   }
 
+  // src/sim/spoil.js
+  var JAR_HOLDS = 30;
+  var JAR_PROTECT = 0.6;
+  function lose(n, r) {
+    const x = n * r;
+    const k = Math.floor(x);
+    return Math.min(n, k + (rnd() < x - k ? 1 : 0));
+  }
+  function spoilDaily() {
+    const cold = seasonIdx(G.T) === 3 ? 0.5 : 1;
+    let lost = 0;
+    for (const s of byType.storage || []) {
+      const total = FOOD.reduce((t, k) => t + (s.inv[k] || 0), 0);
+      if (!total) continue;
+      const covered = Math.min(1, (s.jars || 0) * JAR_HOLDS / total);
+      const f = cold * (1 - JAR_PROTECT * covered);
+      for (const k of FOOD) {
+        const n = s.inv[k] || 0;
+        if (!n) continue;
+        const l = lose(n, ITEMS[k].spoil * f);
+        s.inv[k] = n - l;
+        lost += l;
+      }
+    }
+    for (const p of G.people) for (const k of FOOD) {
+      const n = p.inv[k] || 0;
+      if (!n) continue;
+      const l = lose(n, ITEMS[k].spoil * cold);
+      if (l) {
+        p.inv[k] = n - l;
+        if (!p.inv[k]) delete p.inv[k];
+        lost += l;
+      }
+    }
+    G.stats.spoiled = (G.stats.spoiled || 0) + lost;
+    return lost;
+  }
+  var RAW_KINDS = FOOD.filter((k) => ITEMS[k].spoil >= 0.04 && k !== "cooked");
+  var rawInStorage = () => (byType.storage || []).reduce((t, s) => t + RAW_KINDS.reduce((u, k) => u + (s.inv[k] || 0), 0), 0);
+
+  // src/sim/work.js
+  var afterWork = [];
+  var actTag = (a) => !a ? "" : a.a + (a.what ? ":" + a.what : a.how ? ":" + a.how : "");
+
+  // src/sim/health.js
+  var ILLNESSES = {
+    fever: { name: "fever", days: [3, 6], spread: 0.025, winter: 2, immune: YEAR },
+    cough: { name: "cough", days: [2, 4], spread: 0.04, winter: 3, immune: YEAR / 2 },
+    flux: { name: "belly flux", days: [2, 5], spread: 0.015, winter: 0.6, immune: YEAR }
+  };
+  var RISK = {
+    hunt: [0.04, 3, "A deer kicked me while I hunted."],
+    build: [0.01, 2, "I hurt my hand badly while building."],
+    woodcut: [6e-3, 2, "The axe slipped while I cut wood."],
+    mason: [6e-3, 2, "A stone fell on my foot."]
+  };
+  afterWork.push((p, a) => {
+    const r = RISK[skillFor(a)];
+    if (r && rnd() < r[0] * (age(p) < 16 ? 1.5 : 1)) injure(p, r[1], r[2]);
+  });
+  function injure(p, sev, why) {
+    const days = sev * (1 + rnd());
+    p.injury = { until: Math.max(p.injury ? p.injury.until : 0, G.T + days * DAY), sev };
+    p.health -= 6 * sev;
+    p.urgent = true;
+    remember(p, why || "I am hurt.");
+  }
+  function catchIll(p, kind) {
+    const d = ILLNESSES[kind];
+    if (!d || p.ill || p.immune && p.immune[kind] > G.T) return false;
+    const days = d.days[0] + rnd() * (d.days[1] - d.days[0]);
+    p.ill = { kind, until: G.T + days * DAY };
+    p.sickUntil = Math.max(p.sickUntil || 0, p.ill.until);
+    remember(p, `I have caught ${d.name}.`);
+    p.urgent = true;
+    return true;
+  }
+  function treat(q, power) {
+    let helped = false;
+    if (q.ill) {
+      q.ill.until = G.T + (q.ill.until - G.T) * (1 - power);
+      q.sickUntil = q.ill.until;
+      helped = true;
+    } else if (q.sickUntil > G.T) {
+      q.sickUntil = G.T + (q.sickUntil - G.T) * (1 - power);
+      helped = true;
+    }
+    if (q.injury) {
+      q.injury.until = G.T + (q.injury.until - G.T) * (1 - power);
+      helped = true;
+    }
+    if (helped || q.health < 70) {
+      q.health = Math.min(100, q.health + 10 + 10 * power);
+      helped = true;
+    }
+    return helped;
+  }
+  var isIll = (p) => !!p.ill || G.T < (p.sickUntil || 0);
+  var isHurt = (p) => !!p.injury;
+  var needsCare = (p) => p.alive && (isIll(p) || isHurt(p) || p.health < 50);
+  function updateHealth() {
+    const T = G.T, winter = seasonIdx(T) === 3;
+    const sick = [];
+    for (const p of G.people) {
+      if (p.ill && T >= p.ill.until) {
+        (p.immune || (p.immune = {}))[p.ill.kind] = T + ILLNESSES[p.ill.kind].immune;
+        remember(p, `The ${ILLNESSES[p.ill.kind].name} has left me.`);
+        p.ill = null;
+      }
+      if (p.injury) {
+        if (T >= p.injury.until) {
+          p.injury = null;
+          remember(p, "My wound has healed.");
+        } else p.health -= 0.07 * p.injury.sev;
+      }
+      if (p.ill) sick.push(p);
+    }
+    for (const s of sick) {
+      const d = ILLNESSES[s.ill.kind], ch = d.spread * (winter ? d.winter : 1);
+      for (const q of G.people) {
+        if (q === s || q.ill) continue;
+        const sameHut = s.inside && s.inside === q.inside;
+        if (!sameHut && Math.abs(q.x - s.x) + Math.abs(q.y - s.y) > 2) continue;
+        if (rnd() < ch * (sameHut ? 1.5 : 1) * (q.health < 50 ? 1.5 : 1)) catchIll(q, s.ill.kind);
+      }
+    }
+  }
+  function dailyHealth() {
+    const winter = seasonIdx(G.T) === 3;
+    const crowd = /* @__PURE__ */ new Map();
+    for (const p of G.people) if (p.home) crowd.set(p.home, (crowd.get(p.home) || 0) + 1);
+    for (const p of G.people) {
+      let ch = 12e-4 * (winter ? 2.5 : 1) * ((crowd.get(p.home) || 0) > 6 ? 1.5 : 1) * (p.health < 50 || p.needs.food < 25 ? 2 : 1);
+      if (age(p) < 3 || age(p) > 60) ch *= 1.5;
+      if (rnd() < ch) {
+        const kind = winter ? pick(["cough", "cough", "fever"]) : pick(["fever", "flux", "cough"]);
+        if (catchIll(p, kind) && !G.firsts["ill_" + kind]) {
+          G.firsts["ill_" + kind] = 1;
+          chron(`${p.name} fell ill with ${ILLNESSES[kind].name}. It is the first time the village has seen it.`, "d1");
+        }
+      }
+    }
+  }
+  function lifeBonus(know) {
+    const k = new Set(know);
+    return (k.has("cooking") ? 2 : 0) + (k.has("herbalism") ? 4 : 0) + (k.has("pottery") ? 2 : 0) + (k.has("smoking") || k.has("drying") || k.has("salting") ? 2 : 0);
+  }
+  function healthCounts() {
+    let ill = 0, hurt = 0;
+    for (const p of G.people) {
+      if (p.ill) ill++;
+      if (p.injury) hurt++;
+    }
+    return { ill, hurt, healers: G.people.filter((p) => p.job === "healer").length, herbs: (byType.storage || []).reduce((s, o) => s + (o.inv.herbs || 0), 0) };
+  }
+
   // src/sim/food.js
   var DAILY = { adult: 22, child: 13 };
-  var SAFE_YEARS = 3;
-  var PLENTY_YEARS = 20;
+  var SAFE_YEARS = 0.75;
+  var PLENTY_YEARS = 3;
   var SAMPLE = YEAR / 4;
   function foodValue(inv2) {
     let v = 0;
@@ -1143,10 +1405,10 @@ button:disabled{opacity:.4;cursor:default}
   function fertilityFactor(f) {
     if (!(byType.storage || []).length) return f.needs.food > 60 ? 1 : 0.4;
     const y = foodYears();
-    const byStock = y >= SAFE_YEARS ? 1 : LOW + (1 - LOW) * Math.max(0, y) / SAFE_YEARS;
+    const byStock = y >= SAFE_YEARS ? 1 : LOW + (1 - LOW) * (Math.max(0, y) / SAFE_YEARS) ** 2;
     const b = foodBalance();
     if (b === null || y >= PLENTY_YEARS) return byStock;
-    const byBalance = b >= 1.1 ? 1 : b <= 0.9 ? LOW : LOW + (1 - LOW) * (b - 0.9) / 0.2;
+    const byBalance = b >= 1 ? 1 : b <= 0.85 ? LOW : LOW + (1 - LOW) * (b - 0.85) / 0.15;
     return Math.min(byStock, byBalance);
   }
 
@@ -1161,9 +1423,18 @@ button:disabled{opacity:.4;cursor:default}
     hunter: { label: "hunter", requires: ["hunting", "spear"], skill: "hunt", why: "to hunt animals" },
     woodcutter: { label: "woodcutter", requires: [], why: "to put wood by for fires and building" },
     builder: { label: "builder", requires: ["shelter"], skill: "build", why: "to finish the buildings the village needs" },
-    firekeeper: { label: "fire keeper", requires: ["fire"], why: "to keep the fires burning" }
+    firekeeper: { label: "fire keeper", requires: ["fire"], skill: "cook", why: "to keep the fires burning" },
+    // Professions added in step 8.
+    keeper: { label: "food keeper", requires: [], anyOf: ["drying", "smoking", "salting"], skill: "preserve", why: "to dry, smoke and salt food so it keeps through winter" },
+    healer: { label: "healer", requires: ["herbalism"], skill: "heal", trait: "kind", why: "to care for the sick and the hurt with herbs" },
+    priest: { label: "priest", requires: [], skill: "lore", faith: 0.5, why: "to pray at the shrine and speak of the Voice to the others" },
+    crafter: { label: "crafter", requires: ["pottery"], skill: "craft", trait: "curious", why: "to make clay jars that keep the food in the sheds" }
   };
-  var canDo = (p, job) => knowsAll(p, JOBS[job].requires);
+  var TRAIT = { hunter: "brave", builder: "brave", healer: "kind", crafter: "curious", keeper: "curious", priest: null };
+  var canDo = (p, job) => {
+    const j = JOBS[job];
+    return knowsAll(p, j.requires) && (!j.anyOf || j.anyOf.some((k) => p.know.includes(k))) && (!j.faith || p.faith >= j.faith);
+  };
   var someoneCanBuild = (kind) => G.people.some((p) => age(p) >= ADULT2 && canBuild(p, kind));
   var stored = (k) => (byType.storage || []).reduce((s, o) => s + (o.inv[k] || 0), 0);
   var held = (k) => G.people.reduce((s, p) => s + (p.inv[k] || 0), 0);
@@ -1172,6 +1443,10 @@ button:disabled{opacity:.4;cursor:default}
     const v = G.village || (G.village = {});
     planBuildings(v);
     planJobs(v);
+  }
+  function forestThin() {
+    const t = byType.tree || [];
+    return t.length > 0 && t.filter((o) => o.wood > 0).length < t.length / 6;
   }
   function planBuildings(v) {
     const pop = G.people.length, season = seasonIdx(G.T), sh = G.shrinePos;
@@ -1188,7 +1463,7 @@ button:disabled{opacity:.4;cursor:default}
       }
     }
     const fires = (byType.fire || []).length + openSites("fire").length;
-    const woodOk = !v.wood || v.wood.have >= v.wood.want;
+    const woodOk = (!v.wood || v.wood.have >= v.wood.want) && !forestThin();
     if (someoneCanBuild("fire") && fires < Math.ceil(pop / 10) && !openSites("fire").length && (woodOk || !(byType.fire || []).length)) {
       const hut = pick((byType.hut || []).concat([{ x: sh.x, y: sh.y + 3 }]));
       createSite("fire", [], hut.x + rr(-3, 3), hut.y + rr(1, 4));
@@ -1212,8 +1487,10 @@ button:disabled{opacity:.4;cursor:default}
     const able = (job) => workers.filter((p) => canDo(p, job)).length;
     const needs = [];
     const y = foodYears(), b = foodBalance();
-    const hungry = y < 1 || b !== null && b < 0.95 && y < 5;
-    if (hungry) needs.push("more food");
+    const fs = winterForesight();
+    const hungry = y < 1 || b !== null && b < 0.95 && y < 5 || fs.short;
+    if (fs.short) needs.push(`food for winter (in ${fs.daysToWinter} days: ${fs.need} days of food per person needed, ${fs.have} that will keep)`);
+    else if (hungry) needs.push("more food");
     const sites = (byType.site || []).length;
     q.builder = Math.min(able("builder"), sites * 2, Math.ceil(W2 * (hungry ? 0.12 : 0.25)));
     if (sites) needs.push(`${sites} building${sites > 1 ? "s" : ""} to finish`);
@@ -1226,8 +1503,19 @@ button:disabled{opacity:.4;cursor:default}
       q.woodcutter = Math.max(1, Math.ceil(W2 * (coldSoon ? 0.2 : 0.1)));
       needs.push(coldSoon ? "wood for winter" : "wood");
     } else q.woodcutter = W2 >= 10 ? 1 : 0;
-    let over = q.builder + q.firekeeper + q.woodcutter - (W2 - Math.ceil(W2 * 0.5));
-    for (const k of ["woodcutter", "builder", "firekeeper"]) {
+    if (forestThin()) needs.push("the forest is thin: trees are cut faster than they grow back");
+    const pop = G.people.length;
+    const careNeeded = G.people.filter(needsCare).length;
+    q.healer = Math.min(able("healer"), careNeeded ? Math.max(1, Math.ceil(careNeeded / 4)) : Math.ceil(pop / 60), Math.ceil(W2 * 0.1));
+    q.priest = G.shrineBuilt ? Math.min(able("priest"), Math.max(1, Math.floor(pop / 40))) : 0;
+    const jars = (byType.storage || []).reduce((t, o) => t + (o.jars || 0), 0), jarsWanted = (byType.storage || []).length * 6;
+    q.crafter = jars < jarsWanted ? Math.min(able("crafter"), Math.max(1, Math.floor(pop / 60))) : 0;
+    const raw = rawInStorage();
+    q.keeper = Math.min(able("keeper"), raw > pop * 2 || fs.short ? Math.max(1, Math.ceil(W2 * (fs.short ? 0.15 : 0.08))) : 0);
+    if (raw > pop * 2 && able("keeper")) needs.push("raw food kept before it spoils");
+    const notFood = ["woodcutter", "builder", "firekeeper", "crafter", "priest", "healer", "keeper"];
+    let over = notFood.reduce((t, k) => t + q[k], 0) - (W2 - Math.ceil(W2 * 0.5));
+    for (const k of ["crafter", "woodcutter", "builder", "priest", "keeper", "healer", "firekeeper"]) {
       if (over <= 0) break;
       const d = Math.min(over, q[k] - (k === "firekeeper" && fires ? 1 : 0));
       if (d > 0) {
@@ -1235,7 +1523,7 @@ button:disabled{opacity:.4;cursor:default}
         over -= d;
       }
     }
-    let rest = W2 - q.builder - q.firekeeper - q.woodcutter;
+    let rest = W2 - notFood.reduce((t, k) => t + q[k], 0);
     const fields = (byType.field || []).length;
     q.farmer = Math.min(able("farmer"), rest, Math.ceil(fields * 2 / 3));
     rest -= q.farmer;
@@ -1244,14 +1532,26 @@ button:disabled{opacity:.4;cursor:default}
     q.fisher = Math.min(able("fisher"), Math.ceil(rest * 0.45));
     rest -= q.fisher;
     q.forager = rest;
-    return { q, needs, wood: { have: wood, want: woodWanted } };
+    return { q, needs, wood: { have: wood, want: woodWanted }, foresight: fs };
+  }
+  function winterForesight() {
+    const doy = doyOf(G.T), s = seasonIdx(G.T);
+    const daysToWinter = s === 3 ? 0 : 27 - doy;
+    const pop = G.people.length || 1;
+    let points = 0;
+    const cold = s === 3 ? 0.5 : 1, days = s === 3 ? 4 : daysToWinter + 4;
+    const keepFor = (k, n) => n * FV[k] * Math.pow(1 - ITEMS[k].spoil * cold, days);
+    for (const o of byType.storage || []) for (const k of FOOD) if (o.inv[k]) points += keepFor(k, o.inv[k]);
+    for (const p of G.people) for (const k of FOOD) if (p.inv[k]) points += keepFor(k, p.inv[k]);
+    const have = Math.round(points / (pop * 20)), need = 14;
+    return { daysToWinter, need, have, short: daysToWinter <= 12 && have < need };
   }
   function planJobs(v) {
     const workers = G.people.filter((p) => age(p) >= ADULT2 && age(p) < OLD);
     for (const p of G.people) if (age(p) < ADULT2 || age(p) >= OLD) p.job = "";
-    const { q, needs, wood } = jobQuotas(workers);
+    const { q, needs, wood, foresight } = jobQuotas(workers);
     const left = { ...q }, free2 = [];
-    const score = (p, job) => JOBS[job] && JOBS[job].skill ? p.skill[JOBS[job].skill] || 0 : 0;
+    const score = (p, job) => !JOBS[job] ? 0 : (JOBS[job].skill ? p.skill[JOBS[job].skill] || 0 : 0) + (TRAIT[job] ? 0.3 * (p.traits[TRAIT[job]] || 0) : 0) + (job === "priest" ? 0.5 * p.faith : 0);
     const byJob = {};
     for (const p of workers) (byJob[p.job] || (byJob[p.job] = [])).push(p);
     for (const job in byJob) {
@@ -1280,6 +1580,7 @@ button:disabled{opacity:.4;cursor:default}
     v.quotas = q;
     v.needs = needs;
     v.wood = wood;
+    v.foresight = foresight;
     v.t = G.T;
   }
   function jobPlan(p) {
@@ -1312,6 +1613,26 @@ button:disabled{opacity:.4;cursor:default}
         const s = pickSite(p);
         return s ? siteWorkPlan(p, s) : [{ a: "gather", what: "wood", n: 8 }, ...deposit];
       }
+      case "keeper": {
+        const how = ["smoke", "salt", "dry"].find((h) => knowsAll(p, PRESERVE[h].requires) && (h !== "dry" || seasonIdx(G.T) !== 3) && (h !== "smoke" || (byType.fire || []).some((f) => f.fuel > 0)) && (h !== "salt" || inv(p, "salt") > 0 || stored("salt") > 0 || rnd() < 0.3));
+        if (!how) return null;
+        const out = [];
+        if (how === "salt" && inv(p, "salt") < 2) out.push(stored("salt") >= 2 && store ? { a: "withdraw", what: "salt" } : { a: "gather", what: "salt", n: 3 });
+        out.push(store && rawInStorage() ? { a: "withdraw", what: "raw" } : how === "dry" ? { a: "gather", what: "fruit", n: 6 } : { a: "fish" });
+        out.push({ a: "preserve", how }, ...deposit);
+        return out;
+      }
+      case "healer": {
+        const patient = G.people.filter((q) => q !== p && needsCare(q)).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+        const herbs = inv(p, "herbs") > 0 ? [] : store && stored("herbs") > 0 ? [{ a: "withdraw", what: "herbs" }] : [{ a: "gather", what: "herbs", n: 3 }];
+        if (patient) return [...herbs, { a: "heal", to: patient.id }];
+        return inv(p, "herbs") < 4 ? [{ a: "gather", what: "herbs", n: 3 }, ...deposit] : null;
+      }
+      case "priest":
+        return rnd() < 0.5 ? [{ a: "pray" }] : [{ a: "preach" }];
+      case "crafter":
+        if (inv(p, "clay") >= 2 && inv(p, "wood") >= 1) return [{ a: "craft", what: "jar" }, ...deposit];
+        return [{ a: "gather", what: "clay", n: 4 }, ...inv(p, "wood") < 2 ? [{ a: "gather", what: "wood", n: 2 }] : [], { a: "craft", what: "jar" }, { a: "craft", what: "jar" }, ...deposit];
       case "firekeeper": {
         const low = (byType.fire || []).some((f) => (f.fuel || 0) < 20);
         if (!low) return null;
@@ -1329,10 +1650,188 @@ button:disabled{opacity:.4;cursor:default}
     return `${j.label}: the village asked you ${j.why}` + (needs.length ? `. Right now the village needs ${needs.join(", ")}` : "");
   }
 
+  // src/sim/learning.js
+  var WATCH_RANGE = 4;
+  var SHOWN = {};
+  for (const [k, d] of Object.entries(KNOWLEDGE)) for (const t of d.shownBy || []) (SHOWN[t] || (SHOWN[t] = [])).push(k);
+  var shows = (a) => {
+    if (!a) return [];
+    const t = actTag(a);
+    return (SHOWN[t] || []).concat(t !== a.a ? SHOWN[a.a] || [] : []);
+  };
+  var canLearn = (p, k) => !p.know.includes(k) && knowsAll(p, KNOWLEDGE[k].prereq);
+  function learnByWatching() {
+    const doers = [];
+    for (const q of G.people) if (!q.asleep && q.cur && age(q) >= 12) {
+      const ks = shows(q.cur).filter((k) => q.know.includes(k));
+      if (ks.length) doers.push([q, ks]);
+    }
+    if (!doers.length) return;
+    for (const p of G.people) {
+      if (p.asleep || age(p) < 2) continue;
+      for (const [q, ks] of doers) {
+        if (q === p || Math.abs(q.x - p.x) > WATCH_RANGE || Math.abs(q.y - p.y) > WATCH_RANGE) continue;
+        for (const k of ks) {
+          if (!canLearn(p, k)) continue;
+          const a = age(p);
+          let ch = a < 16 ? 0.08 : 0.025;
+          if (kinship(p, q) > 0) ch *= 1.5;
+          if (age(q) >= 50) ch *= 1.3;
+          ch *= 0.7 + 0.6 * (p.traits.curious || 0.5);
+          if (rnd() < ch) {
+            learn(p, k);
+            remember(p, `I learned ${KNOWLEDGE[k].name.toLowerCase()} by watching ${q.name}.`);
+            if (a >= 16) remember(q, `${p.name} learned ${KNOWLEDGE[k].name.toLowerCase()} from me.`);
+          }
+        }
+        if (age(p) < 16) practice(p, skillFor(q.cur), 2e-3);
+      }
+    }
+  }
+  function teachAtHome() {
+    const byHut = /* @__PURE__ */ new Map();
+    for (const p of G.people) if (p.home) (byHut.get(p.home) || byHut.set(p.home, []).get(p.home)).push(p);
+    for (const house of byHut.values()) {
+      const grown = house.filter((q) => age(q) >= 16);
+      for (const p of house) {
+        if (age(p) < 4) continue;
+        const ch = age(p) < 16 ? 0.05 : 0.012;
+        if (rnd() >= ch * (0.7 + 0.6 * (p.traits.curious || 0.5))) continue;
+        const teachers = grown.filter((q2) => q2 !== p);
+        const offer = [...new Set(teachers.flatMap((q2) => q2.know))].filter((k2) => KNOWLEDGE[k2] && canLearn(p, k2));
+        if (!offer.length) continue;
+        const k = offer[Math.floor(rnd() * offer.length)], q = teachers.find((t) => t.know.includes(k));
+        learn(p, k);
+        remember(p, `${q.name} taught me ${KNOWLEDGE[k].name.toLowerCase()} at home.`);
+      }
+    }
+  }
+  afterWork.push((p, a) => {
+    const t = actTag(a);
+    for (const [k, d] of Object.entries(KNOWLEDGE)) {
+      if (!d.discover || d.discover.by !== t && d.discover.by !== a.a || !canLearn(p, k)) continue;
+      if (rnd() < d.discover.chance * (0.5 + (p.traits.curious || 0.5))) discover(p, k);
+    }
+  });
+  function discover(p, k) {
+    if (!learn(p, k)) return false;
+    const d = KNOWLEDGE[k];
+    remember(p, `I have worked out something new: ${d.name.toLowerCase()}. ${d.desc}`);
+    chron(`${p.name} discovered ${d.name.toLowerCase()}: ${d.desc.charAt(0).toLowerCase() + d.desc.slice(1)}`, "f1");
+    (G.discoveries || (G.discoveries = [])).push({ k, t: G.T, by: p.id, name: p.name });
+    p.urgent = true;
+    return true;
+  }
+  var PLAY_FROM_JOB = { farmer: "farm", forager: "forage", fisher: "fish", hunter: "hunt", woodcutter: "woodcut", builder: "build", firekeeper: "cook", healer: "heal", priest: "lore", crafter: "craft", keeper: "preserve" };
+  function playRole(p, parents) {
+    const jobs = parents.map((q) => q && PLAY_FROM_JOB[q.job]).filter(Boolean);
+    return jobs.length ? jobs[Math.floor(rnd() * jobs.length)] : "forage";
+  }
+
+  // src/sim/disasters.js
+  var DISASTERS = {
+    drought: { name: "drought", text: "No rain has fallen for days. The fields are dry and the streams are thin.", prayer: ["Voice, the rain has not come. Will you send rain?", "The fields are dying of thirst, Voice. What have we done?"] },
+    harsh_winter: { name: "harsh winter", text: "This winter is bitterly cold, colder than anyone remembers.", prayer: ["Voice, this cold will kill us. Help us through the winter.", "Why is this winter so hard, Voice?"] },
+    storm: { name: "storm", text: "A great storm tore through the village.", prayer: ["The storm broke our fires and our crops, Voice. Why?", "Voice, protect us from the wind."] },
+    flood: { name: "flood", text: "The river burst its banks and washed over the fields.", prayer: ["The river took our fields, Voice. What do we do now?", "Voice, why did the water rise against us?"] },
+    wildfire: { name: "wildfire", text: "Fire is sweeping through the forest.", prayer: ["The forest burns, Voice! Save us!", "Voice, the fire took the trees. Was it your anger?"] },
+    famine: { name: "famine", text: "There is no food left in the stores, and people are starving.", prayer: ["Voice, we are starving. Show us where to find food.", "Our children are hungry, Voice. Please help us."] }
+  };
+  var active = (kind) => (G.events || []).find((e) => e.kind === kind && e.until > G.T);
+  var activeEvents = () => (G.events || []).filter((e) => e.until > G.T);
+  var droughtNow = () => !!active("drought");
+  var tempMod = () => active("harsh_winter") ? -5 : 0;
+  function start(kind, days, extra) {
+    const e = Object.assign({ kind, start: G.T, until: G.T + days * DAY }, extra || {});
+    (G.events || (G.events = [])).push(e);
+    if (G.events.length > 60) G.events.splice(0, G.events.length - 60);
+    const d = DISASTERS[kind];
+    chron(d.text, "d1");
+    for (const p of G.people) if (age(p) >= 5) {
+      remember(p, d.text);
+      p.urgent = true;
+    }
+    return e;
+  }
+  var nearRiver = (x, y, r) => {
+    for (let u = 0; u <= 1; u += 0.02) {
+      const q = riverPt(u);
+      if (Math.hypot(q.x - x, q.y - y) <= r) return true;
+    }
+    return false;
+  };
+  function dailyDisasters() {
+    const T = G.T, s = seasonIdx(T), firstDay = doyOf(T) % 9 === 0;
+    if (firstDay && s === 0 && rnd() < 0.12 && !active("flood")) flood();
+    if (firstDay && s === 1 && rnd() < 0.15 && !active("drought")) start("drought", ri(9, 14));
+    if (firstDay && s === 3 && rnd() < 0.18 && !active("harsh_winter")) start("harsh_winter", 9);
+    if (rnd() < 0.02 && !active("storm")) storm();
+    if (droughtNow() && rnd() < 0.06 && !active("wildfire")) wildfire();
+    if (!active("famine") && G.people.length && foodYears() < 0.02 && G.dead.some((d) => d.cause === "starvation" && T - d.died < 3 * DAY)) start("famine", 9);
+  }
+  function storm() {
+    start("storm", 1);
+    for (const f of byType.fire || []) if (rnd() < 0.6) f.fuel = 0;
+    let flat = 0;
+    for (const f of byType.field || []) if (f.state === "planted" && rnd() < 0.25) {
+      f.state = "empty";
+      f.grow = 0;
+      flat++;
+    }
+    if (flat) chron(`The storm flattened the crops on ${flat} field${flat > 1 ? "s" : ""}.`, "d1");
+  }
+  function flood() {
+    start("flood", 2);
+    let lost = 0;
+    for (const f of byType.field || []) if (nearRiver(f.x, f.y, 4)) {
+      if (f.state !== "empty") lost++;
+      f.state = "empty";
+      f.grow = 0;
+      f.fert = Math.min(1, (f.fert ?? 1) + 0.3);
+    }
+    for (const s of byType.storage || []) if (nearRiver(s.x, s.y, 3)) {
+      for (const k in s.inv) if (FOOD.includes(k) || k === "seeds") s.inv[k] = Math.floor(s.inv[k] * 0.8);
+    }
+    if (lost) chron(`The flood washed out ${lost} field${lost > 1 ? "s" : ""}.`, "d1");
+  }
+  function wildfire() {
+    const trees = (byType.tree || []).filter((t) => Math.hypot(t.x - G.shrinePos.x, t.y - G.shrinePos.y) > 6);
+    if (!trees.length) return;
+    const c = pick(trees), R = 5;
+    start("wildfire", 1, { x: c.x, y: c.y });
+    let burnt = 0, huts2 = 0;
+    for (const t of byType.tree || []) if (Math.hypot(t.x - c.x, t.y - c.y) <= R) {
+      t.wood = 0;
+      t.regrow = G.T + YEAR;
+      burnt++;
+    }
+    for (const o of (byType.fruit || []).concat(byType.bush || [])) if (Math.hypot(o.x - c.x, o.y - c.y) <= R) {
+      o.fruit = 0;
+      o.berries = 0;
+    }
+    for (const h of (byType.hut || []).slice()) if (Math.hypot(h.x - c.x, h.y - c.y) <= R && rnd() < 0.3) {
+      for (const p of G.people) if (p.home === h.id) {
+        remember(p, "The fire burned our hut down.");
+        p.urgent = true;
+      }
+      delObj(h);
+      huts2++;
+    }
+    chron(`The fire burned ${burnt} trees${huts2 ? ` and ${huts2} hut${huts2 > 1 ? "s" : ""}` : ""}.`, "d1");
+  }
+  function disasterPrayers() {
+    const out = [];
+    for (const e of activeEvents()) out.push(...DISASTERS[e.kind].prayer);
+    return out;
+  }
+
   // src/sim/behaviour.js
   function prayerText(p) {
     const n = p.needs, T = G.T, c = [], say = (...t) => t.forEach((x) => c.push(x)), N = p.prayN || 0;
     const lastMsg = G.inbox.filter((m) => m.pid === p.id).length;
+    const hard = disasterPrayers();
+    if (hard.length) say(...hard);
+    if (p.injury) say("Voice, I am hurt. Will my wound heal?");
     if (n.thirst < 40) say("Voice, my throat is dry. Please guide us to water.", "We thirst, Voice. Hear us.");
     if (n.food < 40) say("Voice, we are hungry. Is there food you can show us?", "I am hungry, Voice. Please do not forget us.");
     if (p.cold) say("The cold bites us, Voice. How do we keep warm through this season?", "Voice, my hands are numb. Will the cold ever leave?");
@@ -1368,7 +1867,7 @@ button:disabled{opacity:.4;cursor:default}
   }
   function fallbackPlan(p) {
     const n = p.needs, a = age(p), ad = a >= 16, night = isNight(G.T);
-    if (a < 5) return [{ a: "rest", d: 90 }];
+    if (a < 5) return (night || G.tmp < 5) && homeOf(p) && !p.inside ? [{ a: "warm", d: 120 }] : [{ a: "rest", d: 90 }];
     if (n.thirst < 42) return [{ a: "drink" }];
     if (n.food < 48) {
       if (foodCount(p) > 0) return [{ a: "eat" }];
@@ -1386,21 +1885,27 @@ button:disabled{opacity:.4;cursor:default}
       return pick(opts.length ? opts : [knows(p, "fishing") ? [{ a: "fish" }, { a: "eat" }] : [{ a: "wander" }]]);
     }
     if (n.energy < 28 || night && n.energy < 80) return [{ a: "sleep" }];
+    if (isIll(p) || isHurt(p)) {
+      if (knows(p, "herbalism") && inv(p, "herbs") > 0 && rnd() < 0.5) return [{ a: "heal" }];
+      if (rnd() < 0.6) return (homeOf(p) || litFires().length) && !p.inside && !nearFire(p, 4) ? [{ a: "warm", d: 90 }] : [{ a: "rest", d: 60 }];
+    }
     if (night) {
       if (G.tmp < 5 && litFires().length && !nearFire(p, 4)) return [{ a: "warm", d: 90 }];
       return [{ a: "rest", d: 60 }];
     }
-    if (G.shrineBuilt && G.T - (p.lastPray || -1e9) > 1.5 * DAY && !G.inbox.some((m) => m.pid === p.id && !m.answered) && G.inbox.filter((m) => !m.answered).length < 6 && rnd() < 0.05 + p.faith * 0.12) return [{ a: "pray" }];
+    const troubled = activeEvents().length ? 3 : 1;
+    if (G.shrineBuilt && G.T - (p.lastPray || -1e9) > 1.5 * DAY / troubled && !G.inbox.some((m) => m.pid === p.id && !m.answered) && G.inbox.filter((m) => !m.answered).length < 6 && rnd() < (0.05 + p.faith * 0.12) * troubled) return [{ a: "pray" }];
     if (a < 16) {
       const c = personById(p.carer) || personById(p.parents[0]);
       if (c && Math.hypot(c.x - p.x, c.y - p.y) > 6 && setPathTo(p, Math.floor(c.x), Math.floor(c.y), true)) return [{ a: "wander" }];
-      return pick([[{ a: "wander" }], [{ a: "rest", d: 40 }], [{ a: "gather", what: "berries", n: 2 }], [{ a: "gather", what: "fruit", n: 2 }]]);
+      const play = [{ a: "play", role: playRole(p, p.parents.map(personById)), d: 40 }];
+      return pick([[{ a: "wander" }], [{ a: "rest", d: 40 }], play, play, knows(p, "foraging") ? [{ a: "gather", what: "berries", n: 2 }] : play]);
     }
     if (p.missing) {
       const sk = p.siteKind, sid = p.siteId, out = gatherFor(p.missing);
       p.missing = null;
       if (out.length) {
-        if (sk) out.push({ a: "build", kind: sk, sid });
+        if (sk && sid) out.push({ a: "build", kind: sk, sid });
         return out;
       }
     }
@@ -1421,7 +1926,7 @@ button:disabled{opacity:.4;cursor:default}
       if (f.some((z) => z.state === "empty") && inv(p, "seeds") > 0) return [{ a: "farm", task: "plant" }];
     }
     if (!homeOf(p) && inv(p, "wood") < 6) return [{ a: "gather", what: "wood", n: 6 }];
-    if (G.tmp < 5 && !p.inside && !nearFire(p, 4) && lf.length && rnd() < 0.7) return [{ a: "warm", d: 80 }];
+    if (G.tmp < 5 && !p.inside && !nearFire(p, 4) && (lf.length || homeOf(p)) && rnd() < 0.7) return [{ a: "warm", d: 80 }];
     if (knows(p, "storage") && byType.storage && byType.storage.length && foodCount(p) > 6 && rnd() < 0.5) return [{ a: "deposit" }];
     if (foodCount(p) < 3) return pick([[{ a: "gather", what: "fruit", n: 4 }], [{ a: "gather", what: "berries", n: 5 }], knows(p, "fishing") ? [{ a: "fish" }] : [{ a: "gather", what: "fruit", n: 4 }]]);
     if (inv(p, "seeds") < 2 && rnd() < 0.15) return [{ a: "gather", what: "seeds", n: 3 }];
@@ -1445,6 +1950,11 @@ button:disabled{opacity:.4;cursor:default}
       if (hasObj("bush")) return [{ a: "gather", what: "berries", n: 4 }, { a: "eat" }];
     }
     if (n.energy < 6) return [{ a: "sleep" }];
+    if (p.cold && p.health < 55 && (litFires().length || homeOf(p))) return [{ a: "warm", d: 120 }];
+    if (G.tmp < 3 && !p.inside && homeOf(p) && p.kids.some((id) => {
+      const k = personById(id);
+      return k && k.alive && k.carer === p.id && k.cold && k.health < 70;
+    })) return [{ a: "warm", d: 120 }];
     return null;
   }
   function startNext(p) {
@@ -1463,7 +1973,7 @@ button:disabled{opacity:.4;cursor:default}
   function updatePerson(p, dt) {
     const a = age(p), hrs = dt / 60, kid = a < 5, T = G.T;
     p.needs.food = Math.max(0, p.needs.food - (kid ? 0.7 : 1.2) * hrs * (p.asleep ? 0.6 : 1));
-    p.needs.thirst = Math.max(0, p.needs.thirst - (kid ? 1.3 : 2.4) * hrs * (p.asleep ? 0.6 : 1));
+    p.needs.thirst = Math.max(0, p.needs.thirst - (kid ? 1.3 : 2.4) * hrs * (p.asleep ? 0.6 : 1) * (droughtNow() ? 1.25 : 1));
     if (!p.asleep && !kid) p.needs.energy = Math.max(0, p.needs.energy - 4 * hrs);
     p.needs.social = Math.max(0, p.needs.social - 0.9 * hrs);
     const sick = T < p.sickUntil;
@@ -1476,7 +1986,7 @@ button:disabled{opacity:.4;cursor:default}
     const maxH = 100 - (p.curse ? 20 : 0) - (p.frail ? 15 : 0);
     if (p.needs.food <= 0) p.health -= 2 * hrs;
     if (p.needs.thirst <= 0) p.health -= 4 * hrs;
-    if (sick) p.health -= 1.4 * hrs;
+    if (sick) p.health -= 0.3 * (a < 5 || a > 60 ? 1.5 : 1) * (p.inside || nearFire(p, 4) ? 0.6 : 1) * hrs;
     if (p.needs.food > 40 && p.needs.thirst > 40 && !sick) p.health = Math.min(maxH, p.health + 0.5 * hrs);
     else if (p.health > maxH) p.health = maxH;
     const tm = 60 - (p.needs.food < 30 ? 18 : 0) - (p.needs.thirst < 30 ? 18 : 0) - (p.needs.energy < 20 ? 14 : 0) - (sick ? 18 : 0) - (T < p.angryUntil ? 14 : 0) - (T < p.dreadUntil ? 14 : 0) - (p.needs.social < 20 ? 10 : 0) - (cold ? 10 : 0) + (p.partner ? 5 : 0) - (p.curse ? 5 : 0);
@@ -1511,8 +2021,14 @@ button:disabled{opacity:.4;cursor:default}
       const c = personById(p.carer);
       if (c) {
         p.asleep = c.asleep;
-        p.inside = c.asleep ? c.inside : 0;
-        const d = Math.hypot(c.x - p.x, c.y - p.y);
+        let d = Math.hypot(c.x - p.x, c.y - p.y);
+        if (age(p) < 3 || d > 6) {
+          p.x = c.x + 0.3 * (c.face || 1);
+          p.y = c.y + 0.05;
+          p.path = [];
+          d = 0.3;
+        }
+        p.inside = d < 2.5 ? c.inside : 0;
         if (!p.asleep && d > 2.5) {
           if (!p.path.length && T - (p.pT || 0) > 45) {
             p.pT = T;
@@ -1578,7 +2094,13 @@ button:disabled{opacity:.4;cursor:default}
     const a = p.cur, def = ACTIONS[a.a];
     if (!def) return true;
     if (!knowsAll(p, def.requires)) return fail(p, a, "did not know how");
-    return def.run(p, a, dt);
+    const sk = skillFor(a);
+    const done = def.run(p, a, !sk || a.s === "go" ? dt : dt * workSpeed(p, sk));
+    if (done && !(p.lastFail && p.lastFail.t === G.T && p.lastFail.a === a.a)) {
+      practice(p, sk);
+      for (const f of afterWork) f(p, a);
+    }
+    return done;
   }
   function actLabel(a) {
     const d = a && ACTIONS[a.a];
@@ -1677,7 +2199,10 @@ button:disabled{opacity:.4;cursor:default}
     wood: { type: "tree", ok: (o) => o.wood > 0, time: 35, n: 4, label: "tree", take(p, o) {
       o.wood--;
       addInv(p, "wood", 1);
-      if (o.wood <= 0) o.regrow = G.T + 3 * DAY;
+      if (o.wood <= 0) {
+        o.cuts = (o.cuts || 0) + 1;
+        o.regrow = G.T + Math.min(15, 3 * (1 + 0.6 * o.cuts)) * DAY;
+      }
     } },
     stone: { type: "rock", ok: (o) => o.stone > 0, time: 45, n: 2, label: "rock", take(p, o) {
       o.stone--;
@@ -1687,8 +2212,11 @@ button:disabled{opacity:.4;cursor:default}
       o.fruit--;
       eatPink(p);
     } },
-    seeds: null
-    // searched for in the grass anywhere, see the gather action
+    // Found in a place rather than on an object: in the grass anywhere, on the sea shore, at the river bank.
+    seeds: { spot: "grass", item: "seeds", time: 20, n: 3 },
+    herbs: { spot: "grass", item: "herbs", time: 25, n: 2 },
+    salt: { spot: "sea", item: "salt", time: 30, n: 2 },
+    clay: { spot: "river", item: "clay", time: 25, n: 3 }
   };
   var canGather = (p, what) => what in GATHER && knowsAll(p, GATHER_KNOW[what]);
   var TONE = { type: "enum", values: ["friendly", "kind", "neutral", "hostile", "flirt"], default: "neutral" };
@@ -1708,18 +2236,27 @@ button:disabled{opacity:.4;cursor:default}
     label: (a) => `Gathering ${a.what || ""}`,
     run(p, a, dt) {
       if (!canGather(p, a.what)) return fail(p, a, "did not know how");
-      if (a.what === "seeds") {
-        a.t = (a.t || 0) + dt;
-        a.n = a.n || 3;
-        if (!a.s) a.s = 1;
-        while (a.t >= 20 && (a.got || 0) < a.n) {
-          a.t -= 20;
-          a.got = (a.got || 0) + 1;
-          addInv(p, "seeds", 1);
-        }
-        return (a.got || 0) >= a.n;
-      }
       const gi = GATHER[a.what];
+      if (gi.spot) {
+        if (!a.s) {
+          a.n = clamp(a.n || gi.n, 1, 8);
+          a.got = 0;
+          a.t = 0;
+          if (gi.spot === "grass") a.s = "work";
+          else if (!goToShore(p, a, gi.spot === "sea" ? seaShore : shore)) return fail(p, a, "could not reach the shore");
+        }
+        if (a.s === "go") {
+          if (moveAlong(p, dt)) a.s = "work";
+          else return false;
+        }
+        a.t += dt;
+        while (a.t >= gi.time && a.got < a.n) {
+          a.t -= gi.time;
+          a.got++;
+          addInv(p, gi.item, 1);
+        }
+        return a.got >= a.n;
+      }
       if (!a.s) {
         const o2 = pathToNearest(p, gi.type, gi.ok);
         if (!o2) return fail(p, a, `found no ${gi.label} to use`);
@@ -1846,10 +2383,9 @@ button:disabled{opacity:.4;cursor:default}
       }
       a.t += dt;
       if (a.t >= 60) {
-        if (rnd() < 0.45 + p.skill.fish * 0.4) {
+        if (rnd() < 0.45 + skill(p, "fish") * 0.4) {
           const n = ri(1, 2);
           addInv(p, "fish", n);
-          p.skill.fish = Math.min(1, p.skill.fish + 0.03);
           remember(p, `I caught ${n} fish.`);
         } else remember(p, "The fish got away.");
         return true;
@@ -1899,11 +2435,10 @@ button:disabled{opacity:.4;cursor:default}
       a.t += dt;
       if (a.t >= 30) {
         const sp = inv(p, "spear") > 0;
-        const ch = (sp ? 0.55 : 0.2) + p.skill.hunt * 0.3 - (an.kind === "rabbit" ? 0.05 : 0) + (age(p) < 16 ? -0.15 : 0);
+        const ch = (sp ? 0.55 : 0.2) + skill(p, "hunt") * 0.3 - (an.kind === "rabbit" ? 0.05 : 0) + (age(p) < 16 ? -0.15 : 0);
         if (rnd() < ch) {
           G.animals.splice(G.animals.indexOf(an), 1);
           addInv(p, "meat", an.meat);
-          p.skill.hunt = Math.min(1, p.skill.hunt + 0.05);
           remember(p, `I hunted a ${an.kind} and got ${an.meat} meat.`);
           if (!G.firsts.hunt) {
             G.firsts.hunt = 1;
@@ -2000,6 +2535,7 @@ button:disabled{opacity:.4;cursor:default}
             }
           }
         }
+        if (!site && kind === "hut" && !householdsNeedingHuts().some((g) => g.includes(p.id))) return fail(p, a, "already had a home, and nobody needs a new hut");
         if (!site) {
           let ax = G.shrinePos.x, ay = G.shrinePos.y + 3;
           const home = homeOf(p);
@@ -2053,7 +2589,7 @@ button:disabled{opacity:.4;cursor:default}
         p.siteKind = kind;
         return true;
       }
-      st.prog += dt * (1 + p.skill.build * 0.5) * (age(p) < 16 ? 0.5 : 1) / BUILDINGS[st.kind].time;
+      st.prog += dt * (age(p) < 16 ? 0.5 : 1) / BUILDINGS[st.kind].time;
       st.work = G.T;
       if (st.prog >= 1) {
         completeSite(st, p);
@@ -2071,7 +2607,9 @@ button:disabled{opacity:.4;cursor:default}
       const planting = a.task !== "harvest";
       if (!a.s) {
         if (planting && inv(p, "seeds") < 1) return fail(p, a, "had no seeds");
-        const o = pathToNearest(p, "field", (f2) => walk(f2.x, f2.y) && (planting ? f2.state === "empty" : f2.state === "ripe"), false);
+        const ok = (f2) => walk(f2.x, f2.y) && (planting ? f2.state === "empty" : f2.state === "ripe");
+        const rested = (f2) => ok(f2) && (f2.fert ?? 1) >= 0.5;
+        const o = planting && (byType.field || []).some(rested) && pathToNearest(p, "field", rested, false) || pathToNearest(p, "field", ok, false);
         if (!o) return fail(p, a, planting ? "there was no empty field" : "nothing was ripe");
         a.fid = o.id;
         a.s = "go";
@@ -2091,15 +2629,15 @@ button:disabled{opacity:.4;cursor:default}
           f.state = "planted";
           f.plantT = G.T;
           f.grow = 0;
-          p.skill.farm = Math.min(1, p.skill.farm + 0.03);
           if (!G.firsts.plant) {
             G.firsts.plant = 1;
             chron(`${p.name} planted the first crop.`, "f1");
           }
         } else if (!planting && f.state === "ripe") {
-          addInv(p, "crop", 6 + Math.floor(p.skill.farm * 3));
+          addInv(p, "crop", Math.max(1, Math.round((6 + skill(p, "farm") * 3) * (f.fert ?? 1))));
           addInv(p, "seeds", 2);
           f.state = "empty";
+          f.fert = Math.max(0.3, (f.fert ?? 1) - 0.08);
           remember(p, "I harvested the field.");
           if (!G.firsts.harvest) {
             G.firsts.harvest = 1;
@@ -2111,10 +2649,11 @@ button:disabled{opacity:.4;cursor:default}
       return false;
     }
   });
+  var RAW_FOOD = ["meat", "fish", "fruit", "berries"];
   function storageRun(p, a, dt) {
     if (!a.s) {
       const w = a.what || "food";
-      const has = (s2) => w === "food" ? FOOD.some((k) => (s2.inv[k] || 0) > 0) : (s2.inv[w] || 0) > 0;
+      const has = (s2) => w === "food" ? FOOD.some((k) => (s2.inv[k] || 0) > 0) : w === "raw" ? RAW_FOOD.some((k) => (s2.inv[k] || 0) > 0) : (s2.inv[w] || 0) > 0;
       const o = pathToNearest(p, "storage", a.a === "withdraw" ? has : null);
       if (!o) return fail(p, a, "there was no storage with what I needed");
       a.sid = o.id;
@@ -2139,18 +2678,24 @@ button:disabled{opacity:.4;cursor:default}
           addInv(p, k, -mv);
         }
       }
-      for (const k of ["wood", "stone", "seeds"]) {
-        const n = inv(p, k) - (k === "seeds" ? 2 : 4);
+      const KEEP = { wood: 4, stone: 4, seeds: 2, herbs: 3, salt: 2, clay: 0 };
+      for (const k in KEEP) {
+        const n = inv(p, k) - KEEP[k];
         if (n > 0) {
           s.inv[k] = (s.inv[k] || 0) + n;
           addInv(p, k, -n);
         }
       }
+      if (inv(p, "jar") > 0) {
+        s.jars = (s.jars || 0) + inv(p, "jar");
+        delete p.inv.jar;
+      }
     } else {
       const w = a.what || "food";
-      if (w === "food") {
-        let n = 5;
-        for (const k of FOOD) while (n > 0 && (s.inv[k] || 0) > 0 && foodCount(p) < CAP) {
+      if (w === "food" || w === "raw") {
+        const kinds = w === "raw" ? RAW_FOOD : FOOD;
+        let n = w === "raw" ? 6 : 5;
+        for (const k of kinds) while (n > 0 && (s.inv[k] || 0) > 0 && foodCount(p) < CAP) {
           s.inv[k]--;
           addInv(p, k, 1);
           n--;
@@ -2168,7 +2713,7 @@ button:disabled{opacity:.4;cursor:default}
   defineAction("deposit", { requires: ["storage"], doc: '{"a":"deposit"}', label: () => "Storing goods", run: storageRun });
   defineAction("withdraw", {
     requires: ["storage"],
-    params: { what: { type: "enum", values: ["food", "wood", "stone", "seeds"], default: "food" } },
+    params: { what: { type: "enum", values: ["food", "raw", "wood", "stone", "seeds", "herbs", "salt", "clay"], default: "food" } },
     doc: '{"a":"withdraw","what":"<what>"}',
     label: () => "Fetching from storage",
     run: storageRun
@@ -2214,23 +2759,32 @@ button:disabled{opacity:.4;cursor:default}
   });
   defineAction("warm", {
     doc: '{"a":"warm"}',
-    label: () => "Warming by the fire",
+    label: (a) => a.inHut ? "Sheltering in the hut" : "Warming by the fire",
     run(p, a, dt) {
       if (!a.s) {
-        const f = nearFire(p, 40);
-        if (!f) return true;
-        a.fid = f.id;
-        if (!setPathTo(p, f.x, f.y, true)) return true;
+        const f = nearFire(p, 40), home = homeOf(p);
+        const dist = (o) => Math.hypot(o.x + 0.5 - p.x, o.y + 0.5 - p.y);
+        const hut = home && (!f || age(p) < 5 || p.ill || G.T < (p.sickUntil || 0) || dist(home) <= dist(f) + 4);
+        const tg = hut ? home : f;
+        if (!tg) return true;
+        a.inHut = !!hut;
+        if (!setPathTo(p, tg.x, tg.y, true)) return true;
         a.s = "go";
         a.t = 0;
       }
       if (a.s === "go") {
-        if (moveAlong(p, dt)) a.s = "work";
-        else return false;
+        if (moveAlong(p, dt)) {
+          a.s = "work";
+          if (a.inHut && homeOf(p)) p.inside = homeOf(p).id;
+        } else return false;
       }
       a.t += dt;
       p.needs.social = Math.min(100, p.needs.social + dt * 0.03);
-      return a.t >= (a.d || 80);
+      if (a.t >= (a.d || 80)) {
+        if (a.inHut) p.inside = 0;
+        return true;
+      }
+      return false;
     }
   });
   defineAction("sleep", {
@@ -2580,6 +3134,8 @@ The world rules decide whether an action works; you may try anything, including 
     if (T < p.dreadUntil) st.push("haunted by nightmares");
     if (p.curse) st.push("feels a cold mark inside");
     if (p.preg) st.push("pregnant");
+    if (p.ill) st.push(`ill with ${ILLNESSES[p.ill.kind].name}`);
+    if (p.injury) st.push("hurt (a wound that needs time or herbs)");
     const fm = p.kids.map((id) => personById(id)).filter(Boolean).map((k) => `${k.name}(${k.id},${ageY(k)})`);
     const part = personById(p.partner);
     const tmp = temperature(T);
@@ -2597,6 +3153,8 @@ The world rules decide whether an action works; you may try anything, including 
       carrying: Object.entries(p.inv).filter(([, v]) => v > 0).map(([k, v]) => k + ":" + v).join(" ") || "nothing",
       home: homeText(p),
       job: jobText(p),
+      goodAt: topSkills(p, 3).map((s) => `${s.name} (${s.word})`).join(", ") || void 0,
+      hardTimes: activeEvents().map((e) => DISASTERS[e.kind].text).join(" ") || void 0,
       partner: part ? { id: part.id, name: part.name } : null,
       children: fm.join(", ") || "none",
       status: st,
@@ -2775,7 +3333,7 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
       health: 100,
       mood: 60,
       traits: { kind: rr(0.15, 0.95), brave: rr(0.15, 0.95), curious: rr(0.15, 0.95), social: rr(0.15, 0.95), temper: rr(0.05, 0.85) },
-      faith: rr(0.15, 0.5),
+      faith: rr(0.15, 0.65),
       know: [],
       inv: {},
       mem: [],
@@ -2805,12 +3363,13 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
       life: 60 + rnd() * 30,
       carer: 0,
       alive: true,
-      skill: { hunt: 0, fish: 0, build: 0, farm: 0 },
+      skill: fillSkills({}).skill,
       job: "",
       face: 1,
       hurtBy: ""
     }, o || {});
     if (!p.name) p.name = genName();
+    if (typeof p.faith0 !== "number") p.faith0 = p.faith;
     G.people.push(p);
     G.pmap.set(p.id, p);
     return p;
@@ -2877,14 +3436,14 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
     const kid = mkPerson({ sex: rnd() < 0.5 ? "m" : "f", born: G.T, x: m.x, y: m.y, parents: [m.id].concat(f ? [f.id] : []) });
     const fa = f || m;
     for (const k in kid.traits) kid.traits[k] = clamp((m.traits[k] + fa.traits[k]) / 2 + rr(-0.2, 0.2), 0.05, 0.98);
-    kid.faith = clamp((m.faith + fa.faith) / 2 + rr(-0.15, 0.15), 0, 1);
+    kid.faith = kid.faith0 = clamp(((m.faith0 ?? m.faith) + (fa.faith0 ?? fa.faith)) / 2 + rr(-0.15, 0.15), 0, 1);
     kid.skin = pick([m.skin, fa.skin]);
     kid.hair = pick([m.hair, fa.hair, pick(HAIR)]);
     kid.tunic = pick(TUNIC);
-    kid.know = [...new Set(m.know.concat(fa.know))];
+    kid.know = [];
     kid.curse = (m.curse || fa.curse) && rnd() < 0.7 ? 1 : 0;
     kid.frail = f && kinship(m, f) === 1 ? 1 : 0;
-    kid.life = 60 + rnd() * 30 - (kid.curse ? 10 : 0) - (kid.frail ? 6 : 0);
+    kid.life = 60 + rnd() * 30 - (kid.curse ? 10 : 0) - (kid.frail ? 6 : 0) + lifeBonus(m.know.concat(fa.know));
     kid.carer = m.id;
     kid.needs = { food: 70, thirst: 80, energy: 90, social: 60 };
     kid.home = m.home;
@@ -2937,6 +3496,205 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
     if (ui.sel === p.id) ui.sel = null;
     if (ui.follow === p.id) ui.follow = null;
   }
+
+  // src/sim/actions-more.js
+  var canPreserve = (p, how) => PRESERVE[how] && knowsAll(p, PRESERVE[how].requires);
+  defineAction("preserve", {
+    requires: [],
+    params: { how: { type: "enum", required: true, values: (p) => Object.keys(PRESERVE).filter((k) => canPreserve(p, k)) } },
+    doc: '{"a":"preserve","how":"<how>"}   (turn the raw food you carry into food that keeps for seasons)',
+    label: (a) => `${(PRESERVE[a.how] || { label: "Keeping" }).label} food`,
+    run(p, a, dt) {
+      const m = PRESERVE[a.how];
+      if (!m || !canPreserve(p, a.how)) return fail(p, a, "did not know how");
+      const rawN = () => m.from.reduce((s, k) => s + inv(p, k), 0);
+      if (!a.s) {
+        if (!rawN()) return fail(p, a, "had no raw food to keep");
+        if (m.noWinter && (seasonIdx(G.T) === 3 || isNight(G.T))) return fail(p, a, "there was no sun to dry food in");
+        for (const [k, n] of Object.entries(m.uses || {})) if (inv(p, k) < n) return fail(p, a, `had no ${k}`);
+        if (m.fire) {
+          const f = nearFire(p, 2.5);
+          if (!f) {
+            const o = pathToNearest(p, "fire", (z) => z.fuel > 0);
+            if (!o) return fail(p, a, "there was no lit fire");
+            a.s = "go";
+          } else a.s = "work";
+        } else a.s = "work";
+        a.t = 0;
+      }
+      if (a.s === "go") {
+        if (moveAlong(p, dt)) a.s = "work";
+        else return false;
+      }
+      a.t += dt;
+      while (a.t >= m.time && rawN() > 0) {
+        a.t -= m.time;
+        for (const [k, n] of Object.entries(m.uses || {})) {
+          if (inv(p, k) < n) return true;
+          addInv(p, k, -n);
+        }
+        let left = m.batch;
+        for (const k of m.from) while (left > 0 && inv(p, k) > 0) {
+          addInv(p, k, -1);
+          addInv(p, m.to, 1);
+          left--;
+        }
+        if (!G.firsts["preserve_" + a.how]) {
+          G.firsts["preserve_" + a.how] = 1;
+          chron(`${p.name} was the first to keep food by ${m.label.toLowerCase()}.`, "f1");
+        }
+      }
+      return rawN() <= 0;
+    }
+  });
+  defineAction("heal", {
+    requires: ["herbalism"],
+    params: { to: { type: "person", optional: true } },
+    doc: '{"a":"heal","to":PERSON_ID}   (treat someone ill or hurt with healing herbs you carry)',
+    label: () => "Healing",
+    run(p, a, dt) {
+      const q = a.to ? personById(a.to) : p;
+      if (!q || !q.alive) return fail(p, a, "the one I wanted to treat was gone");
+      if (!a.s) {
+        if (inv(p, "herbs") < 1) return fail(p, a, "had no healing herbs");
+        if (q !== p && !setPathTo(p, Math.floor(q.x), Math.floor(q.y), true)) return fail(p, a, `could not reach ${q.name}`);
+        a.s = q === p ? "work" : "go";
+        a.t = 0;
+      }
+      if (a.s === "go") {
+        if (Math.hypot(q.x - p.x, q.y - p.y) < 1.8) {
+          a.s = "work";
+          p.path = [];
+        } else {
+          if (!p.path.length) setPathTo(p, Math.floor(q.x), Math.floor(q.y), true);
+          moveAlong(p, dt);
+          return false;
+        }
+      }
+      faceTo(p, q);
+      a.t += dt;
+      if (a.t < 30) return false;
+      addInv(p, "herbs", -1);
+      const helped = treat(q, 0.5 + 0.5 * skill(p, "heal"));
+      if (q !== p) {
+        remember(q, helped ? `${p.name} treated me with herbs and I feel better.` : `${p.name} looked after me.`);
+        remember(p, `I treated ${q.name} with herbs.`);
+        bumpRel(q, p.id, 8);
+      }
+      if (!G.firsts.heal) {
+        G.firsts.heal = 1;
+        chron(`${p.name} was the first to heal someone with herbs.`, "f1");
+      }
+      return true;
+    }
+  });
+  var FAITH_REST = 0.35;
+  function dailyFaith() {
+    for (const p of G.people) p.faith += ((p.faith0 ?? FAITH_REST) - p.faith) * 0.01;
+  }
+  defineAction("preach", {
+    doc: '{"a":"preach","say":"what you tell the others about the Voice"}',
+    params: { say: { type: "text", max: 160 } },
+    label: () => "Speaking of the Voice",
+    run(p, a, dt) {
+      if (!a.s) {
+        const near = nearbyPeople(p, 10).filter((q) => q.alive && !q.asleep && age(q) >= 5);
+        if (!near.length) return fail(p, a, "nobody was there to listen");
+        a.s = "work";
+        a.t = 0;
+      }
+      a.t += dt;
+      if (a.t < 25) return false;
+      const text = a.say || pick(p.beliefs.length ? p.beliefs.slice(-3) : ["The Voice at the shrine watches over us.", "Let us thank the Voice for the harvest.", "Pray at the shrine, and the Voice will hear you."]);
+      speak(p, text, "kind");
+      for (const q of nearbyPeople(p, 6)) if (q.alive && !q.asleep) q.faith = Math.min(1, q.faith + (3e-3 + 6e-3 * skill(p, "lore")) * (1 - q.faith));
+      return true;
+    }
+  });
+  defineAction("play", {
+    ai: false,
+    label: (a) => `Playing at ${SKILLS[a.role] || "games"}`,
+    run(p, a, dt) {
+      a.t = (a.t || 0) + dt;
+      if (rnd() < 0.02) p.needs.social = Math.min(100, p.needs.social + 5);
+      return a.t >= (a.d || 40);
+    }
+  });
+
+  // src/sim/ecology.js
+  var CARRY = { deer: 16, rabbit: 22 };
+  var BREED = { deer: 0.03, rabbit: 0.06 };
+  var MEAT = { deer: 4, rabbit: 2 };
+  function addAnimal(kind, x, y) {
+    const a = { id: G.nextId++, kind, x: x + 0.5, y: y + 0.5, meat: MEAT[kind], flee: 0, fx: 0, fy: 0, dir: rnd() * 6.28 };
+    G.animals.push(a);
+    return a;
+  }
+  var grassNear = (x, y, r) => {
+    for (let k = 0; k < 20; k++) {
+      const nx = Math.floor(x) + ri(-r, r), ny = Math.floor(y) + ri(-r, r);
+      if (walk(nx, ny) && ter[ny * W + nx] === T_GRASS) return [nx, ny];
+    }
+    return null;
+  };
+  function herdGoal(T) {
+    const s = seasonIdx(T);
+    return s === 1 ? { x: W * 0.5, y: H * 0.3 } : s === 3 ? { x: W * 0.5, y: H * 0.72 } : null;
+  }
+  function dailyEcology() {
+    const T = G.T, s = seasonIdx(T);
+    for (const kind of Object.keys(CARRY)) {
+      const herd = G.animals.filter((a) => a.kind === kind), n = herd.length;
+      if (s <= 1 && n >= 2) {
+        const pairs = Math.floor(n / 2), room = Math.max(0, 1 - n / CARRY[kind]);
+        for (let i = 0; i < pairs; i++) if (rnd() < BREED[kind] * room) {
+          const m = herd[Math.floor(rnd() * n)], spot = grassNear(m.x, m.y, 2);
+          if (spot) addAnimal(kind, spot[0], spot[1]);
+        }
+      }
+      if (n < 2 && rnd() < 0.02) {
+        for (let k = 0; k < 30; k++) {
+          const edge = rnd() < 0.5, x = edge ? rnd() < 0.5 ? 8 : W - 9 : ri(8, W - 9), y = edge ? ri(8, H - 9) : rnd() < 0.5 ? 8 : H - 9;
+          if (walk(x, y) && ter[y * W + x] === T_GRASS) {
+            addAnimal(kind, x, y);
+            if (n === 0) addAnimal(kind, x, y);
+            break;
+          }
+        }
+      }
+    }
+    for (const f of byType.field || []) if ((f.state === "empty" || s === 3 && f.state !== "ripe") && (f.fert ?? 1) < 1) f.fert = Math.min(1, (f.fert ?? 1) + (f.state === "empty" ? 0.03 : 0.02));
+    if (doyOf(T) === 5) {
+      const trees = byType.tree || [], cap = G.treeCap || (G.treeCap = Math.round(trees.length * 1.6));
+      for (const t of trees) if (t.cuts) t.cuts = Math.max(0, t.cuts - 1);
+      let grown = 0;
+      for (const t of trees.slice()) {
+        if (trees.length >= cap) break;
+        if (rnd() < 0.06) {
+          for (let k = 0; k < 8; k++) {
+            const x = t.x + ri(-3, 3), y = t.y + ri(-3, 3);
+            if (free(x, y) && Math.hypot(x - G.shrinePos.x, y - G.shrinePos.y) > 5 && !(byType.field || []).some((f) => f.x === x && f.y === y)) {
+              addObj("tree", x, y, { wood: 0, regrow: T + YEAR, cuts: 0 });
+              grown++;
+              break;
+            }
+          }
+        }
+      }
+      if (grown) G.stats.saplings = (G.stats.saplings || 0) + grown;
+    }
+  }
+  function steerAnimal(an) {
+    const g = herdGoal(G.T);
+    if (!g) return;
+    const dx = g.x - an.x, dy = g.y - an.y;
+    if (dx * dx + dy * dy > 15 * 15 && rnd() < 0.3) an.dir = Math.atan2(dy, dx) + rr(-0.5, 0.5);
+  }
+  var animalCounts = () => {
+    const c = { deer: 0, rabbit: 0 };
+    for (const a of G.animals) c[a.kind] = (c[a.kind] || 0) + 1;
+    return c;
+  };
 
   // src/ai/minds.js
   async function mindsTick() {
@@ -3197,7 +3955,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
   function stepSim(dt) {
     G.T += dt;
     const T = G.T;
-    G.tmp = temperature(T);
+    G.tmp = temperature(T) + tempMod();
     const h1 = Math.floor(T / 60);
     while (G.lastHour < h1) {
       G.lastHour++;
@@ -3210,8 +3968,19 @@ OUTPUT JSON only: {"whisper":"..."}`;
   function hourly(h) {
     const hod = h % 24, T = h * 60;
     if (hod === 0 || !G.ds) G.ds = fmtT(T).slice(0, -6);
-    const SM = [0.8, 1.2, 1.5, 0.12][seasonIdx(T)], tmp = temperature(T);
+    const dry = droughtNow();
+    const SM = [0.8, 1.2, 1.5, 0.12][seasonIdx(T)] * (dry ? 0.4 : 1), tmp = temperature(T) + tempMod();
     G.tmp = tmp;
+    if (hod === 1) {
+      spoilDaily();
+      dailyEcology();
+      dailyDisasters();
+      dailyHealth();
+      dailyFaith();
+    }
+    if (hod === 20) teachAtHome();
+    updateHealth();
+    learnByWatching();
     for (const o of byType.fruit || []) if (o.fruit < 6 && rnd() < 0.028 * SM) o.fruit++;
     for (const o of byType.bush || []) if (o.berries < 4 && rnd() < 0.04 * SM) o.berries++;
     for (const o of byType.tree || []) {
@@ -3221,17 +3990,17 @@ OUTPUT JSON only: {"whisper":"..."}`;
       } else if (o.wood > 0 && o.wood < 4 && rnd() < 0.014 * (SM > 1 ? 1 : 0.5)) o.wood++;
     }
     for (const o of byType.rock || []) if (o.stone < 6 && rnd() < 21e-4) o.stone++;
-    for (const o of byType.fire || []) if (o.fuel > 0) o.fuel = Math.max(0, o.fuel - 1);
+    const burn = [0.6, 0.4, 0.6, 1][seasonIdx(T)];
+    for (const o of byType.fire || []) if (o.fuel > 0) o.fuel = Math.max(0, o.fuel - burn);
     if (hod % 3 === 0) {
       updateHousing();
       planVillage();
     }
     for (const o of byType.pinktree || []) if (o.fruit < 5 && T - o.bornT > 180 && rnd() < 0.04) o.fruit++;
     for (const o of byType.field || []) if (o.state === "planted") {
-      if (tmp > 5) o.grow = (o.grow || 0) + 1;
+      if (tmp > 5 && (!dry || rnd() < 0.4)) o.grow = (o.grow || 0) + 1;
       if (o.grow >= 216) o.state = "ripe";
     }
-    if (hod === 3 && G.animals.length < 26 && rnd() < 0.5) spawnAnimal();
     recordFood();
     if (hod === 4) {
       for (const f of G.people) {
@@ -3239,7 +4008,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
         const m = personById(f.partner);
         if (!m || !m.alive || Math.hypot(m.x - f.x, m.y - f.y) > 14) continue;
         if (T - f.lastBirth < BIRTH_GAP || f.needs.food < 35 || f.health < 45 || !roomForBaby(f)) continue;
-        if (rnd() < 0.03 * G.set.fert * fertilityFactor(f)) {
+        if (rnd() < 0.04 * G.set.fert * fertilityFactor(f)) {
           f.preg = { due: T + 0.75 * YEAR, father: m.id };
           remember(f, "I think I am carrying a child.");
           f.urgent = true;
@@ -3260,6 +4029,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
         const L = Math.hypot(an.fx, an.fy) || 1;
         nudge(an, an.fx / L * 0.2 * dt, an.fy / L * 0.2 * dt);
       } else if (rnd() < 0.2) {
+        steerAnimal(an);
         an.dir += rr(-0.8, 0.8);
         nudge(an, Math.cos(an.dir) * 0.04 * dt, Math.sin(an.dir) * 0.04 * dt);
       }
@@ -4446,7 +5216,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
   function foodText() {
     const y = foodYears();
     const t = y >= 2 ? `<b>${Math.floor(y)} years</b>` : y >= 1 / 12 ? `<b>${Math.round(y * 12)} months</b>` : "<b>almost nothing</b>";
-    return t + (y < 3 ? ' <span style="opacity:.7">(fewer children are born)</span>' : "");
+    return t + (y < 0.5 ? ' <span style="opacity:.7">(fewer children are born)</span>' : "");
   }
   function selectP(id) {
     ui.sel = id;
@@ -4492,7 +5262,9 @@ OUTPUT JSON only: {"whisper":"..."}`;
     const fr = Object.entries(p.rel).map(([k, v]) => [personById(+k), v]).filter(([q]) => q).sort((x, y) => y[1] - x[1]);
     const pl = (q) => `<span class="link" data-sel="${q.id}">${esc(q.name)}</span>`;
     const st = [];
-    if (T < p.sickUntil) st.push("sick");
+    if (p.ill) st.push("ill with " + ILLNESSES[p.ill.kind].name);
+    else if (T < p.sickUntil) st.push("sick");
+    if (p.injury) st.push("hurt");
     if (T < p.angryUntil) st.push("angry");
     if (T < p.dreadUntil) st.push("nightmares");
     if (p.curse) st.push("cursed");
@@ -4512,6 +5284,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
   <div class="sec">Carrying</div><div>${Object.entries(p.inv).map(([k, v]) => `<span class="tag">${esc(k)} ${v}</span>`).join("") || '<span class="note">nothing</span>'}</div>
   <div class="sec">Character</div><div>${Object.entries(p.traits).map(([k, v]) => `<span class="tag">${k} ${Math.round(v * 100)}</span>`).join("")}<span class="tag">faith ${Math.round(p.faith * 100)}</span></div>
   <div class="sec">Work</div><div class="mem">${p.job && JOBS[p.job] ? "<b>" + esc(JOBS[p.job].label) + "</b> \xB7 " + esc(JOBS[p.job].why) : age(p) < 16 ? "too young to work" : age(p) >= 65 ? "too old to be given work" : "no job yet"}</div>
+  <div class="sec">Skills</div><div>${topSkills(p, 4).map((s) => `<span class="tag">${esc(s.name)} \xB7 ${s.word}</span>`).join("") || '<span class="note">still learning everything</span>'}</div>
   <div class="sec">Knows how to</div><div>${p.know.map((k) => `<span class="tag">${esc(KNOWLEDGE[k] ? KNOWLEDGE[k].name : k)}</span>`).join("") || '<span class="note">nothing yet</span>'}</div>
   <div class="sec">Friends and rivals</div><div class="mem">${fr.slice(0, 3).filter((x) => x[1] > 5).map(([q, v]) => pl(q) + " (" + Math.round(v) + ")").join(", ") || "\u2014"}${fr.length && fr[fr.length - 1][1] < -5 ? "<br>Dislikes: " + fr.slice(-2).filter((x) => x[1] < -5).map(([q, v]) => pl(q) + " (" + Math.round(v) + ")").join(", ") : ""}</div>
   ${p.beliefs.length ? `<div class="sec">What they believe about the Voice</div>${p.beliefs.slice(-3).map((b) => `<div class="mem">${esc(b)}</div>`).join("")}` : ""}
@@ -4560,7 +5333,9 @@ OUTPUT JSON only: {"whisper":"..."}`;
     const homeless = G.people.filter((p) => age(p) >= 16 && !homeOf(p)).length;
     const h = `<div class="ev f1"><b>${SEASONS[sea]}</b>, day ${doyOf(T) % 9 + 1} of 9 \xB7 ${Math.round(tp)}\xB0C \xB7 ${isNight(T) ? "night" : "day"} (sun ${sunrise(T).toFixed(1)}\u2013${sunset(T).toFixed(1)}h)</div>
   <div class="ev">Population <b>${G.people.length}</b> \xB7 huts <b>${cnt("hut")}</b> \xB7 homeless adults <b>${homeless}</b><br>Fires: ${fires}<br>Fields ${cnt("field")} \xB7 storage ${cnt("storage")}<br>Stored: ${Object.entries(st).map(([k, v]) => k + " " + v).join(", ") || "nothing"}<br>Food put by: ${foodText()}</div>
+  ${troubles()}
   <h4 style="margin:10px 0 4px">Work</h4>${work()}
+  <h4 style="margin:10px 0 4px">Health and land</h4>${land()}
   <h4 style="margin:10px 0 4px">Building tasks</h4>${sites}
   <h4 style="margin:12px 0 4px">Homes</h4>${huts()}`;
     if (lastHtml.vg !== h) {
@@ -4568,14 +5343,27 @@ OUTPUT JSON only: {"whisper":"..."}`;
       lastHtml.vg = h;
     }
   }
+  function troubles() {
+    const ev = activeEvents();
+    if (!ev.length) return "";
+    return `<div class="ev d1"><b>Hard times:</b> ${ev.map((e) => esc(DISASTERS[e.kind].name) + ` (${Math.max(1, Math.ceil((e.until - G.T) / 1440))} more day${Math.ceil((e.until - G.T) / 1440) > 1 ? "s" : ""})`).join(", ")}</div>`;
+  }
+  function land() {
+    const h = healthCounts(), an = animalCounts(), fl = byType.field || [];
+    const tired = fl.filter((f) => (f.fert ?? 1) < 0.4).length;
+    const disc = (G.discoveries || []).slice(-4).reverse().map((d) => `${esc(d.name)}: ${esc((KNOWLEDGE[d.k] || { name: d.k }).name.toLowerCase())}`).join(" \xB7 ");
+    return `<div class="ev">Ill <b>${h.ill}</b> \xB7 hurt <b>${h.hurt}</b> \xB7 healers ${h.healers} \xB7 herbs stored ${h.herbs}<br>Deer ${an.deer} \xB7 rabbits ${an.rabbit}${herdGoal(G.T) ? ' <span class="note">(herds moving ' + (seasonIdx(G.T) === 3 ? "south" : "north") + ")</span>" : ""}<br>Worn-out fields: ${tired} of ${fl.length} \xB7 food spoiled so far: ${G.stats.spoiled || 0}${disc ? "<br>Discoveries: " + disc : ""}</div>`;
+  }
   function work() {
     const v = G.village || {};
     const c = {};
     for (const p of G.people) if (p.job) c[p.job] = (c[p.job] || 0) + 1;
     const jobs = Object.keys(JOBS).filter((k) => c[k]).map((k) => `<span class="tag">${esc(JOBS[k].label)} ${c[k]}</span>`).join("") || '<span class="note">nobody has a job yet</span>';
     const needs = (v.needs || []).length ? "Needs: " + esc(v.needs.join(", ")) : "Nothing urgent.";
+    const fs = v.foresight;
+    const ahead = fs && seasonIdx(G.T) < 3 ? `<br>Winter in <b>${fs.daysToWinter}</b> days: ${fs.have} of ${fs.need} days of food per person will keep${fs.short ? " <b>(not enough)</b>" : ""}` : "";
     const wood = v.wood ? `<br>Wood put by: <b>${v.wood.have}</b> of ${v.wood.want} wanted${seasonIdx(G.T) >= 2 ? " for winter" : ""}` : "";
-    return `<div class="ev">${jobs}<br>${needs}${wood}</div>`;
+    return `<div class="ev">${jobs}<br>${needs}${ahead}${wood}</div>`;
   }
   function huts() {
     const pl = (q) => `<span class="link" data-sel="${q.id}">${esc(q.name)}</span>`;

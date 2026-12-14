@@ -9,12 +9,17 @@ import { setPathTo, moveAlong } from '../world/path.js';
 import { inv, addInv, foodCount, rel, bumpRel, kinship, nearbyPeople, die, homeOf } from './people.js';
 import { pickSite, siteWorkPlan, gatherFor } from './sites.js';
 import { jobPlan } from './planner.js';
+import { playRole } from './learning.js';
+import { isIll, isHurt } from './health.js';
+import { activeEvents, disasterPrayers, droughtNow } from './disasters.js';
 import { runAct } from './actions.js';
 import { endConvo } from '../ai/shrine.js';
 
 export function prayerText(p) {
   const n = p.needs, T = G.T, c = [], say = (...t) => t.forEach(x => c.push(x)), N = p.prayN || 0;
   const lastMsg = G.inbox.filter(m => m.pid === p.id).length;
+  const hard = disasterPrayers(); if (hard.length) say(...hard);
+  if (p.injury) say('Voice, I am hurt. Will my wound heal?');
   if (n.thirst < 40) say('Voice, my throat is dry. Please guide us to water.', 'We thirst, Voice. Hear us.');
   if (n.food < 40) say('Voice, we are hungry. Is there food you can show us?', 'I am hungry, Voice. Please do not forget us.');
   if (p.cold) say('The cold bites us, Voice. How do we keep warm through this season?', 'Voice, my hands are numb. Will the cold ever leave?');
@@ -51,7 +56,8 @@ export function prayerText(p) {
 
 export function fallbackPlan(p) {
   const n = p.needs, a = age(p), ad = a >= 16, night = isNight(G.T);
-  if (a < 5) return [{ a: 'rest', d: 90 }];
+  // Small children rest at home when it is cold or dark, else nearby.
+  if (a < 5) return (night || G.tmp < 5) && homeOf(p) && !p.inside ? [{ a: 'warm', d: 120 }] : [{ a: 'rest', d: 90 }];
   if (n.thirst < 42) return [{ a: 'drink' }];
   if (n.food < 48) {
     if (foodCount(p) > 0) return [{ a: 'eat' }];
@@ -69,18 +75,26 @@ export function fallbackPlan(p) {
     return pick(opts.length ? opts : [knows(p, 'fishing') ? [{ a: 'fish' }, { a: 'eat' }] : [{ a: 'wander' }]]);
   }
   if (n.energy < 28 || (night && n.energy < 80)) return [{ a: 'sleep' }];
+  // Ill or hurt: treat yourself if you can, else rest.
+  if (isIll(p) || isHurt(p)) {
+    if (knows(p, 'herbalism') && inv(p, 'herbs') > 0 && rnd() < .5) return [{ a: 'heal' }];
+    if (rnd() < .6) return (homeOf(p) || litFires().length) && !p.inside && !nearFire(p, 4) ? [{ a: 'warm', d: 90 }] : [{ a: 'rest', d: 60 }];
+  }
   if (night) { if (G.tmp < 5 && litFires().length && !nearFire(p, 4)) return [{ a: 'warm', d: 90 }]; return [{ a: 'rest', d: 60 }]; }
   // spiritual
-  if (G.shrineBuilt && G.T - (p.lastPray || -1e9) > 1.5 * DAY && !G.inbox.some(m => m.pid === p.id && !m.answered) && G.inbox.filter(m => !m.answered).length < 6 && rnd() < .05 + p.faith * .12) return [{ a: 'pray' }];
+  const troubled = activeEvents().length ? 3 : 1;   // people pray more in hard times
+  if (G.shrineBuilt && G.T - (p.lastPray || -1e9) > 1.5 * DAY / troubled && !G.inbox.some(m => m.pid === p.id && !m.answered) && G.inbox.filter(m => !m.answered).length < 6 && rnd() < (.05 + p.faith * .12) * troubled) return [{ a: 'pray' }];
   if (a < 16) {
     const c = personById(p.carer) || personById(p.parents[0]);
     if (c && Math.hypot(c.x - p.x, c.y - p.y) > 6 && setPathTo(p, Math.floor(c.x), Math.floor(c.y), true)) return [{ a: 'wander' }];
-    return pick([[{ a: 'wander' }], [{ a: 'rest', d: 40 }], [{ a: 'gather', what: 'berries', n: 2 }], [{ a: 'gather', what: 'fruit', n: 2 }]]);
+    // Children play at the grown-ups' work (and learn by watching them, see learning.js).
+    const play = [{ a: 'play', role: playRole(p, p.parents.map(personById)), d: 40 }];
+    return pick([[{ a: 'wander' }], [{ a: 'rest', d: 40 }], play, play, knows(p, 'foraging') ? [{ a: 'gather', what: 'berries', n: 2 }] : play]);
   }
   // missing materials from the last build attempt
   if (p.missing) {
     const sk = p.siteKind, sid = p.siteId, out = gatherFor(p.missing); p.missing = null;
-    if (out.length) { if (sk) out.push({ a: 'build', kind: sk, sid }); return out; }
+    if (out.length) { if (sk && sid) out.push({ a: 'build', kind: sk, sid }); return out; }
   }
   // work: the job the village planner gave this person (planner.js), most of the time
   if (p.job && rnd() < .75) { const jp = jobPlan(p); if (jp) return jp; }
@@ -98,7 +112,7 @@ export function fallbackPlan(p) {
     if (f.some(z => z.state === 'empty') && inv(p, 'seeds') > 0) return [{ a: 'farm', task: 'plant' }];
   }
   if (!homeOf(p) && inv(p, 'wood') < 6) return [{ a: 'gather', what: 'wood', n: 6 }];
-  if (G.tmp < 5 && !p.inside && !nearFire(p, 4) && lf.length && rnd() < .7) return [{ a: 'warm', d: 80 }];
+  if (G.tmp < 5 && !p.inside && !nearFire(p, 4) && (lf.length || homeOf(p)) && rnd() < .7) return [{ a: 'warm', d: 80 }];
   if (knows(p, 'storage') && byType.storage && byType.storage.length && foodCount(p) > 6 && rnd() < .5) return [{ a: 'deposit' }];
   if (foodCount(p) < 3) return pick([[{ a: 'gather', what: 'fruit', n: 4 }], [{ a: 'gather', what: 'berries', n: 5 }], knows(p, 'fishing') ? [{ a: 'fish' }] : [{ a: 'gather', what: 'fruit', n: 4 }]]);
   if (inv(p, 'seeds') < 2 && rnd() < .15) return [{ a: 'gather', what: 'seeds', n: 3 }];
@@ -127,6 +141,9 @@ function emergency(p) {
     if (hasObj('bush')) return [{ a: 'gather', what: 'berries', n: 4 }, { a: 'eat' }];
   }
   if (n.energy < 6) return [{ a: 'sleep' }];
+  if (p.cold && p.health < 55 && (litFires().length || homeOf(p))) return [{ a: 'warm', d: 120 }];
+  // A carer brings a small child out of the cold.
+  if (G.tmp < 3 && !p.inside && homeOf(p) && p.kids.some(id => { const k = personById(id); return k && k.alive && k.carer === p.id && k.cold && k.health < 70; })) return [{ a: 'warm', d: 120 }];
   return null;
 }
 
@@ -140,7 +157,7 @@ function startNext(p) {
 export function updatePerson(p, dt) {
   const a = age(p), hrs = dt / 60, kid = a < 5, T = G.T;
   p.needs.food = Math.max(0, p.needs.food - (kid ? .7 : 1.2) * hrs * (p.asleep ? .6 : 1));
-  p.needs.thirst = Math.max(0, p.needs.thirst - (kid ? 1.3 : 2.4) * hrs * (p.asleep ? .6 : 1));
+  p.needs.thirst = Math.max(0, p.needs.thirst - (kid ? 1.3 : 2.4) * hrs * (p.asleep ? .6 : 1) * (droughtNow() ? 1.25 : 1));
   if (!p.asleep && !kid) p.needs.energy = Math.max(0, p.needs.energy - 4 * hrs);
   p.needs.social = Math.max(0, p.needs.social - .9 * hrs);
   const sick = T < p.sickUntil;
@@ -149,7 +166,9 @@ export function updatePerson(p, dt) {
   const maxH = 100 - (p.curse ? 20 : 0) - (p.frail ? 15 : 0);
   if (p.needs.food <= 0) p.health -= 2 * hrs;
   if (p.needs.thirst <= 0) p.health -= 4 * hrs;
-  if (sick) p.health -= 1.4 * hrs;
+  // Illness wears you down: a strong adult survives a fever, a baby or an old person may not. Resting under a
+  // roof or by a fire helps.
+  if (sick) p.health -= .3 * (a < 5 || a > 60 ? 1.5 : 1) * (p.inside || nearFire(p, 4) ? .6 : 1) * hrs;
   if (p.needs.food > 40 && p.needs.thirst > 40 && !sick) p.health = Math.min(maxH, p.health + .5 * hrs);
   else if (p.health > maxH) p.health = maxH;
   const tm = 60 - (p.needs.food < 30 ? 18 : 0) - (p.needs.thirst < 30 ? 18 : 0) - (p.needs.energy < 20 ? 14 : 0) - (sick ? 18 : 0) - (T < p.angryUntil ? 14 : 0) - (T < p.dreadUntil ? 14 : 0) - (p.needs.social < 20 ? 10 : 0) - (cold ? 10 : 0) + (p.partner ? 5 : 0) - (p.curse ? 5 : 0);
@@ -176,8 +195,11 @@ export function updatePerson(p, dt) {
   if (kid) {
     const c = personById(p.carer);
     if (c) {
-      p.asleep = c.asleep; p.inside = c.asleep ? c.inside : 0;
-      const d = Math.hypot(c.x - p.x, c.y - p.y);
+      p.asleep = c.asleep;
+      let d = Math.hypot(c.x - p.x, c.y - p.y);
+      // Babies are carried; a toddler who falls far behind is picked up.
+      if (age(p) < 3 || d > 6) { p.x = c.x + .3 * (c.face || 1); p.y = c.y + .05; p.path = []; d = .3; }
+      p.inside = d < 2.5 ? c.inside : 0;   // where the carer shelters, the child does too
       if (!p.asleep && d > 2.5) { if (!p.path.length && T - (p.pT || 0) > 45) { p.pT = T; setPathTo(p, Math.floor(c.x), Math.floor(c.y), true); } moveAlong(p, dt); }
       if (p.needs.food < 50 && foodCount(c) > 0 && d < 4) { const k = FOOD.find(k => inv(c, k) > 0); addInv(c, k, -1); p.needs.food = Math.min(100, p.needs.food + FV[k]); }
       else if (p.needs.food < 50 && d < 4) {

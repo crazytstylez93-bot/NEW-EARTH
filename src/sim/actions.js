@@ -17,6 +17,9 @@ import { inv, addInv, foodCount, rel, bumpRel, kinship, isFertile, nearbyPeople,
 import { createSite, completeSite, canBuild } from './sites.js';
 import { prayerText } from './behaviour.js';
 import { convoArrived } from '../ai/shrine.js';
+import { skillFor, practice, workSpeed, skill } from './skills.js';
+import { afterWork } from './work.js';
+import { householdsNeedingHuts } from './housing.js';
 
 export const ACTIONS = {};
 export function defineAction(verb, def) {
@@ -25,12 +28,22 @@ export function defineAction(verb, def) {
 // Old verbs still accepted from AI output and old saves.
 export const ALIASES = { craft_spear: { a: 'craft', what: 'spear' } };
 
+// Run the current action. Skilled people get more done per minute of work (walking is not sped up).
+// When an action finishes without failing it trains its skill, and finished work can be watched, risky or
+// lead to a discovery (sim/learning.js, sim/health.js).
 export function runAct(p, dt) {
   const a = p.cur, def = ACTIONS[a.a];
   if (!def) return true;
   if (!knowsAll(p, def.requires)) return fail(p, a, 'did not know how');
-  return def.run(p, a, dt);
+  const sk = skillFor(a);
+  const done = def.run(p, a, !sk || a.s === 'go' ? dt : dt * workSpeed(p, sk));
+  if (done && !(p.lastFail && p.lastFail.t === G.T && p.lastFail.a === a.a)) {
+    practice(p, sk);
+    for (const f of afterWork) f(p, a);
+  }
+  return done;
 }
+
 export function actLabel(a) { const d = a && ACTIONS[a.a]; return d ? d.label(a) : (a ? a.a : ''); }
 
 /* ---------- shared helpers ---------- */
@@ -81,10 +94,14 @@ export function speak(p, text, tone, toId) {
 export const GATHER = {
   fruit: { type: 'fruit', ok: o => o.fruit > 0, time: 15, n: 4, label: 'fruit tree', take(p, o) { o.fruit--; addInv(p, 'fruit', 1); if (rnd() < .2) addInv(p, 'seeds', 1); } },
   berries: { type: 'bush', ok: o => o.berries > 0, time: 10, n: 5, label: 'berry bush', take(p, o) { o.berries--; addInv(p, 'berries', 1); if (rnd() < .15) addInv(p, 'seeds', 1); } },
-  wood: { type: 'tree', ok: o => o.wood > 0, time: 35, n: 4, label: 'tree', take(p, o) { o.wood--; addInv(p, 'wood', 1); if (o.wood <= 0) o.regrow = G.T + 3 * DAY; } },
+  wood: { type: 'tree', ok: o => o.wood > 0, time: 35, n: 4, label: 'tree', take(p, o) { o.wood--; addInv(p, 'wood', 1); if (o.wood <= 0) { o.cuts = (o.cuts || 0) + 1; o.regrow = G.T + Math.min(15, 3 * (1 + .6 * o.cuts)) * DAY; } } },
   stone: { type: 'rock', ok: o => o.stone > 0, time: 45, n: 2, label: 'rock', take(p, o) { o.stone--; addInv(p, 'stone', 1); } },
   pink_fruit: { type: 'pinktree', ok: o => o.fruit > 0 && (G.T - o.bornT) > 180, time: 8, n: 1, label: 'pink tree', take(p, o) { o.fruit--; eatPink(p); } },
-  seeds: null, // searched for in the grass anywhere, see the gather action
+  // Found in a place rather than on an object: in the grass anywhere, on the sea shore, at the river bank.
+  seeds: { spot: 'grass', item: 'seeds', time: 20, n: 3 },
+  herbs: { spot: 'grass', item: 'herbs', time: 25, n: 2 },
+  salt: { spot: 'sea', item: 'salt', time: 30, n: 2 },
+  clay: { spot: 'river', item: 'clay', time: 25, n: 3 },
 };
 const canGather = (p, what) => what in GATHER && knowsAll(p, GATHER_KNOW[what]);
 
@@ -105,12 +122,18 @@ defineAction('gather', {
   label: a => `Gathering ${a.what || ''}`,
   run(p, a, dt) {
     if (!canGather(p, a.what)) return fail(p, a, 'did not know how');
-    if (a.what === 'seeds') {
-      a.t = (a.t || 0) + dt; a.n = a.n || 3; if (!a.s) a.s = 1;
-      while (a.t >= 20 && (a.got || 0) < a.n) { a.t -= 20; a.got = (a.got || 0) + 1; addInv(p, 'seeds', 1); }
-      return (a.got || 0) >= a.n;
-    }
     const gi = GATHER[a.what];
+    if (gi.spot) {
+      if (!a.s) {
+        a.n = clamp(a.n || gi.n, 1, 8); a.got = 0; a.t = 0;
+        if (gi.spot === 'grass') a.s = 'work';
+        else if (!goToShore(p, a, gi.spot === 'sea' ? seaShore : shore)) return fail(p, a, 'could not reach the shore');
+      }
+      if (a.s === 'go') { if (moveAlong(p, dt)) a.s = 'work'; else return false; }
+      a.t += dt;
+      while (a.t >= gi.time && a.got < a.n) { a.t -= gi.time; a.got++; addInv(p, gi.item, 1); }
+      return a.got >= a.n;
+    }
     if (!a.s) {
       const o = pathToNearest(p, gi.type, gi.ok); if (!o) return fail(p, a, `found no ${gi.label} to use`);
       a.oid = o.id; a.want = clamp(a.n || gi.n, 1, 8); a.got = 0; a.s = 'go'; a.t = 0;
@@ -184,7 +207,7 @@ defineAction('fish', {
     }
     a.t += dt;
     if (a.t >= 60) {
-      if (rnd() < .45 + p.skill.fish * .4) { const n = ri(1, 2); addInv(p, 'fish', n); p.skill.fish = Math.min(1, p.skill.fish + .03); remember(p, `I caught ${n} fish.`); }
+      if (rnd() < .45 + skill(p, 'fish') * .4) { const n = ri(1, 2); addInv(p, 'fish', n); remember(p, `I caught ${n} fish.`); }
       else remember(p, 'The fish got away.');
       return true;
     }
@@ -216,9 +239,9 @@ defineAction('hunt', {
     a.t += dt;
     if (a.t >= 30) {
       const sp = inv(p, 'spear') > 0;
-      const ch = (sp ? .55 : .2) + p.skill.hunt * .3 - (an.kind === 'rabbit' ? .05 : 0) + (age(p) < 16 ? -.15 : 0);
+      const ch = (sp ? .55 : .2) + skill(p, 'hunt') * .3 - (an.kind === 'rabbit' ? .05 : 0) + (age(p) < 16 ? -.15 : 0);
       if (rnd() < ch) {
-        G.animals.splice(G.animals.indexOf(an), 1); addInv(p, 'meat', an.meat); p.skill.hunt = Math.min(1, p.skill.hunt + .05);
+        G.animals.splice(G.animals.indexOf(an), 1); addInv(p, 'meat', an.meat);
         remember(p, `I hunted a ${an.kind} and got ${an.meat} meat.`);
         if (!G.firsts.hunt) { G.firsts.hunt = 1; chron(`${p.name} made the first kill with a hunt.`, 'f1'); }
       } else { an.flee = G.T + 240; an.fx = an.x - p.x; an.fy = an.y - p.y; remember(p, `The ${an.kind} escaped me.`); }
@@ -284,6 +307,8 @@ defineAction('build', {
         let bd = 1e9;
         for (const z of openSites(kind)) { const d = Math.hypot(z.x - p.x, z.y - p.y); if (d < bd) { bd = d; site = z; } }
       }
+      // A new hut only for a household that has none (otherwise it would stand empty and fall into ruin).
+      if (!site && kind === 'hut' && !householdsNeedingHuts().some(g => g.includes(p.id))) return fail(p, a, 'already had a home, and nobody needs a new hut');
       if (!site) {
         let ax = G.shrinePos.x, ay = G.shrinePos.y + 3; const home = homeOf(p);
         if (a.near === 'home' && home) { ax = home.x; ay = home.y; }
@@ -306,7 +331,7 @@ defineAction('build', {
     const miss = {};
     for (const k in st.need) { const m = st.need[k] - (st.have[k] || 0); if (m > 0) miss[k] = m; }
     if (Object.keys(miss).length) { p.missing = miss; p.siteId = st.id; p.siteKind = kind; return true; }
-    st.prog += dt * (1 + p.skill.build * .5) * (age(p) < 16 ? .5 : 1) / BUILDINGS[st.kind].time; st.work = G.T;
+    st.prog += dt * (age(p) < 16 ? .5 : 1) / BUILDINGS[st.kind].time; st.work = G.T;
     if (st.prog >= 1) { completeSite(st, p); return true; }
     return false;
   },
@@ -321,7 +346,10 @@ defineAction('farm', {
     const planting = a.task !== 'harvest';
     if (!a.s) {
       if (planting && inv(p, 'seeds') < 1) return fail(p, a, 'had no seeds');
-      const o = pathToNearest(p, 'field', f => walk(f.x, f.y) && (planting ? f.state === 'empty' : f.state === 'ripe'), false);
+      const ok = f => walk(f.x, f.y) && (planting ? f.state === 'empty' : f.state === 'ripe');
+      // Worn-out fields are left fallow while there are rested ones to plant.
+      const rested = f => ok(f) && (f.fert ?? 1) >= .5;
+      const o = (planting && (byType.field || []).some(rested) && pathToNearest(p, 'field', rested, false)) || pathToNearest(p, 'field', ok, false);
       if (!o) return fail(p, a, planting ? 'there was no empty field' : 'nothing was ripe');
       a.fid = o.id; a.s = 'go'; a.t = 0;
     }
@@ -330,10 +358,10 @@ defineAction('farm', {
     faceTo(p, f); a.t += dt;
     if (a.t >= 40) {
       if (planting && f.state === 'empty' && inv(p, 'seeds') > 0) {
-        addInv(p, 'seeds', -1); f.state = 'planted'; f.plantT = G.T; f.grow = 0; p.skill.farm = Math.min(1, p.skill.farm + .03);
+        addInv(p, 'seeds', -1); f.state = 'planted'; f.plantT = G.T; f.grow = 0;
         if (!G.firsts.plant) { G.firsts.plant = 1; chron(`${p.name} planted the first crop.`, 'f1'); }
       } else if (!planting && f.state === 'ripe') {
-        addInv(p, 'crop', 6 + Math.floor(p.skill.farm * 3)); addInv(p, 'seeds', 2); f.state = 'empty'; remember(p, 'I harvested the field.');
+        addInv(p, 'crop', Math.max(1, Math.round((6 + skill(p, 'farm') * 3) * (f.fert ?? 1)))); addInv(p, 'seeds', 2); f.state = 'empty'; f.fert = Math.max(.3, (f.fert ?? 1) - .08); remember(p, 'I harvested the field.');
         if (!G.firsts.harvest) { G.firsts.harvest = 1; chron(`${p.name} brought in the first harvest.`, 'f1'); }
       }
       return true;
@@ -342,11 +370,12 @@ defineAction('farm', {
   },
 });
 
+const RAW_FOOD = ['meat', 'fish', 'fruit', 'berries'];
 function storageRun(p, a, dt) {
   if (!a.s) {
     // Fetching goes to the nearest shed that has what was asked for (not just anything).
     const w = a.what || 'food';
-    const has = s => w === 'food' ? FOOD.some(k => (s.inv[k] || 0) > 0) : (s.inv[w] || 0) > 0;
+    const has = s => w === 'food' ? FOOD.some(k => (s.inv[k] || 0) > 0) : w === 'raw' ? RAW_FOOD.some(k => (s.inv[k] || 0) > 0) : (s.inv[w] || 0) > 0;
     const o = pathToNearest(p, 'storage', a.a === 'withdraw' ? has : null);
     if (!o) return fail(p, a, 'there was no storage with what I needed');
     a.sid = o.id; a.s = 'go'; a.t = 0;
@@ -361,10 +390,15 @@ function storageRun(p, a, dt) {
       keep -= Math.min(keep, n);
       if (mv > 0) { s.inv[k] = (s.inv[k] || 0) + mv; addInv(p, k, -mv); }
     }
-    for (const k of ['wood', 'stone', 'seeds']) { const n = inv(p, k) - (k === 'seeds' ? 2 : 4); if (n > 0) { s.inv[k] = (s.inv[k] || 0) + n; addInv(p, k, -n); } }
+    const KEEP = { wood: 4, stone: 4, seeds: 2, herbs: 3, salt: 2, clay: 0 };
+    for (const k in KEEP) { const n = inv(p, k) - KEEP[k]; if (n > 0) { s.inv[k] = (s.inv[k] || 0) + n; addInv(p, k, -n); } }
+    if (inv(p, 'jar') > 0) { s.jars = (s.jars || 0) + inv(p, 'jar'); delete p.inv.jar; }   // jars stay in the shed and keep its food
   } else {
     const w = a.what || 'food';
-    if (w === 'food') { let n = 5; for (const k of FOOD) while (n > 0 && (s.inv[k] || 0) > 0 && foodCount(p) < CAP) { s.inv[k]--; addInv(p, k, 1); n--; } }
+    if (w === 'food' || w === 'raw') {   // raw: what spoils and can be preserved
+      const kinds = w === 'raw' ? RAW_FOOD : FOOD; let n = w === 'raw' ? 6 : 5;
+      for (const k of kinds) while (n > 0 && (s.inv[k] || 0) > 0 && foodCount(p) < CAP) { s.inv[k]--; addInv(p, k, 1); n--; }
+    }
     else { const n = Math.min(s.inv[w] || 0, 6); if (n > 0) { s.inv[w] -= n; addInv(p, w, n); } }
   }
   return true;
@@ -372,7 +406,7 @@ function storageRun(p, a, dt) {
 defineAction('deposit', { requires: ['storage'], doc: '{"a":"deposit"}', label: () => 'Storing goods', run: storageRun });
 defineAction('withdraw', {
   requires: ['storage'],
-  params: { what: { type: 'enum', values: ['food', 'wood', 'stone', 'seeds'], default: 'food' } },
+  params: { what: { type: 'enum', values: ['food', 'raw', 'wood', 'stone', 'seeds', 'herbs', 'salt', 'clay'], default: 'food' } },
   doc: '{"a":"withdraw","what":"<what>"}', label: () => 'Fetching from storage', run: storageRun,
 });
 
@@ -401,12 +435,21 @@ defineAction('tend_fire', {
 });
 
 defineAction('warm', {
-  doc: '{"a":"warm"}', label: () => 'Warming by the fire',
+  doc: '{"a":"warm"}', label: a => a.inHut ? 'Sheltering in the hut' : 'Warming by the fire',
   run(p, a, dt) {
-    if (!a.s) { const f = nearFire(p, 40); if (!f) return true; a.fid = f.id; if (!setPathTo(p, f.x, f.y, true)) return true; a.s = 'go'; a.t = 0; }
-    if (a.s === 'go') { if (moveAlong(p, dt)) a.s = 'work'; else return false; }
+    if (!a.s) {
+      // Your own hut or a lit fire, whichever is closer: small children and the sick go home to shelter.
+      const f = nearFire(p, 40), home = homeOf(p);
+      const dist = o => Math.hypot(o.x + .5 - p.x, o.y + .5 - p.y);
+      const hut = home && (!f || age(p) < 5 || p.ill || G.T < (p.sickUntil || 0) || dist(home) <= dist(f) + 4);
+      const tg = hut ? home : f;
+      if (!tg) return true;
+      a.inHut = !!hut; if (!setPathTo(p, tg.x, tg.y, true)) return true; a.s = 'go'; a.t = 0;
+    }
+    if (a.s === 'go') { if (moveAlong(p, dt)) { a.s = 'work'; if (a.inHut && homeOf(p)) p.inside = homeOf(p).id; } else return false; }
     a.t += dt; p.needs.social = Math.min(100, p.needs.social + dt * .03);
-    return a.t >= (a.d || 80);
+    if (a.t >= (a.d || 80)) { if (a.inHut) p.inside = 0; return true; }
+    return false;
   },
 });
 

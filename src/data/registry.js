@@ -3,19 +3,34 @@
 // To add a building or recipe, add an entry here: the AI prompt, plan validation and UI pick it up.
 import { CAP } from '../core/util.js';
 
-// Food items are listed in the order people eat them (best first).
+// Food items are listed in the order people eat them: what spoils first is eaten first.
+// spoil: share lost per day in a warm season (half that in winter; jars in a shed protect it, see sim/spoil.js).
+// keep: the preserved form and the knowledge it takes (sim/actions-more.js, preserve).
 export const ITEMS = {
-  cooked: { label: 'cooked food', food: 55 },
-  meat: { label: 'raw meat', food: 35, raw: true },
-  fish: { label: 'raw fish', food: 30, raw: true },
-  crop: { label: 'crops', food: 30 },
-  fruit: { label: 'fruit', food: 25 },
-  berries: { label: 'berries', food: 12 },
+  cooked: { label: 'cooked food', food: 55, spoil: .08 },
+  meat: { label: 'raw meat', food: 35, raw: true, spoil: .15 },
+  fish: { label: 'raw fish', food: 30, raw: true, spoil: .18 },
+  berries: { label: 'berries', food: 12, spoil: .08 },
+  fruit: { label: 'fruit', food: 25, spoil: .05 },
+  crop: { label: 'crops', food: 30, spoil: .006 },
+  smoked: { label: 'smoked meat and fish', food: 40, spoil: .006 },
+  dried: { label: 'dried food', food: 22, spoil: .004 },
+  salted: { label: 'salted fish and meat', food: 32, spoil: .002 },
   water: { label: 'water' },
   wood: { label: 'wood', cap: 14 },
   stone: { label: 'stone' },
   seeds: { label: 'seeds' },
+  herbs: { label: 'healing herbs' },
+  clay: { label: 'clay' },
+  salt: { label: 'sea salt' },
+  jar: { label: 'clay jar' },
   spear: { label: 'spear', tool: true, giveable: false },
+};
+// How food is preserved: which raw foods, the result, the knowledge, and what else it needs.
+export const PRESERVE = {
+  dry: { label: 'Drying', from: ['fruit', 'berries', 'meat', 'fish'], to: 'dried', requires: ['drying'], time: 30, batch: 4, noWinter: true },
+  smoke: { label: 'Smoking', from: ['meat', 'fish'], to: 'smoked', requires: ['smoking'], time: 25, batch: 3, fire: true },
+  salt: { label: 'Salting', from: ['fish', 'meat'], to: 'salted', requires: ['salting'], time: 20, batch: 3, uses: { salt: 1 } },
 };
 
 export const FOOD = Object.keys(ITEMS).filter(k => ITEMS[k].food);   // eating order
@@ -46,11 +61,13 @@ export const BUILDINGS = {
 // Things one person makes by hand. `unique`: a person carries at most one.
 export const RECIPES = {
   spear: { label: 'spear', in: { wood: 2, stone: 1 }, out: { spear: 1 }, time: 40, requires: ['spear'], unique: true },
+  jar: { label: 'clay jar', in: { clay: 2, wood: 1 }, out: { jar: 1 }, time: 50, requires: ['pottery'] },
 };
 
 // Which raw materials can be gathered, and what they need (the gathering logic is in sim/actions.js).
 export const GATHER_KNOW = {
   fruit: ['foraging'], berries: ['foraging'], seeds: ['foraging'], wood: [], stone: [], pink_fruit: [],
+  herbs: ['herbalism'], clay: ['pottery'], salt: ['salting'],
 };
 
 export const costText = c => Object.entries(c).map(([k, v]) => `${v} ${k}`).join(' + ');

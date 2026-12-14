@@ -6,6 +6,8 @@ import { occ } from '../world/terrain.js';
 import { objById, byType, addObj } from '../world/objects.js';
 import { setPathTo } from '../world/path.js';
 import { endConvo } from '../ai/shrine.js';
+import { lifeBonus } from './health.js';
+import { fillSkills } from './skills.js';
 
 export const SKIN = ['#f6d3b3', '#e8b48a', '#c98c5e', '#a56a3f', '#7a4a2a'];
 export const HAIR = ['#2b1b12', '#5a3520', '#8a5a2b', '#d9a441', '#c2452d', '#e6e0d0', '#1a1a22'];
@@ -30,12 +32,13 @@ export function mkPerson(o) {
   const p = Object.assign({
     id: G.nextId++, name: '', sex: 'm', born: G.T, x: 0, y: 0, path: [], plan: [], cur: null, src: 'rules',
     needs: { food: 90, thirst: 90, energy: 90, social: 60 }, health: 100, mood: 60,
-    traits: { kind: rr(.15, .95), brave: rr(.15, .95), curious: rr(.15, .95), social: rr(.15, .95), temper: rr(.05, .85) }, faith: rr(.15, .5),
+    traits: { kind: rr(.15, .95), brave: rr(.15, .95), curious: rr(.15, .95), social: rr(.15, .95), temper: rr(.05, .85) }, faith: rr(.15, .65),
     know: [], inv: {}, mem: [], beliefs: [], rel: {}, parents: [], kids: [], partner: 0, home: 0, preg: null, lastBirth: -1e9, curse: 0, frail: 0,
     sickUntil: 0, angryUntil: 0, dreadUntil: 0, asleep: false, held: false, bubble: null, thought: '', mission: '', lastThink: -1e9, urgent: false,
-    skin: pick(SKIN), hair: pick(HAIR), tunic: pick(TUNIC), life: 60 + rnd() * 30, carer: 0, alive: true, skill: { hunt: 0, fish: 0, build: 0, farm: 0 }, job: '', face: 1, hurtBy: '',
+    skin: pick(SKIN), hair: pick(HAIR), tunic: pick(TUNIC), life: 60 + rnd() * 30, carer: 0, alive: true, skill: fillSkills({}).skill, job: '', face: 1, hurtBy: '',
   }, o || {});
   if (!p.name) p.name = genName();
+  if (typeof p.faith0 !== 'number') p.faith0 = p.faith;   // inborn faith: where it settles when not tended
   G.people.push(p); G.pmap.set(p.id, p);
   return p;
 }
@@ -92,13 +95,12 @@ export function birth(m) {
   const kid = mkPerson({ sex: rnd() < .5 ? 'm' : 'f', born: G.T, x: m.x, y: m.y, parents: [m.id].concat(f ? [f.id] : []) });
   const fa = f || m;
   for (const k in kid.traits) kid.traits[k] = clamp((m.traits[k] + fa.traits[k]) / 2 + rr(-.2, .2), .05, .98);
-  kid.faith = clamp((m.faith + fa.faith) / 2 + rr(-.15, .15), 0, 1);
+  kid.faith = kid.faith0 = clamp(((m.faith0 ?? m.faith) + (fa.faith0 ?? fa.faith)) / 2 + rr(-.15, .15), 0, 1);
   kid.skin = pick([m.skin, fa.skin]); kid.hair = pick([m.hair, fa.hair, pick(HAIR)]); kid.tunic = pick(TUNIC);
-  // Phase 0 placeholder: children grow up knowing what their parents know. Phase 2 replaces this with teaching.
-  kid.know = [...new Set(m.know.concat(fa.know))];
+  kid.know = [];   // children learn by watching (sim/learning.js)
   kid.curse = (m.curse || fa.curse) && rnd() < .7 ? 1 : 0;
   kid.frail = f && kinship(m, f) === 1 ? 1 : 0;
-  kid.life = 60 + rnd() * 30 - (kid.curse ? 10 : 0) - (kid.frail ? 6 : 0);
+  kid.life = 60 + rnd() * 30 - (kid.curse ? 10 : 0) - (kid.frail ? 6 : 0) + lifeBonus(m.know.concat(fa.know));
   kid.carer = m.id;
   kid.needs = { food: 70, thirst: 80, energy: 90, social: 60 }; kid.home = m.home; kid.rel[m.id] = 60; if (f) kid.rel[f.id] = 50;
   m.kids.push(kid.id); if (f) f.kids.push(kid.id);

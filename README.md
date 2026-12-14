@@ -42,7 +42,7 @@ npm run e2e            # builds, then drives the real page in headless Chromium 
 | `state.js` | the world `G`, shared UI state, `hooks` (the only way the simulation talks to the UI) |
 | `data/` | **knowledge** (`knowledge.js`) and **items, buildings, recipes** (`registry.js`) as plain data |
 | `world/` | terrain, objects and their indexes, pathfinding |
-| `sim/` | people, housing (who lives in which hut, at most 8), the village planner (jobs, what to build), food (reserves, births), construction sites, **actions** (`defineAction`), rule brain, world step, the devil |
+| `sim/` | people, housing (who lives in which hut, at most 8), the village planner (jobs, foresight, what to build), food (reserves, births), spoilage, skills, health (illness, wounds, herbs), learning (watching, teaching at home, discoveries), ecology (herds, soil, forest), disasters, construction sites, **actions** (`defineAction`, more in `actions-more.js`), rule brain, world step, the devil |
 | `ai/` | Claude access, plan validation + per-person world rules (`plan.js`), minds, the shrine conversation |
 | `persist/` | save format and migrations (`migrate.js`), IndexedDB/localStorage (`storage.js`) |
 | `render/`, `ui/` | canvas drawing; panels, input, time controls |
@@ -58,6 +58,7 @@ The simulation (`core`, `data`, `world`, `sim`, `ai`, `persist/migrate.js`) neve
   `params` describes what an AI plan may set; `doc` is the prompt line (`<param>` is filled with the values that
   person may use).
 - **Knowledge:** add it to `src/data/knowledge.js`. A person only sees and can plan actions whose knowledge they have.
+- **A discovery:** give the knowledge a `discover: { by: 'verb:what', chance }` in `src/data/knowledge.js`; `shownBy` says which work lets others learn it by watching.
 - **A change to the save shape:** bump `SAVE_VERSION` in `src/persist/migrate.js` and add `MIGRATIONS[oldVersion]`,
   plus a test in `tests/unit/save.test.mjs`.
 

@@ -3,8 +3,9 @@
 // Envelope: { app: 'eden', version, savedAt, world }. Older saves (v2) are the bare world object.
 // Every change to the shape of the world bumps SAVE_VERSION and adds MIGRATIONS[oldVersion].
 import { START_KNOWLEDGE } from '../data/knowledge.js';
+import { fillSkills } from '../sim/skills.js';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export const OLDEST_SUPPORTED = 2;
 
 // Fields that only exist while the game runs.
@@ -36,6 +37,14 @@ export const MIGRATIONS = {
       if (adults[0]) { h.owners.push(adults[0].id); const q = adults.find(p => p.id === adults[0].partner); if (q) h.owners.push(q.id); }
     }
     g.v = 4;
+    return g;
+  },
+  // v4 → v5 (Phase 1): every skill, field fertility, disasters list, jobs.
+  4(g) {
+    for (const p of g.people || []) { fillSkills(p); if (typeof p.job !== 'string') p.job = ''; if (typeof p.faith0 !== 'number') p.faith0 = Math.min(p.faith, .65); }
+    for (const o of g.objs || []) if (o.type === 'field' && typeof o.fert !== 'number') o.fert = 1;
+    if (!Array.isArray(g.events)) g.events = [];
+    g.v = 5;
     return g;
   },
 };

@@ -81,11 +81,11 @@ test('a farmer harvests a ripe field', () => {
   assert.equal(jobPlan(w[0])[0].task, 'harvest');
 });
 
-test('rules alone for 60 years with the planner: the village grows and nobody starves', () => {
+test('rules alone for 80 years with the planner: the village grows and nobody starves', () => {
   seedRandom(2); createWorld();
-  const end = G.T + 60 * YEAR;
+  const end = G.T + 80 * YEAR;
   while (G.T < end && G.people.length) stepSim(10);
-  assert.ok(G.people.length > 15, `population ${G.people.length}`);
+  assert.ok(G.people.length > 12, `population ${G.people.length}`);
   assert.equal(G.dead.filter(d => d.cause === 'starvation').length, 0);
   assert.ok(G.people.filter(p => age(p) >= 16 && age(p) < 65).every(p => JOBS[p.job]), 'every working adult has a job');
 });

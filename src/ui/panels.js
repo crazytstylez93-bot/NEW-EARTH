@@ -9,6 +9,10 @@ import { homeOf } from '../sim/people.js';
 import { residents, HUT_CAP } from '../sim/housing.js';
 import { foodYears } from '../sim/food.js';
 import { JOBS } from '../sim/planner.js';
+import { topSkills } from '../sim/skills.js';
+import { ILLNESSES, healthCounts } from '../sim/health.js';
+import { animalCounts, herdGoal } from '../sim/ecology.js';
+import { activeEvents, DISASTERS } from '../sim/disasters.js';
 import { actLabel } from '../sim/actions.js';
 import { ai, initAI } from '../ai/client.js';
 import { startConvo, endConvo, sendToPerson } from '../ai/shrine.js';
@@ -20,7 +24,7 @@ import { saveWorld } from './save.js';
 function foodText() {
   const y = foodYears();
   const t = y >= 2 ? `<b>${Math.floor(y)} years</b>` : y >= 1 / 12 ? `<b>${Math.round(y * 12)} months</b>` : '<b>almost nothing</b>';
-  return t + (y < 3 ? ' <span style="opacity:.7">(fewer children are born)</span>' : '');
+  return t + (y < .5 ? ' <span style="opacity:.7">(fewer children are born)</span>' : '');
 }
 
 export function selectP(id){ui.sel=id;setTab('vil');panel.force=true}
@@ -37,7 +41,7 @@ function renderVillager(){
   const a=ageY(p),n=p.needs,T=G.T;const part=personById(p.partner);
   const fr=Object.entries(p.rel).map(([k,v])=>[personById(+k),v]).filter(([q])=>q).sort((x,y)=>y[1]-x[1]);
   const pl=q=>`<span class="link" data-sel="${q.id}">${esc(q.name)}</span>`;
-  const st=[];if(T<p.sickUntil)st.push('sick');if(T<p.angryUntil)st.push('angry');if(T<p.dreadUntil)st.push('nightmares');if(p.curse)st.push('cursed');if(p.frail)st.push('frail');if(p.preg)st.push('pregnant');
+  const st=[];if(p.ill)st.push('ill with '+ILLNESSES[p.ill.kind].name);else if(T<p.sickUntil)st.push('sick');if(p.injury)st.push('hurt');if(T<p.angryUntil)st.push('angry');if(T<p.dreadUntil)st.push('nightmares');if(p.curse)st.push('cursed');if(p.frail)st.push('frail');if(p.preg)st.push('pregnant');
   let h=`<div style="display:flex;justify-content:space-between;align-items:center"><div><b style="font-size:17px">${esc(p.name)}</b> <span class="note">${p.sex==='f'?'woman':'man'}${a<16?' (child)':''}, age ${a}</span></div><div><button data-act="follow">${ui.follow===p.id?'Unfollow':'Follow'}</button> <button data-act="call">Call</button></div></div>
   <div class="note" style="margin-top:4px">${esc(actText(p))}${st.length?' · '+st.join(', '):''}</div>
   ${p.thought?`<div class="mem" style="margin-top:6px"><i>“${esc(p.thought)}”</i></div>`:''}
@@ -52,6 +56,7 @@ function renderVillager(){
   <div class="sec">Carrying</div><div>${Object.entries(p.inv).map(([k,v])=>`<span class="tag">${esc(k)} ${v}</span>`).join('')||'<span class="note">nothing</span>'}</div>
   <div class="sec">Character</div><div>${Object.entries(p.traits).map(([k,v])=>`<span class="tag">${k} ${Math.round(v*100)}</span>`).join('')}<span class="tag">faith ${Math.round(p.faith*100)}</span></div>
   <div class="sec">Work</div><div class="mem">${p.job&&JOBS[p.job]?'<b>'+esc(JOBS[p.job].label)+'</b> · '+esc(JOBS[p.job].why):age(p)<16?'too young to work':age(p)>=65?'too old to be given work':'no job yet'}</div>
+  <div class="sec">Skills</div><div>${topSkills(p,4).map(s=>`<span class="tag">${esc(s.name)} · ${s.word}</span>`).join('')||'<span class="note">still learning everything</span>'}</div>
   <div class="sec">Knows how to</div><div>${p.know.map(k=>`<span class="tag">${esc(KNOWLEDGE[k]?KNOWLEDGE[k].name:k)}</span>`).join('')||'<span class="note">nothing yet</span>'}</div>
   <div class="sec">Friends and rivals</div><div class="mem">${fr.slice(0,3).filter(x=>x[1]>5).map(([q,v])=>pl(q)+' ('+Math.round(v)+')').join(', ')||'—'}${fr.length&&fr[fr.length-1][1]<-5?'<br>Dislikes: '+fr.slice(-2).filter(x=>x[1]<-5).map(([q,v])=>pl(q)+' ('+Math.round(v)+')').join(', '):''}</div>
   ${p.beliefs.length?`<div class="sec">What they believe about the Voice</div>${p.beliefs.slice(-3).map(b=>`<div class="mem">${esc(b)}</div>`).join('')}`:''}
@@ -78,18 +83,33 @@ function renderVillage(){
   const homeless=G.people.filter(p=>age(p)>=16&&!homeOf(p)).length;
   const h=`<div class="ev f1"><b>${SEASONS[sea]}</b>, day ${doyOf(T)%9+1} of 9 · ${Math.round(tp)}°C · ${isNight(T)?'night':'day'} (sun ${sunrise(T).toFixed(1)}–${sunset(T).toFixed(1)}h)</div>
   <div class="ev">Population <b>${G.people.length}</b> · huts <b>${cnt('hut')}</b> · homeless adults <b>${homeless}</b><br>Fires: ${fires}<br>Fields ${cnt('field')} · storage ${cnt('storage')}<br>Stored: ${Object.entries(st).map(([k,v])=>k+' '+v).join(', ')||'nothing'}<br>Food put by: ${foodText()}</div>
+  ${troubles()}
   <h4 style="margin:10px 0 4px">Work</h4>${work()}
+  <h4 style="margin:10px 0 4px">Health and land</h4>${land()}
   <h4 style="margin:10px 0 4px">Building tasks</h4>${sites}
   <h4 style="margin:12px 0 4px">Homes</h4>${huts()}`;
   if(lastHtml.vg!==h){e.innerHTML=h;lastHtml.vg=h}
+}
+// Disasters now (sim/disasters.js).
+function troubles(){
+  const ev=activeEvents();if(!ev.length)return '';
+  return `<div class="ev d1"><b>Hard times:</b> ${ev.map(e=>esc(DISASTERS[e.kind].name)+` (${Math.max(1,Math.ceil((e.until-G.T)/1440))} more day${Math.ceil((e.until-G.T)/1440)>1?'s':''})`).join(', ')}</div>`;
+}
+// Illness, animals, soil, discoveries (sim/health.js, ecology.js, learning.js).
+function land(){
+  const h=healthCounts(),an=animalCounts(),fl=byType.field||[];
+  const tired=fl.filter(f=>(f.fert??1)<.4).length;
+  const disc=(G.discoveries||[]).slice(-4).reverse().map(d=>`${esc(d.name)}: ${esc((KNOWLEDGE[d.k]||{name:d.k}).name.toLowerCase())}`).join(' · ');
+  return `<div class="ev">Ill <b>${h.ill}</b> · hurt <b>${h.hurt}</b> · healers ${h.healers} · herbs stored ${h.herbs}<br>Deer ${an.deer} · rabbits ${an.rabbit}${herdGoal(G.T)?' <span class="note">(herds moving '+(seasonIdx(G.T)===3?'south':'north')+')</span>':''}<br>Worn-out fields: ${tired} of ${fl.length} · food spoiled so far: ${G.stats.spoiled||0}${disc?'<br>Discoveries: '+disc:''}</div>`;
 }
 // The planner's view (sim/planner.js): what the village needs and who does which job.
 function work(){
   const v=G.village||{};const c={};for(const p of G.people)if(p.job)c[p.job]=(c[p.job]||0)+1;
   const jobs=Object.keys(JOBS).filter(k=>c[k]).map(k=>`<span class="tag">${esc(JOBS[k].label)} ${c[k]}</span>`).join('')||'<span class="note">nobody has a job yet</span>';
   const needs=(v.needs||[]).length?'Needs: '+esc(v.needs.join(', ')):'Nothing urgent.';
+  const fs=v.foresight;const ahead=fs&&seasonIdx(G.T)<3?`<br>Winter in <b>${fs.daysToWinter}</b> days: ${fs.have} of ${fs.need} days of food per person will keep${fs.short?' <b>(not enough)</b>':''}`:'';
   const wood=v.wood?`<br>Wood put by: <b>${v.wood.have}</b> of ${v.wood.want} wanted${seasonIdx(G.T)>=2?' for winter':''}`:'';
-  return `<div class="ev">${jobs}<br>${needs}${wood}</div>`;
+  return `<div class="ev">${jobs}<br>${needs}${ahead}${wood}</div>`;
 }
 function huts(){
   const pl=q=>`<span class="link" data-sel="${q.id}">${esc(q.name)}</span>`;

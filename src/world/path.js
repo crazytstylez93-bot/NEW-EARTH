@@ -59,7 +59,7 @@ export function setPathTo(p, tx, ty, adj) {
   p.path = path; return true;
 }
 
-export function spd(p) { const a = age(p); let s = a < 16 ? .6 + .4 * a / 16 : a > 60 ? .8 : 1; if (G.T < p.sickUntil) s *= .6; return s; }
+export function spd(p) { const a = age(p); let s = a < 16 ? .6 + .4 * a / 16 : a > 60 ? .8 : 1; if (G.T < p.sickUntil) s *= .6; if (p.injury) s *= .7; return s; }
 
 export function moveAlong(p, dt) {
   let d = .15 * dt * spd(p);
