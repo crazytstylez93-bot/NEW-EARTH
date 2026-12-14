@@ -9,7 +9,7 @@ colony may work its way back up to rebuilding ships.
 **Status:** ✅ done · 🔨 in progress · ⬜ not started · ★ essential
 
 **Now working on:** nothing: the colony plan (Phases 14–19) is done. Phases 0–19 are done. Open threads are listed in
-`HANDOVER.md`; publishing the new build to the claude.ai page waits for the owner's yes.
+`HANDOVER.md`. The claude.ai page runs the Phase 19 build.
 
 **How we work:** one full phase at a time, not step by step. Each phase ends with tests, 100-year runs, both builds
 and a log entry, and every report says what is still left (phases and steps).
@@ -1052,7 +1052,8 @@ What was built (`src/sim/frontier.js`):
   pods (a living sleeper, the flight recorder, supplies), ruins to study, the rover, the beacon and an answer from
   the sky; fixed: settlers never more than a third of the village, and the far-ore search no longer slows a run
   with galleys. Saves are version 20. 100-year runs: all five survive (251, 41, 176, 77, 161 people); with powers
-  218 and 167. 205 unit tests and 18 browser checks pass on both builds. Not published yet.
+  218 and 167. 205 unit tests and 18 browser checks pass on both builds. Published to the claude.ai page ("Eden - A
+  New World") with the owner's yes, with a new search description.
 - **2026-12-14** – Phase 16 done (steps 79–83 as one piece): the alien world. Shellbacks and night stalkers;
   sweetroot, ashpod, bloodcap and snarevine; plants nobody has eaten must be tasted (or scanned) first; ORA's
   encyclopedia records every species and what the colony learned, with pictures; night stalkers, glowmite swarms and

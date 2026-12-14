@@ -9,7 +9,7 @@ Paste this into a new chat to pick the project up where we left off. The full de
 |---|---|
 | Repository | `crazytstylez93-bot/new-earth` on GitHub |
 | Branches | `claude/loving-einstein-crk307` (Phases 8–19), `claude/gifted-bohr-rnkxvk` (Phases 0–7, GitHub default) and `main` (Phases 0–7) |
-| Playable page with AI minds | "Eden - A New World": https://claude.ai/artifact/UoymDf4GRZwvviyZ5iRR5t (private to the owner; artifact slug `e135f034-7fcf-4ce8-b646-f6ce19e8014b`). Runs the Phase 14 build (published 2026-12-14, renamed with the owner's yes); Phases 15–19 are not published yet |
+| Playable page with AI minds | "Eden - A New World": https://claude.ai/artifact/UoymDf4GRZwvviyZ5iRR5t (private to the owner; artifact slug `e135f034-7fcf-4ce8-b646-f6ce19e8014b`). Runs the Phase 19 build (published 2026-12-14 with the owner's yes, version `1797282845-85da`) |
 | Standalone file | `release/index.html` (about 510 KB). It opens in any browser, but outside claude.ai the colonists run on rules only, with no AI |
 | Plan and log | `ROADMAP.md` |
 | Code map and how to add things | `README.md` |
@@ -396,5 +396,5 @@ Phases 0–13 are done ✅. Nothing further is planned yet.
 - **The Hum and the Free** were tuned once (Phase 18). Watch for brownouts in small colonies where the Free are many.
 - **Stalker attacks** are 150–700 a century in big colonies; deaths from them are rare (0–3). Watch.
 - **Next:** the colony plan (Phases 14–19) is done. Ask the owner what comes next.
-- The live page runs the Phase 14 build, titled "Eden - A New World" (published 2026-12-14 with the owner's yes).
-  Ask the owner before publishing Phases 15–19.
+- The live page runs the Phase 19 build, titled "Eden - A New World" (published 2026-12-14 with the owner's yes).
+  Ask the owner before publishing again.
