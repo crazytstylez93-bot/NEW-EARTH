@@ -23,10 +23,10 @@ import { emit } from './life.js';
 
 export const rec = k => (G.tech || (G.tech = {}))[k] || (G.tech[k] = {});
 
-// A new world: Adam and Eva know the start knowledge.
+// A new world: the crew know the start knowledge.
 export function initTech() {
   G.tech = {}; G.myths = [];
-  for (const k of START_KNOWLEDGE) Object.assign(rec(k), { t: G.T, by: 'Adam and Eva', start: true });
+  for (const k of START_KNOWLEDGE) Object.assign(rec(k), { t: G.T, by: 'the crew', start: true });
 }
 
 const curiosity = p => .5 + (p.traits.curious || .5);
@@ -80,7 +80,7 @@ export function discover(p, k, how) {
   if (r.t && !again) { emit('discovery', p, k, false); return true; }   // others already knew it: worked out again, quietly
   r.t = G.T; r.by = p.name; r.byId = p.id; r.how = how || 'doing';
   r.lost = 0; if (again) r.re = (r.re || 0) + 1;
-  const way = { doing: '', observing: ' by watching the world', experiment: ' by trying things out', voice: ' after the words of the Voice', reading: ' by reading old tablets' }[how || 'doing'] || '';
+  const way = { doing: '', observing: ' by watching the world', experiment: ' by trying things out', voice: ' after the words of ORA', reading: ' by reading old tablets' }[how || 'doing'] || '';
   chron(`${p.name} ${again ? 'rediscovered' : 'discovered'} ${d.name.toLowerCase()}${way}: ${d.desc.charAt(0).toLowerCase() + d.desc.slice(1)}`, 'f1');
   (G.discoveries || (G.discoveries = [])).push({ k, t: G.T, by: p.id, name: p.name, how: how || 'doing' });
   if (G.discoveries.length > 200) G.discoveries.shift();
@@ -178,18 +178,18 @@ export function hearHint(p, k, clarity, said) {
     const h = p.hints || (p.hints = {});
     h[k] = Math.max(h[k] || 0, clarity);
     if (canDiscover(p, k) && rnd() < .2 + .5 * clarity) { discover(p, k, 'voice'); return 'discovered'; }
-    remember(p, canDiscover(p, k) ? `The Voice set me thinking about ${d.name.toLowerCase()}. I must try it.`
-      : `The Voice spoke of ${d.name.toLowerCase()}. I understand a little, but we are not ready for it yet.`);
+    remember(p, canDiscover(p, k) ? `ORA set me thinking about ${d.name.toLowerCase()}. I must try it.`
+      : `ORA spoke of ${d.name.toLowerCase()}. I understand a little, but we are not ready for it yet.`);
     return 'hint';
   }
   // Too far: a myth. Any step on the way that is within reach gets a little of the hint.
   const r = rec(k);
-  if (!r.rumour) chron(`${p.name} tells of something the Voice spoke of that nobody understands yet${d.needs ? '' : `, perhaps ${d.name.toLowerCase()}`}. It becomes a story.`, 'pk');
+  if (!r.rumour) chron(`${p.name} tells of something ORA spoke of that nobody understands yet${d.needs ? '' : `, perhaps ${d.name.toLowerCase()}`}. It becomes a story.`, 'pk');
   r.rumour = true; r.rumourT = r.rumourT || G.T;
   (G.myths || (G.myths = [])).push({ k, t: G.T, by: p.id, name: p.name, text: String(said || '').slice(0, 200) });
   if (G.myths.length > 100) G.myths.shift();
   emit('myth', p, k, said);
-  remember(p, `The Voice spoke of things I cannot understand. I will tell it as a story: ${String(said || d.desc).slice(0, 100)}`);
+  remember(p, `ORA spoke of things I cannot understand. I will tell it as a story: ${String(said || d.desc).slice(0, 100)}`);
   const steps = []; const seen = new Set();
   const walk = id => { if (seen.has(id)) return; seen.add(id); for (const q of KNOWLEDGE[id].prereq) { if (withinReach(p, q)) steps.push(q); else if (!p.know.includes(q)) walk(q); } };
   walk(k);

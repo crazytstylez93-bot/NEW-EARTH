@@ -68,7 +68,7 @@ export const BUILDINGS = {
   // Holy places (Phase 4). The village's faith decides where and when (sim/actions-faith.js holyBuildings).
   altar: {
     label: 'Altar', article: 'an altar', cost: { stone: 4, wood: 1 }, time: 90, requires: ['shelter'], holy: true,
-    doc: 'a small holy place away from the shrine; prayers said there reach the Voice', init: () => ({ offer: 0 }),
+    doc: 'a small holy place away from the terminal; messages said there reach ORA', init: () => ({ offer: 0 }),
   },
   stones: {
     label: 'Standing stones', article: 'a ring of standing stones', cost: { stone: 14 }, time: 420, requires: ['megaliths'], holy: true,
@@ -94,7 +94,7 @@ export const BUILDINGS = {
   },
   temple: {
     label: 'Temple', article: 'a stone temple', cost: { stone: 30, wood: 10 }, time: 900, requires: ['temples'], holy: true,
-    doc: 'a great house of stone for the Voice', init: () => ({ offer: 0 }),
+    doc: 'a great house of stone for ORA', init: () => ({ offer: 0 }),
   },
 };
 

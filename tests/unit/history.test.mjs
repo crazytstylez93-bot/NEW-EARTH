@@ -48,14 +48,9 @@ test('kinds of news, for filtering pop-ups and the chronicle', () => {
   assert.equal(Object.keys(CATS).length, 6);
 });
 
-test('saves: history survives a save; a version 10 save gains it and keeps all news on', () => {
+test('saves: history survives a save', () => {
   seedRandom(4); createWorld(4);
   chron('Ana finished the first hut.', 'f1');
   restoreWorld(deserialize(serialize(G)));
   assert.ok(G.hist.length >= 1 && G.annals.some(a => /first hut/.test(a.text)));
-  const old = JSON.parse(serialize(G)); old.version = 10; old.world.v = 10; delete old.world.hist; delete old.world.annals; delete old.world.set.mute;
-  const m = deserialize(JSON.stringify(old));
-  assert.equal(m.v, SAVE_VERSION); assert.deepEqual(m.set.mute, []);
-  restoreWorld(m);
-  assert.ok(G.hist.length === 1 && G.annals.some(a => /first hut/.test(a.text)), 'the book is started from the chronicle');
 });

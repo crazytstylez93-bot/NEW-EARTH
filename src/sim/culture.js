@@ -12,7 +12,7 @@
 // }
 // People keep the stories they have heard in p.stories (ids). A story nobody alive knows is lost, unless it
 // was written down; written stories stop changing.
-import { rnd, pick, rr } from '../core/util.js';
+import { rnd, pick, rr, W, H, K } from '../core/util.js';
 import { DAY, YD, seasonIdx, doyOf, hourOf, yearOf, SEASONS } from '../core/time.js';
 import { G, hooks, age, personById, remember, chron } from '../state.js';
 import { STORY_KINDS, FESTIVALS } from '../data/society.js';
@@ -51,10 +51,11 @@ const KINDS = {
 function landmarks() {
   const P = C().places; const add = (k, kind, x, y) => P.push({ k, kind, x: Math.round(x), y: Math.round(y), name: '', by: '', t: 0 });
   const r = riverPt(.45); add('river', 'river', r.x, r.y);
-  add('lake', 'lake', 56, 50); add('pond', 'pond', 24, 52);
+  add('lake', 'lake', 56 * K, 50 * K); add('pond', 'pond', 24 * K, 52 * K); add('lakeN', 'lake', 58 * K, 22 * K); add('pondW', 'pond', 20 * K, 26 * K);
+  add('creek', 'river', 18 * K, 40 * K);
   const s = riverPt(0); add('spring', 'spring', s.x, s.y);
   [.3, .55, .74].forEach((u, i) => { const f = riverPt(u); add('ford' + i, 'ford', f.x, f.y); });
-  add('shoreN', 'shore', 40, 11); add('shoreS', 'shore', 40, 69); add('shoreW', 'shore', 11, 40); add('shoreE', 'shore', 69, 34);
+  add('shoreN', 'shore', 40 * K, 11 * K); add('shoreS', 'shore', 40 * K, 69 * K); add('shoreW', 'shore', 11 * K, 40 * K); add('shoreE', 'shore', 69 * K, 34 * K);
 }
 // Things that come into being later: the shrine, the pink tree, the graves, the fields, the thickest wood.
 function newLandmarks() {
@@ -151,7 +152,7 @@ on('disaster', (kind, e) => {
   const k = { flood: 'flood', drought: 'drought', wildfire: 'fire', harsh_winter: 'winter', famine: 'famine' }[kind];
   if (!k) return;
   const recent = C().stories.some(s => s.kind === k && G.T - s.t < 10 * YD * DAY);
-  if (!recent) addStory(k, { place: placeNear(e.x || 40, e.y || 40, 30) || 'the valley', n: String(Math.max(2, Math.round(rr(2, 6)))) });
+  if (!recent) addStory(k, { place: placeNear(e.x || W / 2, e.y || H / 2, 30 * K) || 'the landing zone', n: String(Math.max(2, Math.round(rr(2, 6)))) });
 });
 on('discovery', (p, k, first) => {
   if (!first) return;
@@ -203,7 +204,7 @@ export function song(p) {
 export function makeArt(p) {
   const subjects = [
     ...storiesOf(p).map(s => storyTitle(s).toLowerCase()),
-    'deer running', 'the hunt', 'the river', 'the stars', 'a family by the fire', 'the Voice at the shrine', 'the pink tree',
+    'deer running', 'the hunt', 'the river', 'the stars', 'a family by the fire', 'ORA at the terminal', 'the glowfruit tree',
   ];
   const sub = pick(subjects);
   const a = { t: G.T, by: p.name, text: `a painting of ${sub}` };
@@ -229,7 +230,7 @@ export function dailyCulture() {
     f.last = Math.floor(G.T / DAY); f.held++;
     if (f.held === 1 || f.held % 10 === 0) chron(`The village gathers for ${f.name}${f.held > 1 ? ` for the ${f.held}th time` : ' for the first time'}.`, 'b1');
   }
-  if (!c.stories.length && G.people.length) addStory('founding', { who: 'Adam and Eva', place: placeNear(G.shrinePos.x, G.shrinePos.y, 40) || 'a green valley' });
+  if (!c.stories.length && G.people.length) addStory('founding', { who: 'the first five', place: placeNear(G.shrinePos.x, G.shrinePos.y, 40) || 'the place where the ship fell' });
 }
 // The leaders called a feast: it is held tomorrow evening.
 export function callFeast() { C().feast = (Math.floor(G.T / DAY) + 1) * DAY + 17 * 60; }

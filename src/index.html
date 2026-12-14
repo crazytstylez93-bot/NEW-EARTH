@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Eden — a living world</title>
-<meta name="claude:search" content="A top-down cartoon world simulation and god game. Two people, Adam and Eva, begin in a lush valley and build a village on their own. Every villager has an AI mind, needs, friendships, children and a death. You are The Lord: read prayers at the shrine, speak to one person at a time, poke villagers to make them hop, and speed time up or skip years. Hearts, ghosts, light bulbs and confetti mark the big moments. A pink tree and a dark purple shadow test their faith.">
+<meta name="claude:search" content="A top-down cartoon colony simulation. Five survivors of a crashed colony ship start over on an alien planet, and the player is ORA, the ship's AI. Every villager has an AI mind, needs, friendships, children and a death. You are The Lord: read prayers at the shrine, speak to one person at a time, poke villagers to make them hop, and speed time up or skip years. Hearts, ghosts, light bulbs and confetti mark the big moments. A pink tree and a dark purple shadow test their faith.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,7 +22,7 @@
     <span id="season" class="badge"></span>
     <span id="pop" class="badge" title="Population">👥 <b id="popN">2</b></span>
   </div>
-  <div class="chip" id="graceChip"><button id="graceBtn" aria-label="Grace and the Book of Deeds"><span class="orb" aria-hidden="true"><i id="graceFill"></i></span><b id="graceN">0</b><span class="dn">📖 <span id="deedsN">0</span></span></button></div>
+  <div class="chip" id="graceChip"><button id="graceBtn" aria-label="Energy and the Book of Deeds"><span class="orb" aria-hidden="true"><i id="graceFill"></i></span><b id="graceN">0</b><span class="dn">📖 <span id="deedsN">0</span></span></button></div>
   <div class="chip" id="speeds">
     <button data-s="0" title="Pause (Space)">⏸</button>
     <button data-s="1" title="Speed ×1 (key 1)">▶</button><button data-s="2" title="Speed ×2 (key 2)">▶▶</button><button data-s="4" title="Speed ×4 (key 3)">×4</button><button data-s="8" title="Speed ×8 (key 4)">×8</button><button data-s="16" title="Speed ×16 (key 5)">×16</button>
@@ -40,18 +40,18 @@
 
 <aside id="side">
   <section id="shrine">
-    <h2><span><span class="candle" aria-hidden="true"><i></i></span>The Shrine</span><small id="shrineState"></small></h2>
+    <h2><span><span class="candle" aria-hidden="true"><i></i></span>ORA's terminal</span><small id="shrineState"></small></h2>
     <div id="inbox"></div>
     <div id="convo">
       <div id="cvHead"></div>
       <div id="cvLog"></div>
-      <form id="cvForm" autocomplete="off"><input id="cvIn" placeholder="Speak as The Lord…" maxlength="400"><button id="cvSend">Speak</button></form>
+      <form id="cvForm" autocomplete="off"><input id="cvIn" placeholder="Speak as ORA…" maxlength="400"><button id="cvSend">Speak</button></form>
       <button id="cvEnd">Let them go</button>
     </div>
-    <div class="callrow"><select id="callSel" aria-label="Who to call"></select><button id="callBtn">Call to shrine</button></div>
+    <div class="callrow"><select id="callSel" aria-label="Who to call"></select><button id="callBtn">Call to terminal</button></div>
   </section>
   <nav id="tabs">
-    <button data-t="vil" class="on"><i>🙂</i><span>Villager</span></button><button data-t="ppl"><i>👥</i><span>People</span></button><button data-t="vg"><i>🏡</i><span>Village</span></button><button data-t="soc"><i>⚖️</i><span>Society</span></button><button data-t="fth"><i>🕯️</i><span>Faith</span></button><button data-t="wld"><i>🌍</i><span>World</span></button><button data-t="tree"><i>💡</i><span>Knowledge</span></button><button data-t="his"><i>📜</i><span>History</span></button><button data-t="chr"><i>📖</i><span>Chronicle</span></button><button data-t="opt"><i>⚙️</i><span>Options</span></button>
+    <button data-t="vil" class="on"><i>🙂</i><span>Colonist</span></button><button data-t="ppl"><i>👥</i><span>People</span></button><button data-t="vg"><i>🏡</i><span>Colony</span></button><button data-t="soc"><i>⚖️</i><span>Society</span></button><button data-t="fth"><i>🛰️</i><span>Beliefs</span></button><button data-t="wld"><i>🌍</i><span>World</span></button><button data-t="tree"><i>💡</i><span>Knowledge</span></button><button data-t="his"><i>📜</i><span>History</span></button><button data-t="chr"><i>📖</i><span>Chronicle</span></button><button data-t="opt"><i>⚙️</i><span>Options</span></button>
   </nav>
   <div id="tabBody"></div>
 </aside>
@@ -75,10 +75,11 @@
   </div>
   <div class="card">
     <h1 aria-label="Eden"><span>E</span><span>D</span><span>E</span><span>N</span></h1>
-    <p class="tag" id="tagline">A living world, one prayer at a time.</p>
-    <p>Two people wake in a green valley. They have needs, memories and minds of their own. They will build a shrine, raise a family, and decide for themselves what to believe.</p>
-    <p>You are <b>The Lord</b>. Watch, read their prayers, speak to one person at a time at the shrine, and move time forward. (Poking them is allowed. They will notice.)</p>
-    <div class="btns"><button class="main" id="newBtn">🌱 New world</button><button id="contBtn" style="display:none">Continue saved world</button></div>
+    <p class="tag" id="tagline">A living world, one message at a time.</p>
+    <p>The colony ship <b>Asterion</b> came down hard on an alien world. Five of its crew walked out of the wreck. They have needs, memories and minds of their own. They will salvage what they can, build shelters, raise families, and decide for themselves what to believe.</p>
+    <p>You are <b>ORA</b>, the ship's AI, built by Solvane Interstellar and still running on what power is left. Watch, read their messages, speak to one person at a time at your terminal, and move time forward. In a few generations they may no longer remember what you are. (Poking them is allowed. They will notice.)</p>
+    <p class="note" id="oldSave" style="display:none"></p>
+    <div class="btns"><button class="main" id="newBtn">🚀 New landing</button><button id="contBtn" style="display:none">Continue saved world</button></div>
     <small>Drag to move · wheel to zoom · click a person to poke them · double-click to follow · Space pauses · H hides the panel</small>
   </div>
 </div>

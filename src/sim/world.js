@@ -3,6 +3,7 @@ import { W, rnd, rr } from '../core/util.js';
 import { DAY, YEAR, fmtT, seasonIdx, temperature } from '../core/time.js';
 import { G, setG, DEFAULTSET, personById, chron, remember } from '../state.js';
 import { START_KNOWLEDGE } from '../data/knowledge.js';
+import { CREW, CREW_COUPLES, CREW_SUIT } from '../data/colony.js';
 import { SAVE_VERSION } from '../persist/migrate.js';
 import { ter, walk, genTerrain, T_SAND } from '../world/terrain.js';
 import { byType, genObjects, resetIndex, rebuildIndex, findClear, removeBlockedFields } from '../world/objects.js';
@@ -41,28 +42,30 @@ const BIRTH_GAP = 2 * YEAR;
 export function createWorld(seed) {
   setG({
     v: SAVE_VERSION, seed: seed || 1337, T: 2 * DAY + 8 * 60, nextId: 1, people: [], dead: [], objs: [], animals: [], chron: [], inbox: [], names: {},
-    contacted: false, contactT: 0, shrineBuilt: false, firsts: {}, convo: null,
+    contacted: false, contactT: 0, shrineBuilt: true, firsts: {}, convo: null,
     devil: { on: false, x: 0, y: 0, vis: 0, state: 'away', target: 0, until: 0, nextT: 0, hist: [], pend: false },
     stats: { births: 0, deaths: 0 }, set: Object.assign({}, DEFAULTSET), pmap: new Map(), lastHour: 2 * 24 + 8, sites: [],
   });
   resetIndex();
   genTerrain(); genObjects();
-  const spawn = (name, sex, dx) => {
-    const pos = findClear(G.shrinePos.x + dx, G.shrinePos.y + 5, 0);
-    const p = mkPerson({ name, sex, born: G.T - 22 * YEAR, x: pos[0] + .5, y: pos[1] + .5, know: START_KNOWLEDGE.slice() });
-    G.names[name.toLowerCase()] = 1; return p;
+  // Landfall (Phase 14): five of the Asterion's crew walk out of the wreck. ORA, the ship's AI, is still running.
+  const spawn = (c, i) => {
+    const pos = findClear(G.shrinePos.x - 4 + i * 2, G.shrinePos.y + 5, 0);
+    const p = mkPerson({ name: c.name, sex: c.sex, born: G.T - c.age * YEAR, x: pos[0] + .5, y: pos[1] + .5, know: START_KNOWLEDGE.concat(c.know), trade: c.trade, crew: true, faith: c.trust, tunic: CREW_SUIT });
+    Object.assign(p.skill, c.skill); G.names[c.name.toLowerCase()] = 1; return p;
   };
-  const a = spawn('Adam', 'm', -2), e = spawn('Eva', 'f', 2);
-  a.partner = e.id; e.partner = a.id; a.rel[e.id] = 70; e.rel[a.id] = 70;
-  for (const p of [a, e]) {
-    remember(p, 'I awoke in a green valley beside a river. I remember nothing before this.', 9);
-    remember(p, 'A strong feeling in my chest tells me to raise stones in the clearing nearby, and I do not know why.', 8);
-    p.plan = [{ a: 'raise' }];
+  const crew = CREW.map(spawn), by = n => crew.find(p => p.name === n);
+  for (const [a, b] of CREW_COUPLES) { const p = by(a), q = by(b); p.partner = q.id; q.partner = p.id; p.rel[q.id] = q.rel[p.id] = 70; }
+  for (const p of crew) {
+    for (const q of crew) if (q !== p && !p.rel[q.id]) p.rel[q.id] = 25;
+    remember(p, `I was the ${p.trade} of the Asterion, a colony ship of Solvane Interstellar. We were meant to sleep until the ship found a world for us.`, 9);
+    remember(p, 'Something went wrong in the descent. The ship broke apart, and five of us walked out of the wreck onto a strange green-and-crimson land.', 9);
+    remember(p, 'ORA, the ship\'s AI, still speaks from the wreck. It says it has very little power, and that it will help us as it can.', 8);
   }
-  remember(a, `${e.name} woke beside me. I feel close to her.`, 9); remember(e, `${a.name} woke beside me. I feel close to him.`, 9);
+  for (const [a, b] of CREW_COUPLES) { remember(by(a), `${b} survived with me. I have never been so glad of anything.`, 9); remember(by(b), `${a} survived with me. I have never been so glad of anything.`, 9); }
   initTech(); initClans(); initSociety(); initCulture(); initFaith(); initWorld(); initRoads();
   initHistory(); initLord(); G.deeds = {}; G.deedsSeen = 1; initMarket(); G.snaps = [];
-  chron('Adam and Eva wake in a green valley.', 'f1');
+  chron(`The Asterion came down hard. ${CREW.map(c => c.name).join(', ').replace(/, ([^,]*)$/, ' and $1')} walked out of the wreck alive. ORA, the ship's AI, is still running.`, 'f1');
   rebuildIndex(); planVillage();
   return G;
 }

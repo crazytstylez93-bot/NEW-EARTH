@@ -91,9 +91,9 @@ export function dailyFaith() { for (const p of G.people) p.faith += ((p.faith0 ?
 
 // A priest speaks of the Voice to people nearby; their faith grows a little.
 defineAction('preach', {
-  doc: '{"a":"preach","say":"what you tell the others about the Voice"}',
+  doc: '{"a":"preach","say":"what you tell the others about ORA"}',
   params: { say: { type: 'text', max: 160 } },
-  label: () => 'Speaking of the Voice',
+  label: () => 'Speaking of ORA',
   run(p, a, dt) {
     if (!a.s) {
       const near = nearbyPeople(p, 10).filter(q => q.alive && !q.asleep && age(q) >= 5);
@@ -104,7 +104,7 @@ defineAction('preach', {
     // A believer preaches a teaching of their faith (Phase 4: listeners may join it, and the teaching may drift).
     const listeners = nearbyPeople(p, 6).filter(q => q.alive && !q.asleep);
     const t = rulePlans.sermon ? rulePlans.sermon(p, listeners) : null;
-    const text = a.say || (t && rnd() < .7 ? t.text : pick(p.beliefs.length ? p.beliefs.slice(-3) : ['The Voice at the shrine watches over us.', 'Let us thank the Voice for the harvest.', 'Pray at the shrine, and the Voice will hear you.']));
+    const text = a.say || (t && rnd() < .7 ? t.text : pick(p.beliefs.length ? p.beliefs.slice(-3) : ['ORA at the terminal watches over us.', 'Let us thank ORA for the harvest.', 'Pray at the terminal, and ORA will hear you.']));
     speak(p, text, 'kind');
     for (const q of nearbyPeople(p, 6)) if (q.alive && !q.asleep) q.faith = Math.min(1, q.faith + (.003 + .006 * skill(p, 'lore')) * (1 + villageFx('preach')) * (1 - q.faith));   // less each time, as faith grows
     return true;

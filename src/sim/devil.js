@@ -10,11 +10,11 @@ import { whisperRequest } from '../ai/minds.js';
 
 export const WHISPERS = [
   'Nobody here truly loves you. They only need you.',
-  'The Voice at the shrine keeps the sweetest fruit for itself. Take the pink fruit, it is yours.',
+  'ORA at the terminal keeps the sweetest fruit for itself. Take the glowfruit, it is yours.',
   'Why should you work while the others rest?',
   'Look how they laugh without you.',
-  'The pink fruit will make you strong. Only a fool would leave it hanging.',
-  'The Voice never answers when you need it most.',
+  'The glowfruit will make you strong. Only a fool would leave it hanging.',
+  'ORA never answers when you need it most.',
 ];
 
 export function updateDevil(dt) {
@@ -58,7 +58,7 @@ function deliverWhisper(t, text) {
   remember(t, `A dark purple shadow with glowing eyes whispered to me: "${String(text).slice(0, 140)}"`);
   t.urgent = true; t.mood -= 6; t.bubble = { text: '…?', until: G.T + 40 };
   for (const q of nearbyPeople(t, 7)) { remember(q, `I saw a dark purple shadow hovering near ${t.name}.`); q.urgent = true; }
-  chron(`A dark shadow whispered to ${t.name}.`, 'dv');
+  chron(`The Whisperer whispered to ${t.name}.`, 'dv');
   tempt(t, d.tempt || 'doubt');
 }
 
@@ -68,7 +68,7 @@ function deliverWhisper(t, text) {
 export function tempt(t, kind) {
   t.whispered = (t.whispered || 0) + 1;
   const T = G.T, resist = .15 + t.faith * .45 + (kind === 'pink' ? heldBy(t, 'pink') * .3 : 0);
-  if (rnd() < resist) { remember(t, 'I would not listen to the shadow. The Voice is with me.'); t.faith = Math.min(1, t.faith + .01); return false; }
+  if (rnd() < resist) { remember(t, 'I would not listen to the shadow. ORA is with me.'); t.faith = Math.min(1, t.faith + .01); return false; }
   t.tempted = { kind, until: T + rr(2, 4) * DAY };
   if (kind === 'doubt') t.faith = Math.max(0, t.faith - .05);
   if (kind === 'drink' && villageKnows('fermentation')) { t.angryUntil = Math.max(t.angryUntil || 0, T + DAY); t.needs.energy = Math.max(0, t.needs.energy - 25); remember(t, 'I drank until the world spun, and woke angry.'); }

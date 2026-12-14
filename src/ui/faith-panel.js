@@ -1,6 +1,6 @@
 // The Faith tab (ROADMAP Phase 4): religions and sects, their teachings as first heard and as told now,
 // commandments, signs, holy places and offerings, and what the Lord said and how it was understood.
-// Plus the faith lines of the Villager tab.
+// Plus the faith lines of the Colonist tab.
 import { esc } from '../core/util.js';
 import { fmtT, yearOf } from '../core/time.js';
 import { G, personById } from '../state.js';
@@ -12,7 +12,7 @@ import { W, H, TS } from '../core/util.js';
 import { terrain } from '../render/terrain.js';
 import { lineChart } from './charts.js';
 
-// ---- Phase 7, step 45: the family of faiths, followers over time, the holy places on the island ----
+// ---- Phase 7, step 45: the family of faiths, followers over time, the holy places on the land ----
 function treeHtml(rs, parent) {
   const kids = rs.filter(r => (r.parent || 0) === parent);
   if (!kids.length) return '';
@@ -29,9 +29,9 @@ function followersChart(f) {
 }
 // The island with its holy places, drawn after the tab's HTML is in place.
 export function drawHolyMap() {
-  const cv = document.getElementById('holyMap'); if (!cv || !G.faith || !terrain.canvas) return;
+  const cv = document.getElementById('holyMap'); if (!cv || !G.faith || !terrain.mini) return;
   const c = cv.getContext('2d'), s = cv.width / (W * TS);
-  c.drawImage(terrain.canvas, 0, 0, cv.width, cv.height);
+  c.drawImage(terrain.mini, 0, 0, cv.width, cv.height);
   c.fillStyle = 'rgba(8,14,10,.35)'; c.fillRect(0, 0, cv.width, cv.height);
   const at = (x, y) => [(x + .5) * TS * s, (y + .5) * TS * s];
   const mark = (x, y, color, r, ring) => { const [X, Y] = at(x, y); c.beginPath(); c.arc(X, Y, r, 0, 7); c.fillStyle = color; c.fill(); c.lineWidth = 2; c.strokeStyle = ring || '#0c1611'; c.stroke(); };
@@ -50,7 +50,7 @@ export function drawHolyMap() {
 
 const pl = (id, name) => personById(id) ? `<span class="link" data-sel="${id}">${esc(personById(id).name)}</span>` : esc(name || '?') + ' <span class="note">†</span>';
 const dot = c => `<span style="color:${c};font-size:14px">●</span>`;
-const TEMPT = { greed: 'greed', drink: 'drink', pride: 'pride', envy: 'envy', sloth: 'sloth', pink: 'the pink fruit', doubt: 'doubt' };
+const TEMPT = { greed: 'greed', drink: 'drink', pride: 'pride', envy: 'envy', sloth: 'sloth', pink: 'the glowfruit', doubt: 'doubt' };
 
 export function villagerFaith(p) {
   const r = religionOf(p), t = p.tempted && p.tempted.until > G.T ? p.tempted.kind : null;
@@ -81,7 +81,7 @@ export function renderFaith() {
   const rs = f.religions.slice().sort((a, b) => !!a.gone - !!b.gone || followers(b.id).length - followers(a.id).length);
   const none = G.people.filter(p => !p.religion).length;
   h += `<div class="sec">Faiths</div>` + (rs.length ? rs.map(religionHtml).join('') + `<div class="note">${none} follow no faith.</div>`
-    : `<p class="note">${G.contacted ? 'No faith yet: it forms when enough people have heard you and tell it on.' : 'No faith yet. Speak to someone at the shrine.'}</p>`);
+    : `<p class="note">${G.contacted ? 'No faith yet: it forms when enough people have heard you and tell it on.' : 'No faith yet. Speak to someone at the terminal.'}</p>`);
   if (f.pending.length) h += `<div class="note">Teachings waiting for a faith: ${f.pending.map(t => `“${esc(t.text)}”`).join(' ')}</div>`;
 
   const cm = Object.entries((G.society || {}).norms || {}).filter(([, n]) => n.src === 'voice' || n.voice);
@@ -98,7 +98,7 @@ export function renderFaith() {
     h += `<div class="sec">The family of faiths</div>${treeHtml(rsAll, 0)}`;
     h += followersChart(f);
     h += `<div class="sec">Holy places</div><canvas id="holyMap" width="560" height="560" style="width:100%;aspect-ratio:1;border-radius:8px"></canvas>
-      <div class="note">⚪ the shrine · ● an altar (in its faith's colour) · ◎ standing stones · 🟡 a temple · a ring and a name: a faith's holy place</div>`;
+      <div class="note">⚪ the terminal · ● an altar (in its faith's colour) · ◎ standing stones · 🟡 a temple · a ring and a name: a faith's holy place</div>`;
   }
 
   const ws = f.words.slice(-10).reverse();

@@ -5,8 +5,11 @@
 import { START_KNOWLEDGE } from '../data/knowledge.js';
 import { fillSkills } from '../sim/skills.js';
 
-export const SAVE_VERSION = 14;
-export const OLDEST_SUPPORTED = 2;
+export const SAVE_VERSION = 15;
+// Saves from before the landing (Phase 14: a new land four times as large, a new story) cannot continue: the
+// migrations below are kept for the record, but nothing older than version 15 loads.
+export const OLDEST_SUPPORTED = 15;
+export const PRE_LANDING = 'pre-landing';
 
 // Fields that only exist while the game runs.
 const TRANSIENT_WORLD = ['pmap', '_sf', '_si'];
@@ -51,7 +54,7 @@ export const MIGRATIONS = {
   5(g) {
     if (!g.tech) {
       g.tech = {};
-      for (const k of START_KNOWLEDGE) g.tech[k] = { t: 0, by: 'Adam and Eva', start: true };
+      for (const k of START_KNOWLEDGE) g.tech[k] = { t: 0, by: 'the crew', start: true };
       for (const d of g.discoveries || []) if (!g.tech[d.k]) g.tech[d.k] = { t: d.t, by: d.name, how: 'doing' };
       for (const p of g.people || []) for (const k of p.know || []) if (!g.tech[k]) g.tech[k] = { t: g.T, by: 'the elders' };
     }
@@ -142,7 +145,7 @@ export function deserialize(json) {
   const g = data && data.app === 'eden' ? data.world : data;
   if (!g || !Array.isArray(g.people) || !Array.isArray(g.objs)) throw new Error('This is not an Eden save.');
   let v = g.v || 1;
-  if (v < OLDEST_SUPPORTED) throw new Error(`Save version ${v} is too old to load.`);
+  if (v < OLDEST_SUPPORTED) { const e = new Error('This world is from Eden before the landing. It cannot continue in this version: start a new landing.'); e.code = PRE_LANDING; throw e; }
   if (v > SAVE_VERSION) throw new Error(`Save version ${v} is newer than this game (${SAVE_VERSION}).`);
   while (v < SAVE_VERSION) {
     const step = MIGRATIONS[v]; if (!step) throw new Error(`No migration from save version ${v}.`);

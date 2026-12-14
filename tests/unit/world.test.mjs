@@ -10,7 +10,7 @@ import { mkPerson } from '../../src/sim/people.js';
 import { START_KNOWLEDGE, withinReach } from '../../src/data/knowledge.js';
 import { refreshTech } from '../../src/sim/tech.js';
 import { addObj, byType } from '../../src/world/objects.js';
-import { seaShore } from '../../src/world/terrain.js';
+import { seaShore, ter, T_WATER, T_SEA } from '../../src/world/terrain.js';
 import { setWorldSeed, region, regionK, landAt, dist, macroPath, reachable, resourceSites, key } from '../../src/world/macro.js';
 import { RESOURCES } from '../../src/data/world.js';
 import { bestBoat, dailySettlements, liveSettlements, nameLand, isKnown, worldStats, worldText, remoteSpeaker, _t } from '../../src/sim/explore.js';
@@ -156,7 +156,7 @@ test('roads: feet wear trails, trails are quicker, and with the roads knowledge 
   world();
   const a = adult(); onlyThese(a);
   const y = Math.floor(G.shrinePos.y + 3), xs = [];
-  for (let x = 20; x < 60; x++) if (G.objs.every(o => o.x !== x || o.y !== y)) xs.push(x);
+  for (let x = G.shrinePos.x - 20; x < G.shrinePos.x + 20; x++) if (G.objs.every(o => o.x !== x || o.y !== y) && ter[y * W + x] !== T_WATER && ter[y * W + x] !== T_SEA) xs.push(x);
   for (let d = 0; d < 5; d++) { for (const x of xs) for (let i = 0; i < 12; i++) wear(y * W + x); dailyRoads(); }
   assert.equal(roadLvl[y * W + xs[3]], TRAIL, 'a trail');
   assert.ok(roadInfo.trails > 10);
@@ -186,11 +186,4 @@ test('saves: a voyage at sea and a colony survive a save; an old save gains the 
   assert.equal(G.people.length, 3);
   for (let i = 0; i < 6000 && G.world.parties.length; i++) stepSim(10);
   assert.equal(G.world.parties.length, 0, 'they come home after loading');
-  // A version 8 save (before the wide world).
-  const old = JSON.parse(serialize(G)); old.version = 8; old.world.v = 8; delete old.world.world; delete old.world.roads;
-  for (const p of old.world.people) delete p.voyage;
-  const m = deserialize(JSON.stringify(old));
-  assert.equal(m.v, SAVE_VERSION);
-  restoreWorld(m);
-  assert.ok(G.world && G.roads && isKnown('0,0'));
 });

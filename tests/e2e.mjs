@@ -22,8 +22,8 @@ window.claude={use:async n=>{if(n!=='sample')return null;
     await new Promise(r=>setTimeout(r,20));
     if(prompt.includes('inner minds')){__calls.minds++;const v=JSON.parse(prompt.split('VILLAGERS:\\n')[1]);
       return{text:JSON.stringify(v.map(x=>({id:x.id,thought:'I wonder what lies beyond the sea.',say:'',plan:[{a:'gather',what:'berries',n:2},{a:'eat'}]})))}}
-    if(prompt.includes('kneeling at the stone shrine')){__calls.convo++;return{text:'{"reply":"I hear you. You want us to share. Will you stay with us?","will_tell":"The voice wants us to share.","feeling":"awe","trust":5}'}}
-    if(prompt.includes('trickster')){__calls.devil++;return{text:'{"whisper":"They do not love you."}'}}
+    if(prompt.includes('standing at the ship')){__calls.convo++;return{text:'{"reply":"I hear you. You want us to share. Will you stay with us?","will_tell":"The voice wants us to share.","feeling":"awe","trust":5}'}}
+    if(prompt.includes('the Whisperer: something')){__calls.devil++;return{text:'{"whisper":"They do not love you."}'}}
     return{text:'{}'}}}};`;
 
 const results = [];
@@ -60,7 +60,7 @@ const years = (pg, n) => pg.evaluate(n => { const E = __eden, G = E.G, end = G.T
     await pg.click('#tabs button[data-t=tree]'); await pg.waitForTimeout(300);
     assert.match(await pg.textContent('#tabBody'), /Era reached/);
     await pg.click('[data-tech="foraging"]'); await pg.waitForTimeout(300);
-    assert.match(await pg.textContent('#tabBody'), /Known since Adam and Eva/);
+    assert.match(await pg.textContent('#tabBody'), /Known since the landing/);
     await pg.click('#tabs button[data-t=soc]'); await pg.waitForTimeout(300);
     assert.match(await pg.textContent('#tabBody'), /band led by its elders|chief/);
     assert.match(await pg.textContent('#tabBody'), /How it began/);
@@ -124,7 +124,7 @@ const years = (pg, n) => pg.evaluate(n => { const E = __eden, G = E.G, end = G.T
     assert.match(await pg.locator('.chTip').first().textContent(), /year \d+/);
     await pg.screenshot({ path: shot('e2e-history.png') });
     await pg.click('[data-hcat=faith]'); await pg.waitForTimeout(400);
-    assert.match(await pg.textContent('#tabBody'), /Faith and the Voice/);
+    assert.match(await pg.textContent('#tabBody'), /Faith and ORA/);
     await pg.click('#tabs button[data-t=fth]'); await pg.waitForTimeout(500);
     body = await pg.textContent('#tabBody');
     assert.match(body, /The family of faiths/); assert.match(body, /Holy places/);
@@ -171,25 +171,28 @@ const years = (pg, n) => pg.evaluate(n => { const E = __eden, G = E.G, end = G.T
     assert.equal(await pg.isVisible('#contBtn'), false);
     assert.equal(await pg.evaluate(async () => !!(await window.__eden.readSave())), false, 'the save is gone');
     await pg.click('#newBtn'); await pg.waitForTimeout(400);
-    assert.equal(await pg.evaluate(() => window.__eden.G.people.length), 2);
+    assert.equal(await pg.evaluate(() => window.__eden.G.people.length), 5, 'five walk out of the wreck');
   });
   await ctx.close();
 }
 
-// 2. A save from the old game (localStorage, v2) is found and migrated.
+// 2. A save from before the landing (Phase 14) is not continued: the start screen says so and keeps it until
+// a new landing starts.
 {
   const ctx = await browser.newContext();
   const pg = await page(ctx);
-  await check('an old v2 save continues and is migrated', async () => {
+  await check('a save from before the landing is kept but cannot continue; a new landing starts', async () => {
     await pg.evaluate(s => localStorage.setItem('eden_world_v2', s), v2save);
     await pg.reload();
-    await pg.waitForSelector('#contBtn', { state: 'visible' });
-    await pg.click('#contBtn');
-    await pg.waitForTimeout(300);
-    const r = await pg.evaluate(() => ({ v: __eden.G.v, know: __eden.G.people.every(p => p.know.length > 0), pop: __eden.G.people.length }));
-    assert.equal(r.v, SAVE_VERSION); assert.ok(r.know); assert.equal(r.pop, JSON.parse(v2save).people.length);
+    await pg.waitForSelector('#oldSave', { state: 'visible' });
+    assert.match(await pg.textContent('#oldSave'), /before the landing/);
+    assert.equal(await pg.isVisible('#contBtn'), false);
+    assert.ok(await pg.evaluate(() => !!localStorage.getItem('eden_world_v2')), 'the old save is still there');
+    await pg.click('#newBtn'); await pg.waitForTimeout(300);
+    const r = await pg.evaluate(() => ({ v: __eden.G.v, pop: __eden.G.people.length, crew: __eden.G.people.every(p => p.crew) }));
+    assert.equal(r.v, SAVE_VERSION); assert.equal(r.pop, 5); assert.ok(r.crew);
     await years(pg, 1);
-    assert.deepEqual(pg.errors, []);
+    assert.deepEqual(pg.errors.filter(e => !/before the landing/.test(e)), []);
   });
   await ctx.close();
 }
@@ -305,7 +308,7 @@ const years = (pg, n) => pg.evaluate(n => { const E = __eden, G = E.G, end = G.T
     await pg.keyboard.press('b');
     assert.ok(await pg.isVisible('#book'));
     const txt = await pg.textContent('#bookBody');
-    assert.match(txt, /Let There Be Stones/); assert.match(txt, /Abracadabra/); assert.match(txt, /Your miracles/);
+    assert.match(txt, /Still Running/); assert.match(txt, /Abracadabra/); assert.match(txt, /Your interventions/);
     await pg.screenshot({ path: shot('e2e-book.png') });
     await pg.keyboard.press('Escape');
     assert.equal(await pg.isVisible('#book'), false);

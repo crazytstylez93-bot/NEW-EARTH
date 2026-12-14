@@ -34,9 +34,9 @@ test('no grace before the shrine; afterwards the faithful give it, more for deep
 
 test('a power needs the shrine, enough grace, and its wait to be over; using it costs grace', () => {
   world(); G.shrineBuilt = false;
-  assert.match(whyNot('sign'), /shrine/);
+  assert.match(whyNot('sign'), /terminal/);
   G.shrineBuilt = true; checkDeeds(); G.lord.grace = 5;
-  assert.match(whyNot('sign'), /Needs 15 grace/);
+  assert.match(whyNot('sign'), /Needs 15 energy/);
   G.lord.grace = 100;
   const r = cast('sign');
   assert.ok(r.ok, r.text);
@@ -110,7 +110,7 @@ test('wonders lose their power when they come too often', () => {
   assert.ok(a0 === 1 && a1 < a0 && a2 < a1, `${a0} > ${a1} > ${a2}`);
 });
 
-test('deeds are earned once, give grace, and an old world marks its past deeds quietly', () => {
+test('deeds are earned once and give energy', () => {
   world();
   G.lord.grace = 0;
   const first = checkDeeds();
@@ -118,11 +118,4 @@ test('deeds are earned once, give grace, and an old world marks its past deeds q
   assert.ok(G.lord.grace >= 10, 'a deed gives grace');
   assert.equal(checkDeeds().length, 0, 'nothing twice');
   assert.equal(new Set(DEEDS.map(d => d.id)).size, DEEDS.length, 'ids are unique');
-  // A save from before Phase 10 (v11): no lord, no deeds.
-  const g = JSON.parse(serialize(G)); g.world.v = 11; g.version = 11; delete g.world.lord; delete g.world.deeds; delete g.world.deedsSeen;
-  const w = deserialize(g);
-  assert.equal(w.v, SAVE_VERSION); assert.ok(w.lord && w.deeds);
-  const got = []; on('deed', d => got.push(d));
-  restoreWorld(w);
-  assert.ok(deedCount() > 0, 'past deeds are marked'); assert.equal(got.length, 0, 'without banners');
 });

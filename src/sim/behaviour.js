@@ -23,35 +23,35 @@ export function prayerText(p) {
   const n = p.needs, T = G.T, c = [], say = (...t) => t.forEach(x => c.push(x)), N = p.prayN || 0;
   const lastMsg = G.inbox.filter(m => m.pid === p.id).length;
   const hard = disasterPrayers(); if (hard.length) say(...hard);
-  if (p.injury) say('Voice, I am hurt. Will my wound heal?');
-  if (n.thirst < 40) say('Voice, my throat is dry. Please guide us to water.', 'We thirst, Voice. Hear us.');
-  if (n.food < 40) say('Voice, we are hungry. Is there food you can show us?', 'I am hungry, Voice. Please do not forget us.');
-  if (p.cold) say('The cold bites us, Voice. How do we keep warm through this season?', 'Voice, my hands are numb. Will the cold ever leave?');
-  if (T < p.sickUntil) say('Voice, my belly burns and I feel weak. Can you heal me?', 'I am sick, Voice. Is it a punishment?');
-  if (T < p.angryUntil) say('An anger sits in me that I did not choose. Where does it come from, Voice?');
-  if (T < p.dreadUntil) say('Terrible dreams visit me each night, Voice. What do they mean?', 'I am afraid to sleep, Voice. Something dark whispers in my dreams.');
-  if (p.preg) say('A child grows in me, Voice. Will you watch over us?', 'I am to be a mother, Voice. Teach me what I should know.');
-  if (T - p.lastBirth < 4 * DAY) say('A new child has come into the world, Voice. What should we teach them about you?', 'Thank you for the child, Voice. She/he is so small.');
+  if (p.injury) say('ORA, I am hurt. Will my wound heal?');
+  if (n.thirst < 40) say('ORA, my throat is dry. Please guide us to water.', 'We thirst, ORA. Hear us.');
+  if (n.food < 40) say('ORA, we are hungry. Is there food you can show us?', 'I am hungry, ORA. Please do not forget us.');
+  if (p.cold) say('The cold bites us, ORA. How do we keep warm through this season?', 'ORA, my hands are numb. Will the cold ever leave?');
+  if (T < p.sickUntil) say('ORA, my belly burns and I feel weak. Can you heal me?', 'I am sick, ORA. Is it a punishment?');
+  if (T < p.angryUntil) say('An anger sits in me that I did not choose. Where does it come from, ORA?');
+  if (T < p.dreadUntil) say('Terrible dreams visit me each night, ORA. What do they mean?', 'I am afraid to sleep, ORA. Something dark whispers in my dreams.');
+  if (p.preg) say('A child grows in me, ORA. Will you watch over us?', 'I am to be a mother, ORA. Teach me what I should know.');
+  if (T - p.lastBirth < 4 * DAY) say('A new child has come into the world, ORA. What should we teach them about you?', 'Thank you for the child, ORA. She/he is so small.');
   if (p.partner) {
     const q = personById(p.partner);
-    if (q && p.mood > 60) say(`${q.name} and I are happy together, Voice. Thank you.`, `Is it you who brought ${q.name} to me, Voice?`);
-    if (q && p.mood < 35) say(`${q.name} and I are drifting apart. How should I mend it, Voice?`);
+    if (q && p.mood > 60) say(`${q.name} and I are happy together, ORA. Thank you.`, `Is it you who brought ${q.name} to me, ORA?`);
+    if (q && p.mood < 35) say(`${q.name} and I are drifting apart. How should I mend it, ORA?`);
   }
-  if (G.stats.deaths > 0) say('Some of us have died, Voice. Where do they go?', 'Why must the old ones leave us, Voice?');
-  if (p.mem.some(m => /pink/i.test(memText(m)))) say('What is the pink tree, Voice? Is its fruit meant for us?', 'Some say the pink fruit is forbidden. Is it true, Voice?');
-  if (p.mem.some(m => /shadow/i.test(memText(m)))) say('A dark shadow whispers to us, Voice. Is it your enemy?', 'The purple shadow told me you keep secrets. Is that so, Voice?');
-  if (p.mission) say(`You said something about "${p.mission.slice(0, 70)}". I told the others. Did I understand you rightly, Voice?`);
+  if (G.stats.deaths > 0) say('Some of us have died, ORA. Where do they go?', 'Why must the old ones leave us, ORA?');
+  if (p.mem.some(m => /pink/i.test(memText(m)))) say('What is the glowfruit tree, ORA? Is its fruit meant for us?', 'Some say the glowfruit is forbidden. Is it true, ORA?');
+  if (p.mem.some(m => /shadow/i.test(memText(m)))) say('The Whisperer whispers to us, ORA. Is it your enemy?', 'The purple shadow told me you keep secrets. Is that so, ORA?');
+  if (p.mission) say(`You said something about "${p.mission.slice(0, 70)}". I told the others. Did I understand you rightly, ORA?`);
   const se = seasonIdx(T);
   say([
-    ['The flowers are opening, Voice. Is this your doing?', 'The new green makes my heart light, Voice.'],
-    ['The long warm days are good, Voice. Will they last?', 'The sun is high and generous, Voice. Thank you.'],
-    ['The leaves turn red and gold, Voice. Why do they die so beautifully?', 'Autumn is here. Should we store food before the cold comes, Voice?'],
-    ['Snow covers the island, Voice. How long will this last?', 'Winter is hard, Voice. Please let us see spring again.'],
+    ['The flowers are opening, ORA. Is this your doing?', 'The new green makes my heart light, ORA.'],
+    ['The long warm days are good, ORA. Will they last?', 'The sun is high and generous, ORA. Thank you.'],
+    ['The leaves turn red and gold, ORA. Why do they die so beautifully?', 'Autumn is here. Should we store food before the cold comes, ORA?'],
+    ['Snow covers the land, ORA. How long will this last?', 'Winter is hard, ORA. Please let us see spring again.'],
   ][se][N % 2]);
-  if (G.people.length >= 6) say('There are many of us now, Voice. How should we live together?', 'Some of us quarrel, Voice. Teach us to be kind.');
-  if (byType.hut && byType.hut.length) say('We built homes, Voice. Do you see them?');
-  if (lastMsg > 0 && G.inbox.filter(m => m.pid === p.id && m.answered).length === 0) say('I spoke to you before and you were silent. Are you still listening, Voice?');
-  const deep = ['Voice, are you there? We built this place for you.', 'What do you want from us, Voice?', 'Who made the island, Voice? What lies beyond the water?', 'Why do we have hunger and cold, Voice?', 'Are we alone in the world, Voice?', 'What is our purpose here, Voice?', 'Voice, show us how we should live.', 'Is there more than this island, Voice?'];
+  if (G.people.length >= 6) say('There are many of us now, ORA. How should we live together?', 'Some of us quarrel, ORA. Teach us to be kind.');
+  if (byType.hut && byType.hut.length) say('We built homes, ORA. Do you see them?');
+  if (lastMsg > 0 && G.inbox.filter(m => m.pid === p.id && m.answered).length === 0) say('I spoke to you before and you were silent. Are you still listening, ORA?');
+  const deep = ['ORA, are you there? Can you still hear us?', 'What do you want from us, ORA?', 'Where is Earth, ORA? Will anyone come for us?', 'Why do we have hunger and cold, ORA?', 'Are we alone in the world, ORA?', 'What is our purpose here, ORA?', 'ORA, show us how we should live.', 'Is there more than this island, ORA?'];
   say(deep[Math.min(deep.length - 1, N + (p.id % 3)) % deep.length], pick(deep));
   const rec = G.inbox.slice(-8).map(m => m.text);
   const fresh = c.filter(x => !(p.prayed || []).includes(x) && !rec.includes(x));
@@ -150,7 +150,7 @@ export function fallbackPlan(p) {
   // social & partnership
   if (ad && !p.partner && rnd() < .5) { const cp = courtPlan(p); if (cp) return cp; }
   const q = nearbyPeople(p, 12).filter(z => age(z) >= 5)[0];
-  if (q && rnd() < .35) return [{ a: 'talk', to: q.id, say: pick(['How was your day?', 'Have you eaten?', 'The valley is beautiful today.', 'Do you ever wonder where we came from?']), tone: 'friendly' }];
+  if (q && rnd() < .35) return [{ a: 'talk', to: q.id, say: pick(['How was your day?', 'Have you eaten?', 'The sky is so green today.', 'Do you ever wonder where we came from?']), tone: 'friendly' }];
   if (rnd() < .25 && p.home && hasObj('fire') && inv(p, 'wood') < 4) return [{ a: 'gather', what: 'wood', n: 4 }];
   return pick([[{ a: 'wander' }], [{ a: 'rest', d: 45 }], [{ a: 'gather', what: 'fruit', n: 3 }], woodPlenty() ? [{ a: 'rest', d: 45 }] : [{ a: 'gather', what: 'wood', n: 3 }], knows(p, 'fishing') ? [{ a: 'fish' }] : [{ a: 'wander' }]]);
 }

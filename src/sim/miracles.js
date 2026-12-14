@@ -40,7 +40,7 @@ const shed = () => { const s = G.shrinePos || { x: 40, y: 40 }; return (byType.s
 // need: null (the whole island), 'person' (a villager), 'place' ({x, y} in tiles).
 // can(t) returns why not (a sentence), or '' when it can be done. act(t) returns the chronicle line.
 export const MIRACLES = {
-  rain: { name: 'Send rain', icon: '🌧️', cost: 20, wait: 9, need: null, desc: 'Rain from a clear sky. Ends a drought; fields drink and bushes fill.',
+  rain: { name: 'Cloud seeding', icon: '🌧️', cost: 20, wait: 9, need: null, desc: 'ORA seeds the clouds: rain from a clear sky. Ends a drought; fields drink and bushes fill.',
     can() { return ''; },
     act() {
       const dry = activeEvents().find(e => e.kind === 'drought'); if (dry) dry.until = G.T;
@@ -48,11 +48,11 @@ export const MIRACLES = {
       for (const o of byType.bush || []) o.berries = Math.min(4, o.berries + 2);
       for (const o of byType.fruit || []) o.fruit = Math.min(6, o.fruit + 2);
       if (dry) L().endedDrought = (L().endedDrought || 0) + 1;
-      wonder(everyone(), .05 * awe(), dry ? 'The drought broke when rain fell from a clear sky. The Voice heard us.' : 'Rain fell from a clear sky, warm as a blessing.');
+      wonder(everyone(), .05 * awe(), dry ? 'The drought broke when rain fell from a clear sky. ORA heard us.' : 'Rain fell from a clear sky, warm as a blessing.');
       sign('rain from a clear sky', 'blessing', G.people.length, true);
-      return dry ? 'Rain fell from a clear sky and the drought was over.' : 'Warm rain fell from a clear sky over the valley.';
+      return dry ? 'Rain fell from a clear sky and the drought was over.' : 'Warm rain fell from a clear sky over the colony.';
     } },
-  bless: { name: 'Bless the harvest', icon: '🌾', cost: 25, wait: 18, need: null, desc: 'Crops grow faster and the soil grows richer; every tree and bush is heavy with fruit.',
+  bless: { name: 'Grow lamps', icon: '🌾', cost: 25, wait: 18, need: null, desc: 'Crops grow faster and the soil grows richer; every tree and bush is heavy with fruit.',
     can() { return (byType.field || []).length + (byType.fruit || []).length + (byType.bush || []).length ? '' : 'There is nothing growing to bless yet.'; },
     act() {
       for (const f of byType.field || []) { f.fert = Math.min(1.5, (f.fert ?? 1) + .25); if (f.state === 'planted') { f.grow = Math.min(216, (f.grow || 0) + 72); if (f.grow >= 216) f.state = 'ripe'; } }
@@ -62,17 +62,17 @@ export const MIRACLES = {
       sign('a blessed harvest', 'blessing', G.people.length, true);
       return 'The fields were blessed: crops stood taller overnight and every tree bent with fruit.';
     } },
-  heal: { name: 'Heal', icon: '💖', cost: 12, wait: 1, need: 'person', desc: 'Cures one person of illness and wounds and gives back their strength.',
+  heal: { name: 'Medical bay', icon: '💖', cost: 12, wait: 1, need: 'person', desc: 'Cures one person of illness and wounds and gives back their strength.',
     can(p) { if (!p || !p.alive) return 'Choose someone to heal.'; return p.ill || G.T < (p.sickUntil || 0) || p.injury || p.health < 70 ? '' : `${p.name} is already well.`; },
     act(p) {
       const was = p.ill || p.injury || G.T < (p.sickUntil || 0);
       p.ill = null; p.sickUntil = 0; p.injury = null; p.health = 100; p.needs.energy = Math.max(p.needs.energy, 80); p.mood += 15;
-      lift(p, .2); remember(p, 'A warmth went through me and the sickness left. The Voice healed me.', 9); p.urgent = true;
+      lift(p, .2); remember(p, 'A warmth went through me and the sickness left. ORA healed me.', 9); p.urgent = true;
       wonder(near(p.x, p.y, 10).filter(q => q !== p), .04 * awe(), `I saw ${p.name} healed in a moment, as if by an unseen hand.`);
       L().healed = (L().healed || 0) + 1;
       return `${p.name} was ${was ? 'healed in a moment' : 'made strong again'}, as if by an unseen hand.`;
     } },
-  manna: { name: 'Bread from heaven', icon: '🍞', cost: 30, wait: 18, need: null, desc: 'Baskets of dried food appear by the store: two portions for everyone.',
+  manna: { name: 'Ration drop', icon: '🍞', cost: 30, wait: 18, need: null, desc: 'Ration packs from the ship\'s last stores, by the store: two portions for everyone.',
     can() { return G.people.length ? '' : 'There is no one to feed.'; },
     act() {
       const n = clamp(2 * G.people.length, 10, 400), s = shed();
@@ -82,23 +82,23 @@ export const MIRACLES = {
       sign('food that came from nowhere', 'blessing', G.people.length, true);
       return `Baskets of food appeared ${s ? 'by the store' : 'beside every sleeper'} in the night: ${n} portions, and nobody had put them there.`;
     } },
-  calm: { name: 'Calm the skies', icon: '🌤️', cost: 18, wait: 9, need: null, desc: 'Ends storms, floods, wildfires and a harsh winter, and every fire flares up again.',
+  calm: { name: 'Storm shield', icon: '🌤️', cost: 18, wait: 9, need: null, desc: 'Ends storms, floods, wildfires and a harsh winter, and every fire flares up again.',
     can() { const bad = activeEvents().some(e => ['storm', 'harsh_winter', 'flood', 'wildfire'].includes(e.kind)); return bad || (byType.fire || []).some(f => f.fuel <= 0) ? '' : 'The skies are already calm and every fire is lit.'; },
     act() {
       const ended = []; for (const e of activeEvents()) if (['storm', 'harsh_winter', 'flood', 'wildfire'].includes(e.kind)) { e.until = G.T; ended.push(e.kind.replace('_', ' ')); }
       for (const f of byType.fire || []) f.fuel = Math.max(f.fuel, 12);
-      wonder(everyone(), .04 * awe(), ended.length ? `The ${ended[0]} ended all at once, and the sun came out. The Voice is with us.` : 'Every fire in the village flared up at once, warm and bright.');
+      wonder(everyone(), .04 * awe(), ended.length ? `The ${ended[0]} ended all at once, and the sun came out. ORA is with us.` : 'Every fire in the village flared up at once, warm and bright.');
       if (ended.length) sign('the calm after the ' + ended[0], 'blessing', G.people.length, true);
       return ended.length ? `The ${ended.join(' and the ')} ended all at once, and the sun came through.` : 'Every fire in the village flared up at once.';
     } },
-  sign: { name: 'A sign in the sky', icon: '🌈', cost: 15, wait: 6, need: null, desc: 'A great rainbow over the island. Faith grows, the more so if it has been a while.',
+  sign: { name: 'Sky lights', icon: '🌈', cost: 15, wait: 6, need: null, desc: 'ORA lights the sky over the colony. Trust grows, the more so if it has been a while.',
     can() { return ''; },
     act() {
-      wonder(everyone(), .08 * awe(), 'A rainbow stood over the whole island, brighter than any before. It must mean something.');
+      wonder(everyone(), .08 * awe(), 'Lights danced in the sky over the colony, brighter than anything before. It must mean something.');
       sign('a great rainbow', 'blessing', G.people.length, true);
-      return 'A great rainbow stood over the island from end to end.';
+      return 'ORA lit the sky from end to end with dancing lights.';
     } },
-  forest: { name: 'Make the forest grow', icon: '🌳', cost: 25, wait: 18, need: null, desc: 'Every tree is full of wood again, old cuts heal, and new trees spring up at the forest edges.',
+  forest: { name: 'Seed drones', icon: '🌳', cost: 25, wait: 18, need: null, desc: 'Every tree is full of wood again, old cuts heal, and new trees spring up at the forest edges.',
     can() { const t = byType.tree || []; return t.some(o => o.wood < 4 || o.cuts) || t.length < treeCap() ? '' : 'The forest is already full.'; },
     act() {
       const trees = (byType.tree || []).slice(); let n = 0;
@@ -110,14 +110,14 @@ export const MIRACLES = {
       wonder(everyone(), .03 * awe(), 'The forest grew in a single night. Trees stand where there were none.');
       return `The forest grew in a single night: every tree is full again${n ? `, and ${n} new ones stand at its edges` : ''}.`;
     } },
-  bolt: { name: 'Lightning', icon: '⚡', cost: 10, wait: 1, need: 'place', desc: 'Strike a place. Drives the shadow away for a season if it is near; splits a tree for wood; frightens anyone close.',
+  bolt: { name: 'Arc strike', icon: '⚡', cost: 10, wait: 1, need: 'place', desc: 'Strike a place. Drives the Whisperer away for a season if it is near; splits a tree for wood; frightens anyone close.',
     can(t) { return t ? '' : 'Choose a place to strike.'; },
     act(t) {
       const d = G.devil, l = L();
       if (d && d.vis > .15 && Math.hypot(d.x - t.x, d.y - t.y) <= 8) {
         d.state = 'away'; d.vis = 0; d.nextT = G.T + 9 * DAY; d.whisper = null; l.banished = (l.banished || 0) + 1;
         wonder(near(t.x, t.y, 14), .06 * awe(), 'Lightning struck the dark shape that was whispering to us, and it fled.');
-        return 'Lightning struck the shadow, and it fled the island for a season.';
+        return 'An arc of light struck the Whisperer, and it fled the colony for a season.';
       }
       const tree = (byType.tree || []).filter(o => o.wood > 0).sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y))[0];
       const close = near(t.x, t.y, 6);
@@ -135,10 +135,10 @@ export const MIRACLE_ORDER = ['rain', 'bless', 'heal', 'manna', 'calm', 'sign', 
 // Why a power cannot be used now ('' when it can).
 export function whyNot(id, target) {
   const m = MIRACLES[id], l = L(); if (!m) return 'Unknown power.';
-  if (!G.shrineBuilt) return 'Your power awakens when the shrine is built.';
+  if (!G.shrineBuilt) return 'Your power awakens when the terminal is built.';
   const waited = G.T - (l.last[id] ?? -1e9), wait = m.wait * DAY;
   if (waited < wait) { const d = Math.ceil((wait - waited) / DAY); return `Ready again in ${d} day${d > 1 ? 's' : ''}.`; }
-  if (l.grace < m.cost) return `Needs ${m.cost} grace (you have ${Math.floor(l.grace)}).`;
+  if (l.grace < m.cost) return `Needs ${m.cost} energy (you have ${Math.floor(l.grace)}).`;
   return m.can(target) || '';
 }
 // 0 = just used … 1 = ready (for the cooldown ring).

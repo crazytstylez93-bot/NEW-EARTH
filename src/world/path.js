@@ -1,5 +1,5 @@
 // A* pathfinding on the tile grid, and walking along a path.
-import { W, H } from '../core/util.js';
+import { W, H, K } from '../core/util.js';
 import { G, age } from '../state.js';
 import { ter, occ, T_SEA, T_WATER } from './terrain.js';
 import { boxedIn } from './objects.js';
@@ -10,7 +10,7 @@ import { roadLvl, wear, ROAD_SPEED, ROAD_COST } from '../sim/roads.js';
 
 const GS = new Float32Array(W * H), ST = new Uint32Array(W * H), FR = new Int32Array(W * H), CL = new Uint32Array(W * H);
 let AST = 0;
-const HQ = 32768;   // room for every entry a search across the whole island can need
+const HQ = W * H * 6;   // room for every entry a search across the whole land can need
 const HF = new Float32Array(HQ), HI = new Int32Array(HQ);
 let HN = 0;
 
@@ -37,7 +37,7 @@ function hpop() {
 
 // hw: how strongly the search heads for (hx, hy); 0 searches outward evenly, for the nearest of many goals.
 // squeeze: someone shut in may push through trees and between huts, at a high cost per tile (Phase 8).
-export function astar(sx, sy, goal, hx, hy, hw = 2.2, maxIter = 2600, squeeze = false) {
+export function astar(sx, sy, goal, hx, hy, hw = 2.2, maxIter = 2600 * K, squeeze = false) {
   AST++; HN = 0;
   const s = sy * W + sx; GS[s] = 0; ST[s] = AST; FR[s] = -1; hpush(0, s);
   let iter = 0;

@@ -1,5 +1,5 @@
-// The island: terrain grid, occupancy grid, shores. Pure data, no drawing (see render/terrain.js).
-import { W, H } from '../core/util.js';
+// The land: terrain grid, occupancy grid, shores. Pure data, no drawing (see render/terrain.js).
+import { W, H, K } from '../core/util.js';
 
 export const T_GRASS = 0, T_WATER = 1, T_SAND = 2, T_FORD = 4, T_SEA = 5;
 
@@ -14,13 +14,15 @@ export const isWat = t => t === T_WATER || t === T_FORD || t === T_SEA;
 export const walk = (x, y) => x >= 0 && y >= 0 && x < W && y < H && ter[y * W + x] !== T_SEA && ter[y * W + x] !== T_WATER && !occ[y * W + x];
 export const free = (x, y) => x >= 0 && y >= 0 && x < W && y < H && ter[y * W + x] === T_GRASS && !occ[y * W + x];
 
-export function riverPt(u) { return { x: 30 + 26 * u + Math.sin(u * 7) * 4, y: 18 + 32 * u }; }
+export function riverPt(u) { return { x: K * (30 + 26 * u + Math.sin(u * 7) * 4), y: K * (18 + 32 * u) }; }
+
+export function creekPt(u) { const r = riverPt(.42); return { x: K * (12 + 14 * u) + u * (r.x - K * 26), y: K * (40 + Math.sin(u * 6.283) * 3) + u * (r.y - K * 40) }; }
 
 export function genTerrain() {
   ter.fill(T_SEA);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const dx = x + .5 - 40, dy = y + .5 - 40, an = Math.atan2(dy, dx);
-    const R = 31 + 2.6 * Math.sin(3 * an + 1) + 2 * Math.sin(5 * an + 2.3) + 1.5 * Math.sin(2 * an + 4) + 1.2 * Math.sin(x * .4 + y * .3);
+    const dx = x + .5 - W / 2, dy = y + .5 - H / 2, an = Math.atan2(dy, dx);
+    const R = K * (31 + 2.6 * Math.sin(3 * an + 1) + 2 * Math.sin(5 * an + 2.3) + 1.5 * Math.sin(2 * an + 4)) + 1.2 * Math.sin(x * .4 + y * .3) + 2 * Math.sin(x * .13 - y * .17);
     if (Math.hypot(dx, dy) < R) ter[y * W + x] = T_GRASS;
   }
   const carve = (cx, cy, r) => {
@@ -29,17 +31,21 @@ export function genTerrain() {
       if (Math.hypot(x + .5 - cx, y + .5 - cy) <= r && ter[y * W + x] === T_GRASS) ter[y * W + x] = T_WATER;
     }
   };
-  for (let u = 0; u <= 1; u += .002) { const p = riverPt(u); carve(p.x, p.y, 1.3 + .5 * Math.sin(u * 13) + (u > .85 ? .9 : 0)); }
+  for (let u = 0; u <= 1; u += .001) { const p = riverPt(u); carve(p.x, p.y, 1.6 + .6 * Math.sin(u * 13) + (u > .85 ? 1.2 : 0)); }
+  // A creek from the western hills into the river.
+  for (let u = 0; u <= 1; u += .002) { const c = creekPt(u); carve(c.x, c.y, 1.1 + .3 * Math.sin(u * 9)); }
+  // Lakes: the big one east of the river, smaller ones in the west and north.
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const dd = Math.hypot(x + .5 - 56, y + .5 - 50);
-    if (dd < 6 + 1.1 * Math.sin(x * .5) + 1.1 * Math.cos(y * .45) && ter[y * W + x] === T_GRASS) ter[y * W + x] = T_WATER;
+    const dd = Math.hypot(x + .5 - 56 * K, y + .5 - 50 * K);
+    if (dd < K * 6 + 1.6 * Math.sin(x * .3) + 1.6 * Math.cos(y * .27) && ter[y * W + x] === T_GRASS) ter[y * W + x] = T_WATER;
   }
-  carve(24, 52, 3.1);
-  for (const u of [.3, .55, .74]) {
-    const p = riverPt(u);
-    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+  carve(24 * K, 52 * K, 3.1 * K);
+  carve(58 * K, 22 * K, 2.6 * K);
+  carve(20 * K, 26 * K, 2.2 * K);
+  for (const p of [.16, .3, .42, .55, .65, .74, .88].map(riverPt).concat([.25, .5, .78].map(creekPt))) {
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
       const x = Math.round(p.x) + dx, y = Math.round(p.y) + dy;
-      if (x >= 0 && y >= 0 && x < W && y < H && ter[y * W + x] === T_WATER && Math.hypot(dx, dy) <= 2.4) ter[y * W + x] = T_FORD;
+      if (x >= 0 && y >= 0 && x < W && y < H && ter[y * W + x] === T_WATER && Math.hypot(dx, dy) <= 3.2) ter[y * W + x] = T_FORD;
     }
   }
   // beaches: one ring round all water, two rings round the sea

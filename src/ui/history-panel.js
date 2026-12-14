@@ -6,7 +6,7 @@ import { G, ui } from '../state.js';
 import { ERAS, KNOWLEDGE } from '../data/knowledge.js';
 import { CATS } from '../sim/history.js';
 import { lineChart, SERIES } from './charts.js';
-import { TS } from '../core/util.js';
+import { TS, W, H } from '../core/util.js';
 import { HOME_LEVELS } from '../data/registry.js';
 import { snapsWithNow, decodeSnap } from '../sim/growth.js';
 import { terrain } from '../render/terrain.js';
@@ -48,7 +48,7 @@ export function renderHistory() {
 const COL = { storage: '#c99a5b', fire: '#ff8a1f', field: '#c8b04a', market: '#e05a47', temple: '#f2efe6', well: '#4fa3d1', gate: '#9aa0a3', altar: '#b9c2c6', stones: '#a3aaae', shrine: '#ff7eb6', boat: '#8a5a2b' };
 const HOME = ['#a9743f', '#d8b48a', '#c46a52'];
 export function drawThenNow() {
-  const c = document.getElementById('thenNow'); if (!c || !terrain.canvas) return;
+  const c = document.getElementById('thenNow'); if (!c || !terrain.mini) return;
   const S = snapsWithNow(), sl = document.getElementById('tnYear');
   let i = ui.tnIdx == null || ui.tnIdx >= S.length ? S.length - 1 : ui.tnIdx;
   if (sl && +sl.value !== i) sl.value = i;
@@ -58,7 +58,7 @@ export function drawThenNow() {
   const cx = (x0 + x1) / 2 * TS, cy = (y0 + y1) / 2 * TS, g = c.getContext('2d');
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
   g.setTransform(k, 0, 0, k, c.width / 2 - cx * k, c.height / 2 - cy * k);
-  g.drawImage(terrain.canvas, 0, 0);
+  g.drawImage(terrain.mini, 0, 0, W * TS, H * TS);
   const s = S[i], L = decodeSnap(s), sh = L.find(o => o.type === 'shrine');
   if (sh && s.sq) { g.fillStyle = 'rgba(201,184,154,.9)'; g.beginPath(); g.ellipse((sh.x + .5) * TS, (sh.y + .5) * TS, s.sq * TS, s.sq * TS * .8, 0, 0, 7); g.fill(); }
   if (sh && s.walls) { g.strokeStyle = '#8a9093'; g.lineWidth = 10; g.beginPath(); g.ellipse((sh.x + .5) * TS, (sh.y + .5) * TS, s.walls * TS, s.walls * TS * .9, 0, 0, 7); g.stroke(); }

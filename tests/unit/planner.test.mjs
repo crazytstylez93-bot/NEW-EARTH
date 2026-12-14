@@ -15,7 +15,7 @@ function village(n, { food = 5000, wood = 0, day = 2 } = {}) {
   seedRandom(8); createWorld();
   G.T = 30 * YEAR + day * DAY + 10 * 60;   // day 0–8 spring, 9–17 summer, 18–26 autumn, 27–35 winter
   for (let i = G.people.length; i < n; i++) mkPerson({ name: 'P' + i, sex: i % 2 ? 'm' : 'f', born: G.T - (20 + i % 30) * YEAR, x: G.shrinePos.x + .5, y: G.shrinePos.y + 4.5, know: START_KNOWLEDGE.slice() });
-  for (const p of G.people) p.born = Math.min(p.born, G.T - 20 * YEAR);
+  for (const p of G.people) p.born = Math.max(Math.min(p.born, G.T - 20 * YEAR), G.T - 45 * YEAR);   // the crew landed in their thirties: none is old yet
   const [x, y] = findClear(G.shrinePos.x + 4, G.shrinePos.y + 5, 1);
   addObj('storage', x, y, { inv: { crop: food, wood } });
   for (const s of (byType.site || []).slice()) delObj(s);

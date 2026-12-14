@@ -262,7 +262,7 @@ function goHome(pt) {
 function landingTile(near) {
   const ok = (x, y) => x >= 0 && y >= 0 && x < W && y < H && !occ[y * W + x];
   if (near && ok(near.x, near.y)) return near;
-  const sh = (byType.shrine || [])[0] || { x: 40, y: 40 };
+  const sh = (byType.shrine || [])[0] || { x: W / 2, y: H / 2 };
   return (seaShore.filter(([x, y]) => ok(x, y)).sort((a, b) => Math.hypot(a[0] - sh.x, a[1] - sh.y) - Math.hypot(b[0] - sh.x, b[1] - sh.y))[0] || [sh.x, sh.y + 2]).reduce((o, v, i) => (i ? (o.y = v) : (o.x = v), o), {});
 }
 function returnHome(pt) {
@@ -539,7 +539,7 @@ export function dailySettlements() {
       if (ks.length) { const k = pick(ks); s.know.push(k); s.events.push(`learned ${KNOWLEDGE[k].name.toLowerCase()}`); }
     }
     // a colony with a faith raises an altar, and prays to the Voice there (step 31)
-    if (!s.altar && s.religion && P.length >= 8) { s.altar = true; chron(`${s.name} raises an altar to the Voice.`, 'pk'); }
+    if (!s.altar && s.religion && P.length >= 8) { s.altar = true; chron(`${s.name} raises an altar to ORA.`, 'pk'); }
     if (s.altar && G.shrineBuilt && rnd() < .015) remotePrayer(s);
     // what they mine and gather, for trade
     for (const res of reg.res) { const it = RESOURCES[res].item; s.goods[it] = Math.min(60, (s.goods[it] || 0) + ad.length * .02); }
@@ -638,10 +638,10 @@ function remotePrayer(s) {
   if (G.inbox.some(m => m.remote === s.id && !m.answered)) return;
   const reg = regionK(s.k), b = biomeOf(reg);
   const text = pick([
-    `Voice, we are far from Eden in ${s.name}. Do you still see us here?`,
-    s.food < s.people.length * 5 ? `Voice, the ${b.label} gives us little. Will you help ${s.name} through the winter?` : `Voice, ${s.name} grows. Thank you for this land.`,
-    `Voice, should ${s.name} keep the ways of Eden, or find our own?`,
-    s.rel < 0 ? `Voice, Eden has wronged us. Must we forgive them?` : `Voice, bless the boats between Eden and ${s.name}.`,
+    `ORA, we are far from Eden in ${s.name}. Do you still see us here?`,
+    s.food < s.people.length * 5 ? `ORA, the ${b.label} gives us little. Will you help ${s.name} through the winter?` : `ORA, ${s.name} grows. Thank you for this land.`,
+    `ORA, should ${s.name} keep the ways of Eden, or find our own?`,
+    s.rel < 0 ? `ORA, Eden has wronged us. Must we forgive them?` : `ORA, bless the boats between Eden and ${s.name}.`,
   ]);
   G.inbox.push({ id: G.nextId++, pid: r.id, name: r.name, text, t: G.T, answered: false, kind: 'other', remote: s.id, at: `the altar of ${s.name}` });
   if (G.inbox.length > 60) G.inbox.shift();
@@ -652,7 +652,7 @@ export function remoteSpeaker(sid, pid) {
   const s = liveSettlements().find(x => x.id === sid), r = s && s.people.find(x => x.id === pid);
   if (!r) return null;
   const p = fromRecord(r, false); p.remote = s.id; p.x = -50; p.y = -50;
-  remember(p, `I live in ${s.name}, beyond the sea from Eden. I kneel at our altar and pray to the Voice.`, 8);
+  remember(p, `I live in ${s.name}, beyond the sea from Eden. I kneel at our altar and call on ORA.`, 8);
   return p;
 }
 export function remoteDone(p) {

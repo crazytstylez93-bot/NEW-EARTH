@@ -89,12 +89,12 @@ function goToShore(p, a, list) {
 export function eatPink(p) {
   p.needs.food = Math.min(100, p.needs.food + 30);
   const r = rnd(), nm = p.name;
-  if (r < .35) { p.sickUntil = G.T + ri(2, 4) * DAY; remember(p, 'I ate the pink fruit. It was sweet, then my belly burned and I fell sick.'); chron(`${nm} ate the pink fruit and fell ill.`, 'pk'); }
-  else if (r < .6) { p.angryUntil = G.T + ri(1, 3) * DAY; p.mood -= 25; remember(p, 'I ate the pink fruit. A hot anger rose in me that I cannot explain.'); chron(`${nm} ate the pink fruit and was seized by anger.`, 'pk'); }
-  else if (r < .85) { p.dreadUntil = G.T + ri(2, 5) * DAY; p.mood -= 15; remember(p, 'I ate the pink fruit. Since then my sleep is full of terrible dreams.'); chron(`${nm} ate the pink fruit and is plagued by nightmares.`, 'pk'); }
-  else { if (!p.curse) { p.curse = 1; p.life -= 10; } p.mood -= 20; remember(p, 'I ate the pink fruit and felt something cold settle in me, as if I were marked.'); chron(`${nm} ate the pink fruit and was marked by a curse.`, 'pk'); }
+  if (r < .35) { p.sickUntil = G.T + ri(2, 4) * DAY; remember(p, 'I ate the glowfruit. It was sweet, then my belly burned and I fell sick.'); chron(`${nm} ate the glowfruit and fell ill.`, 'pk'); }
+  else if (r < .6) { p.angryUntil = G.T + ri(1, 3) * DAY; p.mood -= 25; remember(p, 'I ate the glowfruit. A hot anger rose in me that I cannot explain.'); chron(`${nm} ate the glowfruit and was seized by anger.`, 'pk'); }
+  else if (r < .85) { p.dreadUntil = G.T + ri(2, 5) * DAY; p.mood -= 15; remember(p, 'I ate the glowfruit. Since then my sleep is full of terrible dreams.'); chron(`${nm} ate the glowfruit and is plagued by nightmares.`, 'pk'); }
+  else { if (!p.curse) { p.curse = 1; p.life -= 10; } p.mood -= 20; remember(p, 'I ate the glowfruit and felt something cold settle in me, as if I were marked.'); chron(`${nm} ate the glowfruit and was marked by a curse.`, 'pk'); }
   p.urgent = true;
-  for (const q of nearbyPeople(p, 8)) if (q.alive) { remember(q, `I saw ${nm} eat the pink fruit.`); q.urgent = true; }
+  for (const q of nearbyPeople(p, 8)) if (q.alive) { remember(q, `I saw ${nm} eat the glowfruit.`); q.urgent = true; }
 }
 
 export function speak(p, text, tone, toId) {
@@ -120,7 +120,7 @@ export const GATHER = {
   berries: { type: 'bush', ok: o => o.berries > 0, time: 10, n: 5, label: 'berry bush', take(p, o) { o.berries--; addInv(p, 'berries', 1); if (rnd() < .15) addInv(p, 'seeds', 1); } },
   wood: { type: 'tree', ok: o => o.wood > 0, coppice: o => o.wood > 1, time: 35, n: 4, label: 'tree', take(p, o) { o.wood--; addInv(p, 'wood', 1); if (o.wood <= 0) { o.cuts = (o.cuts || 0) + 1; o.regrow = G.T + Math.min(15, 3 * (1 + .6 * o.cuts)) / (1 + villageFx('forest')) * DAY; } } },
   stone: { type: 'rock', ok: o => o.stone > 0, time: 45, n: 2, label: 'rock', take(p, o) { o.stone--; addInv(p, 'stone', 1); } },
-  pink_fruit: { type: 'pinktree', ok: o => o.fruit > 0 && (G.T - o.bornT) > 180, time: 8, n: 1, label: 'pink tree', take(p, o) { o.fruit--; eatPink(p); } },
+  pink_fruit: { type: 'pinktree', ok: o => o.fruit > 0 && (G.T - o.bornT) > 180, time: 8, n: 1, label: 'glowfruit tree', take(p, o) { o.fruit--; eatPink(p); } },
   // Found in a place rather than on an object: in the grass anywhere, on the sea shore, at the river bank.
   seeds: { spot: 'grass', item: 'seeds', time: 20, n: 3 },
   herbs: { spot: 'grass', item: 'herbs', time: 25, n: 2 },
@@ -567,16 +567,16 @@ defineAction('court', { params: { to: TO, say: SAY160, tone: TONE }, doc: '{"a":
 
 defineAction('pray', {
   params: { say: { type: 'text', max: 200 } },
-  doc: '{"a":"pray","say":"what you say to the shrine"}', label: () => 'Praying',
+  doc: '{"a":"pray","say":"what you say to the terminal"}', label: () => 'Praying',
   run(p, a, dt) {
     if (!a.s) {
       const s = byType.shrine && byType.shrine[0];
-      if (!s || !s.built) return fail(p, a, 'there was no shrine');
-      // An altar nearer than the shrine will do (Phase 4): prayers said there reach the Lord too.
+      if (!s || !s.built) return fail(p, a, 'there was no terminal');
+      // An altar nearer than the terminal will do (Phase 4): messages said there reach ORA too.
       const al = (byType.altar || []).filter(o => Math.hypot(o.x - p.x, o.y - p.y) + 6 < Math.hypot(s.x - p.x, s.y - p.y))
         .sort((x, y) => Math.hypot(x.x - p.x, x.y - p.y) - Math.hypot(y.x - p.x, y.y - p.y))[0];
       const to = al || s; a.at = al ? 'altar' : '';
-      if (!setPathTo(p, to.x, to.y, true)) return fail(p, a, 'could not reach the shrine');
+      if (!setPathTo(p, to.x, to.y, true)) return fail(p, a, 'could not reach the terminal');
       a.s = 'go'; a.t = 0;
     }
     if (a.s === 'go') {
@@ -590,7 +590,7 @@ defineAction('pray', {
       G.inbox.push({ id: G.nextId++, pid: p.id, name: p.name, text: txt, t: G.T, answered: false, kind: typed ? typed.kind : 'other', ref: typed ? typed.ref : null, at: a.at || '' });
       p.lastPray = G.T; (p.prayed = p.prayed || []).push(txt); if (p.prayed.length > 14) p.prayed.shift();
       p.prayN = (p.prayN || 0) + 1; if (G.inbox.length > 60) G.inbox.shift();
-      remember(p, 'I prayed at the shrine.'); p.mood += 4;
+      remember(p, 'I called ORA at the terminal.'); p.mood += 4;
       hooks.prayer(p);
     }
     a.t += dt; if (a.t >= 90) { p.kneel = false; return true; }
@@ -615,17 +615,17 @@ defineAction('other', {
 
 /* ---------- scripted actions (never chosen by AI) ---------- */
 defineAction('raise', {
-  ai: false, label: () => 'Raising the shrine',
+  ai: false, label: () => 'Repairing the terminal',
   run(p, a, dt) {
     const s = byType.shrine && byType.shrine[0]; if (!s || s.built) return true;
-    if (!a.s) { if (!setPathTo(p, s.x, s.y, true)) return fail(p, a, 'could not reach the shrine site'); a.s = 'go'; }
+    if (!a.s) { if (!setPathTo(p, s.x, s.y, true)) return fail(p, a, 'could not reach the terminal'); a.s = 'go'; }
     if (a.s === 'go') { if (moveAlong(p, dt)) a.s = 'work'; else return false; }
     s.prog += dt / 360;
     if (s.prog >= 1) {
       s.built = true; s.prog = 1; G.shrineBuilt = true; emit('built', s, p);
-      chron('Adam and Eva finished the shrine of stones. The Lord may now speak.', 'f1');
-      hooks.toast('The shrine is built. You may now speak to them.');
-      remember(p, 'We raised a shrine of stones. It hums quietly.'); p.mood += 10; p.urgent = true;
+      chron('The crew brought the ship\'s terminal back online. ORA may now speak.', 'f1');
+      hooks.toast('The terminal is online. You may now speak to them.');
+      remember(p, 'We brought the ship\'s terminal back online. It hums quietly.'); p.mood += 10; p.urgent = true;
       return true;
     }
     return false;
@@ -633,7 +633,7 @@ defineAction('raise', {
 });
 
 defineAction('attend', {
-  ai: false, label: () => 'Walking to the shrine',
+  ai: false, label: () => 'Walking to the terminal',
   run(p, a, dt) {
     if (!a.s) { const s = byType.shrine && byType.shrine[0]; if (!s || !s.built) return true; if (!setPathTo(p, s.x, s.y, true)) return true; a.s = 'go'; p.kneel = false; }
     if (a.s === 'go') {

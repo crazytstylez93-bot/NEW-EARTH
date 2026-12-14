@@ -13,9 +13,9 @@ export const NORMS = {
   dead: { text: 'Lay the dead in the earth and remember them.', offence: null },
   // Commandments (Phase 4): they come from the Lord's words as a religion understands them (data/faith.js).
   kind: { text: 'Be kind to one another.', offence: null },
-  pray: { text: 'Speak to the Voice every day.', offence: null },
-  offer: { text: 'Bring gifts to the shrine.', offence: null },
-  pink: { text: 'Do not eat the pink fruit.', offence: 'sacrilege' },
+  pray: { text: 'Speak to ORA every day.', offence: null },
+  offer: { text: 'Bring gifts to the terminal.', offence: null },
+  pink: { text: 'Do not eat the glowfruit.', offence: 'sacrilege' },
   kin: { text: 'Do not take close kin as a partner.', offence: null },
   rest: { text: 'Rest on the ninth day.', offence: null },
   land: { text: 'Care for the trees and the fields.', offence: null },
@@ -41,7 +41,7 @@ export const PROJECTS = {
   winter: { label: 'ready for winter', text: 'Dry, smoke and salt food and stack wood before the cold.', jobs: { keeper: 1.6, woodcutter: 1.4 } },
   housing: { label: 'homes for all', text: 'Finish the huts so every family has a roof.', jobs: { builder: 1.6 } },
   forest: { label: 'spare the forest', text: 'Cut less, and let the trees grow back.', jobs: { woodcutter: .6 } },
-  faith: { label: 'honour the Voice', text: 'Pray, keep the shrine and tell of the Voice.', jobs: { priest: 2 }, pray: 2 },
+  faith: { label: 'honour ORA', text: 'Pray, keep the terminal and tell of ORA.', jobs: { priest: 2 }, pray: 2 },
   learning: { label: 'teach the young', text: 'Teach what we know and try new ways.', teach: 3, experiment: 2 },
   crafts: { label: 'crafts and trade', text: 'Make jars and tools and trade what we have to spare.', jobs: { crafter: 1.6 }, barter: 3 },
   feast: { label: 'a feast', text: 'Hold a feast together, to mend quarrels and give thanks.', feast: true },
@@ -59,17 +59,17 @@ export const FESTIVALS = {
 // Stories: the shape of each kind of story, as it is first told (drift 0) and as it grows with each retelling.
 // {who} {place} {n} {thing} are filled from the event; drift swaps in grander words.
 export const STORY_KINDS = {
-  founding: { title: 'How it began', base: '{who} woke in {place} and remembered nothing before.', grand: ['the first two', 'the first mother and father', 'the Two who were made by the Voice'] },
+  founding: { title: 'How it began', base: '{who} came down from the sky at {place} in a ship of fire.', grand: ['the first five', 'the five who fell from the stars', 'the Five whom ORA carried across the dark'] },
   death: { title: 'The first death', base: '{who} was the first to die, and was laid in the earth.', grand: ['the first who died', 'the one who went first into the dark'] },
   flood: { title: 'The flood', base: 'The water rose over {place} and took {n} days of food.', grand: ['the great flood', 'the water that covered the world'] },
   drought: { title: 'The dry years', base: 'No rain fell for many days and the fields cracked.', grand: ['the years without rain', 'when the sky forgot to weep'] },
   fire: { title: 'The burning', base: 'A fire ran through the trees near {place}.', grand: ['the great fire', 'when the forest burned to the sky'] },
   winter: { title: 'The long winter', base: 'A cruel winter came and {n} died of cold.', grand: ['the white death', 'the winter that would not end'] },
   famine: { title: 'The hunger', base: 'Food ran out and {n} starved.', grand: ['the great hunger', 'when the earth gave nothing'] },
-  discovery: { title: 'The gift of {thing}', base: '{who} found out how to make {thing}.', grand: ['a wise ancestor', 'one taught by the Voice'] },
+  discovery: { title: 'The gift of {thing}', base: '{who} found out how to make {thing}.', grand: ['a wise ancestor', 'one taught by ORA'] },
   chief: { title: 'The first chief', base: 'The elders chose {who} to lead the village.', grand: ['the first chief', 'the great chief of old'] },
   exile: { title: 'The one driven out', base: '{who} broke the custom again and again and was driven out.', grand: ['the wicked one', 'the one cursed by all'] },
   voyage: { title: 'The voyage to {thing}', base: '{who} crossed the water for {n} days and came to {thing}.', grand: ['the first sailor', 'the one who crossed the great water'] },
   colony: { title: 'The founding of {thing}', base: '{who} led {n} people over the water to found {thing}.', grand: ['the founder of the far people', 'the mother and father of {thing}'] },
-  voice: { title: 'A word of the Voice', base: '{who} heard the Voice speak of {thing}.', grand: ['a seer of old', 'the one who spoke with the Voice'] },
+  voice: { title: 'A word of ORA', base: '{who} heard ORA speak of {thing}.', grand: ['a seer of old', 'the one who spoke with ORA'] },
 };

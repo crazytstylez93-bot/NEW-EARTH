@@ -37,7 +37,7 @@ export const JOBS = {
   // Professions added in step 8.
   keeper: { label: 'food keeper', requires: [], anyOf: ['drying', 'smoking', 'salting'], skill: 'preserve', why: 'to dry, smoke and salt food so it keeps through winter' },
   healer: { label: 'healer', requires: ['herbalism'], skill: 'heal', trait: 'kind', why: 'to care for the sick and the hurt with herbs' },
-  priest: { label: 'priest', requires: [], skill: 'lore', faith: .5, why: 'to pray at the shrine and speak of the Voice to the others' },
+  priest: { label: 'priest', requires: [], skill: 'lore', faith: .5, why: 'to call ORA at the terminal and speak of ORA to the others' },
   crafter: { label: 'crafter', requires: ['pottery'], skill: 'craft', trait: 'curious', why: 'to make clay jars that keep the food in the sheds' },
 };
 // Which trait makes someone suited to a job (on top of skill).

@@ -1,11 +1,12 @@
 // World objects (trees, rocks, huts, sites…) and the indexes over them.
-import { W, H, rnd, ri, pick, mulberry32 } from '../core/util.js';
+import { W, H, K, rnd, ri, pick, mulberry32 } from '../core/util.js';
 import { G } from '../state.js';
 import { seasonIdx, temperature } from '../core/time.js';
 import { tempMod } from '../sim/disasters.js';
+import { WRECK } from '../data/colony.js';
 import { ter, occ, free, walk, riverPt, T_GRASS, seaShore } from './terrain.js';
 
-export const SOLID = new Set(['tree', 'fruit', 'bush', 'rock', 'pinktree', 'shrine', 'hut', 'storage', 'fire', 'site', 'altar', 'stones', 'temple', 'boat']);
+export const SOLID = new Set(['tree', 'fruit', 'bush', 'rock', 'pinktree', 'shrine', 'hut', 'storage', 'fire', 'site', 'altar', 'stones', 'temple', 'boat', 'wreck']);
 
 // Indexes are mutated in place (never reassigned) so every module sees the same objects.
 export const objById = new Map();
@@ -163,8 +164,8 @@ export function removeBlockedFields() {
 
 export function genObjects() {
   const R = mulberry32(G.seed || 1337), rx = (a, b) => a + R() * (b - a);
-  const rp = riverPt(.5); const S = findClear(rp.x - 9, rp.y + 1, 3); G.shrinePos = { x: S[0], y: S[1] };
-  const near = (x, y) => Math.hypot(x - S[0], y - S[1]) < 6.5;
+  const rp = riverPt(.5); const S = findClear(rp.x - 9 * K, rp.y + 1, 3); G.shrinePos = { x: S[0], y: S[1] };
+  const near = (x, y) => Math.hypot(x - S[0], y - S[1]) < 9;   // the crash site is bare
   const tryPlace = (type, extra, pred) => {
     for (let k = 0; k < 40; k++) {
       const x = Math.floor(rx(6, W - 6)), y = Math.floor(rx(6, H - 6));
@@ -174,15 +175,16 @@ export function genObjects() {
     }
     return null;
   };
-  const centers = []; for (let i = 0; i < 8; i++) centers.push([rx(10, 70), rx(10, 70)]);
+  const A = K * K;   // the land is K² times Eden's old island: as many more of everything
+  const centers = []; for (let i = 0; i < 8 * A; i++) centers.push([rx(10, W - 10), rx(10, H - 10)]);
   for (const [cx, cy] of centers) for (let k = 0; k < 17; k++) {
     const x = Math.round(cx + (R() + R() + R() - 1.5) * 7), y = Math.round(cy + (R() + R() + R() - 1.5) * 7);
     if (free(x, y) && !near(x, y)) addObj('tree', x, y, { wood: 4 });
   }
-  for (let i = 0; i < 26; i++) tryPlace('tree', () => ({ wood: 4 }));
-  for (let i = 0; i < 30; i++) tryPlace('fruit', () => ({ fruit: ri(2, 5) }));
-  for (let i = 0; i < 40; i++) tryPlace('bush', () => ({ berries: ri(1, 4) }));
-  for (let i = 0; i < 46; i++) tryPlace('rock', () => ({ stone: ri(3, 6) }));
+  for (let i = 0; i < 26 * A; i++) tryPlace('tree', () => ({ wood: 4 }));
+  for (let i = 0; i < 30 * A; i++) tryPlace('fruit', () => ({ fruit: ri(2, 5) }));
+  for (let i = 0; i < 40 * A; i++) tryPlace('bush', () => ({ berries: ri(1, 4) }));
+  for (let i = 0; i < 46 * A; i++) tryPlace('rock', () => ({ stone: ri(3, 6) }));
   const place = (type, extra, list, minD) => {
     for (const [dx, dy] of list) {
       const p = findClear(S[0] + dx, S[1] + dy, 0);
@@ -193,8 +195,10 @@ export function genObjects() {
   place('bush', { berries: 4 }, [[-6, 2], [7, 4], [2, -8]]);
   place('rock', { stone: 6 }, [[9, 9], [-9, -3]]);
   place('tree', { wood: 4 }, [[-10, 6], [11, -1], [4, 10], [12, 3], [-3, 12]]);
-  addObj('shrine', S[0], S[1], { built: false, prog: 0 });
-  for (let i = 0; i < 20; i++) spawnAnimal();
+  // The crash site (Phase 14): ORA's core in the ship's nose, and the pieces of the ship round it.
+  addObj('shrine', S[0], S[1], { built: true, prog: 1 });
+  for (const w of WRECK) { const p = findClear(S[0] + w.dx, S[1] + w.dy, 0); if (free(p[0], p[1]) && keepsWaysOpen(p[0], p[1])) addObj('wreck', p[0], p[1], { part: w.part, metal: w.metal, parts: w.parts }); }
+  for (let i = 0; i < 20 * A; i++) spawnAnimal();
 }
 
 export function spawnAnimal() {

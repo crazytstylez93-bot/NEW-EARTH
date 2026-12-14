@@ -6,7 +6,7 @@
 // - Walls and a gatehouse once the village knows how to build town walls: raiders from bitter colonies think twice.
 // - A village square around the shrine once there is a chief or council and enough people to gather.
 // - Every ten years the village is remembered as it stood (G.snaps), for the History tab's "then and now".
-import { rr } from '../core/util.js';
+import { rr, W, H, K } from '../core/util.js';
 import { yearOf } from '../core/time.js';
 import { G, age, personById, remember, chron } from '../state.js';
 import { HOME_LEVELS, BUILDINGS, GATHER_KNOW } from '../data/registry.js';
@@ -82,9 +82,9 @@ export function rehouse(s, o) {
 
 // How far the village reaches from the shrine (for the walls and the square), in tiles.
 export function wallRadius() {
-  const sh = G.shrinePos || { x: 40, y: 40 }; let r = 8;
+  const sh = G.shrinePos || { x: W / 2, y: H / 2 }; let r = 8;
   for (const o of byType.hut || []) r = Math.max(r, Math.hypot(o.x - sh.x, o.y - sh.y) + 3);
-  return Math.min(30, Math.round(r));
+  return Math.min(30 * K, Math.round(r));
 }
 export const walled = () => (byType.gate || []).length > 0;
 // A village square around the shrine: when there are leaders and people enough to gather (drawn only).

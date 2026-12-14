@@ -142,19 +142,6 @@ test('what knowledge does: better harvests, warmth, granaries, mud brick, forest
   assert.equal(s.need.wood, 5, 'mud brick huts need less wood');
 });
 
-test('old saves get the history of what is known', () => {
-  world();
-  const json = JSON.parse(serialize(G));
-  json.version = 5; json.world.v = 5; delete json.world.tech; delete json.world.myths;
-  json.world.discoveries = [{ k: 'drying', t: 100, by: 1, name: 'Eva' }];
-  json.world.people[0].know.push('drying');
-  const g = deserialize(json);
-  assert.equal(g.v, SAVE_VERSION);
-  assert.ok(g.tech.foraging.start);
-  assert.equal(g.tech.drying.by, 'Eva');
-  assert.deepEqual(g.myths, []);
-});
-
 test('rules alone for 60 years: the tree fills in, starting with the early eras', () => {
   seedRandom(3); createWorld();
   const end = G.T + 60 * YEAR;

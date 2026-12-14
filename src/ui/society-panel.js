@@ -1,5 +1,5 @@
 // The Society tab (ROADMAP Phase 3): leaders, the village project, customs and laws, cases, houses and feuds,
-// festivals, stories, places and paintings. Plus the society lines of the Villager tab.
+// festivals, stories, places and paintings. Plus the society lines of the Colonist tab.
 import { esc } from '../core/util.js';
 import { fmtT, yearOf, SEASONS } from '../core/time.js';
 import { G, age, ageY, personById } from '../state.js';
@@ -11,7 +11,7 @@ import { storyText, storyTitle, placeName, storiesOf } from '../sim/culture.js';
 const pl = q => q && q.alive !== false && personById(q.id) ? `<span class="link" data-sel="${q.id}">${esc(q.name)}</span>` : q ? esc(q.name) + ' <span class="note">†</span>' : '—';
 const dot = c => `<span style="color:${c};font-size:14px">●</span>`;
 
-// Extra lines for the Villager tab.
+// Extra lines for the Colonist tab.
 export function villagerSociety(p) {
   const c = G.clans && G.clans[p.clan];
   const gp = [...new Set(p.parents.map(anyone).filter(Boolean).flatMap(q => (q.parents || []).map(anyone).filter(Boolean)))];
@@ -49,7 +49,7 @@ export function renderSociety() {
     const bad = cl.filter(o => o.id !== c.id && clanRel(c.id, o.id) <= -30).map(o => esc(o.name));
     const good = cl.filter(o => o.id !== c.id && clanRel(c.id, o.id) >= 30).map(o => esc(o.name));
     return `<div class="ev">${dot(c.color)} <b>${esc(c.name)}</b> · ${c.n} living · head ${c.head ? pl(c.head) : '—'} <span class="note">founded year ${yearOf(c.founded)}${c.parent ? ', branch of the ' + esc(clanName(c.parent)) : ''}</span>${bad.length ? `<br><span style="color:var(--red)">Feuding with ${bad.join(', ')}</span>` : ''}${good.length ? `<br><span class="note">Close to ${good.join(', ')}</span>` : ''}</div>`;
-  }).join('') : '<p class="note">The children of Adam and Eva found houses when they come of age.</p>');
+  }).join('') : '<p class="note">The children of the first five found houses when they come of age.</p>');
 
   if (cu.festivals.length) h += `<div class="sec">Festivals</div>` + cu.festivals.map(f => `<div class="ev b1"><b>${esc(f.name)}</b> · ${SEASONS[f.season]} day ${f.day + 1} · ${esc(FESTIVALS[f.kind].why)} <span class="note">held ${f.held} times</span></div>`).join('');
   const sts = cu.stories.slice().reverse();

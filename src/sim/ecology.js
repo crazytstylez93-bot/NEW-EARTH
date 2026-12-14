@@ -6,14 +6,14 @@
 // - Trees cut down again and again regrow more slowly (the gather action counts the cuts); forests spread a
 //   little each year by seedlings, up to a limit, and recover from over-cutting over time.
 // - Fields wear out: each harvest takes some fertility (the farm action), and a field left fallow recovers.
-import { W, H, rnd, rr, ri } from '../core/util.js';
+import { W, H, K, rnd, rr, ri } from '../core/util.js';
 import { YEAR, seasonIdx, doyOf } from '../core/time.js';
 import { G } from '../state.js';
 import { ter, walk, free, T_GRASS } from '../world/terrain.js';
 import { byType, addObj, keepsWaysOpen } from '../world/objects.js';
 import { villageFx } from './tech.js';
 
-export const CARRY = { deer: 16, rabbit: 22 };          // how many the island can feed
+export const CARRY = { deer: 16 * K * K, rabbit: 22 * K * K };   // how many the land can feed
 const BREED = { deer: .03, rabbit: .06 };               // chance per pair per day in the breeding seasons
 const MEAT = { deer: 4, rabbit: 2 };
 
@@ -45,9 +45,11 @@ export function dailyEcology() {
         if (spot) addAnimal(kind, spot[0], spot[1]);
       }
     }
-    if (n < 2 && rnd() < .02) {   // a few come from far away (the edge of the island)
-      for (let k = 0; k < 30; k++) {
-        const edge = rnd() < .5, x = edge ? (rnd() < .5 ? 8 : W - 9) : ri(8, W - 9), y = edge ? ri(8, H - 9) : (rnd() < .5 ? 8 : H - 9);
+    if (n < 2 && rnd() < .02) {   // a few come from far away (the wild parts of the land, far from the people)
+      const sh = G.shrinePos || { x: W / 2, y: H / 2 };
+      for (let k = 0; k < 60; k++) {
+        const x = ri(8, W - 9), y = ri(8, H - 9);
+        if (Math.hypot(x - sh.x, y - sh.y) < 25 * K) continue;
         if (walk(x, y) && ter[y * W + x] === T_GRASS) { addAnimal(kind, x, y); if (n === 0) addAnimal(kind, x, y); break; }
       }
     }

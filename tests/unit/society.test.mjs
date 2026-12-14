@@ -2,7 +2,7 @@
 // trade, culture (places, stories, festivals) and the council's AI.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { seedRandom } from '../../src/core/util.js';
+import { seedRandom, K } from '../../src/core/util.js';
 import { DAY, YEAR } from '../../src/core/time.js';
 import { G, hooks } from '../../src/state.js';
 import { createWorld, stepSim } from '../../src/sim/world.js';
@@ -204,7 +204,7 @@ test('stories drift as they are retold, unless written; places get names in the 
   s.written = G.T; const c = s.changed; for (let i = 0; i < 200; i++) tellStory(teller, [l1]);
   assert.equal(s.changed, c, 'written stories do not change');
   const w = word(); assert.ok(w.length >= 3 && /^[A-Z]/.test(w));
-  for (const p of [teller, l1, l2]) { p.x = 56; p.y = 46; }
+  { const lk = G.culture.places.find(p => p.k === 'lake'); for (const p of [teller, l1, l2]) { p.x = lk.x; p.y = lk.y - 4 * K; } }
   for (let i = 0; i < 400 && !G.culture.places.find(p => p.k === 'lake').name; i++) dailyCulture();
   const lake = G.culture.places.find(p => p.k === 'lake');
   assert.ok(lake.name && /Lake/.test(placeName(lake)));
@@ -250,14 +250,9 @@ test('the council\'s AI: its answer is checked, and the rules fill in', () => {
   assert.ok(G.people.includes(t)); assert.equal(G.society.cases.at(-1).verdict, 'shame');
 });
 
-test('saves: the current version keeps society; a version 6 save gets houses and leaders once it runs', () => {
+test('saves: the current version keeps society', () => {
   world();
   for (let i = 0; i < 400; i++) stepSim(10);
   const g = deserialize(serialize(G));
   assert.equal(g.v, SAVE_VERSION); assert.ok(g.society && g.culture && g.clans);
-  const old = JSON.parse(serialize(G)); old.version = 6; old.world.v = 6;
-  delete old.world.society; delete old.world.culture; delete old.world.clans;
-  for (const p of old.world.people) { delete p.rep; delete p.stories; delete p.clan; }
-  const m = deserialize(JSON.stringify(old));
-  assert.equal(m.v, SAVE_VERSION); assert.ok(m.people.every(p => p.rep === 50 && Array.isArray(p.stories)));
 });

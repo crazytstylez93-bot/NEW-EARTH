@@ -5,8 +5,8 @@ import { DAY, seasonIdx, doyOf, nightAmt } from '../core/time.js';
 import { G, ui, age } from '../state.js';
 import { ter, seaDist, T_WATER, T_SEA } from '../world/terrain.js';
 import { byType } from '../world/objects.js';
-import { terrain } from './terrain.js';
-import { RS, LEAF, drawObj, drawPerson, drawAnimal, drawDevil, bubble, drawBoat } from './sprites.js';
+import { terrain, drawGroundPieces } from './terrain.js';
+import { RS, LEAF, TREEC, drawObj, drawPerson, drawAnimal, drawDevil, bubble, drawBoat } from './sprites.js';
 import { roadLvl, roadInfo } from '../sim/roads.js';
 import { drawGround } from './village.js';
 import { villageKnows } from '../sim/tech.js';
@@ -41,13 +41,13 @@ export function render(now){
   tickFx(now);
   const tm=now,z=cam.z,[shx,shy]=shakeOffset();
   cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle='#1b5f96';cx.fillRect(0,0,CW,CH);
-  {const sI=seasonIdx(G.T),pos=doyOf(G.T)%9;RS.SEAI=seasonIdx(G.T+DAY*.6);RS.LC=LEAF[RS.SEAI];G._sf=clamp((pos-6.5)/2.5,0,1);G._si=sI;RS.INHUT.clear();RS.WORKOBJ.clear();for(const q of G.people){if(q.inside)RS.INHUT.set(q.inside,1);const a=q.cur;if(a&&a.s==='work'&&a.oid&&a.a==='gather')RS.WORKOBJ.set(a.oid,1)}}
+  {const sI=seasonIdx(G.T),pos=doyOf(G.T)%9;RS.SEAI=seasonIdx(G.T+DAY*.6);RS.LC=LEAF[RS.SEAI];RS.TC=TREEC[RS.SEAI];G._sf=clamp((pos-6.5)/2.5,0,1);G._si=sI;RS.INHUT.clear();RS.WORKOBJ.clear();for(const q of G.people){if(q.inside)RS.INHUT.set(q.inside,1);const a=q.cur;if(a&&a.s==='work'&&a.oid&&a.a==='gather')RS.WORKOBJ.set(a.oid,1)}}
   const sideW=sideWidth(),sideH=sideHeight(),VH=CH-sideH;
   cx.save();cx.translate((CW-sideW)/2+shx,VH/2+shy);cx.scale(z,z);cx.translate(-cam.x,-cam.y);
   const vx0=cam.x-(CW-sideW)/2/z-40,vx1=cam.x+(CW-sideW)/2/z+40,vy0=cam.y-VH/2/z-60,vy1=cam.y+VH/2/z+40;
-  cx.drawImage(terrain.canvas,0,0);
+  drawGroundPieces(cx,vx0,vy0,vx1,vy1,z);
   {const s0=G._si,s1=(s0+1)%4,f=G._sf;cx.globalAlpha=1-f;cx.drawImage(terrain.seasons[s0],0,0,W*TS,H*TS);if(f>0){cx.globalAlpha=f;cx.drawImage(terrain.seasons[s1],0,0,W*TS,H*TS)}cx.globalAlpha=1}
-  if(roadInfo.trails||roadInfo.roads)cx.drawImage(roadCanvas(),0,0);
+  if(roadInfo.trails||roadInfo.roads)drawRoads(cx,vx0,vy0,vx1,vy1,z);
   drawGround(cx,tm,[vx0,vx1,vy0,vy1]);   // the square and the walls (Phase 13)
   RS.SMOKE=G.tmp<12||(G.set.night&&nightAmt(G.T)>.3);RS.FENCE=villageKnows('domestication');
   // water shimmer
@@ -78,7 +78,7 @@ export function render(now){
   weather(cx,tm,sideW,VH);
   drawScreenFx(cx,CW-sideW,VH,(wx,wy)=>[(wx-cam.x)*z+(CW-sideW)/2,(wy-cam.y)*z+VH/2]);
   // boats putting out to sea or coming home (sim/explore.js), over about six hours
-  if(G.world)for(const a of G.world.anims){const f=(G.T-a.t)/360;if(f<0||f>1)continue;const sh=byType.shrine&&byType.shrine[0]||{x:40,y:40};let dx=a.x-sh.x,dy=a.y-sh.y;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;const d=(a.dir<0?f:1-f)*7;cx.globalAlpha=Math.min(1,(1-(a.dir<0?f:1-f))*1.6);{cx.save();cx.translate((CW-sideW)/2,VH/2);cx.scale(z,z);cx.translate(-cam.x,-cam.y);drawBoat(cx,(a.x+.5+dx*d)*TS,(a.y+.9+dy*d)*TS,a.boat,tm,false);cx.restore()};cx.globalAlpha=1}
+  if(G.world)for(const a of G.world.anims){const f=(G.T-a.t)/360;if(f<0||f>1)continue;const sh=byType.shrine&&byType.shrine[0]||{x:W/2,y:H/2};let dx=a.x-sh.x,dy=a.y-sh.y;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;const d=(a.dir<0?f:1-f)*7;cx.globalAlpha=Math.min(1,(1-(a.dir<0?f:1-f))*1.6);{cx.save();cx.translate((CW-sideW)/2,VH/2);cx.scale(z,z);cx.translate(-cam.x,-cam.y);drawBoat(cx,(a.x+.5+dx*d)*TS,(a.y+.9+dy*d)*TS,a.boat,tm,false);cx.restore()};cx.globalAlpha=1}
   // night
   const na=G.set.night?nightAmt(G.T):0;
   if(na>.02){const nc=nightCanvas(CW,CH);const n=nc.getContext('2d');n.globalCompositeOperation='source-over';n.clearRect(0,0,CW,CH);n.fillStyle=`rgba(10,16,52,${.62*na})`;n.fillRect(0,0,CW,CH);n.globalCompositeOperation='destination-out';
@@ -99,14 +99,10 @@ function weather(c,tm,sideW,VH){
 }
 let _nc=null;function nightCanvas(w,h){if(!_nc||_nc.width!==w||_nc.height!==h){_nc=document.createElement('canvas');_nc.width=w;_nc.height=h}return _nc}
 
-// Worn trails and paved roads (sim/roads.js), painted once per change.
-let _rc=null,_rv=-1;
-function roadCanvas(){
-  if(!_rc){_rc=document.createElement('canvas');_rc.width=W*TS;_rc.height=H*TS}
-  if(_rv===roadInfo.ver)return _rc;_rv=roadInfo.ver;
-  const c=_rc.getContext('2d');c.clearRect(0,0,_rc.width,_rc.height);
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const l=roadLvl[y*W+x];if(!l)continue;const h=hash2(x,y);
-    if(l===1){c.fillStyle=`rgba(150,118,72,${.32+h*.1})`;c.beginPath();c.roundRect(x*TS+3,y*TS+3,TS-6,TS-6,9);c.fill()}
-    else{c.fillStyle='#b8ab92';c.beginPath();c.roundRect(x*TS+1,y*TS+1,TS-2,TS-2,4);c.fill();c.fillStyle='rgba(120,108,90,.6)';for(let k=0;k<5;k++){c.beginPath();c.ellipse(x*TS+5+hash2(x+k,y)*22,y*TS+5+hash2(x,y+k)*22,4,3,0,0,7);c.fill()}}}
-  return _rc;
+// Worn trails and paved roads (sim/roads.js), drawn where they are in view (Phase 14: no picture of the whole land).
+function drawRoads(c,x0,y0,x1,y1,z){
+  const a=Math.max(0,Math.floor(x0/TS)),b=Math.min(W-1,Math.floor(x1/TS)),d=Math.max(0,Math.floor(y0/TS)),e=Math.min(H-1,Math.floor(y1/TS)),fine=z>=.45;
+  for(let y=d;y<=e;y++)for(let x=a;x<=b;x++){const l=roadLvl[y*W+x];if(!l)continue;const h=hash2(x,y);
+    if(l===1){c.fillStyle=`rgba(150,60,80,${.3+h*.1})`;if(fine){c.beginPath();c.roundRect(x*TS+3,y*TS+3,TS-6,TS-6,9);c.fill()}else c.fillRect(x*TS+3,y*TS+3,TS-6,TS-6)}
+    else{c.fillStyle='#b9a3ad';if(!fine){c.fillRect(x*TS+1,y*TS+1,TS-2,TS-2);continue}c.beginPath();c.roundRect(x*TS+1,y*TS+1,TS-2,TS-2,4);c.fill();c.fillStyle='rgba(110,90,110,.6)';for(let k=0;k<5;k++){c.beginPath();c.ellipse(x*TS+5+hash2(x+k,y)*22,y*TS+5+hash2(x,y+k)*22,4,3,0,0,7);c.fill()}}}
 }

@@ -7,7 +7,7 @@ import { G } from '../state.js';
 
 // prio 0 always goes; otherwise the bucket must hold at least `keep` calls after this one.
 export const KINDS = {
-  lord: { label: 'your words at the shrine', prio: 0, keep: 0 },
+  lord: { label: 'your words at the terminal', prio: 0, keep: 0 },
   council: { label: 'the leaders deciding', prio: 1, keep: 0 },
   judge: { label: 'judging attempts and hints', prio: 2, keep: 0 },
   faith: { label: 'what your words teach', prio: 2, keep: 0 },

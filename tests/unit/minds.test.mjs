@@ -146,17 +146,10 @@ test('the AI budget: priorities, a reserve for what matters, and refusals that f
   ai.sample = null;
 });
 
-test('saves: a version 9 save gains memories with importance and a life story', () => {
+test('saves: memories and the life story survive a save', () => {
   world();
   const p = adult(); onlyThese(p);
   remember(p, 'Ana died (old age).'); p.past = [{ y: 3, text: 'In year 3: a hard winter.', imp: 6, by: 'rules' }];
   const g = deserialize(serialize(G)); restoreWorld(g);
   assert.equal(G.people[0].past[0].text, 'In year 3: a hard winter.');
-  const old = JSON.parse(serialize(G)); old.version = 9; old.world.v = 9;
-  for (const q of old.world.people) { q.mem = ['Y3 Spring 2: Ana died (old age).', 'Y3 Spring 3: I gathered berries.']; delete q.past; }
-  const m = deserialize(JSON.stringify(old));
-  assert.equal(m.v, SAVE_VERSION);
-  const q = m.people[0];
-  assert.equal(q.mem[0].text, 'Ana died (old age).'); assert.equal(q.mem[0].d, 'Y3 Spring 2'); assert.ok(q.mem[0].imp > q.mem[1].imp);
-  assert.deepEqual(q.past, []);
 });

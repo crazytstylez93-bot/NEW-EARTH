@@ -1,4 +1,4 @@
-// The side panel: shrine inbox and conversation, and the Villager / People / Village / Society / Knowledge / Chronicle / Options tabs.
+// The side panel: shrine inbox and conversation, and the Colonist / People / Village / Society / Knowledge / Chronicle / Options tabs.
 import { clamp, esc } from '../core/util.js';
 import { SEASONS, fmtT, yearOf, seasonIdx, doyOf, hourOf, isNight, sunrise, sunset, temperature } from '../core/time.js';
 import { G, ui, age, ageY, personById, memText } from '../state.js';
@@ -60,15 +60,15 @@ export const panel={force:true};let lastUI=0;export let lastHtml={};
 export function setTab(t){const tb=$('tabBody');if(ui.tab!==t&&tb){tb.classList.remove('enter');void tb.offsetWidth;tb.classList.add('enter')}ui.tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));panel.force=true;lastHtml={};if(t==='opt')renderOptions()}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
 const bar=(v,col)=>`<div class="bar"><i style="width:${clamp(v,0,100)}%;background:${col}"></i></div>`;
-export function actText(p){if(p.asleep)return'Sleeping';if(p.held)return'Speaking with The Lord';const a=p.cur;if(!a)return'Thinking';return actLabel(a)}
-// The villager card (Phase 9): a living portrait and need bars that glide, kept between updates so they can move;
+export function actText(p){if(p.asleep)return'Sleeping';if(p.held)return'Speaking with ORA';const a=p.cur;if(!a)return'Thinking';return actLabel(a)}
+// The colonist card (Phase 9): a living portrait and need bars that glide, kept between updates so they can move;
 // the rest of the card is redrawn only when it changes.
 const NEEDS=[['food','Food','#e0a040','🍎'],['thirst','Water','#4aa8e8','💧'],['energy','Energy','#9a7be0','⚡'],['social','Company','#e87aa8','💬'],['health','Health','#6fcf7a','❤️'],['mood','Mood','#f2b84b','✨']];
 const moodFace=p=>p.asleep?'😴':p.ill?'🤒':p.held?'🙏':p.mood>75?'😄':p.mood>50?'🙂':p.mood>28?'😐':'😢';
 function needVal(p,k){return k==='health'?p.health:k==='mood'?p.mood:p.needs[k]}
 function renderVillager(){
   const p=personById(ui.sel);const e=$('tabBody');
-  if(!p){const h='<div class="vhead"><div class="vpic" style="display:grid;place-items:center;font-size:38px">👆</div><div><div class="vname">Pick someone</div><div class="note">Click a villager on the map (they may jump), or open the People tab.</div></div></div><p class="note">Each one has needs, memories and opinions, and decides for themselves what to do. Double-click to follow one around.</p>';if(lastHtml.vil!==h){e.innerHTML=h;lastHtml.vil=h;e.dataset.vp=''}return}
+  if(!p){const h='<div class="vhead"><div class="vpic" style="display:grid;place-items:center;font-size:38px">👆</div><div><div class="vname">Pick someone</div><div class="note">Click a colonist on the map (they may jump), or open the People tab.</div></div></div><p class="note">Each one has needs, memories and opinions, and decides for themselves what to do. Double-click to follow one around.</p>';if(lastHtml.vil!==h){e.innerHTML=h;lastHtml.vil=h;e.dataset.vp=''}return}
   if(e.dataset.vp!==String(p.id)||!e.querySelector('#vRest')){
     e.dataset.vp=String(p.id);lastHtml.vil=null;
     e.innerHTML=`<div class="vhead"><canvas class="vpic" id="vpic" width="168" height="168" aria-hidden="true"></canvas><div style="min-width:0;flex:1"><div class="vname"><span id="vName"></span> <span class="mood" id="vMood"></span></div><div class="note" id="vWho"></div><span class="vact" id="vAct"></span><div class="vbtns"><button data-act="follow" id="vFollow">Follow</button><button data-act="call">🕯 Call</button></div></div></div>
@@ -179,17 +179,17 @@ function huts(){
   return (rows||'<p class="note">No huts yet.</p>')+(out.length?`<div class="ev d1">Without a home: ${out.map(pl).join(', ')}</div>`:'')+'<p class="note">Owners in bold. A hut holds at most 8 people.</p>';
 }
 // The research tree (Phase 2, step 16): every piece of knowledge by era, with what happened to it.
-const TS={known:['known','#6fcf7a'],reach:['within reach','#f2b84b'],ripening:['not ready yet','#b59b5e'],rumour:['rumoured','#ff7ab8'],lost:['lost','#ff6b5b'],needs:['needs what the island lacks','#7d8a80'],far:['not yet','#56655b']};
+const TS={known:['known','#6fcf7a'],reach:['within reach','#f2b84b'],ripening:['not ready yet','#b59b5e'],rumour:['rumoured','#ff7ab8'],lost:['lost','#ff6b5b'],needs:['needs what this land lacks','#7d8a80'],far:['not yet','#56655b']};
 function techDetail(k){
   const d=KNOWLEDGE[k],st=techStatus(k),r=st.r,who=G.people.filter(p=>p.know.includes(k));
   const lines=[];
   if(r.t&&!r.start)lines.push(`First worked out by <b>${esc(r.by||'?')}</b> in year ${yearOf(r.t)}${r.how&&r.how!=='doing'?' ('+esc({observing:'by watching the world',experiment:'by trying things out',voice:'after your words',reading:'from old tablets'}[r.how]||r.how)+')':''}.`);
-  if(r.start)lines.push('Known since Adam and Eva.');
+  if(r.start)lines.push('Known since the landing.');
   if(r.re)lines.push(`Lost and found again ${r.re} time${r.re>1?'s':''}.`);
   if(r.lost)lines.push(`<span style="color:var(--red)">Lost in year ${yearOf(r.lost)}: the last who knew it died.</span>${r.written?' It is written on old tablets.':''}`);
   else if(r.written)lines.push('Written down on clay tablets.');
-  if(r.rumour&&!st.knowers)lines.push('<span style="color:var(--pink)">Rumoured: the Voice once spoke of it, and the story is still told.</span>');
-  if(d.needs)lines.push(`Needs ${esc(d.needs)}, which is not found on this island.`);
+  if(r.rumour&&!st.knowers)lines.push('<span style="color:var(--pink)">Rumoured: ORA once spoke of it, and the story is still told.</span>');
+  if(d.needs)lines.push(`Needs ${esc(d.needs)}, which is not found on this land.`);
   if(st.s==='ripening')lines.push(`<span style="color:#b59b5e">Some know what it builds on, but it needs ${esc(st.why)}.</span>`);
   const fx=fxText(k);
   return `<div class="ev" style="border-left:3px solid ${TS[st.s][1]};padding-left:8px"><b>${esc(d.name)}</b> <span class="note">${ERAS[d.era]} · ${TS[st.s][0]}</span><br>${esc(d.desc)}
@@ -227,9 +227,9 @@ export function renderOptions(){
   <div class="opt"><span>Key minds<br><span class="note">people who think with the AI at full pace</span></span><span><input type="range" min="2" max="20" step="1" value="${s.keyMinds}" data-o="keyMinds"> <b id="o_keyMinds">${s.keyMinds}</b></span></div>
   <div class="opt"><span>AI budget<br><span class="note">calls a minute; your words always go through</span></span><span><input type="range" min="0" max="${BUDGETS.length-1}" step="1" value="${Math.max(0,BUDGETS.indexOf(s.aiBudget))}" data-o="aiBudgetI"> <b id="o_aiBudgetI">${s.aiBudget}/min</b></span></div>
   <div class="mem" id="aiUse">${aiUseText()}</div>
-  <div class="opt"><span>Names above villagers</span><input type="checkbox" ${s.tags?'checked':''} data-o="tags"></div>
+  <div class="opt"><span>Names above colonists</span><input type="checkbox" ${s.tags?'checked':''} data-o="tags"></div>
   <div class="opt"><span>Day and night</span><input type="checkbox" ${s.night?'checked':''} data-o="night"></div>
-  <div class="opt"><span>Slow to ×1 when someone prays</span><input type="checkbox" ${s.autoSlow?'checked':''} data-o="autoSlow"></div>
+  <div class="opt"><span>Slow to ×1 when someone calls ORA</span><input type="checkbox" ${s.autoSlow?'checked':''} data-o="autoSlow"></div>
   <div class="opt"><span>Siblings may pair<br><span class="note">needed for the first generation</span></span><input type="checkbox" ${s.kin?'checked':''} data-o="kin"></div>
   <div class="sec">Sound</div><div class="note">Birds, wind and the river, a quiet tune that changes with the seasons, and a sound for big moments. Kept in this browser, not in the save. V turns it on and off.</div>
   <div class="opt"><span>Sound</span><input type="checkbox" ${snd.on?'checked':''} data-snd="on"></div>
@@ -243,7 +243,7 @@ export function renderOptions(){
   e.querySelectorAll('[data-snd]').forEach(i=>i.oninput=()=>{const k=i.dataset.snd;if(k==='on'){snd.on=i.checked;if(snd.on)wake();syncSoundBtn()}else{snd[k]=+i.value;$('o_snd_'+k).textContent=Math.round(snd[k]*100)+'%'}saveSound()});
   e.querySelectorAll('[data-mute]').forEach(i=>i.onchange=()=>{const k=i.dataset.mute,m=(G.set.mute||[]).filter(x=>x!==k);if(!i.checked)m.push(k);G.set.mute=m});
   $('saveNow').onclick=async()=>{const ok=await saveWorld();toast(ok?'World saved.':'Could not save the world.');const i=$('saveInfo');if(i)i.textContent=ok?'saved in '+storage.backend:''};
-  $('resetW').onclick=async()=>{if(await ask({title:'Start over?',text:'The saved world and everyone in it will be gone for good. A new valley waits.',ok:'Delete and restart',cancel:'Keep my world',danger:true,icon:'🌋'})&&ui.restart)ui.restart()};
+  $('resetW').onclick=async()=>{if(await ask({title:'Start over?',text:'The saved world and everyone in it will be gone for good. A new landing waits.',ok:'Delete and restart',cancel:'Keep my world',danger:true,icon:'🌋'})&&ui.restart)ui.restart()};
 }
 chartHover($('tabBody'));
 $('tabBody').addEventListener('input',e=>{if(e.target.id==='tnYear'){ui.tnIdx=+e.target.value;drawThenNow()}});
@@ -257,10 +257,10 @@ $('tabBody').addEventListener('pointerdown',e=>{
 });
 /* shrine panel */
 function renderShrine(){
-  const ss=$('shrineState');ss.textContent=!G.shrineBuilt?'being raised…':G.contacted?'The Lord is known':'silent';
+  const ss=$('shrineState');ss.textContent=!G.shrineBuilt?'being raised…':G.contacted?'ORA is known':'silent';
   const ib=$('inbox');
-  if(!G.shrineBuilt){ib.innerHTML='<div class="note">Adam and Eva are raising a shrine of stones. When it is done, you may speak to them here.</div>'}
-  else{const list=G.inbox.slice(-20).reverse();const h=list.map(m=>`<div class="msg ${m.answered?'done':''}"><span class="who">${m.kind&&QUESTIONS[m.kind]&&m.kind!=='other'?`<span title="${QUESTIONS[m.kind].label}">${QUESTIONS[m.kind].icon}</span> `:''}${esc(m.name)}${m.at?` <span class="note">at ${esc(m.at)}</span>`:''}</span><span class="when">${fmtT(m.t)}</span><div>“${esc(m.text)}”</div>${!m.answered&&(personById(m.pid)||m.remote)?`<div class="row"><button data-ans="${m.id}">Answer</button></div>`:''}</div>`).join('')||'<div class="note">No prayers yet. You can call someone to the shrine below.</div>';
+  if(!G.shrineBuilt){ib.innerHTML='<div class="note">The terminal has no power yet. When the crew brings it back, you may speak to them here.</div>'}
+  else{const list=G.inbox.slice(-20).reverse();const h=list.map(m=>`<div class="msg ${m.answered?'done':''}"><span class="who">${m.kind&&QUESTIONS[m.kind]&&m.kind!=='other'?`<span title="${QUESTIONS[m.kind].label}">${QUESTIONS[m.kind].icon}</span> `:''}${esc(m.name)}${m.at?` <span class="note">at ${esc(m.at)}</span>`:''}</span><span class="when">${fmtT(m.t)}</span><div>“${esc(m.text)}”</div>${!m.answered&&(personById(m.pid)||m.remote)?`<div class="row"><button data-ans="${m.id}">Answer</button></div>`:''}</div>`).join('')||'<div class="note">No messages yet. You can call someone to the terminal below.</div>';
     if(lastHtml.inbox!==h){ib.innerHTML=h;lastHtml.inbox=h}}
   ib.style.display=G.convo?'none':'flex';
   const sel=$('callSel');const opts=G.people.slice().sort((a,b)=>a.name.localeCompare(b.name));const sig=opts.map(p=>p.id).join(',')+'|'+(sel.dataset.sig||'');
@@ -273,7 +273,7 @@ $('callBtn').onclick=()=>{const v=+$('callSel').value;if(v)startConvo(v)};
 export function renderConvo(force){
   const c=G.convo,box=$('convo');box.classList.toggle('show',!!c);if(!c){return}
   const p=personById(c.pid);if(!p){endConvo(true);return}
-  $('cvHead').textContent=c.arrived?`${p.name} kneels at the shrine and listens.`:`${p.name} feels a pull toward the shrine and is walking there…`;
+  $('cvHead').textContent=c.arrived?`${p.name} stands at the terminal and listens.`:`${p.name} feels a pull toward the terminal and is walking there…`;
   const log=$('cvLog');
   const h=(c.arrived&&!c.hist.length?'<div class="b sys">Speak. They will tell you how they understood it.</div>':'')+c.hist.map(m=>`<div class="b ${m.who==='lord'?'lord':'p'}">${m.who==='lord'?'':'<b>'+esc(p.name)+':</b> '}${esc(m.text)}</div>`).join('')+(c.busy?'<div class="b sys">…</div>':'');
   if(lastHtml.cv!==h){log.innerHTML=h;lastHtml.cv=h;log.scrollTop=log.scrollHeight}

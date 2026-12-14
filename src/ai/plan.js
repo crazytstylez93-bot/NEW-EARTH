@@ -71,17 +71,17 @@ function buildRules(p) {
   const farming = knows(p, 'farming');
   const builds = Object.keys(BUILDINGS).filter(k => canBuild(p, k));
   const world = [
-    'WORLD: Eden: a small green island surrounded by salty sea (not drinkable; fish can be caught from the shore; only a boat, once the village knows how to build one, can cross it to other lands). A river, lake and pond (drinkable).',
+    'WORLD: Eden, an alien planet with a green-teal sky, violet trees and pink shores, where the colony ship Asterion crashed. The landing zone is a large piece of land surrounded by salty sea (not drinkable; fish can be caught from the shore; only a boat, once the colony knows how to build one, can cross it). A river, creek, lakes and ponds (drinkable). The wreck lies near the terminal where ORA, the ship\'s AI, speaks.',
     `The year has 36 days in four seasons of 9: winter is freezing (without a lit fire or a hut you lose health), food stops growing in winter${farming ? ', crops grow only in warm weather' : ''}.`,
     knows(p, 'fire') && 'Fire pits burn out unless someone adds wood (tend_fire).',
     knows(p, 'shelter') && 'Villagers sleep inside their home hut.',
     builds.length && 'Building is cooperative: marked construction sites need materials and labour from anyone who joins (build with the site id).',
-    'Prayers to the shrine: never repeat an earlier prayer (see earlierPrayers); each prayer must say something new that moves forward from your situation, questions or answers you were given.',
+    'Messages to the terminal: never repeat an earlier message (see earlierPrayers); each message must say something new that moves forward from your situation, questions or answers you were given.',
     'Also, fruit trees, berry bushes, trees (wood), rocks (stone), deer and rabbits. Day and night; people need food, water and sleep or they weaken and die. People age, fall in love, have children and die.',
-    'Nobody has any written knowledge: you only know what is in your own memories and skills. You do not know words like god, devil, religion or Eden unless someone taught you.',
-    'Knowledge lives in people: teach what you know (teach) or it dies with you. New things are found by doing work, watching the world, trying out ideas (experiment) and listening to the Voice.',
+    'Nobody has any written knowledge: you only know what is in your own memories and skills. You only know words like Earth, ship, company or religion if you lived them or someone taught you.',
+    'Knowledge lives in people: teach what you know (teach) or it dies with you. New things are found by doing work, watching the world, trying out ideas (experiment) and listening to ORA.',
     'The village has leaders (first the elders, later a chief, then a council of the heads of the houses): they ask everyone to put something first, set customs and judge wrongs. Stealing, striking someone or cheating in a trade can be seen and judged; punishments go from a warning to being driven out. Trade (barter) what you have to spare for what you need.',
-    'Faith: those who follow what the Voice said form a faith with teachings; they pray (worship), bring gifts (offer), mourn at graves (mourn), walk to their holy place (pilgrimage), and priests bless newborns (bless). Teachings change as they are retold, until they are written down. A dark shadow whispers temptations: you may give in or resist.',
+    'Faith: those who follow what ORA said form a faith with teachings; they pray (worship), bring gifts (offer), mourn at graves (mourn), walk to their holy place (pilgrimage), and priests bless newborns (bless). Teachings change as they are retold, until they are written down. The Whisperer whispers temptations: you may give in or resist.',
   ].filter(Boolean).join(' ');
   const craft = [
     ...Object.entries(RECIPES).filter(([, r]) => knowsAll(p, r.requires)).map(([, r]) => `${r.label} = ${costText(r.in)}.`),
@@ -124,12 +124,12 @@ function villageText(p) {
 }
 function faithText(p) {
   const r = religionOf(p), t = p.tempted && p.tempted.until > G.T ? p.tempted.kind : null;
-  const temptation = t ? { greed: 'the shadow urged you to take more than your share', drink: 'the shadow urged you to drink', pride: 'the shadow told you that you are above the others', envy: 'the shadow made you envy what others have', sloth: 'the shadow told you to leave the work to others', pink: 'the shadow urged you to eat the forbidden pink fruit', doubt: 'the shadow made you doubt the Voice' }[t] : undefined;
+  const temptation = t ? { greed: 'the shadow urged you to take more than your share', drink: 'the shadow urged you to drink', pride: 'the shadow told you that you are above the others', envy: 'the shadow made you envy what others have', sloth: 'the shadow told you to leave the work to others', pink: 'the shadow urged you to eat the forbidden glowfruit', doubt: 'the shadow made you doubt ORA' }[t] : undefined;
   if (!r) return temptation ? { temptation } : undefined;
   const hs = holySite(r);
   return {
     youFollow: the(r), teachings: r.tenets.map(x => x.text).slice(0, 8),
-    yourRole: r.high === p.id ? 'high priest' : p.prophet ? 'prophet: you have heard the Voice many times' : p.job === 'priest' ? 'priest' : undefined,
+    yourRole: r.high === p.id ? 'high priest' : p.prophet ? 'prophet: you have heard ORA many times' : p.job === 'priest' ? 'priest' : undefined,
     holyPlace: hs ? hs.name : undefined, holyText: r.text ? 'the teachings are written on clay' : undefined, temptation,
   };
 }
@@ -144,11 +144,11 @@ export function describe(p) {
   const near = nearbyPeople(p, 9).slice(0, 6).map(q => ({ id: q.id, name: q.name, age: ageY(q), sex: q.sex, feelsAboutThem: Math.round(rel(p, q)), asleep: q.asleep || undefined }));
   const sees = [];
   const pk = (byType.pinktree || [])[0];
-  if (pk && Math.hypot(pk.x - p.x, pk.y - p.y) < 16) sees.push(`a strange tree with pink blossoms and sweet-smelling pink fruit, ${Math.round(Math.hypot(pk.x - p.x, pk.y - p.y))} tiles away`);
+  if (pk && Math.hypot(pk.x - p.x, pk.y - p.y) < 16) sees.push(`a strange tree with pink blossoms and sweet-smelling glowfruit, ${Math.round(Math.hypot(pk.x - p.x, pk.y - p.y))} tiles away`);
   const dv = G.devil;
   if (dv.vis > .3 && Math.hypot(dv.x - p.x, dv.y - p.y) < 10) sees.push('a dark purple shadow with glowing violet eyes hovering nearby');
   const sh = byType.shrine && byType.shrine[0];
-  if (sh && sh.built) sees.push('the stone shrine, ' + Math.round(Math.hypot(sh.x - p.x, sh.y - p.y)) + ' tiles away');
+  if (sh && sh.built) sees.push('the ship\'s terminal in the wreck, where ORA speaks, ' + Math.round(Math.hypot(sh.x - p.x, sh.y - p.y)) + ' tiles away');
   const st = [];
   if (T < p.sickUntil) st.push('sick and weak');
   if (T < p.angryUntil) st.push('burning with an anger you cannot explain');
@@ -168,6 +168,7 @@ export function describe(p) {
     needs: { food: Math.round(n.food), water: Math.round(n.thirst), energy: Math.round(n.energy), company: Math.round(n.social), health: Math.round(p.health) },
     carrying: Object.entries(p.inv).filter(([, v]) => v > 0).map(([k, v]) => k + ':' + v).join(' ') || 'nothing',
     home: homeText(p),
+    knowsOfORA: (p.crew ? 'the ship\'s AI, made by Solvane Interstellar; you served with it' : (p.gen || 0) <= 1 ? 'the ship\'s AI your parents told you of, made by a company on Earth' : (p.gen || 0) <= 3 ? 'the old voice in the ship\'s terminal; a machine from Earth, some say' : 'the voice from the time of the first five; nobody knows what it really is'),
     job: jobText(p),
     goodAt: topSkills(p, 3).map(s => `${s.name} (${s.word})`).join(', ') || undefined,
     hardTimes: activeEvents().map(e => DISASTERS[e.kind].text).join(' ') || undefined,

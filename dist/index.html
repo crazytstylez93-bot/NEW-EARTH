@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Eden — a living world</title>
-<meta name="claude:search" content="A top-down cartoon world simulation and god game. Two people, Adam and Eva, begin in a lush valley and build a village on their own. Every villager has an AI mind, needs, friendships, children and a death. You are The Lord: read prayers at the shrine, speak to one person at a time, poke villagers to make them hop, and speed time up or skip years. Hearts, ghosts, light bulbs and confetti mark the big moments. A pink tree and a dark purple shadow test their faith.">
+<meta name="claude:search" content="A top-down cartoon colony simulation. Five survivors of a crashed colony ship start over on an alien planet, and the player is ORA, the ship's AI. Every villager has an AI mind, needs, friendships, children and a death. You are The Lord: read prayers at the shrine, speak to one person at a time, poke villagers to make them hop, and speed time up or skip years. Hearts, ghosts, light bulbs and confetti mark the big moments. A pink tree and a dark purple shadow test their faith.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -326,7 +326,7 @@ body.nopanel #deedBanner{left:50%}
     <span id="season" class="badge"></span>
     <span id="pop" class="badge" title="Population">👥 <b id="popN">2</b></span>
   </div>
-  <div class="chip" id="graceChip"><button id="graceBtn" aria-label="Grace and the Book of Deeds"><span class="orb" aria-hidden="true"><i id="graceFill"></i></span><b id="graceN">0</b><span class="dn">📖 <span id="deedsN">0</span></span></button></div>
+  <div class="chip" id="graceChip"><button id="graceBtn" aria-label="Energy and the Book of Deeds"><span class="orb" aria-hidden="true"><i id="graceFill"></i></span><b id="graceN">0</b><span class="dn">📖 <span id="deedsN">0</span></span></button></div>
   <div class="chip" id="speeds">
     <button data-s="0" title="Pause (Space)">⏸</button>
     <button data-s="1" title="Speed ×1 (key 1)">▶</button><button data-s="2" title="Speed ×2 (key 2)">▶▶</button><button data-s="4" title="Speed ×4 (key 3)">×4</button><button data-s="8" title="Speed ×8 (key 4)">×8</button><button data-s="16" title="Speed ×16 (key 5)">×16</button>
@@ -344,18 +344,18 @@ body.nopanel #deedBanner{left:50%}
 
 <aside id="side">
   <section id="shrine">
-    <h2><span><span class="candle" aria-hidden="true"><i></i></span>The Shrine</span><small id="shrineState"></small></h2>
+    <h2><span><span class="candle" aria-hidden="true"><i></i></span>ORA's terminal</span><small id="shrineState"></small></h2>
     <div id="inbox"></div>
     <div id="convo">
       <div id="cvHead"></div>
       <div id="cvLog"></div>
-      <form id="cvForm" autocomplete="off"><input id="cvIn" placeholder="Speak as The Lord…" maxlength="400"><button id="cvSend">Speak</button></form>
+      <form id="cvForm" autocomplete="off"><input id="cvIn" placeholder="Speak as ORA…" maxlength="400"><button id="cvSend">Speak</button></form>
       <button id="cvEnd">Let them go</button>
     </div>
-    <div class="callrow"><select id="callSel" aria-label="Who to call"></select><button id="callBtn">Call to shrine</button></div>
+    <div class="callrow"><select id="callSel" aria-label="Who to call"></select><button id="callBtn">Call to terminal</button></div>
   </section>
   <nav id="tabs">
-    <button data-t="vil" class="on"><i>🙂</i><span>Villager</span></button><button data-t="ppl"><i>👥</i><span>People</span></button><button data-t="vg"><i>🏡</i><span>Village</span></button><button data-t="soc"><i>⚖️</i><span>Society</span></button><button data-t="fth"><i>🕯️</i><span>Faith</span></button><button data-t="wld"><i>🌍</i><span>World</span></button><button data-t="tree"><i>💡</i><span>Knowledge</span></button><button data-t="his"><i>📜</i><span>History</span></button><button data-t="chr"><i>📖</i><span>Chronicle</span></button><button data-t="opt"><i>⚙️</i><span>Options</span></button>
+    <button data-t="vil" class="on"><i>🙂</i><span>Colonist</span></button><button data-t="ppl"><i>👥</i><span>People</span></button><button data-t="vg"><i>🏡</i><span>Colony</span></button><button data-t="soc"><i>⚖️</i><span>Society</span></button><button data-t="fth"><i>🛰️</i><span>Beliefs</span></button><button data-t="wld"><i>🌍</i><span>World</span></button><button data-t="tree"><i>💡</i><span>Knowledge</span></button><button data-t="his"><i>📜</i><span>History</span></button><button data-t="chr"><i>📖</i><span>Chronicle</span></button><button data-t="opt"><i>⚙️</i><span>Options</span></button>
   </nav>
   <div id="tabBody"></div>
 </aside>
@@ -379,10 +379,11 @@ body.nopanel #deedBanner{left:50%}
   </div>
   <div class="card">
     <h1 aria-label="Eden"><span>E</span><span>D</span><span>E</span><span>N</span></h1>
-    <p class="tag" id="tagline">A living world, one prayer at a time.</p>
-    <p>Two people wake in a green valley. They have needs, memories and minds of their own. They will build a shrine, raise a family, and decide for themselves what to believe.</p>
-    <p>You are <b>The Lord</b>. Watch, read their prayers, speak to one person at a time at the shrine, and move time forward. (Poking them is allowed. They will notice.)</p>
-    <div class="btns"><button class="main" id="newBtn">🌱 New world</button><button id="contBtn" style="display:none">Continue saved world</button></div>
+    <p class="tag" id="tagline">A living world, one message at a time.</p>
+    <p>The colony ship <b>Asterion</b> came down hard on an alien world. Five of its crew walked out of the wreck. They have needs, memories and minds of their own. They will salvage what they can, build shelters, raise families, and decide for themselves what to believe.</p>
+    <p>You are <b>ORA</b>, the ship's AI, built by Solvane Interstellar and still running on what power is left. Watch, read their messages, speak to one person at a time at your terminal, and move time forward. In a few generations they may no longer remember what you are. (Poking them is allowed. They will notice.)</p>
+    <p class="note" id="oldSave" style="display:none"></p>
+    <div class="btns"><button class="main" id="newBtn">🚀 New landing</button><button id="contBtn" style="display:none">Continue saved world</button></div>
     <small>Drag to move · wheel to zoom · click a person to poke them · double-click to follow · Space pauses · H hides the panel</small>
   </div>
 </div>
@@ -390,10 +391,11 @@ body.nopanel #deedBanner{left:50%}
 <script>
 (() => {
   // src/core/util.js
-  var W = 80;
-  var H = 80;
+  var W = 160;
+  var H = 160;
   var TS = 32;
   var CAP = 12;
+  var K = W / 80;
   function mulberry32(a) {
     return function() {
       a |= 0;
@@ -556,7 +558,7 @@ body.nopanel #deedBanner{left:50%}
     raft: { name: "Raft", era: 1, prereq: ["rope", "fishing"], desc: "Lash logs together with cord to float on the sea.", shownBy: ["fish"], by: [["fish", 8e-4], ["gather:wood", 2e-4]], observe: ["river", 3e-4], later: "the first boats: short trips to the nearest land", words: ["raft", "float", "logs", "sea"] },
     canoe: { name: "Dugout canoe", era: 2, prereq: ["knapping", "raft"], desc: "Hollow a log into a boat to fish further out.", shownBy: ["fish"], by: [["fish", 6e-4]], observe: ["river", 5e-4], fx: { yield: { fish: 0.3 } }, later: "a boat for six that reaches the near lands", words: ["boat", "canoe", "float", "log", "paddle"] },
     calendar: { name: "Calendar", era: 2, prereq: ["counting", "farming"], desc: "Count the days and moons to know when to sow.", observe: ["night", 2e-3], by: [["farm", 3e-4]], fx: { yield: { farm: 0.15 } }, words: ["moon", "star", "calendar", "season", "days"] },
-    megaliths: { name: "Standing stones", era: 2, prereq: ["shelter", "counting"], desc: "Raise great stones to mark holy places and the turning of the year.", shownBy: ["build", "preach"], by: [["build", 6e-4], ["preach", 2e-3]], fx: { preach: 0.5 }, later: "does: a village of 25 raises a ring of standing stones near the shrine", words: ["standing stone", "great stone", "circle", "monument"] },
+    megaliths: { name: "Standing stones", era: 2, prereq: ["shelter", "counting"], desc: "Raise great stones to mark holy places and the turning of the year.", shownBy: ["build", "preach"], by: [["build", 6e-4], ["preach", 2e-3]], fx: { preach: 0.5 }, later: "does: a village of 25 raises a ring of standing stones near the terminal", words: ["standing stone", "great stone", "circle", "monument"] },
     forestry: { name: "Tending the forest", era: 2, prereq: ["farming"], desc: "Plant saplings and cut trees so they grow again.", shownBy: ["gather:wood"], observe: ["thinForest", 0.01], by: [["gather:wood", 2e-4]], fx: { forest: 1 }, words: ["sapling", "plant tree", "forest", "grow tree", "woodland"] },
     rotation: { name: "Resting and dunging fields", era: 2, prereq: ["farming", "domestication"], desc: "Rest fields in turn and spread dung to feed the soil.", shownBy: ["farm"], by: [["farm", 1e-3]], fx: { soil: 1 }, words: ["dung", "manure", "rest the field", "fallow", "soil"] },
     // ---- Bronze Age ----
@@ -581,7 +583,7 @@ body.nopanel #deedBanner{left:50%}
     geometry: { name: "Geometry", era: 4, prereq: ["mathematics"], desc: "Lines, angles and circles for building and land.", by: [["build", 4e-4]], fx: { speed: { build: 0.2 } }, words: ["geometr", "angle", "triangle", "circle"] },
     medicine: { name: "Medicine", era: 4, prereq: ["herbalism", "writing"], desc: "Written knowledge of illness, cures and clean water.", shownBy: ["heal"], by: [["heal", 4e-3]], fx: { illness: 0.4, life: 5 }, words: ["medicine", "cure", "doctor", "clean water", "illness"] },
     philosophy: { name: "Philosophy", era: 4, prereq: ["alphabet"], desc: "Asking why, and arguing about it.", observe: ["evening", 4e-4], later: "new beliefs and doubt (Phase 4)", words: ["why", "wisdom", "think", "truth", "philosoph"] },
-    temples: { name: "Stone temples", era: 4, prereq: ["megaliths", "geometry"], desc: "Great houses of stone for the Voice.", by: [["build", 4e-4], ["preach", 1e-3]], fx: { preach: 0.5 }, later: "does: a village of 60 raises a stone temple near the shrine", words: ["temple", "house for you", "holy house"] },
+    temples: { name: "Stone temples", era: 4, prereq: ["megaliths", "geometry"], desc: "Great houses of stone for ORA.", by: [["build", 4e-4], ["preach", 1e-3]], fx: { preach: 0.5 }, later: "does: a village of 60 raises a stone temple near the terminal", words: ["temple", "house for you", "holy house"] },
     theatre: { name: "Theatre", era: 4, prereq: ["alphabet", "art"], desc: "Stories played out for all to see.", observe: ["evening", 3e-4], later: "festivals (Phase 3)", words: ["theatre", "theater", "play", "stage"] },
     councils: { name: "Councils", era: 4, prereq: ["law"], desc: "Elders meet and decide together.", observe: ["quarrel", 1e-3], later: "does: the whole village chooses the council", words: ["council", "assembly", "vote", "decide together"] },
     schools: { name: "Schools", era: 4, prereq: ["alphabet"], desc: "A place where the young are taught to read and reckon.", shownBy: ["teach"], by: [["teach", 2e-3]], fx: { teach: 0.5 }, words: ["school", "teach the young", "lesson"] },
@@ -610,6 +612,41 @@ body.nopanel #deedBanner{left:50%}
   }
   var resources = { has: () => false };
   var withinReach = (p, k) => !!KNOWLEDGE[k] && !p.know.includes(k) && (!KNOWLEDGE[k].needs || resources.has(KNOWLEDGE[k].needs)) && knowsAll(p, KNOWLEDGE[k].prereq);
+
+  // src/data/colony.js
+  var STORY = {
+    company: "Solvane Interstellar",
+    ship: "Asterion",
+    ai: "ORA",
+    aiLong: "ORA, the Onboard Resource Assistant",
+    // What ORA was made for, and what the colonists know of it (said in the AI minds' prompts).
+    aiAbout: "ORA is the ship's AI, built by Solvane Interstellar, a powerful company that ran colony ships between the stars, to keep the crew and the sleepers alive on the way and to help them settle. Since the crash it speaks from a terminal in the wreck, with little power."
+  };
+  var CREW = [
+    { name: "Jonah", sex: "m", age: 38, trade: "engineer", know: ["knapping", "rope"], skill: { build: 0.55, craft: 0.5, mason: 0.3 }, trust: 0.6 },
+    { name: "Ilse", sex: "f", age: 35, trade: "medic", know: ["herbalism"], skill: { heal: 0.6, cook: 0.3 }, trust: 0.5 },
+    { name: "Tomas", sex: "m", age: 31, trade: "botanist", know: ["drying"], skill: { farm: 0.55, forage: 0.45 }, trust: 0.4 },
+    { name: "Aiko", sex: "f", age: 29, trade: "pilot", know: ["counting", "language"], skill: { fish: 0.35, hunt: 0.3 }, trust: 0.55 },
+    { name: "Nadia", sex: "f", age: 26, trade: "geologist", know: ["knapping"], skill: { mason: 0.55, woodcut: 0.35 }, trust: 0.35 }
+  ];
+  var CREW_COUPLES = [["Jonah", "Ilse"], ["Tomas", "Aiko"]];
+  var CREW_SUIT = "#2f4f86";
+  var WRECK = [
+    { part: "hull", dx: 3, dy: -1, metal: 70, parts: 10 },
+    { part: "hull", dx: 4, dy: -1, metal: 70, parts: 8 },
+    { part: "engine", dx: 6, dy: 1, metal: 50, parts: 16 },
+    { part: "wing", dx: -4, dy: -2, metal: 45, parts: 4 },
+    { part: "debris", dx: -3, dy: 3, metal: 20, parts: 4 },
+    { part: "debris", dx: 7, dy: -3, metal: 20, parts: 6 },
+    { part: "pod", dx: 1, dy: -4, metal: 25, parts: 12 }
+  ];
+  function oraKnown(p) {
+    const g = p && p.gen || 0;
+    if (p && p.crew) return `${p.name} was one of the Asterion's crew and knows exactly what ORA is: ${STORY.aiAbout}`;
+    if (g <= 1) return `${p.name} was born on this planet. Their parents came down in the Asterion and told them that ORA is the ship's AI, a machine made by a company called Solvane Interstellar far away on Earth, which helps the colony from a terminal in the wreck.`;
+    if (g <= 3) return `${p.name}'s grandparents' grandparents came down from the sky in a ship. ORA is the old voice in the ship's terminal: some say a machine made by people on a world called Earth, others say it is more than that.`;
+    return `To ${p.name}, ORA is the voice in the old terminal from the time of the first five, who came down from the stars. What ORA really is, nobody alive remembers; the stories say many things.`;
+  }
 
   // src/sim/tech.js
   var cacheKey = "";
@@ -749,8 +786,9 @@ body.nopanel #deedBanner{left:50%}
   }
 
   // src/persist/migrate.js
-  var SAVE_VERSION = 14;
-  var OLDEST_SUPPORTED = 2;
+  var SAVE_VERSION = 15;
+  var OLDEST_SUPPORTED = 15;
+  var PRE_LANDING = "pre-landing";
   var TRANSIENT_WORLD = ["pmap", "_sf", "_si"];
   var TRANSIENT_PERSON = ["aiBusy"];
   var renameVerb = (a) => a && a.a === "craft_spear" ? Object.assign({}, a, { a: "craft", what: "spear" }) : a;
@@ -799,7 +837,7 @@ body.nopanel #deedBanner{left:50%}
     5(g) {
       if (!g.tech) {
         g.tech = {};
-        for (const k of START_KNOWLEDGE) g.tech[k] = { t: 0, by: "Adam and Eva", start: true };
+        for (const k of START_KNOWLEDGE) g.tech[k] = { t: 0, by: "the crew", start: true };
         for (const d of g.discoveries || []) if (!g.tech[d.k]) g.tech[d.k] = { t: d.t, by: d.name, how: "doing" };
         for (const p of g.people || []) for (const k of p.know || []) if (!g.tech[k]) g.tech[k] = { t: g.T, by: "the elders" };
       }
@@ -894,7 +932,11 @@ body.nopanel #deedBanner{left:50%}
     const g = data && data.app === "eden" ? data.world : data;
     if (!g || !Array.isArray(g.people) || !Array.isArray(g.objs)) throw new Error("This is not an Eden save.");
     let v = g.v || 1;
-    if (v < OLDEST_SUPPORTED) throw new Error(`Save version ${v} is too old to load.`);
+    if (v < OLDEST_SUPPORTED) {
+      const e = new Error("This world is from Eden before the landing. It cannot continue in this version: start a new landing.");
+      e.code = PRE_LANDING;
+      throw e;
+    }
     if (v > SAVE_VERSION) throw new Error(`Save version ${v} is newer than this game (${SAVE_VERSION}).`);
     while (v < SAVE_VERSION) {
       const step = MIGRATIONS[v];
@@ -922,13 +964,17 @@ body.nopanel #deedBanner{left:50%}
   var walk = (x, y) => x >= 0 && y >= 0 && x < W && y < H && ter[y * W + x] !== T_SEA && ter[y * W + x] !== T_WATER && !occ[y * W + x];
   var free = (x, y) => x >= 0 && y >= 0 && x < W && y < H && ter[y * W + x] === T_GRASS && !occ[y * W + x];
   function riverPt(u) {
-    return { x: 30 + 26 * u + Math.sin(u * 7) * 4, y: 18 + 32 * u };
+    return { x: K * (30 + 26 * u + Math.sin(u * 7) * 4), y: K * (18 + 32 * u) };
+  }
+  function creekPt(u) {
+    const r = riverPt(0.42);
+    return { x: K * (12 + 14 * u) + u * (r.x - K * 26), y: K * (40 + Math.sin(u * 6.283) * 3) + u * (r.y - K * 40) };
   }
   function genTerrain() {
     ter.fill(T_SEA);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const dx = x + 0.5 - 40, dy = y + 0.5 - 40, an = Math.atan2(dy, dx);
-      const R3 = 31 + 2.6 * Math.sin(3 * an + 1) + 2 * Math.sin(5 * an + 2.3) + 1.5 * Math.sin(2 * an + 4) + 1.2 * Math.sin(x * 0.4 + y * 0.3);
+      const dx = x + 0.5 - W / 2, dy = y + 0.5 - H / 2, an = Math.atan2(dy, dx);
+      const R3 = K * (31 + 2.6 * Math.sin(3 * an + 1) + 2 * Math.sin(5 * an + 2.3) + 1.5 * Math.sin(2 * an + 4)) + 1.2 * Math.sin(x * 0.4 + y * 0.3) + 2 * Math.sin(x * 0.13 - y * 0.17);
       if (Math.hypot(dx, dy) < R3) ter[y * W + x] = T_GRASS;
     }
     const carve = (cx2, cy, r) => {
@@ -937,20 +983,25 @@ body.nopanel #deedBanner{left:50%}
         if (Math.hypot(x + 0.5 - cx2, y + 0.5 - cy) <= r && ter[y * W + x] === T_GRASS) ter[y * W + x] = T_WATER;
       }
     };
-    for (let u = 0; u <= 1; u += 2e-3) {
+    for (let u = 0; u <= 1; u += 1e-3) {
       const p = riverPt(u);
-      carve(p.x, p.y, 1.3 + 0.5 * Math.sin(u * 13) + (u > 0.85 ? 0.9 : 0));
+      carve(p.x, p.y, 1.6 + 0.6 * Math.sin(u * 13) + (u > 0.85 ? 1.2 : 0));
+    }
+    for (let u = 0; u <= 1; u += 2e-3) {
+      const c = creekPt(u);
+      carve(c.x, c.y, 1.1 + 0.3 * Math.sin(u * 9));
     }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const dd = Math.hypot(x + 0.5 - 56, y + 0.5 - 50);
-      if (dd < 6 + 1.1 * Math.sin(x * 0.5) + 1.1 * Math.cos(y * 0.45) && ter[y * W + x] === T_GRASS) ter[y * W + x] = T_WATER;
+      const dd = Math.hypot(x + 0.5 - 56 * K, y + 0.5 - 50 * K);
+      if (dd < K * 6 + 1.6 * Math.sin(x * 0.3) + 1.6 * Math.cos(y * 0.27) && ter[y * W + x] === T_GRASS) ter[y * W + x] = T_WATER;
     }
-    carve(24, 52, 3.1);
-    for (const u of [0.3, 0.55, 0.74]) {
-      const p = riverPt(u);
-      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+    carve(24 * K, 52 * K, 3.1 * K);
+    carve(58 * K, 22 * K, 2.6 * K);
+    carve(20 * K, 26 * K, 2.2 * K);
+    for (const p of [0.16, 0.3, 0.42, 0.55, 0.65, 0.74, 0.88].map(riverPt).concat([0.25, 0.5, 0.78].map(creekPt))) {
+      for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
         const x = Math.round(p.x) + dx, y = Math.round(p.y) + dy;
-        if (x >= 0 && y >= 0 && x < W && y < H && ter[y * W + x] === T_WATER && Math.hypot(dx, dy) <= 2.4) ter[y * W + x] = T_FORD;
+        if (x >= 0 && y >= 0 && x < W && y < H && ter[y * W + x] === T_WATER && Math.hypot(dx, dy) <= 3.2) ter[y * W + x] = T_FORD;
       }
     }
     const ring2 = (pred) => {
@@ -1100,7 +1151,7 @@ body.nopanel #deedBanner{left:50%}
       time: 90,
       requires: ["shelter"],
       holy: true,
-      doc: "a small holy place away from the shrine; prayers said there reach the Voice",
+      doc: "a small holy place away from the terminal; messages said there reach ORA",
       init: () => ({ offer: 0 })
     },
     stones: {
@@ -1158,7 +1209,7 @@ body.nopanel #deedBanner{left:50%}
       time: 900,
       requires: ["temples"],
       holy: true,
-      doc: "a great house of stone for the Voice",
+      doc: "a great house of stone for ORA",
       init: () => ({ offer: 0 })
     }
   };
@@ -1257,12 +1308,12 @@ body.nopanel #deedBanner{left:50%}
 
   // src/sim/disasters.js
   var DISASTERS = {
-    drought: { name: "drought", text: "No rain has fallen for days. The fields are dry and the streams are thin.", prayer: ["Voice, the rain has not come. Will you send rain?", "The fields are dying of thirst, Voice. What have we done?"] },
-    harsh_winter: { name: "harsh winter", text: "This winter is bitterly cold, colder than anyone remembers.", prayer: ["Voice, this cold will kill us. Help us through the winter.", "Why is this winter so hard, Voice?"] },
-    storm: { name: "storm", text: "A great storm tore through the village.", prayer: ["The storm broke our fires and our crops, Voice. Why?", "Voice, protect us from the wind."] },
-    flood: { name: "flood", text: "The river burst its banks and washed over the fields.", prayer: ["The river took our fields, Voice. What do we do now?", "Voice, why did the water rise against us?"] },
-    wildfire: { name: "wildfire", text: "Fire is sweeping through the forest.", prayer: ["The forest burns, Voice! Save us!", "Voice, the fire took the trees. Was it your anger?"] },
-    famine: { name: "famine", text: "There is no food left in the stores, and people are starving.", prayer: ["Voice, we are starving. Show us where to find food.", "Our children are hungry, Voice. Please help us."] }
+    drought: { name: "drought", text: "No rain has fallen for days. The fields are dry and the streams are thin.", prayer: ["ORA, the rain has not come. Will you send rain?", "The fields are dying of thirst, ORA. What have we done?"] },
+    harsh_winter: { name: "harsh winter", text: "This winter is bitterly cold, colder than anyone remembers.", prayer: ["ORA, this cold will kill us. Help us through the winter.", "Why is this winter so hard, ORA?"] },
+    storm: { name: "storm", text: "A great storm tore through the village.", prayer: ["The storm broke our fires and our crops, ORA. Why?", "ORA, protect us from the wind."] },
+    flood: { name: "flood", text: "The river burst its banks and washed over the fields.", prayer: ["The river took our fields, ORA. What do we do now?", "ORA, why did the water rise against us?"] },
+    wildfire: { name: "wildfire", text: "Fire is sweeping through the forest.", prayer: ["The forest burns, ORA! Save us!", "ORA, the fire took the trees. Was it your anger?"] },
+    famine: { name: "famine", text: "There is no food left in the stores, and people are starving.", prayer: ["ORA, we are starving. Show us where to find food.", "Our children are hungry, ORA. Please help us."] }
   };
   var nowT = -1;
   var nowWorld = null;
@@ -1367,7 +1418,7 @@ body.nopanel #deedBanner{left:50%}
   }
 
   // src/world/objects.js
-  var SOLID = /* @__PURE__ */ new Set(["tree", "fruit", "bush", "rock", "pinktree", "shrine", "hut", "storage", "fire", "site", "altar", "stones", "temple", "boat"]);
+  var SOLID = /* @__PURE__ */ new Set(["tree", "fruit", "bush", "rock", "pinktree", "shrine", "hut", "storage", "fire", "site", "altar", "stones", "temple", "boat", "wreck"]);
   var objById = /* @__PURE__ */ new Map();
   var byType = {};
   function resetIndex() {
@@ -1537,9 +1588,9 @@ body.nopanel #deedBanner{left:50%}
   function genObjects() {
     const R3 = mulberry32(G.seed || 1337), rx = (a, b) => a + R3() * (b - a);
     const rp = riverPt(0.5);
-    const S2 = findClear(rp.x - 9, rp.y + 1, 3);
+    const S2 = findClear(rp.x - 9 * K, rp.y + 1, 3);
     G.shrinePos = { x: S2[0], y: S2[1] };
-    const near3 = (x, y) => Math.hypot(x - S2[0], y - S2[1]) < 6.5;
+    const near3 = (x, y) => Math.hypot(x - S2[0], y - S2[1]) < 9;
     const tryPlace = (type, extra, pred) => {
       for (let k = 0; k < 40; k++) {
         const x = Math.floor(rx(6, W - 6)), y = Math.floor(rx(6, H - 6));
@@ -1549,16 +1600,17 @@ body.nopanel #deedBanner{left:50%}
       }
       return null;
     };
+    const A2 = K * K;
     const centers = [];
-    for (let i = 0; i < 8; i++) centers.push([rx(10, 70), rx(10, 70)]);
+    for (let i = 0; i < 8 * A2; i++) centers.push([rx(10, W - 10), rx(10, H - 10)]);
     for (const [cx2, cy] of centers) for (let k = 0; k < 17; k++) {
       const x = Math.round(cx2 + (R3() + R3() + R3() - 1.5) * 7), y = Math.round(cy + (R3() + R3() + R3() - 1.5) * 7);
       if (free(x, y) && !near3(x, y)) addObj("tree", x, y, { wood: 4 });
     }
-    for (let i = 0; i < 26; i++) tryPlace("tree", () => ({ wood: 4 }));
-    for (let i = 0; i < 30; i++) tryPlace("fruit", () => ({ fruit: ri(2, 5) }));
-    for (let i = 0; i < 40; i++) tryPlace("bush", () => ({ berries: ri(1, 4) }));
-    for (let i = 0; i < 46; i++) tryPlace("rock", () => ({ stone: ri(3, 6) }));
+    for (let i = 0; i < 26 * A2; i++) tryPlace("tree", () => ({ wood: 4 }));
+    for (let i = 0; i < 30 * A2; i++) tryPlace("fruit", () => ({ fruit: ri(2, 5) }));
+    for (let i = 0; i < 40 * A2; i++) tryPlace("bush", () => ({ berries: ri(1, 4) }));
+    for (let i = 0; i < 46 * A2; i++) tryPlace("rock", () => ({ stone: ri(3, 6) }));
     const place = (type, extra, list, minD) => {
       for (const [dx, dy] of list) {
         const p = findClear(S2[0] + dx, S2[1] + dy, 0);
@@ -1569,8 +1621,12 @@ body.nopanel #deedBanner{left:50%}
     place("bush", { berries: 4 }, [[-6, 2], [7, 4], [2, -8]]);
     place("rock", { stone: 6 }, [[9, 9], [-9, -3]]);
     place("tree", { wood: 4 }, [[-10, 6], [11, -1], [4, 10], [12, 3], [-3, 12]]);
-    addObj("shrine", S2[0], S2[1], { built: false, prog: 0 });
-    for (let i = 0; i < 20; i++) spawnAnimal();
+    addObj("shrine", S2[0], S2[1], { built: true, prog: 1 });
+    for (const w of WRECK) {
+      const p = findClear(S2[0] + w.dx, S2[1] + w.dy, 0);
+      if (free(p[0], p[1]) && keepsWaysOpen(p[0], p[1])) addObj("wreck", p[0], p[1], { part: w.part, metal: w.metal, parts: w.parts });
+    }
+    for (let i = 0; i < 20 * A2; i++) spawnAnimal();
   }
   function spawnAnimal() {
     for (let k = 0; k < 40; k++) {
@@ -1653,7 +1709,7 @@ body.nopanel #deedBanner{left:50%}
   var FR = new Int32Array(W * H);
   var CL = new Uint32Array(W * H);
   var AST = 0;
-  var HQ = 32768;
+  var HQ = W * H * 6;
   var HF = new Float32Array(HQ);
   var HI = new Int32Array(HQ);
   var HN = 0;
@@ -1693,7 +1749,7 @@ body.nopanel #deedBanner{left:50%}
     }
     return top;
   }
-  function astar(sx, sy, goal, hx, hy, hw = 2.2, maxIter = 2600, squeeze = false) {
+  function astar(sx, sy, goal, hx, hy, hw = 2.2, maxIter = 2600 * K, squeeze = false) {
     AST++;
     HN = 0;
     const s = sy * W + sx;
@@ -1812,7 +1868,7 @@ body.nopanel #deedBanner{left:50%}
 
   // src/ai/budget.js
   var KINDS = {
-    lord: { label: "your words at the shrine", prio: 0, keep: 0 },
+    lord: { label: "your words at the terminal", prio: 0, keep: 0 },
     council: { label: "the leaders deciding", prio: 1, keep: 0 },
     judge: { label: "judging attempts and hints", prio: 2, keep: 0 },
     faith: { label: "what your words teach", prio: 2, keep: 0 },
@@ -2275,10 +2331,10 @@ body.nopanel #deedBanner{left:50%}
     } else chron(`${names2.join(" and ") || "A family"} move${names2.length === 1 ? "s" : ""} into ${L4.article}.`, "");
   }
   function wallRadius() {
-    const sh = G.shrinePos || { x: 40, y: 40 };
+    const sh = G.shrinePos || { x: W / 2, y: H / 2 };
     let r = 8;
     for (const o of byType.hut || []) r = Math.max(r, Math.hypot(o.x - sh.x, o.y - sh.y) + 3);
-    return Math.min(30, Math.round(r));
+    return Math.min(30 * K, Math.round(r));
   }
   var walled = () => (byType.gate || []).length > 0;
   var squareRadius = () => G.society && G.society.stage >= 1 && G.people.length >= 30 ? Math.min(6, 3 + Math.floor(G.people.length / 60)) : 0;
@@ -2575,9 +2631,9 @@ body.nopanel #deedBanner{left:50%}
     dead: { text: "Lay the dead in the earth and remember them.", offence: null },
     // Commandments (Phase 4): they come from the Lord's words as a religion understands them (data/faith.js).
     kind: { text: "Be kind to one another.", offence: null },
-    pray: { text: "Speak to the Voice every day.", offence: null },
-    offer: { text: "Bring gifts to the shrine.", offence: null },
-    pink: { text: "Do not eat the pink fruit.", offence: "sacrilege" },
+    pray: { text: "Speak to ORA every day.", offence: null },
+    offer: { text: "Bring gifts to the terminal.", offence: null },
+    pink: { text: "Do not eat the glowfruit.", offence: "sacrilege" },
     kin: { text: "Do not take close kin as a partner.", offence: null },
     rest: { text: "Rest on the ninth day.", offence: null },
     land: { text: "Care for the trees and the fields.", offence: null },
@@ -2597,7 +2653,7 @@ body.nopanel #deedBanner{left:50%}
     winter: { label: "ready for winter", text: "Dry, smoke and salt food and stack wood before the cold.", jobs: { keeper: 1.6, woodcutter: 1.4 } },
     housing: { label: "homes for all", text: "Finish the huts so every family has a roof.", jobs: { builder: 1.6 } },
     forest: { label: "spare the forest", text: "Cut less, and let the trees grow back.", jobs: { woodcutter: 0.6 } },
-    faith: { label: "honour the Voice", text: "Pray, keep the shrine and tell of the Voice.", jobs: { priest: 2 }, pray: 2 },
+    faith: { label: "honour ORA", text: "Pray, keep the terminal and tell of ORA.", jobs: { priest: 2 }, pray: 2 },
     learning: { label: "teach the young", text: "Teach what we know and try new ways.", teach: 3, experiment: 2 },
     crafts: { label: "crafts and trade", text: "Make jars and tools and trade what we have to spare.", jobs: { crafter: 1.6 }, barter: 3 },
     feast: { label: "a feast", text: "Hold a feast together, to mend quarrels and give thanks.", feast: true },
@@ -2610,23 +2666,23 @@ body.nopanel #deedBanner{left:50%}
     remembrance: { season: 1, day: 7, what: "day of the ancestors", why: "to remember the dead" }
   };
   var STORY_KINDS = {
-    founding: { title: "How it began", base: "{who} woke in {place} and remembered nothing before.", grand: ["the first two", "the first mother and father", "the Two who were made by the Voice"] },
+    founding: { title: "How it began", base: "{who} came down from the sky at {place} in a ship of fire.", grand: ["the first five", "the five who fell from the stars", "the Five whom ORA carried across the dark"] },
     death: { title: "The first death", base: "{who} was the first to die, and was laid in the earth.", grand: ["the first who died", "the one who went first into the dark"] },
     flood: { title: "The flood", base: "The water rose over {place} and took {n} days of food.", grand: ["the great flood", "the water that covered the world"] },
     drought: { title: "The dry years", base: "No rain fell for many days and the fields cracked.", grand: ["the years without rain", "when the sky forgot to weep"] },
     fire: { title: "The burning", base: "A fire ran through the trees near {place}.", grand: ["the great fire", "when the forest burned to the sky"] },
     winter: { title: "The long winter", base: "A cruel winter came and {n} died of cold.", grand: ["the white death", "the winter that would not end"] },
     famine: { title: "The hunger", base: "Food ran out and {n} starved.", grand: ["the great hunger", "when the earth gave nothing"] },
-    discovery: { title: "The gift of {thing}", base: "{who} found out how to make {thing}.", grand: ["a wise ancestor", "one taught by the Voice"] },
+    discovery: { title: "The gift of {thing}", base: "{who} found out how to make {thing}.", grand: ["a wise ancestor", "one taught by ORA"] },
     chief: { title: "The first chief", base: "The elders chose {who} to lead the village.", grand: ["the first chief", "the great chief of old"] },
     exile: { title: "The one driven out", base: "{who} broke the custom again and again and was driven out.", grand: ["the wicked one", "the one cursed by all"] },
     voyage: { title: "The voyage to {thing}", base: "{who} crossed the water for {n} days and came to {thing}.", grand: ["the first sailor", "the one who crossed the great water"] },
     colony: { title: "The founding of {thing}", base: "{who} led {n} people over the water to found {thing}.", grand: ["the founder of the far people", "the mother and father of {thing}"] },
-    voice: { title: "A word of the Voice", base: "{who} heard the Voice speak of {thing}.", grand: ["a seer of old", "the one who spoke with the Voice"] }
+    voice: { title: "A word of ORA", base: "{who} heard ORA speak of {thing}.", grand: ["a seer of old", "the one who spoke with ORA"] }
   };
 
   // src/sim/ecology.js
-  var CARRY = { deer: 16, rabbit: 22 };
+  var CARRY = { deer: 16 * K * K, rabbit: 22 * K * K };
   var BREED = { deer: 0.03, rabbit: 0.06 };
   var MEAT = { deer: 4, rabbit: 2 };
   function addAnimal(kind, x, y) {
@@ -2657,8 +2713,10 @@ body.nopanel #deedBanner{left:50%}
         }
       }
       if (n2 < 2 && rnd() < 0.02) {
-        for (let k = 0; k < 30; k++) {
-          const edge = rnd() < 0.5, x = edge ? rnd() < 0.5 ? 8 : W - 9 : ri(8, W - 9), y = edge ? ri(8, H - 9) : rnd() < 0.5 ? 8 : H - 9;
+        const sh = G.shrinePos || { x: W / 2, y: H / 2 };
+        for (let k = 0; k < 60; k++) {
+          const x = ri(8, W - 9), y = ri(8, H - 9);
+          if (Math.hypot(x - sh.x, y - sh.y) < 25 * K) continue;
           if (walk(x, y) && ter[y * W + x] === T_GRASS) {
             addAnimal(kind, x, y);
             if (n2 === 0) addAnimal(kind, x, y);
@@ -2719,7 +2777,7 @@ body.nopanel #deedBanner{left:50%}
     // Professions added in step 8.
     keeper: { label: "food keeper", requires: [], anyOf: ["drying", "smoking", "salting"], skill: "preserve", why: "to dry, smoke and salt food so it keeps through winter" },
     healer: { label: "healer", requires: ["herbalism"], skill: "heal", trait: "kind", why: "to care for the sick and the hurt with herbs" },
-    priest: { label: "priest", requires: [], skill: "lore", faith: 0.5, why: "to pray at the shrine and speak of the Voice to the others" },
+    priest: { label: "priest", requires: [], skill: "lore", faith: 0.5, why: "to call ORA at the terminal and speak of ORA to the others" },
     crafter: { label: "crafter", requires: ["pottery"], skill: "craft", trait: "curious", why: "to make clay jars that keep the food in the sheds" }
   };
   var TRAIT = { hunter: "brave", builder: "brave", healer: "kind", crafter: "curious", keeper: "curious", priest: null };
@@ -3058,35 +3116,35 @@ body.nopanel #deedBanner{left:50%}
     const lastMsg = G.inbox.filter((m) => m.pid === p.id).length;
     const hard = disasterPrayers();
     if (hard.length) say(...hard);
-    if (p.injury) say("Voice, I am hurt. Will my wound heal?");
-    if (n2.thirst < 40) say("Voice, my throat is dry. Please guide us to water.", "We thirst, Voice. Hear us.");
-    if (n2.food < 40) say("Voice, we are hungry. Is there food you can show us?", "I am hungry, Voice. Please do not forget us.");
-    if (p.cold) say("The cold bites us, Voice. How do we keep warm through this season?", "Voice, my hands are numb. Will the cold ever leave?");
-    if (T < p.sickUntil) say("Voice, my belly burns and I feel weak. Can you heal me?", "I am sick, Voice. Is it a punishment?");
-    if (T < p.angryUntil) say("An anger sits in me that I did not choose. Where does it come from, Voice?");
-    if (T < p.dreadUntil) say("Terrible dreams visit me each night, Voice. What do they mean?", "I am afraid to sleep, Voice. Something dark whispers in my dreams.");
-    if (p.preg) say("A child grows in me, Voice. Will you watch over us?", "I am to be a mother, Voice. Teach me what I should know.");
-    if (T - p.lastBirth < 4 * DAY) say("A new child has come into the world, Voice. What should we teach them about you?", "Thank you for the child, Voice. She/he is so small.");
+    if (p.injury) say("ORA, I am hurt. Will my wound heal?");
+    if (n2.thirst < 40) say("ORA, my throat is dry. Please guide us to water.", "We thirst, ORA. Hear us.");
+    if (n2.food < 40) say("ORA, we are hungry. Is there food you can show us?", "I am hungry, ORA. Please do not forget us.");
+    if (p.cold) say("The cold bites us, ORA. How do we keep warm through this season?", "ORA, my hands are numb. Will the cold ever leave?");
+    if (T < p.sickUntil) say("ORA, my belly burns and I feel weak. Can you heal me?", "I am sick, ORA. Is it a punishment?");
+    if (T < p.angryUntil) say("An anger sits in me that I did not choose. Where does it come from, ORA?");
+    if (T < p.dreadUntil) say("Terrible dreams visit me each night, ORA. What do they mean?", "I am afraid to sleep, ORA. Something dark whispers in my dreams.");
+    if (p.preg) say("A child grows in me, ORA. Will you watch over us?", "I am to be a mother, ORA. Teach me what I should know.");
+    if (T - p.lastBirth < 4 * DAY) say("A new child has come into the world, ORA. What should we teach them about you?", "Thank you for the child, ORA. She/he is so small.");
     if (p.partner) {
       const q = personById(p.partner);
-      if (q && p.mood > 60) say(`${q.name} and I are happy together, Voice. Thank you.`, `Is it you who brought ${q.name} to me, Voice?`);
-      if (q && p.mood < 35) say(`${q.name} and I are drifting apart. How should I mend it, Voice?`);
+      if (q && p.mood > 60) say(`${q.name} and I are happy together, ORA. Thank you.`, `Is it you who brought ${q.name} to me, ORA?`);
+      if (q && p.mood < 35) say(`${q.name} and I are drifting apart. How should I mend it, ORA?`);
     }
-    if (G.stats.deaths > 0) say("Some of us have died, Voice. Where do they go?", "Why must the old ones leave us, Voice?");
-    if (p.mem.some((m) => /pink/i.test(memText(m)))) say("What is the pink tree, Voice? Is its fruit meant for us?", "Some say the pink fruit is forbidden. Is it true, Voice?");
-    if (p.mem.some((m) => /shadow/i.test(memText(m)))) say("A dark shadow whispers to us, Voice. Is it your enemy?", "The purple shadow told me you keep secrets. Is that so, Voice?");
-    if (p.mission) say(`You said something about "${p.mission.slice(0, 70)}". I told the others. Did I understand you rightly, Voice?`);
+    if (G.stats.deaths > 0) say("Some of us have died, ORA. Where do they go?", "Why must the old ones leave us, ORA?");
+    if (p.mem.some((m) => /pink/i.test(memText(m)))) say("What is the glowfruit tree, ORA? Is its fruit meant for us?", "Some say the glowfruit is forbidden. Is it true, ORA?");
+    if (p.mem.some((m) => /shadow/i.test(memText(m)))) say("The Whisperer whispers to us, ORA. Is it your enemy?", "The purple shadow told me you keep secrets. Is that so, ORA?");
+    if (p.mission) say(`You said something about "${p.mission.slice(0, 70)}". I told the others. Did I understand you rightly, ORA?`);
     const se = seasonIdx(T);
     say([
-      ["The flowers are opening, Voice. Is this your doing?", "The new green makes my heart light, Voice."],
-      ["The long warm days are good, Voice. Will they last?", "The sun is high and generous, Voice. Thank you."],
-      ["The leaves turn red and gold, Voice. Why do they die so beautifully?", "Autumn is here. Should we store food before the cold comes, Voice?"],
-      ["Snow covers the island, Voice. How long will this last?", "Winter is hard, Voice. Please let us see spring again."]
+      ["The flowers are opening, ORA. Is this your doing?", "The new green makes my heart light, ORA."],
+      ["The long warm days are good, ORA. Will they last?", "The sun is high and generous, ORA. Thank you."],
+      ["The leaves turn red and gold, ORA. Why do they die so beautifully?", "Autumn is here. Should we store food before the cold comes, ORA?"],
+      ["Snow covers the land, ORA. How long will this last?", "Winter is hard, ORA. Please let us see spring again."]
     ][se][N % 2]);
-    if (G.people.length >= 6) say("There are many of us now, Voice. How should we live together?", "Some of us quarrel, Voice. Teach us to be kind.");
-    if (byType.hut && byType.hut.length) say("We built homes, Voice. Do you see them?");
-    if (lastMsg > 0 && G.inbox.filter((m) => m.pid === p.id && m.answered).length === 0) say("I spoke to you before and you were silent. Are you still listening, Voice?");
-    const deep = ["Voice, are you there? We built this place for you.", "What do you want from us, Voice?", "Who made the island, Voice? What lies beyond the water?", "Why do we have hunger and cold, Voice?", "Are we alone in the world, Voice?", "What is our purpose here, Voice?", "Voice, show us how we should live.", "Is there more than this island, Voice?"];
+    if (G.people.length >= 6) say("There are many of us now, ORA. How should we live together?", "Some of us quarrel, ORA. Teach us to be kind.");
+    if (byType.hut && byType.hut.length) say("We built homes, ORA. Do you see them?");
+    if (lastMsg > 0 && G.inbox.filter((m) => m.pid === p.id && m.answered).length === 0) say("I spoke to you before and you were silent. Are you still listening, ORA?");
+    const deep = ["ORA, are you there? Can you still hear us?", "What do you want from us, ORA?", "Where is Earth, ORA? Will anyone come for us?", "Why do we have hunger and cold, ORA?", "Are we alone in the world, ORA?", "What is our purpose here, ORA?", "ORA, show us how we should live.", "Is there more than this island, ORA?"];
     say(deep[Math.min(deep.length - 1, N + p.id % 3) % deep.length], pick(deep));
     const rec2 = G.inbox.slice(-8).map((m) => m.text);
     const fresh2 = c.filter((x) => !(p.prayed || []).includes(x) && !rec2.includes(x));
@@ -3186,7 +3244,7 @@ body.nopanel #deedBanner{left:50%}
       if (cp) return cp;
     }
     const q = nearbyPeople(p, 12).filter((z) => age(z) >= 5)[0];
-    if (q && rnd() < 0.35) return [{ a: "talk", to: q.id, say: pick(["How was your day?", "Have you eaten?", "The valley is beautiful today.", "Do you ever wonder where we came from?"]), tone: "friendly" }];
+    if (q && rnd() < 0.35) return [{ a: "talk", to: q.id, say: pick(["How was your day?", "Have you eaten?", "The sky is so green today.", "Do you ever wonder where we came from?"]), tone: "friendly" }];
     if (rnd() < 0.25 && p.home && hasObj("fire") && inv(p, "wood") < 4) return [{ a: "gather", what: "wood", n: 4 }];
     return pick([[{ a: "wander" }], [{ a: "rest", d: 45 }], [{ a: "gather", what: "fruit", n: 3 }], woodPlenty() ? [{ a: "rest", d: 45 }] : [{ a: "gather", what: "wood", n: 3 }], knows(p, "fishing") ? [{ a: "fish" }] : [{ a: "wander" }]]);
   }
@@ -3429,30 +3487,30 @@ body.nopanel #deedBanner{left:50%}
     const r = rnd(), nm = p.name;
     if (r < 0.35) {
       p.sickUntil = G.T + ri(2, 4) * DAY;
-      remember(p, "I ate the pink fruit. It was sweet, then my belly burned and I fell sick.");
-      chron(`${nm} ate the pink fruit and fell ill.`, "pk");
+      remember(p, "I ate the glowfruit. It was sweet, then my belly burned and I fell sick.");
+      chron(`${nm} ate the glowfruit and fell ill.`, "pk");
     } else if (r < 0.6) {
       p.angryUntil = G.T + ri(1, 3) * DAY;
       p.mood -= 25;
-      remember(p, "I ate the pink fruit. A hot anger rose in me that I cannot explain.");
-      chron(`${nm} ate the pink fruit and was seized by anger.`, "pk");
+      remember(p, "I ate the glowfruit. A hot anger rose in me that I cannot explain.");
+      chron(`${nm} ate the glowfruit and was seized by anger.`, "pk");
     } else if (r < 0.85) {
       p.dreadUntil = G.T + ri(2, 5) * DAY;
       p.mood -= 15;
-      remember(p, "I ate the pink fruit. Since then my sleep is full of terrible dreams.");
-      chron(`${nm} ate the pink fruit and is plagued by nightmares.`, "pk");
+      remember(p, "I ate the glowfruit. Since then my sleep is full of terrible dreams.");
+      chron(`${nm} ate the glowfruit and is plagued by nightmares.`, "pk");
     } else {
       if (!p.curse) {
         p.curse = 1;
         p.life -= 10;
       }
       p.mood -= 20;
-      remember(p, "I ate the pink fruit and felt something cold settle in me, as if I were marked.");
-      chron(`${nm} ate the pink fruit and was marked by a curse.`, "pk");
+      remember(p, "I ate the glowfruit and felt something cold settle in me, as if I were marked.");
+      chron(`${nm} ate the glowfruit and was marked by a curse.`, "pk");
     }
     p.urgent = true;
     for (const q of nearbyPeople(p, 8)) if (q.alive) {
-      remember(q, `I saw ${nm} eat the pink fruit.`);
+      remember(q, `I saw ${nm} eat the glowfruit.`);
       q.urgent = true;
     }
   }
@@ -3500,7 +3558,7 @@ body.nopanel #deedBanner{left:50%}
       o.stone--;
       addInv(p, "stone", 1);
     } },
-    pink_fruit: { type: "pinktree", ok: (o) => o.fruit > 0 && G.T - o.bornT > 180, time: 8, n: 1, label: "pink tree", take(p, o) {
+    pink_fruit: { type: "pinktree", ok: (o) => o.fruit > 0 && G.T - o.bornT > 180, time: 8, n: 1, label: "glowfruit tree", take(p, o) {
       o.fruit--;
       eatPink(p);
     } },
@@ -4211,16 +4269,16 @@ body.nopanel #deedBanner{left:50%}
   defineAction("court", { params: { to: TO, say: SAY160, tone: TONE }, doc: '{"a":"court","to":ID,"say":"words"}', label: () => "Courting", run: socialRun });
   defineAction("pray", {
     params: { say: { type: "text", max: 200 } },
-    doc: '{"a":"pray","say":"what you say to the shrine"}',
+    doc: '{"a":"pray","say":"what you say to the terminal"}',
     label: () => "Praying",
     run(p, a, dt) {
       if (!a.s) {
         const s = byType.shrine && byType.shrine[0];
-        if (!s || !s.built) return fail(p, a, "there was no shrine");
+        if (!s || !s.built) return fail(p, a, "there was no terminal");
         const al = (byType.altar || []).filter((o) => Math.hypot(o.x - p.x, o.y - p.y) + 6 < Math.hypot(s.x - p.x, s.y - p.y)).sort((x, y) => Math.hypot(x.x - p.x, x.y - p.y) - Math.hypot(y.x - p.x, y.y - p.y))[0];
         const to = al || s;
         a.at = al ? "altar" : "";
-        if (!setPathTo(p, to.x, to.y, true)) return fail(p, a, "could not reach the shrine");
+        if (!setPathTo(p, to.x, to.y, true)) return fail(p, a, "could not reach the terminal");
         a.s = "go";
         a.t = 0;
       }
@@ -4238,7 +4296,7 @@ body.nopanel #deedBanner{left:50%}
         if (p.prayed.length > 14) p.prayed.shift();
         p.prayN = (p.prayN || 0) + 1;
         if (G.inbox.length > 60) G.inbox.shift();
-        remember(p, "I prayed at the shrine.");
+        remember(p, "I called ORA at the terminal.");
         p.mood += 4;
         hooks.prayer(p);
       }
@@ -4271,12 +4329,12 @@ body.nopanel #deedBanner{left:50%}
   });
   defineAction("raise", {
     ai: false,
-    label: () => "Raising the shrine",
+    label: () => "Repairing the terminal",
     run(p, a, dt) {
       const s = byType.shrine && byType.shrine[0];
       if (!s || s.built) return true;
       if (!a.s) {
-        if (!setPathTo(p, s.x, s.y, true)) return fail(p, a, "could not reach the shrine site");
+        if (!setPathTo(p, s.x, s.y, true)) return fail(p, a, "could not reach the terminal");
         a.s = "go";
       }
       if (a.s === "go") {
@@ -4289,9 +4347,9 @@ body.nopanel #deedBanner{left:50%}
         s.prog = 1;
         G.shrineBuilt = true;
         emit("built", s, p);
-        chron("Adam and Eva finished the shrine of stones. The Lord may now speak.", "f1");
-        hooks.toast("The shrine is built. You may now speak to them.");
-        remember(p, "We raised a shrine of stones. It hums quietly.");
+        chron("The crew brought the ship's terminal back online. ORA may now speak.", "f1");
+        hooks.toast("The terminal is online. You may now speak to them.");
+        remember(p, "We brought the ship's terminal back online. It hums quietly.");
         p.mood += 10;
         p.urgent = true;
         return true;
@@ -4301,7 +4359,7 @@ body.nopanel #deedBanner{left:50%}
   });
   defineAction("attend", {
     ai: false,
-    label: () => "Walking to the shrine",
+    label: () => "Walking to the terminal",
     run(p, a, dt) {
       if (!a.s) {
         const s = byType.shrine && byType.shrine[0];
@@ -4838,7 +4896,7 @@ body.nopanel #deedBanner{left:50%}
     remember(a, `The ${c.by} judged me for ${c.kind}: I was ${P2.label}.`);
     a.urgent = true;
     if (b) remember(b, `The ${c.by} judged ${a.name} for what they did to me: ${P2.label}.`);
-    const what = c.kind === "theft" ? `stealing ${c.item} from ${c.bn}` : c.kind === "violence" ? `striking ${c.bn}` : c.kind === "cheating" ? `cheating ${c.bn}` : c.kind === "sacrilege" ? "eating the forbidden pink fruit" : `what ${c.bn} accused them of`;
+    const what = c.kind === "theft" ? `stealing ${c.item} from ${c.bn}` : c.kind === "violence" ? `striking ${c.bn}` : c.kind === "cheating" ? `cheating ${c.bn}` : c.kind === "sacrilege" ? "eating the forbidden glowfruit" : `what ${c.bn} accused them of`;
     if (v === "exile") {
       chron(`${a.name} is driven out of the village for ${what}, after ${priorOffences(a.id)} earlier offences.`, "d1");
       emitStory("exile", { who: a.name });
@@ -4911,18 +4969,21 @@ body.nopanel #deedBanner{left:50%}
     const add2 = (k, kind, x, y) => P2.push({ k, kind, x: Math.round(x), y: Math.round(y), name: "", by: "", t: 0 });
     const r = riverPt(0.45);
     add2("river", "river", r.x, r.y);
-    add2("lake", "lake", 56, 50);
-    add2("pond", "pond", 24, 52);
+    add2("lake", "lake", 56 * K, 50 * K);
+    add2("pond", "pond", 24 * K, 52 * K);
+    add2("lakeN", "lake", 58 * K, 22 * K);
+    add2("pondW", "pond", 20 * K, 26 * K);
+    add2("creek", "river", 18 * K, 40 * K);
     const s = riverPt(0);
     add2("spring", "spring", s.x, s.y);
     [0.3, 0.55, 0.74].forEach((u, i) => {
       const f = riverPt(u);
       add2("ford" + i, "ford", f.x, f.y);
     });
-    add2("shoreN", "shore", 40, 11);
-    add2("shoreS", "shore", 40, 69);
-    add2("shoreW", "shore", 11, 40);
-    add2("shoreE", "shore", 69, 34);
+    add2("shoreN", "shore", 40 * K, 11 * K);
+    add2("shoreS", "shore", 40 * K, 69 * K);
+    add2("shoreW", "shore", 11 * K, 40 * K);
+    add2("shoreE", "shore", 69 * K, 34 * K);
   }
   function newLandmarks() {
     const P2 = C().places, has = (k) => P2.some((p) => p.k === k);
@@ -5034,7 +5095,7 @@ body.nopanel #deedBanner{left:50%}
     const k = { flood: "flood", drought: "drought", wildfire: "fire", harsh_winter: "winter", famine: "famine" }[kind];
     if (!k) return;
     const recent2 = C().stories.some((s) => s.kind === k && G.T - s.t < 10 * YD * DAY);
-    if (!recent2) addStory(k, { place: placeNear(e.x || 40, e.y || 40, 30) || "the valley", n: String(Math.max(2, Math.round(rr(2, 6)))) });
+    if (!recent2) addStory(k, { place: placeNear(e.x || W / 2, e.y || H / 2, 30 * K) || "the landing zone", n: String(Math.max(2, Math.round(rr(2, 6)))) });
   });
   on("discovery", (p, k, first) => {
     if (!first) return;
@@ -5096,8 +5157,8 @@ body.nopanel #deedBanner{left:50%}
       "the river",
       "the stars",
       "a family by the fire",
-      "the Voice at the shrine",
-      "the pink tree"
+      "ORA at the terminal",
+      "the glowfruit tree"
     ];
     const sub2 = pick(subjects);
     const a = { t: G.T, by: p.name, text: `a painting of ${sub2}` };
@@ -5126,7 +5187,7 @@ body.nopanel #deedBanner{left:50%}
       f.held++;
       if (f.held === 1 || f.held % 10 === 0) chron(`The village gathers for ${f.name}${f.held > 1 ? ` for the ${f.held}th time` : " for the first time"}.`, "b1");
     }
-    if (!c.stories.length && G.people.length) addStory("founding", { who: "Adam and Eva", place: placeNear(G.shrinePos.x, G.shrinePos.y, 40) || "a green valley" });
+    if (!c.stories.length && G.people.length) addStory("founding", { who: "the first five", place: placeNear(G.shrinePos.x, G.shrinePos.y, 40) || "the place where the ship fell" });
   }
   function callFeast() {
     C().feast = (Math.floor(G.T / DAY) + 1) * DAY + 17 * 60;
@@ -5156,21 +5217,21 @@ body.nopanel #deedBanner{left:50%}
     },
     pray: {
       norm: "pray",
-      rite: "daily prayer",
+      rite: "daily message",
       words: ["pray", "speak to me", "talk to me", "call on me", "listen to me", "every day"],
-      readings: [["Speak to the Voice every day.", 0], ["Pray at dawn and at dusk, every day.", 1], ["Pray when your heart is heavy.", -1]]
+      readings: [["Speak to ORA every day.", 0], ["Pray at dawn and at dusk, every day.", 1], ["Pray when your heart is heavy.", -1]]
     },
     offer: {
       norm: "offer",
       rite: "offerings",
       words: ["offer", "offering", "gift", "bring", "first of the harvest", "first of your", "harvest", "sacrifice", "thank"],
-      readings: [["Bring the first of the harvest to the shrine.", 0], ["Bring a gift to the shrine every season, or the Voice will turn away.", 1], ["Give thanks in your heart.", -1]]
+      readings: [["Bring the first of the harvest to the terminal.", 0], ["Bring a gift to the terminal every season, or ORA will turn away.", 1], ["Give thanks in your heart.", -1]]
     },
     pink: {
       norm: "pink",
       rite: "taboo",
       words: ["pink", "forbidden", "fruit", "tree"],
-      readings: [["Do not eat the pink fruit.", 0], ["Do not touch the pink tree, nor go near it.", 1], ["The pink fruit is not for the young.", -1]]
+      readings: [["Do not eat the glowfruit.", 0], ["Do not touch the glowfruit tree, nor go near it.", 1], ["The glowfruit is not for the young.", -1]]
     },
     kin: {
       norm: "kin",
@@ -5203,28 +5264,28 @@ body.nopanel #deedBanner{left:50%}
     heed: {
       norm: "heed",
       words: ["chief", "elders", "obey", "leader", "listen to the old"],
-      readings: [["Heed the elders and the chief.", 0], ["The chief speaks for the Voice.", 1]]
+      readings: [["Heed the elders and the chief.", 0], ["The chief speaks for ORA.", 1]]
     },
     afterlife: {
       words: ["after death", "where the dead go", "see them again", "soul", "spirit", "with me"],
-      readings: [["The dead go to the Voice.", 0], ["The dead watch over us from the stars.", -1], ["Only the good dead go to the Voice.", 1]]
+      readings: [["The dead go to ORA.", 0], ["The dead watch over us from the stars.", -1], ["Only the good dead go to ORA.", 1]]
     },
     creation: {
-      words: ["i made", "created", "made you", "made the island", "beginning", "first two"],
-      readings: [["The Voice made the island and the first two.", 0], ["The Voice made the island for us alone.", 1]]
+      words: ["i made", "created", "made you", "brought you", "the ship", "beginning", "first five", "earth"],
+      readings: [["ORA carried the first five here from Earth.", 0], ["ORA chose this world for us alone.", 1], ["We came from the stars, and one day we go back.", -1]]
     }
   };
   var FALSE_TENETS = {
-    pink_holy: { text: "The pink fruit is a gift: eat it and grow strong.", words: [] },
+    pink_holy: { text: "The glowfruit is a gift: eat it and grow strong.", words: [] },
     take: { text: "The strong may take what they need.", words: [] },
-    shadow: { text: "The shadow is the other face of the Voice: heed its whispers.", words: [] }
+    shadow: { text: "The shadow is the other face of ORA: heed its whispers.", words: [] }
   };
   var QUESTIONS = {
     discovery: { label: "a question about the world", icon: "\u{1F4A1}" },
     dispute: { label: "a dispute", icon: "\u2696\uFE0F" },
     grief: { label: "grief", icon: "\u{1F56F}\uFE0F" },
     decision: { label: "a decision for the village", icon: "\u{1F9ED}" },
-    other: { label: "a prayer", icon: "\u{1F64F}" }
+    other: { label: "a message", icon: "\u{1F64F}" }
   };
   var VERDICT_WORDS = [
     ["exile", ["drive out", "driven out", "banish", "send away", "cast out"]],
@@ -5255,8 +5316,8 @@ body.nopanel #deedBanner{left:50%}
     pride: { needs: "writing", whisper: ["You are wiser than the chief. Why heed anyone?", "Your marks on the clay will outlast them all. You are above them."] },
     envy: { needs: null, whisper: ["Look at what they have, and you have not.", "Why should they be loved more than you?"] },
     sloth: { needs: null, whisper: ["Let the others work. You have done enough.", "Rest. The village will not miss you."] },
-    pink: { needs: null, whisper: ["The pink fruit is sweet. One bite and you will be strong.", "The Voice keeps the pink fruit for itself. Take it, it is yours."] },
-    doubt: { needs: null, whisper: ["The Voice never answers when you need it.", "Your priests only say what suits them."] }
+    pink: { needs: null, whisper: ["The glowfruit is sweet. One bite and you will be strong.", "ORA keeps the glowfruit for itself. Take it, it is yours."] },
+    doubt: { needs: null, whisper: ["ORA never answers when you need it.", "Your priests only say what suits them."] }
   };
 
   // src/sim/research.js
@@ -5264,7 +5325,7 @@ body.nopanel #deedBanner{left:50%}
   function initTech() {
     G.tech = {};
     G.myths = [];
-    for (const k of START_KNOWLEDGE) Object.assign(rec(k), { t: G.T, by: "Adam and Eva", start: true });
+    for (const k of START_KNOWLEDGE) Object.assign(rec(k), { t: G.T, by: "the crew", start: true });
   }
   var curiosity = (p) => 0.5 + (p.traits.curious || 0.5);
   var MATURE = [0, 15, 40, 80, 120];
@@ -5315,7 +5376,7 @@ body.nopanel #deedBanner{left:50%}
     r.how = how || "doing";
     r.lost = 0;
     if (again) r.re = (r.re || 0) + 1;
-    const way = { doing: "", observing: " by watching the world", experiment: " by trying things out", voice: " after the words of the Voice", reading: " by reading old tablets" }[how || "doing"] || "";
+    const way = { doing: "", observing: " by watching the world", experiment: " by trying things out", voice: " after the words of ORA", reading: " by reading old tablets" }[how || "doing"] || "";
     chron(`${p.name} ${again ? "rediscovered" : "discovered"} ${d.name.toLowerCase()}${way}: ${d.desc.charAt(0).toLowerCase() + d.desc.slice(1)}`, "f1");
     (G.discoveries || (G.discoveries = [])).push({ k, t: G.T, by: p.id, name: p.name, how: how || "doing" });
     if (G.discoveries.length > 200) G.discoveries.shift();
@@ -5430,17 +5491,17 @@ body.nopanel #deedBanner{left:50%}
         discover(p, k, "voice");
         return "discovered";
       }
-      remember(p, canDiscover(p, k) ? `The Voice set me thinking about ${d.name.toLowerCase()}. I must try it.` : `The Voice spoke of ${d.name.toLowerCase()}. I understand a little, but we are not ready for it yet.`);
+      remember(p, canDiscover(p, k) ? `ORA set me thinking about ${d.name.toLowerCase()}. I must try it.` : `ORA spoke of ${d.name.toLowerCase()}. I understand a little, but we are not ready for it yet.`);
       return "hint";
     }
     const r = rec(k);
-    if (!r.rumour) chron(`${p.name} tells of something the Voice spoke of that nobody understands yet${d.needs ? "" : `, perhaps ${d.name.toLowerCase()}`}. It becomes a story.`, "pk");
+    if (!r.rumour) chron(`${p.name} tells of something ORA spoke of that nobody understands yet${d.needs ? "" : `, perhaps ${d.name.toLowerCase()}`}. It becomes a story.`, "pk");
     r.rumour = true;
     r.rumourT = r.rumourT || G.T;
     (G.myths || (G.myths = [])).push({ k, t: G.T, by: p.id, name: p.name, text: String(said || "").slice(0, 200) });
     if (G.myths.length > 100) G.myths.shift();
     emit("myth", p, k, said);
-    remember(p, `The Voice spoke of things I cannot understand. I will tell it as a story: ${String(said || d.desc).slice(0, 100)}`);
+    remember(p, `ORA spoke of things I cannot understand. I will tell it as a story: ${String(said || d.desc).slice(0, 100)}`);
     const steps = [];
     const seen = /* @__PURE__ */ new Set();
     const walk2 = (id) => {
@@ -5573,8 +5634,8 @@ body.nopanel #deedBanner{left:50%}
     for (const t of tenets || []) r.tenets.push(t);
     f.religions.push(r);
     founder.religion = r.id;
-    remember(founder, parent ? `I have broken with ${the(parent)}. We follow ${the(r)} now.` : `We who listen to the Voice are one people of faith now: ${the(r)}.`);
-    chron(parent ? `${founder.name} breaks with ${the(parent)} and founds ${the(r)}${isFalse ? ", claiming the Voice spoke to them in the night" : ""}.` : `${founder.name} gathers those who listen to the Voice: ${the(r)} is founded.`, "pk");
+    remember(founder, parent ? `I have broken with ${the(parent)}. We follow ${the(r)} now.` : `We who listen to ORA are one people of faith now: ${the(r)}.`);
+    chron(parent ? `${founder.name} breaks with ${the(parent)} and founds ${the(r)}${isFalse ? ", claiming the Voice spoke to them in the night" : ""}.` : `${founder.name} gathers those who listen to ORA: ${the(r)} is founded.`, "pk");
     return r;
   }
   function addTenet(r, k, text2, by, w) {
@@ -5599,7 +5660,7 @@ body.nopanel #deedBanner{left:50%}
     if (!p.prophet && p.heard >= 3 && p.faith >= 0.6) {
       p.prophet = true;
       bumpRep(p, 6);
-      chron(`${p.name} has heard the Voice again and again. People begin to call them a prophet.`, "pk");
+      chron(`${p.name} has heard ORA again and again. People begin to call them a prophet.`, "pk");
     }
     let r = religionOf(p);
     if (!r && liveReligions().length && p.faith > 0.3) {
@@ -5717,8 +5778,8 @@ body.nopanel #deedBanner{left:50%}
       if (w < 0.15 || !NORMS[k]) continue;
       const n2 = soc.norms[k];
       if (!n2) {
-        soc.norms[k] = { w, t: G.T, src: "voice", why: "the Voice" };
-        chron(`The words of the Voice become a commandment for the village: \u201C${NORMS[k].text}\u201D`, "pk");
+        soc.norms[k] = { w, t: G.T, src: "voice", why: "ORA" };
+        chron(`The words of ORA become a commandment for the village: \u201C${NORMS[k].text}\u201D`, "pk");
       } else {
         if (n2.src !== "voice") n2.voice = true;
         n2.w = n2.written ? Math.max(n2.w, w) : Math.max(n2.w, w);
@@ -5737,7 +5798,7 @@ body.nopanel #deedBanner{left:50%}
     f.signs.push({ t: G.T, what, how, n: n2 });
     f.signN = (f.signN || 0) + 1;
     if (f.signs.length > 60) f.signs.shift();
-    if (!quiet3) chron(how === "punishment" ? `The faithful say ${SIGNS[what] || what} was the Voice's anger at our wrongs.` : how === "blessing" ? `The faithful give thanks to the Voice for ${SIGNS[what] || what}.` : `After ${SIGNS[what] || what}, some say the Voice does not care for us.`, "pk");
+    if (!quiet3) chron(how === "punishment" ? `The faithful say ${SIGNS[what] || what} was ORA's anger at our wrongs.` : how === "blessing" ? `The faithful give thanks to ORA for ${SIGNS[what] || what}.` : `After ${SIGNS[what] || what}, some say ORA does not care for us.`, "pk");
   }
   on("disaster", (kind) => {
     if (!liveReligions().length) return;
@@ -5748,11 +5809,11 @@ body.nopanel #deedBanner{left:50%}
       if (p.religion && (p.faith > 0.55 || sins >= 2)) {
         p.faith = Math.min(1, p.faith + 0.03);
         pun++;
-        remember(p, `The ${kind.replace("_", " ")} is a punishment from the Voice. We must do better.`);
+        remember(p, `The ${kind.replace("_", " ")} is a punishment from ORA. We must do better.`);
       } else if (p.faith < 0.35) {
         p.faith = Math.max(0, p.faith - 0.03);
         doubt++;
-        remember(p, `Where was the Voice when the ${kind.replace("_", " ")} came?`);
+        remember(p, `Where was ORA when the ${kind.replace("_", " ")} came?`);
       }
     }
     if (pun >= doubt) {
@@ -5800,17 +5861,17 @@ body.nopanel #deedBanner{left:50%}
     const d = (G.dead || []).slice().reverse().find((x) => T - x.died < 6 * DAY && (p.partner === x.id || p.parents.includes(x.id) || p.kids.includes(x.id) || (p.rel[x.id] || 0) > 50));
     if (d) {
       const who = p.partner === d.id ? "my partner" : p.parents.includes(d.id) ? "my parent" : p.kids.includes(d.id) ? "my child" : "my friend";
-      opts.push({ kind: "grief", ref: d.id, text: pick([`Voice, ${who} ${d.name} has died. Where have they gone? Will I see them again?`, `${d.name} is in the earth now, Voice. Why did you take them from me?`]) });
+      opts.push({ kind: "grief", ref: d.id, text: pick([`ORA, ${who} ${d.name} has died. Where have they gone? Will I see them again?`, `${d.name} is in the earth now, ORA. Why did you take them from me?`]) });
     }
     const c = G.society && G.society.cases.find((x) => x.open && x.b === p.id);
-    if (c) opts.push({ kind: "dispute", ref: c.id, text: `Voice, ${c.an} ${c.kind === "theft" ? `took ${c.item} from me` : c.kind === "violence" ? "struck me" : c.kind === "cheating" ? "cheated me" : "wronged me"}. What should be done with them?` });
+    if (c) opts.push({ kind: "dispute", ref: c.id, text: `ORA, ${c.an} ${c.kind === "theft" ? `took ${c.item} from me` : c.kind === "violence" ? "struck me" : c.kind === "cheating" ? "cheated me" : "wronged me"}. What should be done with them?` });
     if (roleOf(p) && G.society.project) {
       const sc = Object.keys(PROJECTS).filter((k2) => k2 !== G.society.project.k);
       const alt = pick(sc);
-      opts.push({ kind: "decision", ref: [G.society.project.k, alt], text: `Voice, the village asks: should we keep to ${PROJECTS[G.society.project.k].label}, or turn to ${PROJECTS[alt].label}?` });
+      opts.push({ kind: "decision", ref: [G.society.project.k, alt], text: `ORA, the village asks: should we keep to ${PROJECTS[G.society.project.k].label}, or turn to ${PROJECTS[alt].label}?` });
     }
     const k = Object.keys(p.hints || {})[0] || Object.keys(KNOWLEDGE).find((x) => withinReach(p, x) && !canDiscover(p, x) && rnd() < 0.2) || Object.keys(KNOWLEDGE).find((x) => canDiscover(p, x) && rnd() < 0.1);
-    if (k && KNOWLEDGE[k]) opts.push({ kind: "discovery", ref: k, text: `Voice, I keep wondering: could we ${lower(KNOWLEDGE[k].desc)}? How?` });
+    if (k && KNOWLEDGE[k]) opts.push({ kind: "discovery", ref: k, text: `ORA, I keep wondering: could we ${lower(KNOWLEDGE[k].desc)}? How?` });
     return opts.length && rnd() < 0.7 ? pick(opts) : null;
   }
   function matchTenets(text2) {
@@ -5838,7 +5899,7 @@ body.nopanel #deedBanner{left:50%}
     if (q.kind === "grief") {
       p.mood = Math.min(100, p.mood + 20);
       p.faith = Math.min(1, p.faith + 0.04);
-      remember(p, `The Voice comforted me about ${(personById(q.ref) || (G.dead || []).find((d) => d.id === q.ref) || { name: "the one I lost" }).name}.`);
+      remember(p, `ORA comforted me about ${(personById(q.ref) || (G.dead || []).find((d) => d.id === q.ref) || { name: "the one I lost" }).name}.`);
       return "comforted";
     }
     if (q.kind === "dispute") {
@@ -5848,11 +5909,11 @@ body.nopanel #deedBanner{left:50%}
       if (!v) return null;
       const L4 = leaders(), faith = L4.length ? L4.reduce((s, x) => s + x.faith, 0) / L4.length : 0;
       if (faith < 0.35) {
-        remember(p, "I told the leaders what the Voice said, but they would not listen.");
+        remember(p, "I told the leaders what ORA said, but they would not listen.");
         return "ignored";
       }
-      applyDecision({ rulings: [{ case: c.id, verdict: v, why: "as the Voice said" }], by: "the Voice" });
-      chron(`${p.name} brings the word of the Voice on ${c.an}'s case, and the leaders follow it.`, "pk");
+      applyDecision({ rulings: [{ case: c.id, verdict: v, why: "as ORA said" }], by: "ORA" });
+      chron(`${p.name} brings the word of ORA on ${c.an}'s case, and the leaders follow it.`, "pk");
       return "judged";
     }
     if (q.kind === "decision") {
@@ -5860,10 +5921,10 @@ body.nopanel #deedBanner{left:50%}
       if (!k || !PROJECTS[k]) return null;
       if (G.society.project && G.society.project.k === k) {
         G.society.project.t = G.T;
-        G.society.project.by = "the Voice";
+        G.society.project.by = "ORA";
         return "kept";
       }
-      applyDecision({ project: k, why: "The Voice has spoken.", by: "the Voice" });
+      applyDecision({ project: k, why: "ORA has spoken.", by: "ORA" });
       return "decided";
     }
     return null;
@@ -5909,7 +5970,7 @@ body.nopanel #deedBanner{left:50%}
     const pl3 = r && r.site !== "shrine" && (G.culture ? G.culture.places.find((x) => x.k === r.site) : null);
     if (pl3) return { x: pl3.x, y: pl3.y, name: placeName(pl3) };
     const sh = (byType.shrine || [])[0];
-    return sh ? { x: sh.x, y: sh.y + 2, name: "the shrine" } : null;
+    return sh ? { x: sh.x, y: sh.y + 2, name: "the terminal" } : null;
   }
   on("birth", (kid) => {
     const m = personById(kid.parents[0]), f = personById(kid.parents[1]);
@@ -6305,11 +6366,11 @@ body.nopanel #deedBanner{left:50%}
     if (!G.world.camps) G.world.camps = {};
   }
   function see(k, ids, radius, home) {
-    const [x, y] = unkey(k), K = Wd().known;
+    const [x, y] = unkey(k), K2 = Wd().known;
     for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
       const r = regionK(key(x + dx, y + dy));
       if (!r) continue;
-      const e = K[r.k] || (K[r.k] = { t: G.T, by: [] });
+      const e = K2[r.k] || (K2[r.k] = { t: G.T, by: [] });
       if (home) e.home = true;
       for (const id of ids) if (!e.by.includes(id)) {
         e.by.push(id);
@@ -6645,7 +6706,7 @@ body.nopanel #deedBanner{left:50%}
   function landingTile(near3) {
     const ok = (x, y) => x >= 0 && y >= 0 && x < W && y < H && !occ[y * W + x];
     if (near3 && ok(near3.x, near3.y)) return near3;
-    const sh = (byType.shrine || [])[0] || { x: 40, y: 40 };
+    const sh = (byType.shrine || [])[0] || { x: W / 2, y: H / 2 };
     return (seaShore.filter(([x, y]) => ok(x, y)).sort((a, b) => Math.hypot(a[0] - sh.x, a[1] - sh.y) - Math.hypot(b[0] - sh.x, b[1] - sh.y))[0] || [sh.x, sh.y + 2]).reduce((o, v, i) => (i ? o.y = v : o.x = v, o), {});
   }
   function returnHome(pt) {
@@ -6711,10 +6772,10 @@ body.nopanel #deedBanner{left:50%}
     return W_.names[k];
   }
   function frontier(from, boat, maxDays, extraSeen) {
-    const re = reachable(from, boat, maxDays, Wd().routes), K = Wd().known;
+    const re = reachable(from, boat, maxDays, Wd().routes), K2 = Wd().known;
     let best = null, bs = 1e9;
     for (const [k, d] of re) {
-      if (K[k] || extraSeen && extraSeen[k]) continue;
+      if (K2[k] || extraSeen && extraSeen[k]) continue;
       const reg = regionK(k);
       if (!reg.land) continue;
       const s = d + rnd() * 3;
@@ -7070,7 +7131,7 @@ body.nopanel #deedBanner{left:50%}
       }
       if (!s.altar && s.religion && P2.length >= 8) {
         s.altar = true;
-        chron(`${s.name} raises an altar to the Voice.`, "pk");
+        chron(`${s.name} raises an altar to ORA.`, "pk");
       }
       if (s.altar && G.shrineBuilt && rnd() < 0.015) remotePrayer(s);
       for (const res of reg.res) {
@@ -7218,10 +7279,10 @@ body.nopanel #deedBanner{left:50%}
     if (G.inbox.some((m) => m.remote === s.id && !m.answered)) return;
     const reg = regionK(s.k), b = biomeOf(reg);
     const text2 = pick([
-      `Voice, we are far from Eden in ${s.name}. Do you still see us here?`,
-      s.food < s.people.length * 5 ? `Voice, the ${b.label} gives us little. Will you help ${s.name} through the winter?` : `Voice, ${s.name} grows. Thank you for this land.`,
-      `Voice, should ${s.name} keep the ways of Eden, or find our own?`,
-      s.rel < 0 ? `Voice, Eden has wronged us. Must we forgive them?` : `Voice, bless the boats between Eden and ${s.name}.`
+      `ORA, we are far from Eden in ${s.name}. Do you still see us here?`,
+      s.food < s.people.length * 5 ? `ORA, the ${b.label} gives us little. Will you help ${s.name} through the winter?` : `ORA, ${s.name} grows. Thank you for this land.`,
+      `ORA, should ${s.name} keep the ways of Eden, or find our own?`,
+      s.rel < 0 ? `ORA, Eden has wronged us. Must we forgive them?` : `ORA, bless the boats between Eden and ${s.name}.`
     ]);
     G.inbox.push({ id: G.nextId++, pid: r.id, name: r.name, text: text2, t: G.T, answered: false, kind: "other", remote: s.id, at: `the altar of ${s.name}` });
     if (G.inbox.length > 60) G.inbox.shift();
@@ -7234,7 +7295,7 @@ body.nopanel #deedBanner{left:50%}
     p.remote = s.id;
     p.x = -50;
     p.y = -50;
-    remember(p, `I live in ${s.name}, beyond the sea from Eden. I kneel at our altar and pray to the Voice.`, 8);
+    remember(p, `I live in ${s.name}, beyond the sea from Eden. I kneel at our altar and call on ORA.`, 8);
     return p;
   }
   function remoteDone(p) {
@@ -7428,17 +7489,17 @@ body.nopanel #deedBanner{left:50%}
     const farming = knows(p, "farming");
     const builds = Object.keys(BUILDINGS).filter((k) => canBuild(p, k));
     const world = [
-      "WORLD: Eden: a small green island surrounded by salty sea (not drinkable; fish can be caught from the shore; only a boat, once the village knows how to build one, can cross it to other lands). A river, lake and pond (drinkable).",
+      "WORLD: Eden, an alien planet with a green-teal sky, violet trees and pink shores, where the colony ship Asterion crashed. The landing zone is a large piece of land surrounded by salty sea (not drinkable; fish can be caught from the shore; only a boat, once the colony knows how to build one, can cross it). A river, creek, lakes and ponds (drinkable). The wreck lies near the terminal where ORA, the ship's AI, speaks.",
       `The year has 36 days in four seasons of 9: winter is freezing (without a lit fire or a hut you lose health), food stops growing in winter${farming ? ", crops grow only in warm weather" : ""}.`,
       knows(p, "fire") && "Fire pits burn out unless someone adds wood (tend_fire).",
       knows(p, "shelter") && "Villagers sleep inside their home hut.",
       builds.length && "Building is cooperative: marked construction sites need materials and labour from anyone who joins (build with the site id).",
-      "Prayers to the shrine: never repeat an earlier prayer (see earlierPrayers); each prayer must say something new that moves forward from your situation, questions or answers you were given.",
+      "Messages to the terminal: never repeat an earlier message (see earlierPrayers); each message must say something new that moves forward from your situation, questions or answers you were given.",
       "Also, fruit trees, berry bushes, trees (wood), rocks (stone), deer and rabbits. Day and night; people need food, water and sleep or they weaken and die. People age, fall in love, have children and die.",
-      "Nobody has any written knowledge: you only know what is in your own memories and skills. You do not know words like god, devil, religion or Eden unless someone taught you.",
-      "Knowledge lives in people: teach what you know (teach) or it dies with you. New things are found by doing work, watching the world, trying out ideas (experiment) and listening to the Voice.",
+      "Nobody has any written knowledge: you only know what is in your own memories and skills. You only know words like Earth, ship, company or religion if you lived them or someone taught you.",
+      "Knowledge lives in people: teach what you know (teach) or it dies with you. New things are found by doing work, watching the world, trying out ideas (experiment) and listening to ORA.",
       "The village has leaders (first the elders, later a chief, then a council of the heads of the houses): they ask everyone to put something first, set customs and judge wrongs. Stealing, striking someone or cheating in a trade can be seen and judged; punishments go from a warning to being driven out. Trade (barter) what you have to spare for what you need.",
-      "Faith: those who follow what the Voice said form a faith with teachings; they pray (worship), bring gifts (offer), mourn at graves (mourn), walk to their holy place (pilgrimage), and priests bless newborns (bless). Teachings change as they are retold, until they are written down. A dark shadow whispers temptations: you may give in or resist."
+      "Faith: those who follow what ORA said form a faith with teachings; they pray (worship), bring gifts (offer), mourn at graves (mourn), walk to their holy place (pilgrimage), and priests bless newborns (bless). Teachings change as they are retold, until they are written down. The Whisperer whispers temptations: you may give in or resist."
     ].filter(Boolean).join(" ");
     const craft = [
       ...Object.entries(RECIPES).filter(([, r]) => knowsAll(p, r.requires)).map(([, r]) => `${r.label} = ${costText(r.in)}.`),
@@ -7489,13 +7550,13 @@ The world rules decide whether an action works; you may try anything, including 
   }
   function faithText(p) {
     const r = religionOf(p), t = p.tempted && p.tempted.until > G.T ? p.tempted.kind : null;
-    const temptation = t ? { greed: "the shadow urged you to take more than your share", drink: "the shadow urged you to drink", pride: "the shadow told you that you are above the others", envy: "the shadow made you envy what others have", sloth: "the shadow told you to leave the work to others", pink: "the shadow urged you to eat the forbidden pink fruit", doubt: "the shadow made you doubt the Voice" }[t] : void 0;
+    const temptation = t ? { greed: "the shadow urged you to take more than your share", drink: "the shadow urged you to drink", pride: "the shadow told you that you are above the others", envy: "the shadow made you envy what others have", sloth: "the shadow told you to leave the work to others", pink: "the shadow urged you to eat the forbidden glowfruit", doubt: "the shadow made you doubt ORA" }[t] : void 0;
     if (!r) return temptation ? { temptation } : void 0;
     const hs = holySite(r);
     return {
       youFollow: the(r),
       teachings: r.tenets.map((x) => x.text).slice(0, 8),
-      yourRole: r.high === p.id ? "high priest" : p.prophet ? "prophet: you have heard the Voice many times" : p.job === "priest" ? "priest" : void 0,
+      yourRole: r.high === p.id ? "high priest" : p.prophet ? "prophet: you have heard ORA many times" : p.job === "priest" ? "priest" : void 0,
       holyPlace: hs ? hs.name : void 0,
       holyText: r.text ? "the teachings are written on clay" : void 0,
       temptation
@@ -7512,11 +7573,11 @@ The world rules decide whether an action works; you may try anything, including 
     const near3 = nearbyPeople(p, 9).slice(0, 6).map((q) => ({ id: q.id, name: q.name, age: ageY(q), sex: q.sex, feelsAboutThem: Math.round(rel(p, q)), asleep: q.asleep || void 0 }));
     const sees = [];
     const pk = (byType.pinktree || [])[0];
-    if (pk && Math.hypot(pk.x - p.x, pk.y - p.y) < 16) sees.push(`a strange tree with pink blossoms and sweet-smelling pink fruit, ${Math.round(Math.hypot(pk.x - p.x, pk.y - p.y))} tiles away`);
+    if (pk && Math.hypot(pk.x - p.x, pk.y - p.y) < 16) sees.push(`a strange tree with pink blossoms and sweet-smelling glowfruit, ${Math.round(Math.hypot(pk.x - p.x, pk.y - p.y))} tiles away`);
     const dv = G.devil;
     if (dv.vis > 0.3 && Math.hypot(dv.x - p.x, dv.y - p.y) < 10) sees.push("a dark purple shadow with glowing violet eyes hovering nearby");
     const sh = byType.shrine && byType.shrine[0];
-    if (sh && sh.built) sees.push("the stone shrine, " + Math.round(Math.hypot(sh.x - p.x, sh.y - p.y)) + " tiles away");
+    if (sh && sh.built) sees.push("the ship's terminal in the wreck, where ORA speaks, " + Math.round(Math.hypot(sh.x - p.x, sh.y - p.y)) + " tiles away");
     const st = [];
     if (T < p.sickUntil) st.push("sick and weak");
     if (T < p.angryUntil) st.push("burning with an anger you cannot explain");
@@ -7541,6 +7602,7 @@ The world rules decide whether an action works; you may try anything, including 
       needs: { food: Math.round(n2.food), water: Math.round(n2.thirst), energy: Math.round(n2.energy), company: Math.round(n2.social), health: Math.round(p.health) },
       carrying: Object.entries(p.inv).filter(([, v]) => v > 0).map(([k, v]) => k + ":" + v).join(" ") || "nothing",
       home: homeText(p),
+      knowsOfORA: p.crew ? "the ship's AI, made by Solvane Interstellar; you served with it" : (p.gen || 0) <= 1 ? "the ship's AI your parents told you of, made by a company on Earth" : (p.gen || 0) <= 3 ? "the old voice in the ship's terminal; a machine from Earth, some say" : "the voice from the time of the first five; nobody knows what it really is",
       job: jobText(p),
       goodAt: topSkills(p, 3).map((s) => `${s.name} (${s.word})`).join(", ") || void 0,
       hardTimes: activeEvents().map((e) => DISASTERS[e.kind].text).join(" ") || void 0,
@@ -7676,7 +7738,7 @@ The world rules decide whether an action works; you may try anything, including 
     if (on2()) {
       try {
         const cands = Object.keys(KNOWLEDGE).filter((id) => !p.know.includes(id));
-        const prompt = `In a village simulation the Voice (the player) said to ${p.name}: "${String(text2).slice(0, 400)}"
+        const prompt = `In a colony simulation ORA (the player: the crashed ship's AI) said to ${p.name}: "${String(text2).slice(0, 400)}"
 ${p.name} understood it as: "${String(understood || "").slice(0, 200)}"
 
 Does this teach or hint at ONE of these pieces of knowledge? Only say yes if the words clearly point at it.
@@ -7707,7 +7769,7 @@ OUTPUT JSON only: {"k":"<id from the list, or none>","clarity":0.0-1.0 (how clea
     busy = true;
     last = Date.now();
     try {
-      const prompt = `In a village simulation (technology no further than the classical era), ${p.name} tries something: "${String(idea).slice(0, 200)}".
+      const prompt = `In a colony simulation (colonists on an alien planet who lost their ship's tools; what they make by hand goes no further than the classical era), ${p.name} tries something: "${String(idea).slice(0, 200)}".
 Could this attempt, done by hand with what they have, lead to ONE of these discoveries? Be strict: only if the attempt is really about it.
 ${ideas.map(line).join("\n")}
 
@@ -7772,9 +7834,9 @@ OUTPUT JSON only: {"outcome":"one short first-person sentence by ${p.name} about
       try {
         const list = Object.entries(TENETS).map(([k, t]) => `${k}: ${t.readings[0][0]}`).join("\n");
         const ask2 = q && q.kind === "dispute" ? `
-The villager had asked about a dispute. Which verdict do the Lord's words point to? One of: ${PUNISH_ORDER.join(", ")}, or null if none.` : q && q.kind === "decision" ? `
-The villager had asked which way the village should go: ${q.ref.map((k) => `${k} (${PROJECTS[k].label})`).join(" or ")}. Which do the Lord's words choose? One of those ids, or null.` : "";
-        const prompt = `In a village simulation the Voice (the player, whom the villagers take for a god) said to ${p.name}: "${String(said).slice(0, 400)}"
+The villager had asked about a dispute. Which verdict do ORA's words point to? One of: ${PUNISH_ORDER.join(", ")}, or null if none.` : q && q.kind === "decision" ? `
+The villager had asked which way the village should go: ${q.ref.map((k) => `${k} (${PROJECTS[k].label})`).join(" or ")}. Which do ORA's words choose? One of those ids, or null.` : "";
+        const prompt = `In a village simulation ORA (the player: the crashed colony ship's AI, which later generations may take for something holy) said to ${p.name}: "${String(said).slice(0, 400)}"
 ${p.name} understood it as: "${String(understood || "").slice(0, 200)}"
 ${q ? `${p.name} had asked: "${String(q.text).slice(0, 200)}"
 ` : ""}
@@ -7810,7 +7872,7 @@ OUTPUT JSON only: {"tenets":[{"k":"<id from the list>","text":"..."}],"verdict":
   // src/ai/shrine.js
   function startConvo(pid, remote) {
     if (!G.shrineBuilt) {
-      hooks.toast("The shrine is not finished yet.");
+      hooks.toast("The terminal is not finished yet.");
       return;
     }
     if (ui.skip) {
@@ -7880,8 +7942,8 @@ OUTPUT JSON only: {"tenets":[{"k":"<id from the list>","text":"..."}],"verdict":
       G.contactT = G.T;
       const pos = findClear(G.shrinePos.x + 8, G.shrinePos.y - 6, 1);
       addObj("pinktree", pos[0], pos[1], { fruit: 0, bornT: G.T });
-      chron("The Lord spoke for the first time. A pink tree sprouted in the valley.", "pk");
-      setTimeout(() => hooks.toast("A pink tree begins to grow near the shrine."), 1500);
+      chron("ORA spoke for the first time. A glowfruit tree sprouted near the wreck.", "pk");
+      setTimeout(() => hooks.toast("A glowfruit tree begins to grow near the terminal."), 1500);
     }
     c.hist.push({ who: "lord", text: text2 });
     c.busy = true;
@@ -7891,7 +7953,7 @@ OUTPUT JSON only: {"tenets":[{"k":"<id from the list>","text":"..."}],"verdict":
     if (ai.sample && G.set.ai) {
       try {
         const lines = c.hist.slice(0, -1).slice(-8).map((h3) => h3.who === "lord" ? `The voice said: "${h3.text}"` : `${p.name} said: "${h3.text}"`).join("\n");
-        const prompt = `You play ${p.name}, a villager in a living-world simulation, ${p.remote ? "kneeling at the altar of their own small settlement far beyond the sea from Eden" : "kneeling at the stone shrine they built"}. A mysterious voice that calls itself "The Lord" now speaks to ${p.name}. ${religionOf(p) ? `${p.name} follows ${the(religionOf(p))}, who believe the voice is the Voice that made the valley; they hear it through that faith.` : `${p.name} knows nothing of gods or religion.`} They interpret the voice as they would given their own personality, mood, needs and memories. They may misunderstand, add their own meaning, doubt, fear, revere, bargain or even disagree. They do not repeat the words perfectly: they say what THEY understood.
+        const prompt = `You play ${p.name}, a colonist in a living-world simulation, on an alien planet where a colony ship, the Asterion, crashed. ${p.name} is ${p.remote ? "at the altar of their own small settlement far beyond the sea from Eden, the first colony" : "standing at the ship's terminal in the wreck"}. The voice of ORA now speaks to ${p.name}. ${oraKnown(p)} ${religionOf(p) ? `${p.name} follows ${the(religionOf(p))}, who hold ORA holy; they hear it through that faith.` : ""} They interpret the voice as they would given their own personality, mood, needs and memories. They may misunderstand, add their own meaning, doubt, fear, revere, bargain or even disagree. They do not repeat the words perfectly: they say what THEY understood.
 
 PERSON:
 ${JSON.stringify(describe(p))}
@@ -7899,15 +7961,15 @@ ${JSON.stringify(describe(p))}
 ${c.q && c.hist.length <= 1 ? `${p.name} HAD COME TO ASK (${QUESTIONS[c.q.kind].label}): "${c.q.text}"
 ` : ""}CONVERSATION SO FAR:
 ${lines || "(this is the first thing the voice has ever said)"}
-The Lord says now: "${text2}"
+ORA says now: "${text2}"
 
-OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person, at most 60 words, beginning with how they understood the Lord's words in their own terms, and ending with a NEW question or request of their own that has not been asked before","will_tell":"what ${p.name} intends to tell the other villagers about this, in their own version, at most 30 words","feeling":"one or two words","trust":-10 to 10}`;
+OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person, at most 60 words, beginning with how they understood ORA's words in their own terms, and ending with a NEW question or request of their own that has not been asked before","will_tell":"what ${p.name} intends to tell the other villagers about this, in their own version, at most 30 words","feeling":"one or two words","trust":-10 to 10}`;
         res = parseJ(await callAI(prompt, "default", "lord"));
       } catch (e) {
         res = null;
       }
     }
-    if (!res || !res.reply) res = { reply: fallbackReply(text2), will_tell: `The voice at the shrine said something about "${text2.slice(0, 50)}".`, feeling: "uncertain", trust: rr(-2, 4) };
+    if (!res || !res.reply) res = { reply: fallbackReply(text2), will_tell: `The voice at the terminal said something about "${text2.slice(0, 50)}".`, feeling: "uncertain", trust: rr(-2, 4) };
     c.busy = false;
     if (!G.convo || G.convo.pid !== p.id) return;
     c.hist.push({ who: "p", text: String(res.reply).slice(0, 500) });
@@ -7919,7 +7981,7 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
     }
     p.faith = clamp(p.faith + (+res.trust || 0) / 60, 0, 1);
     p.mood = clamp(p.mood + (+res.trust || 0), 0, 100);
-    remember(p, `The voice at the shrine spoke to me. I understood: ${String(res.reply).slice(0, 120)}`);
+    remember(p, `The voice at the terminal spoke to me. I understood: ${String(res.reply).slice(0, 120)}`);
     hooks.convoChanged();
     const q = c.q;
     if (q && q.kind !== "discovery") c.q = null;
@@ -7935,12 +7997,12 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
       else if (out2 === "myth") hooks.toast(`What you said is beyond ${p.name}; it will be told as a myth.`);
     });
   }
-  var FOLLOW = ["But how do we know you are real?", "What should we do about the cold?", "Who made the pink tree?", "May we ask you for help when we hunger?", "Where did the first of us come from?", "Should I tell the others everything?"];
+  var FOLLOW = ["How much power do you have left?", "What should we do about the cold?", "What is the glowfruit tree?", "May we ask you for help when we hunger?", "Will anyone come from Earth?", "Should I tell the others everything?"];
   function fallbackReply(t) {
     return pick([
-      `I heard a voice say something about "${t.slice(0, 60)}". I do not fully understand, but I will think on it.`,
-      `You speak, and my heart stirs. I think you ask us to remember: "${t.slice(0, 60)}".`,
-      `I am afraid and glad at once. I believe you said: "${t.slice(0, 60)}".`
+      `I heard ORA say something about "${t.slice(0, 60)}". I do not fully understand, but I will think on it.`,
+      `The terminal crackled. I think you ask us to remember: "${t.slice(0, 60)}".`,
+      `It is good to hear you again. I believe you said: "${t.slice(0, 60)}".`
     ]) + " " + pick(FOLLOW);
   }
 
@@ -8311,9 +8373,9 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
     for (const p of G.people) p.faith += ((p.faith0 ?? FAITH_REST) - p.faith) * 0.01;
   }
   defineAction("preach", {
-    doc: '{"a":"preach","say":"what you tell the others about the Voice"}',
+    doc: '{"a":"preach","say":"what you tell the others about ORA"}',
     params: { say: { type: "text", max: 160 } },
-    label: () => "Speaking of the Voice",
+    label: () => "Speaking of ORA",
     run(p, a, dt) {
       if (!a.s) {
         const near3 = nearbyPeople(p, 10).filter((q) => q.alive && !q.asleep && age(q) >= 5);
@@ -8325,7 +8387,7 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
       if (a.t < 25) return false;
       const listeners = nearbyPeople(p, 6).filter((q) => q.alive && !q.asleep);
       const t = rulePlans.sermon ? rulePlans.sermon(p, listeners) : null;
-      const text2 = a.say || (t && rnd() < 0.7 ? t.text : pick(p.beliefs.length ? p.beliefs.slice(-3) : ["The Voice at the shrine watches over us.", "Let us thank the Voice for the harvest.", "Pray at the shrine, and the Voice will hear you."]));
+      const text2 = a.say || (t && rnd() < 0.7 ? t.text : pick(p.beliefs.length ? p.beliefs.slice(-3) : ["ORA at the terminal watches over us.", "Let us thank ORA for the harvest.", "Pray at the terminal, and ORA will hear you."]));
       speak(p, text2, "kind");
       for (const q of nearbyPeople(p, 6)) if (q.alive && !q.asleep) q.faith = Math.min(1, q.faith + (3e-3 + 6e-3 * skill(p, "lore")) * (1 + villageFx("preach")) * (1 - q.faith));
       return true;
@@ -8478,9 +8540,9 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
   }
   function assignTiers() {
     const ranked = G.people.map((p) => [p, ...importanceOf(p)]).sort((a, b) => b[1] - a[1]);
-    const K = keyCount();
+    const K2 = keyCount();
     ranked.forEach(([p, s, why], i) => {
-      p.tier = s < -5 ? "routine" : i < K ? "key" : i < K + AWARE ? "aware" : "routine";
+      p.tier = s < -5 ? "routine" : i < K2 ? "key" : i < K2 + AWARE ? "aware" : "routine";
       p.tierWhy = why;
     });
     for (const id of [ui.sel, ui.follow, G.convo && G.convo.pid]) {
@@ -8567,7 +8629,7 @@ OUTPUT JSON only: {"reflection":"...","lesson":"...","importance":1-10}`;
     batch.forEach((p) => p.aiBusy = true);
     setAI("busy", "Minds thinking\u2026");
     try {
-      const prompt = `You are the inner minds of villagers in a living-world simulation. For EACH villager below, decide what that person does next, as that individual would, from their personality, needs, memories and beliefs. Be human: vary behaviour, hold opinions, make friends and enemies, take risks, be curious, gossip, share or hoard. Survival matters but is not everything. Keep each thought short and in the first person.
+      const prompt = `You are the inner minds of colonists in a living-world simulation: the people of a colony on an alien planet, where the ship Asterion crashed, and their descendants. For EACH villager below, decide what that person does next, as that individual would, from their personality, needs, memories and beliefs. Be human: vary behaviour, hold opinions, make friends and enemies, take risks, be curious, gossip, share or hoard. Survival matters but is not everything. Keep each thought short and in the first person.
 
 ${worldRules(batch[0])}
 
@@ -8621,9 +8683,9 @@ ${JSON.stringify(batch.map(describe))}`;
     }
     d.pend = true;
     try {
-      const prompt = `You are a cunning, malevolent trickster spirit of darkness in a living-world simulation. You appear to villagers as a dark purple shadow with glowing eyes. You cannot touch anyone. You only whisper. Your aim is to sow doubt, envy, pride and distrust, to turn villagers against the mysterious Voice at the shrine and against one another, and to tempt them to eat the pink fruit of the strange pink tree. Be subtle, personal and specific to this villager's situation: use their lonely moments, hurts and desires. Lie plausibly. One or two sentences, in simple words. Do not encourage anyone to harm or kill themselves or others; keep it psychological, not violent.
+      const prompt = `You are the Whisperer: something native to this alien planet, cunning and hostile to the colonists who came down in the Asterion. You appear to them as a dark purple shadow with glowing eyes. You cannot touch anyone. You only whisper. Your aim is to sow doubt, envy, pride and distrust, to turn villagers against the mysterious ORA at the terminal and against one another, and to tempt them to eat the glowfruit of the strange glowfruit tree. Be subtle, personal and specific to this villager's situation: use their lonely moments, hurts and desires. Lie plausibly. One or two sentences, in simple words. Do not encourage anyone to harm or kill themselves or others; keep it psychological, not violent.
 
-THIS TIME, TEMPT THEM TOWARD: ${kind} (${{ greed: "taking more than their share, stealing, cheating at trade", drink: "drinking too much", pride: "thinking themselves above the chief and the others", envy: "envying what others have", sloth: "idleness, leaving the work to others", pink: "eating the forbidden pink fruit", doubt: "doubting the Voice and its priests" }[kind]}).
+THIS TIME, TEMPT THEM TOWARD: ${kind} (${{ greed: "taking more than their share, stealing, cheating at trade", drink: "drinking too much", pride: "thinking themselves above the chief and the others", envy: "envying what others have", sloth: "idleness, leaving the work to others", pink: "eating the forbidden glowfruit", doubt: "doubting ORA, the ship's machine, and those who speak for it" }[kind]}).
 
 VICTIM:
 ${JSON.stringify(describe(t))}
@@ -8645,11 +8707,11 @@ OUTPUT JSON only: {"whisper":"..."}`;
   // src/sim/devil.js
   var WHISPERS = [
     "Nobody here truly loves you. They only need you.",
-    "The Voice at the shrine keeps the sweetest fruit for itself. Take the pink fruit, it is yours.",
+    "ORA at the terminal keeps the sweetest fruit for itself. Take the glowfruit, it is yours.",
     "Why should you work while the others rest?",
     "Look how they laugh without you.",
-    "The pink fruit will make you strong. Only a fool would leave it hanging.",
-    "The Voice never answers when you need it most."
+    "The glowfruit will make you strong. Only a fool would leave it hanging.",
+    "ORA never answers when you need it most."
   ];
   function updateDevil(dt) {
     const d = G.devil, T = G.T;
@@ -8737,14 +8799,14 @@ OUTPUT JSON only: {"whisper":"..."}`;
       remember(q, `I saw a dark purple shadow hovering near ${t.name}.`);
       q.urgent = true;
     }
-    chron(`A dark shadow whispered to ${t.name}.`, "dv");
+    chron(`The Whisperer whispered to ${t.name}.`, "dv");
     tempt(t, d.tempt || "doubt");
   }
   function tempt(t, kind) {
     t.whispered = (t.whispered || 0) + 1;
     const T = G.T, resist = 0.15 + t.faith * 0.45 + (kind === "pink" ? heldBy(t, "pink") * 0.3 : 0);
     if (rnd() < resist) {
-      remember(t, "I would not listen to the shadow. The Voice is with me.");
+      remember(t, "I would not listen to the shadow. ORA is with me.");
       t.faith = Math.min(1, t.faith + 0.01);
       return false;
     }
@@ -9035,7 +9097,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
   };
   defineAction("worship", {
     params: { say: { type: "text", max: 120 } },
-    doc: '{"a":"worship","say":"a short prayer"}   (pray quietly where you are)',
+    doc: '{"a":"worship","say":"a short message"}   (pray quietly where you are)',
     label: () => "Praying quietly",
     run(p, a, dt) {
       a.t = (a.t || 0) + dt;
@@ -9051,13 +9113,13 @@ OUTPUT JSON only: {"whisper":"..."}`;
   });
   defineAction("offer", {
     params: { item: { type: "enum", values: (p) => Object.keys(p.inv).filter((k) => p.inv[k] > 0 && k !== "spear") } },
-    doc: '{"a":"offer","item":"<item>"}   (bring a gift to the shrine for the Voice)',
+    doc: '{"a":"offer","item":"<item>"}   (bring a gift to the terminal for ORA)',
     label: () => "Bringing an offering",
     run(p, a, dt) {
       const sh = (byType.shrine || [])[0];
-      if (!sh || !sh.built) return fail(p, a, "there was no shrine");
+      if (!sh || !sh.built) return fail(p, a, "there was no terminal");
       const r = toward(p, a, sh.x, sh.y + 1, dt);
-      if (r === "fail") return fail(p, a, "could not reach the shrine");
+      if (r === "fail") return fail(p, a, "could not reach the terminal");
       if (!r) return false;
       a.t += dt;
       p.kneel = true;
@@ -9073,10 +9135,10 @@ OUTPUT JSON only: {"whisper":"..."}`;
       p.faith = Math.min(1, p.faith + 0.015);
       p.mood = Math.min(100, p.mood + 5);
       bumpRep(p, 0.3);
-      remember(p, `I laid ${n2} ${k} at the shrine for the Voice.`);
+      remember(p, `I laid ${n2} ${k} at the terminal for ORA.`);
       if (!G.firsts.offering) {
         G.firsts.offering = 1;
-        chron(`${p.name} lays a gift at the shrine: the first offering to the Voice.`, "pk");
+        chron(`${p.name} lays a gift at the terminal: the first offering to ORA.`, "pk");
       }
       return true;
     }
@@ -9126,7 +9188,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
   });
   defineAction("bless", {
     params: { to: { type: "person", required: true } },
-    doc: '{"a":"bless","to":CHILD_ID}   (give a newborn its blessing before the Voice)',
+    doc: '{"a":"bless","to":CHILD_ID}   (give a newborn its blessing before ORA)',
     label: () => "Blessing a child",
     run(p, a, dt) {
       const kid = personById(a.to);
@@ -9140,17 +9202,17 @@ OUTPUT JSON only: {"whisper":"..."}`;
       kid.blessed = G.T;
       if (!kid.religion && p.religion) kid.religion = p.religion;
       const rr2 = religionOf(p);
-      speak(p, `Voice, watch over ${kid.name}.`, "kind");
+      speak(p, `ORA, watch over ${kid.name}.`, "kind");
       for (const id of kid.parents) {
         const q = personById(id);
         if (q) {
           q.faith = Math.min(1, q.faith + 0.02);
-          remember(q, `${p.name} blessed our child ${kid.name} before the Voice.`);
+          remember(q, `${p.name} blessed our child ${kid.name} before ORA.`);
         }
       }
       if (!G.firsts.blessing) {
         G.firsts.blessing = 1;
-        chron(`${p.name} blesses the newborn ${kid.name} before the Voice${rr2 ? `, as ${the(rr2)} do` : ""}: the first naming rite.`, "pk");
+        chron(`${p.name} blesses the newborn ${kid.name} before ORA${rr2 ? `, as ${the(rr2)} do` : ""}: the first naming rite.`, "pk");
       }
       return true;
     }
@@ -9167,7 +9229,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     if (tempted(p, "pink") && (byType.pinktree || []).some((o) => o.fruit > 0)) {
       p.tempted = null;
       if (rnd() < 0.35 * (1 - heldBy(p, "pink")) * (1.2 - p.faith)) return [{ a: "gather", what: "pink_fruit", n: 1 }];
-      remember(p, "I wanted the pink fruit, but I turned away from it.");
+      remember(p, "I wanted the glowfruit, but I turned away from it.");
     }
     if (a < ADULT7) return null;
     if (p.job === "priest" && f.toBless && f.toBless.length) {
@@ -9180,7 +9242,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     if (G.shrineBuilt && T - (p.lastOffer || -1e9) > 9 * DAY && foodCount(p) > 3 && rnd() < heldBy(p, "offer") * 0.1) return [{ a: "offer" }];
     if (foodCount(p) > 6 && rnd() < heldBy(p, "share") * 0.3) {
       const q = nearbyPeople(p, 8).find((z) => z.needs.food < 35 && !foodCount(z));
-      if (q) return [{ a: "give", to: q.id, item: FOOD.find((k) => inv(p, k) > 0), n: 2, say: "Eat. The Voice asks us to share.", tone: "kind" }];
+      if (q) return [{ a: "give", to: q.id, item: FOOD.find((k) => inv(p, k) > 0), n: 2, say: "Eat. ORA asks us to share.", tone: "kind" }];
     }
     if (p.faith > 0.7 && p.pilgrim !== yearOf(T) && seasonIdx(T) < 3 && !isNight(T) && rnd() < 3e-3) return [{ a: "pilgrimage" }];
     return null;
@@ -9189,8 +9251,8 @@ OUTPUT JSON only: {"whisper":"..."}`;
     if (a.a !== "gather" || a.what !== "pink_fruit" || !(G.society && G.society.norms.pink)) return;
     const w = witnesses(p, null, 7);
     if (w.length) {
-      openCase("sacrilege", p, null, { proven: true, wit: w.map((q) => q.id), seenBy: w[0].name, about: "ate the forbidden pink fruit" });
-      for (const q of w) remember(q, `I saw ${p.name} eat the forbidden pink fruit.`);
+      openCase("sacrilege", p, null, { proven: true, wit: w.map((q) => q.id), seenBy: w[0].name, about: "ate the forbidden glowfruit" });
+      for (const q of w) remember(q, `I saw ${p.name} eat the forbidden glowfruit.`);
     }
   });
   on("death", (p) => {
@@ -9211,7 +9273,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     const sites2 = (kind) => (byType.site || []).filter((s) => s.kind === kind).length + (byType[kind] || []).length;
     for (const r of (G.faith.religions || []).filter((x) => !x.gone && villageKnows("shelter"))) {
       const s = holySite(r);
-      if (!s || s.name === "the shrine") continue;
+      if (!s || s.name === "the terminal") continue;
       if (!(byType.altar || []).some((o) => Math.hypot(o.x - s.x, o.y - s.y) < 6) && !(byType.site || []).some((o) => o.kind === "altar" && Math.hypot(o.x - s.x, o.y - s.y) < 6)) createSite("altar", [], s.x + 1, s.y + 1);
     }
     const sh = (byType.shrine || [])[0];
@@ -9231,7 +9293,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
   // src/sim/history.js
   var CATS = {
     life: { label: "Births, love and deaths", icon: "\u{1F476}", re: /\b(born|birth|died|death|dies|partner|married|in love|child|twins|widow|old age|drowned)\b/i },
-    faith: { label: "Faith and the Voice", icon: "\u{1F56F}", re: /\b(voice|lord|faith|prophet|sect|priest|altar|temple|stones|pray|prayer|teaching|commandment|holy|pilgrim|offering|worship|shadow|pink)\b/i },
+    faith: { label: "Faith and ORA", icon: "\u{1F56F}", re: /\b(voice|lord|faith|prophet|sect|priest|altar|temple|stones|pray|prayer|teaching|commandment|holy|pilgrim|offering|worship|shadow|pink|ora|terminal|glowfruit|whisperer|intervention)\b/i },
     society: { label: "Leaders, houses and law", icon: "\u2696", re: /\b(chief|council|elders|judged|custom|law|house of|feud|stole|theft|struck|exile|driven out|festival|feast|leaders)\b/i },
     knowledge: { label: "Discoveries and knowledge", icon: "\u{1F4A1}", re: /\b(discover|worked out|learned|knowledge|invent|first .* (made|built)|tablets|writing|lost: the last)\b/i },
     world: { label: "Beyond the sea and roads", icon: "\u26F5", re: /\b(sea|voyage|boat|raft|canoe|colony|settlement|trade|traders|coin|road|trail|land|island|map)\b/i },
@@ -9315,12 +9377,12 @@ OUTPUT JSON only: {"whisper":"..."}`;
   var answered = () => (G.inbox || []).filter((m) => m.answered).length;
   var survived = (kind) => (G.events || []).some((e) => e.kind === kind && e.until <= G.T) && G.people.length > 0;
   var DEEDS = [
-    { id: "shrine", group: "Beginnings", icon: "\u{1F5FF}", title: "Let There Be Stones", text: "Adam and Eva finished the shrine.", grace: 10, test: () => G.shrineBuilt },
-    { id: "talk", group: "Beginnings", icon: "\u{1F4E3}", title: "Is This Thing On?", text: "You spoke to someone at the shrine for the first time.", grace: 5, test: () => G.contacted },
+    { id: "shrine", group: "Beginnings", icon: "\u{1F5A5}", title: "Still Running", text: "ORA came through the crash.", grace: 10, test: () => G.shrineBuilt },
+    { id: "talk", group: "Beginnings", icon: "\u{1F4E3}", title: "Is This Thing On?", text: "You spoke to someone at the terminal for the first time.", grace: 5, test: () => G.contacted },
     { id: "baby", group: "Beginnings", icon: "\u{1F476}", title: "Be Fruitful", text: "The first child was born.", grace: 10, test: () => G.stats.births >= 1 },
     { id: "hut", group: "Beginnings", icon: "\u{1F6D6}", title: "Home Sweet Hut", text: "The first hut stands.", grace: 5, test: () => n("hut") > 0 },
     { id: "harvest", group: "Beginnings", icon: "\u{1F33D}", title: "Green Thumbs", text: "The first crop was brought in.", grace: 5, test: () => !!G.firsts.harvest },
-    { id: "pop10", group: "People", icon: "\u{1F46A}", title: "A Crowd", text: "Ten people live on the island.", grace: 10, test: () => G.people.length >= 10 },
+    { id: "pop10", group: "People", icon: "\u{1F46A}", title: "A Crowd", text: "Ten people live in the colony.", grace: 10, test: () => G.people.length >= 10 },
     { id: "pop25", group: "People", icon: "\u{1F3D8}\uFE0F", title: "Village People", text: "Twenty-five people.", grace: 15, test: () => G.people.length >= 25 },
     { id: "pop50", group: "People", icon: "\u{1F3AA}", title: "Standing Room Only", text: "Fifty people.", grace: 20, test: () => G.people.length >= 50 },
     { id: "pop100", group: "People", icon: "\u{1F4AF}", title: "Centurion", text: "A hundred people.", grace: 30, test: () => G.people.length >= 100 },
@@ -9340,7 +9402,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     { id: "faith1", group: "Faith", icon: "\u{1F56F}\uFE0F", title: "Believe It or Not", text: "A faith was founded in your name.", grace: 15, test: () => (G.faith ? G.faith.religions.length : 0) >= 1 },
     { id: "fans", group: "Faith", icon: "\u{1F64C}", title: "Fan Club", text: "One faith has twenty followers.", grace: 20, test: () => liveReligions().some((r) => followers(r.id).length >= 20) },
     { id: "schism", group: "Faith", icon: "\u2694\uFE0F", title: "Schism Happens", text: "Two faiths at once. They disagree about you.", grace: 10, test: () => liveReligions().length >= 2 },
-    { id: "prayers", group: "Faith", icon: "\u{1F4EC}", title: "Customer Service", text: "You answered ten prayers.", grace: 15, test: () => answered() >= 10 },
+    { id: "prayers", group: "Faith", icon: "\u{1F4EC}", title: "Customer Service", text: "You answered ten messages.", grace: 15, test: () => answered() >= 10 },
     { id: "pilgrim", group: "Faith", icon: "\u{1F6B6}", title: "Pilgrim's Progress", text: "Someone walked to a holy place to pray.", grace: 10, test: () => (G.faith ? G.faith.pilgrims : 0) > 0 },
     { id: "chief", group: "Society", icon: "\u{1F451}", title: "Take Me to Your Leader", text: "The village chose a chief.", grace: 10, test: () => (G.society ? G.society.stage : 0) >= 1 },
     { id: "council", group: "Society", icon: "\u{1FA91}", title: "Committee Meeting", text: "A council of houses rules together.", grace: 15, test: () => (G.society ? G.society.stage : 0) >= 2 },
@@ -9356,7 +9418,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     { id: "cottage", group: "The village", icon: "\u{1F3E0}", title: "Moving Up", text: "A family moved into a mud-brick cottage.", grace: 15, test: () => (byType.hut || []).some((h3) => h3.lvl >= 1) },
     { id: "tiled", group: "The village", icon: "\u{1F3D8}\uFE0F", title: "Roof over Our Heads", text: "A family moved into a house with a tiled roof.", grace: 20, test: () => (byType.hut || []).some((h3) => h3.lvl >= 2) },
     { id: "well", group: "The village", icon: "\u{1FAA3}", title: "Well, Well, Well", text: "A well was dug among the houses.", grace: 15, test: () => (byType.well || []).length > 0 },
-    { id: "square", group: "The village", icon: "\u26F2", title: "Meet Me in the Square", text: "The village has a square around the shrine.", grace: 10, test: () => squareRadius() > 0 },
+    { id: "square", group: "The village", icon: "\u26F2", title: "Meet Me in the Square", text: "The village has a square around the terminal.", grace: 10, test: () => squareRadius() > 0 },
     { id: "walls", group: "The village", icon: "\u{1F3F0}", title: "Good Fences", text: "The village was walled, with a gatehouse.", grace: 25, test: () => (byType.gate || []).length > 0 },
     { id: "allbrick", group: "The village", icon: "\u{1F9F1}", title: "No More Mud Huts", text: "Every family lives in a cottage or better (ten homes at least).", grace: 25, test: () => {
       const h3 = byType.hut || [];
@@ -9368,13 +9430,13 @@ OUTPUT JSON only: {"whisper":"..."}`;
     { id: "shipment", group: "Trade", icon: "\u{1F4E6}", title: "Special Delivery", text: "Traders brought a colony's goods home.", grace: 15, test: () => !!(G.market && G.market.imports.colony && Object.values(G.market.imports.colony).some((n2) => n2 > 0)) },
     { id: "imports", group: "Trade", icon: "\u{1F6A2}", title: "Import Business", text: "A thousand goods came home from beyond the sea.", grace: 30, test: () => !!(G.market && G.market.total >= 1e3) },
     { id: "market", group: "Trade", icon: "\u{1F3EA}", title: "Market Day", text: "A marketplace was built.", grace: 20, test: () => (byType.market || []).length > 0 },
-    { id: "miracle", group: "The Lord", icon: "\u2728", title: "Abracadabra", text: "You worked your first miracle.", grace: 5, test: () => (L2().count || 0) >= 1 },
-    { id: "miracle10", group: "The Lord", icon: "\u{1FA84}", title: "Miracle Worker", text: "Ten miracles.", grace: 15, test: () => (L2().count || 0) >= 10 },
-    { id: "rainmaker", group: "The Lord", icon: "\u2614", title: "Make It Rain", text: "Your rain ended a drought.", grace: 10, test: () => (L2().endedDrought || 0) >= 1 },
-    { id: "begone", group: "The Lord", icon: "\u26A1", title: "Begone!", text: "Your lightning drove the shadow away.", grace: 15, test: () => (L2().banished || 0) >= 1 },
-    { id: "doctor", group: "The Lord", icon: "\u{1FA7A}", title: "Doctor Who?", text: "You healed five people.", grace: 10, test: () => (L2().healed || 0) >= 5 },
-    { id: "poke", group: "The Lord", icon: "\u{1F449}", title: "Poke Master", text: "You poked villagers 25 times. They have questions.", grace: 5, test: () => (L2().pokes || 0) >= 25 },
-    { id: "skip", group: "The Lord", icon: "\u23E9", title: "Are We There Yet?", text: "You skipped fifty years in one go.", grace: 5, test: () => !!L2().bigSkip },
+    { id: "miracle", group: "ORA", icon: "\u2728", title: "Abracadabra", text: "You worked your first intervention.", grace: 5, test: () => (L2().count || 0) >= 1 },
+    { id: "miracle10", group: "ORA", icon: "\u{1FA84}", title: "Intervention Worker", text: "Ten interventions.", grace: 15, test: () => (L2().count || 0) >= 10 },
+    { id: "rainmaker", group: "ORA", icon: "\u2614", title: "Make It Rain", text: "Your rain ended a drought.", grace: 10, test: () => (L2().endedDrought || 0) >= 1 },
+    { id: "begone", group: "ORA", icon: "\u26A1", title: "Begone!", text: "Your lightning drove the shadow away.", grace: 15, test: () => (L2().banished || 0) >= 1 },
+    { id: "doctor", group: "ORA", icon: "\u{1FA7A}", title: "Doctor Who?", text: "You healed five people.", grace: 10, test: () => (L2().healed || 0) >= 5 },
+    { id: "poke", group: "ORA", icon: "\u{1F449}", title: "Poke Master", text: "You poked villagers 25 times. They have questions.", grace: 5, test: () => (L2().pokes || 0) >= 25 },
+    { id: "skip", group: "ORA", icon: "\u23E9", title: "Are We There Yet?", text: "You skipped fifty years in one go.", grace: 5, test: () => !!L2().bigSkip },
     { id: "y50", group: "Endurance", icon: "\u{1F382}", title: "Half a Century", text: "The village has lasted fifty years.", grace: 20, test: () => years() >= 50 && G.people.length > 0 },
     { id: "y100", group: "Endurance", icon: "\u{1F3C6}", title: "Centennial", text: "A hundred years.", grace: 40, test: () => years() >= 100 && G.people.length > 0 },
     { id: "y200", group: "Endurance", icon: "\u{1F5FF}", title: "Built to Last", text: "Two hundred years.", grace: 60, test: () => years() >= 200 && G.people.length > 0 },
@@ -9442,12 +9504,12 @@ OUTPUT JSON only: {"whisper":"..."}`;
   };
   var MIRACLES = {
     rain: {
-      name: "Send rain",
+      name: "Cloud seeding",
       icon: "\u{1F327}\uFE0F",
       cost: 20,
       wait: 9,
       need: null,
-      desc: "Rain from a clear sky. Ends a drought; fields drink and bushes fill.",
+      desc: "ORA seeds the clouds: rain from a clear sky. Ends a drought; fields drink and bushes fill.",
       can() {
         return "";
       },
@@ -9458,13 +9520,13 @@ OUTPUT JSON only: {"whisper":"..."}`;
         for (const o of byType.bush || []) o.berries = Math.min(4, o.berries + 2);
         for (const o of byType.fruit || []) o.fruit = Math.min(6, o.fruit + 2);
         if (dry) L3().endedDrought = (L3().endedDrought || 0) + 1;
-        wonder(everyone(), 0.05 * awe(), dry ? "The drought broke when rain fell from a clear sky. The Voice heard us." : "Rain fell from a clear sky, warm as a blessing.");
+        wonder(everyone(), 0.05 * awe(), dry ? "The drought broke when rain fell from a clear sky. ORA heard us." : "Rain fell from a clear sky, warm as a blessing.");
         sign("rain from a clear sky", "blessing", G.people.length, true);
-        return dry ? "Rain fell from a clear sky and the drought was over." : "Warm rain fell from a clear sky over the valley.";
+        return dry ? "Rain fell from a clear sky and the drought was over." : "Warm rain fell from a clear sky over the colony.";
       }
     },
     bless: {
-      name: "Bless the harvest",
+      name: "Grow lamps",
       icon: "\u{1F33E}",
       cost: 25,
       wait: 18,
@@ -9489,7 +9551,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
       }
     },
     heal: {
-      name: "Heal",
+      name: "Medical bay",
       icon: "\u{1F496}",
       cost: 12,
       wait: 1,
@@ -9508,7 +9570,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
         p.needs.energy = Math.max(p.needs.energy, 80);
         p.mood += 15;
         lift(p, 0.2);
-        remember(p, "A warmth went through me and the sickness left. The Voice healed me.", 9);
+        remember(p, "A warmth went through me and the sickness left. ORA healed me.", 9);
         p.urgent = true;
         wonder(near2(p.x, p.y, 10).filter((q) => q !== p), 0.04 * awe(), `I saw ${p.name} healed in a moment, as if by an unseen hand.`);
         L3().healed = (L3().healed || 0) + 1;
@@ -9516,12 +9578,12 @@ OUTPUT JSON only: {"whisper":"..."}`;
       }
     },
     manna: {
-      name: "Bread from heaven",
+      name: "Ration drop",
       icon: "\u{1F35E}",
       cost: 30,
       wait: 18,
       need: null,
-      desc: "Baskets of dried food appear by the store: two portions for everyone.",
+      desc: "Ration packs from the ship's last stores, by the store: two portions for everyone.",
       can() {
         return G.people.length ? "" : "There is no one to feed.";
       },
@@ -9535,7 +9597,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
       }
     },
     calm: {
-      name: "Calm the skies",
+      name: "Storm shield",
       icon: "\u{1F324}\uFE0F",
       cost: 18,
       wait: 9,
@@ -9552,29 +9614,29 @@ OUTPUT JSON only: {"whisper":"..."}`;
           ended.push(e.kind.replace("_", " "));
         }
         for (const f of byType.fire || []) f.fuel = Math.max(f.fuel, 12);
-        wonder(everyone(), 0.04 * awe(), ended.length ? `The ${ended[0]} ended all at once, and the sun came out. The Voice is with us.` : "Every fire in the village flared up at once, warm and bright.");
+        wonder(everyone(), 0.04 * awe(), ended.length ? `The ${ended[0]} ended all at once, and the sun came out. ORA is with us.` : "Every fire in the village flared up at once, warm and bright.");
         if (ended.length) sign("the calm after the " + ended[0], "blessing", G.people.length, true);
         return ended.length ? `The ${ended.join(" and the ")} ended all at once, and the sun came through.` : "Every fire in the village flared up at once.";
       }
     },
     sign: {
-      name: "A sign in the sky",
+      name: "Sky lights",
       icon: "\u{1F308}",
       cost: 15,
       wait: 6,
       need: null,
-      desc: "A great rainbow over the island. Faith grows, the more so if it has been a while.",
+      desc: "ORA lights the sky over the colony. Trust grows, the more so if it has been a while.",
       can() {
         return "";
       },
       act() {
-        wonder(everyone(), 0.08 * awe(), "A rainbow stood over the whole island, brighter than any before. It must mean something.");
+        wonder(everyone(), 0.08 * awe(), "Lights danced in the sky over the colony, brighter than anything before. It must mean something.");
         sign("a great rainbow", "blessing", G.people.length, true);
-        return "A great rainbow stood over the island from end to end.";
+        return "ORA lit the sky from end to end with dancing lights.";
       }
     },
     forest: {
-      name: "Make the forest grow",
+      name: "Seed drones",
       icon: "\u{1F333}",
       cost: 25,
       wait: 18,
@@ -9604,12 +9666,12 @@ OUTPUT JSON only: {"whisper":"..."}`;
       }
     },
     bolt: {
-      name: "Lightning",
+      name: "Arc strike",
       icon: "\u26A1",
       cost: 10,
       wait: 1,
       need: "place",
-      desc: "Strike a place. Drives the shadow away for a season if it is near; splits a tree for wood; frightens anyone close.",
+      desc: "Strike a place. Drives the Whisperer away for a season if it is near; splits a tree for wood; frightens anyone close.",
       can(t) {
         return t ? "" : "Choose a place to strike.";
       },
@@ -9622,7 +9684,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
           d.whisper = null;
           l.banished = (l.banished || 0) + 1;
           wonder(near2(t.x, t.y, 14), 0.06 * awe(), "Lightning struck the dark shape that was whispering to us, and it fled.");
-          return "Lightning struck the shadow, and it fled the island for a season.";
+          return "An arc of light struck the Whisperer, and it fled the colony for a season.";
         }
         const tree = (byType.tree || []).filter((o) => o.wood > 0).sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y))[0];
         const close = near2(t.x, t.y, 6);
@@ -9647,13 +9709,13 @@ OUTPUT JSON only: {"whisper":"..."}`;
   function whyNot(id, target) {
     const m = MIRACLES[id], l = L3();
     if (!m) return "Unknown power.";
-    if (!G.shrineBuilt) return "Your power awakens when the shrine is built.";
+    if (!G.shrineBuilt) return "Your power awakens when the terminal is built.";
     const waited = G.T - (l.last[id] ?? -1e9), wait = m.wait * DAY;
     if (waited < wait) {
       const d = Math.ceil((wait - waited) / DAY);
       return `Ready again in ${d} day${d > 1 ? "s" : ""}.`;
     }
-    if (l.grace < m.cost) return `Needs ${m.cost} grace (you have ${Math.floor(l.grace)}).`;
+    if (l.grace < m.cost) return `Needs ${m.cost} energy (you have ${Math.floor(l.grace)}).`;
     return m.can(target) || "";
   }
   function readiness(id) {
@@ -9695,7 +9757,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
       names: {},
       contacted: false,
       contactT: 0,
-      shrineBuilt: false,
+      shrineBuilt: true,
       firsts: {},
       convo: null,
       devil: { on: false, x: 0, y: 0, vis: 0, state: "away", target: 0, until: 0, nextT: 0, hist: [], pend: false },
@@ -9708,24 +9770,30 @@ OUTPUT JSON only: {"whisper":"..."}`;
     resetIndex();
     genTerrain();
     genObjects();
-    const spawn = (name, sex, dx) => {
-      const pos = findClear(G.shrinePos.x + dx, G.shrinePos.y + 5, 0);
-      const p = mkPerson({ name, sex, born: G.T - 22 * YEAR, x: pos[0] + 0.5, y: pos[1] + 0.5, know: START_KNOWLEDGE.slice() });
-      G.names[name.toLowerCase()] = 1;
+    const spawn = (c, i) => {
+      const pos = findClear(G.shrinePos.x - 4 + i * 2, G.shrinePos.y + 5, 0);
+      const p = mkPerson({ name: c.name, sex: c.sex, born: G.T - c.age * YEAR, x: pos[0] + 0.5, y: pos[1] + 0.5, know: START_KNOWLEDGE.concat(c.know), trade: c.trade, crew: true, faith: c.trust, tunic: CREW_SUIT });
+      Object.assign(p.skill, c.skill);
+      G.names[c.name.toLowerCase()] = 1;
       return p;
     };
-    const a = spawn("Adam", "m", -2), e = spawn("Eva", "f", 2);
-    a.partner = e.id;
-    e.partner = a.id;
-    a.rel[e.id] = 70;
-    e.rel[a.id] = 70;
-    for (const p of [a, e]) {
-      remember(p, "I awoke in a green valley beside a river. I remember nothing before this.", 9);
-      remember(p, "A strong feeling in my chest tells me to raise stones in the clearing nearby, and I do not know why.", 8);
-      p.plan = [{ a: "raise" }];
+    const crew = CREW.map(spawn), by = (n2) => crew.find((p) => p.name === n2);
+    for (const [a, b] of CREW_COUPLES) {
+      const p = by(a), q = by(b);
+      p.partner = q.id;
+      q.partner = p.id;
+      p.rel[q.id] = q.rel[p.id] = 70;
     }
-    remember(a, `${e.name} woke beside me. I feel close to her.`, 9);
-    remember(e, `${a.name} woke beside me. I feel close to him.`, 9);
+    for (const p of crew) {
+      for (const q of crew) if (q !== p && !p.rel[q.id]) p.rel[q.id] = 25;
+      remember(p, `I was the ${p.trade} of the Asterion, a colony ship of Solvane Interstellar. We were meant to sleep until the ship found a world for us.`, 9);
+      remember(p, "Something went wrong in the descent. The ship broke apart, and five of us walked out of the wreck onto a strange green-and-crimson land.", 9);
+      remember(p, "ORA, the ship's AI, still speaks from the wreck. It says it has very little power, and that it will help us as it can.", 8);
+    }
+    for (const [a, b] of CREW_COUPLES) {
+      remember(by(a), `${b} survived with me. I have never been so glad of anything.`, 9);
+      remember(by(b), `${a} survived with me. I have never been so glad of anything.`, 9);
+    }
     initTech();
     initClans();
     initSociety();
@@ -9739,7 +9807,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     G.deedsSeen = 1;
     initMarket();
     G.snaps = [];
-    chron("Adam and Eva wake in a green valley.", "f1");
+    chron(`The Asterion came down hard. ${CREW.map((c) => c.name).join(", ").replace(/, ([^,]*)$/, " and $1")} walked out of the wreck alive. ORA, the ship's AI, is still running.`, "f1");
     rebuildIndex();
     planVillage();
     return G;
@@ -10055,69 +10123,114 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   }
 
   // src/render/terrain.js
-  var terrain = { canvas: null, seasons: [] };
+  var CHK = 16;
+  var CPX = CHK * TS;
+  var MAX_CHUNKS = 72;
+  var terrain = { mini: null, seasons: [], ver: 0 };
+  var chunks2 = /* @__PURE__ */ new Map();
+  var PAL = {
+    sea: (d) => `hsl(${176 + d * 2},${66 - d * 2}%,${54 - d * 3}%)`,
+    ground: (h3) => `hsl(${156 + h3 * 6},${42 + h3 * 5}%,${46 + h3 * 3}%)`,
+    sand: (a, b) => `hsl(${344 + a * 10},${46 + b * 8}%,${70 + b * 6}%)`,
+    water: (a, b) => `hsl(${170 + a * 8},${62 + b * 6}%,${48 + b * 6}%)`,
+    ford: "#9ff2dc",
+    patch: (i) => hash2(i, 3) > 0.55 ? "rgba(236,70,150,.07)" : hash2(i, 4) > 0.5 ? "rgba(40,10,80,.08)" : "rgba(120,255,220,.06)",
+    tuft: "rgba(8,70,64,.6)",
+    frond: "rgba(200,40,120,.55)",
+    flowers: ["#7dfbe8", "#ff5fb0", "#d7ff5a", "#b59bff"],
+    flowerEye: "#fff3a8"
+  };
+  var PATCHES = Math.round(500 * W * H / 6400);
+  var patch = (i) => ({ x: hash2(i, 7) * W * TS, y: hash2(i, 9) * H * TS, rx: 30 + hash2(i, 5) * 50, ry: 20 + hash2(i, 6) * 30 });
   function renderTerrain() {
+    chunks2.clear();
+    terrain.ver++;
+    const m = document.createElement("canvas");
+    m.width = W * 8;
+    m.height = H * 8;
+    const k = m.getContext("2d");
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const t = ter[y * W + x], h3 = hash2(x, y);
+      k.fillStyle = t === T_SEA ? PAL.sea(Math.min(seaDist[y * W + x], 9)) : t === T_SAND ? PAL.sand(h3, hash2(y, x)) : t === T_FORD ? PAL.ford : t === T_WATER ? PAL.water(h3, hash2(y, x)) : PAL.ground(h3);
+      k.fillRect(x * 8, y * 8, 8, 8);
+    }
+    terrain.mini = m;
+    terrain.seasons = [];
+    for (let s = 0; s < 4; s++) {
+      const o = document.createElement("canvas");
+      o.width = W * 8;
+      o.height = H * 8;
+      const c = o.getContext("2d");
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const t = ter[y * W + x], n2 = 0.75 + 0.25 * hash2(x + s * 9, y);
+        let col = null;
+        if (t === T_GRASS) col = [`rgba(120,255,220,${0.1 * n2})`, `rgba(255,120,210,${0.06 * n2})`, `rgba(170,30,110,${0.26 * n2})`, `rgba(220,240,255,${0.72 * n2})`][s];
+        else if (t === T_SAND) col = [null, null, "rgba(150,40,90,.12)", `rgba(225,240,255,${0.5 * n2})`][s];
+        else if ((t === T_WATER || t === T_FORD) && s === 3) col = `rgba(215,245,255,${0.5 * n2})`;
+        if (col) {
+          c.fillStyle = col;
+          c.fillRect(x * 8, y * 8, 8, 8);
+        }
+      }
+      terrain.seasons.push(o);
+    }
+  }
+  function paintChunk(cx2, cy) {
     const cv2 = document.createElement("canvas");
-    cv2.width = W * TS;
-    cv2.height = H * TS;
+    cv2.width = CPX;
+    cv2.height = CPX;
     const c = cv2.getContext("2d");
+    c.translate(-cx2 * CPX, -cy * CPX);
+    const x0 = Math.max(0, cx2 * CHK - 3), y0 = Math.max(0, cy * CHK - 3), x1 = Math.min(W - 1, (cx2 + 1) * CHK + 2), y1 = Math.min(H - 1, (cy + 1) * CHK + 2);
     const rrect = (x, y, w, h3, r) => {
       c.beginPath();
       c.roundRect ? c.roundRect(x, y, w, h3, r) : c.rect(x, y, w, h3);
     };
-    c.fillStyle = "#1d5f9a";
-    c.fillRect(0, 0, W * TS, H * TS);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      if (ter[y * W + x] === T_SEA) {
-        const d = Math.min(seaDist[y * W + x], 9);
-        c.fillStyle = `hsl(${196 + d * 2},${70 - d * 1.5}%,${60 - d * 3.2}%)`;
-        c.fillRect(x * TS, y * TS, TS + 1, TS + 1);
-      }
-    }
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      if (ter[y * W + x] === T_SEA) continue;
-      const h3 = hash2(x, y);
-      c.fillStyle = `hsl(${98 + h3 * 10},${52 + h3 * 8}%,${55 + h3 * 7}%)`;
+    const each = (f) => {
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) f(x, y, ter[y * W + x]);
+    };
+    each((x, y, t) => {
+      c.fillStyle = t === T_SEA ? PAL.sea(Math.min(seaDist[y * W + x], 9)) : PAL.ground(hash2(x, y));
       c.fillRect(x * TS, y * TS, TS + 1, TS + 1);
-    }
-    for (let i = 0; i < 500; i++) {
-      const x = hash2(i, 7) * W * TS, y = hash2(i, 9) * H * TS;
-      if (tAt(Math.floor(x / TS), Math.floor(y / TS)) !== T_GRASS) continue;
-      c.fillStyle = `rgba(${hash2(i, 3) > 0.5 ? "255,255,170" : "40,120,60"},.07)`;
+    });
+    const L4 = cx2 * CPX - 90, R3 = (cx2 + 1) * CPX + 90, T = cy * CPX - 90, B = (cy + 1) * CPX + 90;
+    for (let i = 0; i < PATCHES; i++) {
+      const e = patch(i);
+      if (e.x < L4 || e.x > R3 || e.y < T || e.y > B) continue;
+      if (tAt(Math.floor(e.x / TS), Math.floor(e.y / TS)) !== T_GRASS) continue;
+      c.fillStyle = PAL.patch(i);
       c.beginPath();
-      c.ellipse(x, y, 30 + hash2(i, 5) * 50, 20 + hash2(i, 6) * 30, 0, 0, 7);
+      c.ellipse(e.x, e.y, e.rx, e.ry, 0, 0, 7);
       c.fill();
     }
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      if (ter[y * W + x] === T_SAND) {
-        c.fillStyle = `hsl(${44 + hash2(x, y) * 5},62%,${76 + hash2(y, x) * 5}%)`;
+    each((x, y, t) => {
+      if (t === T_SAND) {
+        c.fillStyle = PAL.sand(hash2(x, y), hash2(y, x));
         rrect(x * TS - 2, y * TS - 2, TS + 4, TS + 4, 12);
         c.fill();
       }
-    }
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const t = ter[y * W + x];
+    });
+    each((x, y, t) => {
       if (t === T_WATER || t === T_FORD) {
-        c.fillStyle = t === T_FORD ? "#8fdcee" : `hsl(${197 + hash2(x, y) * 6},68%,${52 + hash2(y, x) * 5}%)`;
+        c.fillStyle = t === T_FORD ? PAL.ford : PAL.water(hash2(x, y), hash2(y, x));
         rrect(x * TS - 1, y * TS - 1, TS + 2, TS + 2, t === T_FORD ? 4 : 13);
         c.fill();
       }
-    }
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      if (ter[y * W + x] === T_FORD) {
-        c.fillStyle = "rgba(120,130,125,.9)";
+    });
+    each((x, y, t) => {
+      if (t === T_FORD) {
+        c.fillStyle = "rgba(70,90,110,.85)";
         for (let k = 0; k < 4; k++) {
           c.beginPath();
           c.ellipse(x * TS + 6 + hash2(x + k, y) * 20, y * TS + 6 + hash2(x, y + k) * 20, 4, 3, 0, 0, 7);
           c.fill();
         }
       }
-    }
-    c.strokeStyle = "rgba(255,255,255,.4)";
+    });
+    c.strokeStyle = "rgba(225,255,250,.45)";
     c.lineWidth = 2;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const t = ter[y * W + x];
-      if (t !== T_WATER && t !== T_SEA) continue;
+    each((x, y, t) => {
+      if (t !== T_WATER && t !== T_SEA) return;
       const e = (dx, dy) => !isWat(tAt(x + dx, y + dy));
       c.beginPath();
       if (e(0, -1)) {
@@ -10137,62 +10250,74 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         c.lineTo(x * TS + TS - 3, y * TS + TS - 4);
       }
       c.stroke();
-    }
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      if (ter[y * W + x] !== T_GRASS) continue;
+    });
+    each((x, y, t) => {
+      if (t !== T_GRASS) return;
       const h3 = hash2(x * 3, y * 5);
       if (h3 < 0.5) {
-        c.strokeStyle = "rgba(40,120,50,.55)";
-        c.lineWidth = 1.6;
         const px = x * TS + hash2(x, y + 1) * TS, py = y * TS + hash2(x + 1, y) * TS;
+        c.strokeStyle = h3 < 0.12 ? PAL.frond : PAL.tuft;
+        c.lineWidth = 1.6;
         c.beginPath();
         c.moveTo(px - 3, py);
-        c.lineTo(px - 4, py - 5);
+        c.quadraticCurveTo(px - 6, py - 3, px - 5, py - 6);
         c.moveTo(px, py);
-        c.lineTo(px, py - 7);
+        c.lineTo(px, py - 8);
         c.moveTo(px + 3, py);
-        c.lineTo(px + 4, py - 5);
+        c.quadraticCurveTo(px + 6, py - 3, px + 5, py - 6);
         c.stroke();
       }
       if (h3 > 0.93) {
         const px = x * TS + hash2(x, y + 2) * TS, py = y * TS + hash2(x + 2, y) * TS;
-        c.fillStyle = ["#fff", "#ffe36b", "#ff9ad0", "#9ad0ff"][Math.floor(hash2(x, y + 9) * 4)];
+        c.fillStyle = PAL.flowers[Math.floor(hash2(x, y + 9) * PAL.flowers.length)];
         for (let k = 0; k < 5; k++) {
           c.beginPath();
           c.arc(px + Math.cos(k * 1.256) * 3, py + Math.sin(k * 1.256) * 3, 2, 0, 7);
           c.fill();
         }
-        c.fillStyle = "#f6a31b";
+        c.fillStyle = PAL.flowerEye;
         c.beginPath();
         c.arc(px, py, 1.6, 0, 7);
         c.fill();
       }
+    });
+    return cv2;
+  }
+  function chunk(cx2, cy) {
+    const key2 = cx2 + "," + cy;
+    let cv2 = chunks2.get(key2);
+    if (cv2) {
+      chunks2.delete(key2);
+      chunks2.set(key2, cv2);
+      return cv2;
     }
-    terrain.canvas = cv2;
-    terrain.seasons = [];
-    for (let s = 0; s < 4; s++) {
-      const o = document.createElement("canvas");
-      o.width = W * 8;
-      o.height = H * 8;
-      const k = o.getContext("2d");
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const t = ter[y * W + x], n2 = 0.75 + 0.25 * hash2(x + s * 9, y);
-        let col = null;
-        if (t === T_GRASS) col = [`rgba(120,255,160,${0.1 * n2})`, `rgba(255,235,120,${0.07 * n2})`, `rgba(215,125,35,${0.3 * n2})`, `rgba(246,250,255,${0.78 * n2})`][s];
-        else if (t === T_SAND) col = [null, null, "rgba(200,150,90,.12)", `rgba(246,250,255,${0.55 * n2})`][s];
-        else if ((t === T_WATER || t === T_FORD) && s === 3) col = `rgba(225,242,255,${0.5 * n2})`;
-        if (col) {
-          k.fillStyle = col;
-          k.fillRect(x * 8, y * 8, 8, 8);
-        }
+    cv2 = paintChunk(cx2, cy);
+    chunks2.set(key2, cv2);
+    while (chunks2.size > MAX_CHUNKS) chunks2.delete(chunks2.keys().next().value);
+    return cv2;
+  }
+  function drawGroundPieces(c, x0, y0, x1, y1, z) {
+    if (z < 0.45) {
+      c.drawImage(terrain.mini, 0, 0, W * TS, H * TS);
+      return;
+    }
+    const a = Math.max(0, Math.floor(x0 / CPX)), b = Math.min(Math.ceil(W / CHK) - 1, Math.floor(x1 / CPX));
+    const d = Math.max(0, Math.floor(y0 / CPX)), e = Math.min(Math.ceil(H / CHK) - 1, Math.floor(y1 / CPX));
+    let fresh2 = 0;
+    for (let cy = d; cy <= e; cy++) for (let cx2 = a; cx2 <= b; cx2++) {
+      const key2 = cx2 + "," + cy;
+      if (!chunks2.has(key2) && fresh2 >= 6) {
+        c.drawImage(terrain.mini, cx2 * CHK * 8, cy * CHK * 8, CHK * 8, CHK * 8, cx2 * CPX, cy * CPX, CPX, CPX);
+        continue;
       }
-      terrain.seasons.push(o);
+      if (!chunks2.has(key2)) fresh2++;
+      c.drawImage(chunk(cx2, cy), cx2 * CPX, cy * CPX);
     }
   }
 
   // src/render/sprites.js
-  var RS = { LC: ["#2f8f45", "#3aa152", "#58bd62"], SEAI: 1, INHUT: /* @__PURE__ */ new Map(), WORKOBJ: /* @__PURE__ */ new Map(), SMOKE: false, FENCE: false };
-  var LEAF = [["#3fa65a", "#52bf6c", "#86dc92"], ["#2f8f45", "#3aa152", "#58bd62"], ["#c4692a", "#d98c38", "#ecb64e"], ["#6f948b", "#8cb0a6", "#cfe2dd"]];
+  var RS = { LC: ["#16786a", "#1f9c86", "#45c9ad"], TC: ["#4a0f3c", "#931a52", "#cf2f5e", "#ff6b8e"], SEAI: 1, INHUT: /* @__PURE__ */ new Map(), WORKOBJ: /* @__PURE__ */ new Map(), SMOKE: false, FENCE: false };
+  var LEAF = [["#1f8f7d", "#2bb59a", "#6fe3c8"], ["#16786a", "#1f9c86", "#45c9ad"], ["#6a2a7a", "#8f3f99", "#c06fc6"], ["#6f8c94", "#93aeb5", "#d5e6ec"]];
   function garden(c, X, Y, o, lv) {
     const h3 = (o.id * 2654435761 >>> 0) / 4294967296, side = h3 < 0.5 ? -1 : 1, gx = X + side * 34, cols = ["#ff6fa8", "#ffd24a", "#b08cff", "#ff8a5c", "#ffffff"];
     c.fillStyle = "rgba(110,80,40,.35)";
@@ -10215,6 +10340,84 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       c.fillRect(X - side * 30 + 4, Y - 4, 2, 4);
     }
   }
+  var TREEC = [["#5a1446", "#a8205e", "#e2406f", "#ff8fb0"], ["#4a0f3c", "#931a52", "#cf2f5e", "#ff6b8e"], ["#2e1240", "#5b1f6e", "#8c2f8f", "#c76bd0"], ["#4a3a5c", "#7d6d92", "#b9aed0", "#eef0ff"]];
+  function blades(c, x, y, w, h3, n2, col, a0 = 1.12, a1 = 1.88) {
+    c.fillStyle = col;
+    c.beginPath();
+    for (let i = 0; i < n2; i++) {
+      const a = Math.PI * (a0 + (a1 - a0) * (n2 > 1 ? i / (n2 - 1) : 0.5)), tx = x + Math.cos(a) * w, ty = y + Math.sin(a) * h3;
+      c.moveTo(x + Math.cos(a - 0.5) * w * 0.18, y + Math.sin(a - 0.5) * h3 * 0.18);
+      c.quadraticCurveTo(x + Math.cos(a - 0.12) * w * 0.75, y + Math.sin(a - 0.12) * h3 * 0.75, tx, ty);
+      c.quadraticCurveTo(x + Math.cos(a + 0.12) * w * 0.75, y + Math.sin(a + 0.12) * h3 * 0.75, x + Math.cos(a + 0.5) * w * 0.18, y + Math.sin(a + 0.5) * h3 * 0.18);
+      c.closePath();
+    }
+    c.fill();
+  }
+  function bulb(c, X, Y, w, h3, col, hi) {
+    c.fillStyle = col;
+    c.beginPath();
+    c.moveTo(X - w, Y);
+    c.bezierCurveTo(X - w * 1.5, Y - h3 * 0.45, X - w * 0.35, Y - h3 * 0.8, X - w * 0.3, Y - h3);
+    c.lineTo(X + w * 0.3, Y - h3);
+    c.bezierCurveTo(X + w * 0.35, Y - h3 * 0.8, X + w * 1.5, Y - h3 * 0.45, X + w, Y);
+    c.closePath();
+    c.fill();
+    if (hi) {
+      c.fillStyle = hi;
+      c.fillRect(X - w * 0.45, Y - h3 * 0.85, w * 0.3, h3 * 0.7);
+    }
+  }
+  function alienTree(c, X, Y, v, tm) {
+    const T = RS.TC, s = 0.85 + v * 0.4, snow = RS.SEAI === 3;
+    if (v < 0.42) {
+      bulb(c, X, Y, 7 * s, 22 * s, "#2a1238", "#4b2363");
+      for (let k = 0; k < 4; k++) {
+        const ty = Y - 15 * s - k * 9.5 * s;
+        blades(c, X, ty, (28 - k * 5.5) * s, (19 - k * 2.6) * s, 9 - k, T[k === 3 ? 3 : k], 1.04, 1.96);
+      }
+      blades(c, X, Y - 52 * s, 5 * s, 12 * s, 1, T[3]);
+      if (snow) {
+        ell(c, X - 4, Y - 40 * s, 9 * s, 3 * s, "rgba(255,255,255,.9)");
+        ell(c, X + 6, Y - 28 * s, 8 * s, 2.5 * s, "rgba(255,255,255,.85)");
+      }
+      return;
+    }
+    if (v < 0.75) {
+      const sw = Math.sin(tm * 1.6 + v * 9) * 1.5;
+      c.strokeStyle = "#2a1238";
+      c.lineWidth = 7 * s;
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(X, Y);
+      c.bezierCurveTo(X - 6 * s, Y - 14 * s, X + 9 * s, Y - 22 * s, X + 3 * s, Y - 32 * s);
+      c.stroke();
+      c.lineCap = "butt";
+      const cx2 = X + 3 * s, cy = Y - 36 * s;
+      ell(c, cx2, cy, 22 * s, 12 * s, RS.LC[0]);
+      ell(c, cx2 - 10 * s, cy + 3 * s, 12 * s, 8 * s, RS.LC[1]);
+      ell(c, cx2 + 11 * s, cy + 2 * s, 12 * s, 8 * s, RS.LC[1]);
+      blades(c, cx2, cy - 6 * s, 20 * s, 14 * s, 6, T[1]);
+      blades(c, cx2, cy - 8 * s, 11 * s, 9 * s, 4, T[3]);
+      c.strokeStyle = T[0];
+      c.lineWidth = 1.6;
+      c.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const hx = cx2 - 18 * s + i * 9 * s;
+        c.moveTo(hx, cy + 6 * s);
+        c.quadraticCurveTo(hx + sw * (1 + i % 2), cy + 16 * s, hx + sw * 2, cy + (20 + i * 7 % 9) * s);
+      }
+      c.stroke();
+      if (snow) ell(c, cx2, cy - 9 * s, 16 * s, 4 * s, "rgba(255,255,255,.9)");
+      return;
+    }
+    bulb(c, X, Y, 6 * s, 12 * s, "#2a1238", "#4b2363");
+    blades(c, X, Y - 12 * s, 26 * s, 30 * s, 9, T[0], 1.02, 1.98);
+    blades(c, X, Y - 12 * s, 20 * s, 24 * s, 7, T[1], 1.08, 1.92);
+    blades(c, X, Y - 12 * s, 11 * s, 15 * s, 5, T[2], 1.15, 1.85);
+    const gl = 0.6 + 0.4 * Math.sin(tm * 2 + v * 20);
+    ell(c, X, Y - 14 * s, 4 * s, 4 * s, `rgba(125,251,232,${gl})`);
+    if (snow) ell(c, X, Y - 30 * s, 10 * s, 3 * s, "rgba(255,255,255,.88)");
+  }
   function ell(c, x, y, rx, ry, col) {
     c.fillStyle = col;
     c.beginPath();
@@ -10228,27 +10431,16 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       case "tree": {
         ell(c, X, Y, 15, 6, "rgba(0,0,0,.2)");
         if (o.wood <= 0) {
-          c.fillStyle = "#8a5a33";
+          c.fillStyle = "#3d1d4a";
           c.fillRect(X - 6, Y - 8, 12, 8);
-          ell(c, X, Y - 8, 6, 3, "#b88458");
+          ell(c, X, Y - 8, 6, 3, "#8c4f86");
           return;
         }
-        c.fillStyle = "#7a4e2b";
-        c.fillRect(X - 4, Y - 20, 8, 20);
-        const s = 0.9 + v * 0.25;
         const w = RS.WORKOBJ.get(o.id), sh = w ? Math.sin(tm * 14) * 2.2 : 0;
-        X += sh;
-        ell(c, X, Y - 34 * s, 19 * s, 17 * s, RS.LC[0]);
-        ell(c, X - 9 * s, Y - 25 * s, 12 * s, 11 * s, RS.LC[1]);
-        ell(c, X + 9 * s, Y - 26 * s, 12 * s, 11 * s, RS.LC[1]);
-        ell(c, X - 3, Y - 40 * s, 11 * s, 8 * s, RS.LC[2]);
-        if (RS.SEAI === 3) {
-          ell(c, X - 3, Y - 45 * s, 10 * s, 4 * s, "rgba(255,255,255,.92)");
-          ell(c, X - 12 * s, Y - 33 * s, 6 * s, 2.5 * s, "rgba(255,255,255,.85)");
-        }
+        alienTree(c, X + sh, Y, v, tm);
         if (w) {
           const ph = tm * 7 % 1;
-          c.fillStyle = "#d9b27a";
+          c.fillStyle = "#e7a6c8";
           for (let i = 0; i < 3; i++) {
             c.fillRect(X + (i - 1) * 9 * ph + 8, Y - 14 - ph * 10 + ph * ph * 22 + i * 2, 3, 2);
           }
@@ -11349,7 +11541,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     thirsty: ["Water\u2026 please\u2026", "Is that a river? Is it?"],
     hungry: ["Was that a snack?", "My tummy is louder than you."],
     ill: ["Not now\u2026 I feel awful.", "*cough* \u2026hello?"],
-    any: ["Huh? Who's there?", "Did the sky just poke me?", "I felt that!", "Hey! I'm working here.", "Is that\u2026 you, Voice?", "Oh! A sign?", "Hello up there!", "Stop it, that tickles!", "Was that the wind?", "I knew someone was watching."],
+    any: ["Huh? Who's there?", "Did the sky just poke me?", "I felt that!", "Hey! I'm working here.", "Is that\u2026 you, ORA?", "Oh! A sign?", "Hello up there!", "Stop it, that tickles!", "Was that the wind?", "I knew someone was watching."],
     again: ["Yes, yes, I see you.", "Okay, that's enough poking.", "Do you need something?", "I'm starting to think this is a test."]
   };
   function poke(p) {
@@ -11646,6 +11838,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       const sI = seasonIdx(G.T), pos = doyOf(G.T) % 9;
       RS.SEAI = seasonIdx(G.T + DAY * 0.6);
       RS.LC = LEAF[RS.SEAI];
+      RS.TC = TREEC[RS.SEAI];
       G._sf = clamp((pos - 6.5) / 2.5, 0, 1);
       G._si = sI;
       RS.INHUT.clear();
@@ -11662,7 +11855,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     cx.scale(z, z);
     cx.translate(-cam.x, -cam.y);
     const vx0 = cam.x - (CW - sideW) / 2 / z - 40, vx1 = cam.x + (CW - sideW) / 2 / z + 40, vy0 = cam.y - VH / 2 / z - 60, vy1 = cam.y + VH / 2 / z + 40;
-    cx.drawImage(terrain.canvas, 0, 0);
+    drawGroundPieces(cx, vx0, vy0, vx1, vy1, z);
     {
       const s0 = G._si, s1 = (s0 + 1) % 4, f = G._sf;
       cx.globalAlpha = 1 - f;
@@ -11673,7 +11866,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       }
       cx.globalAlpha = 1;
     }
-    if (roadInfo.trails || roadInfo.roads) cx.drawImage(roadCanvas(), 0, 0);
+    if (roadInfo.trails || roadInfo.roads) drawRoads(cx, vx0, vy0, vx1, vy1, z);
     drawGround(cx, tm, [vx0, vx1, vy0, vy1]);
     RS.SMOKE = G.tmp < 12 || G.set.night && nightAmt(G.T) > 0.3;
     RS.FENCE = villageKnows("domestication");
@@ -11801,7 +11994,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     if (G.world) for (const a of G.world.anims) {
       const f = (G.T - a.t) / 360;
       if (f < 0 || f > 1) continue;
-      const sh = byType.shrine && byType.shrine[0] || { x: 40, y: 40 };
+      const sh = byType.shrine && byType.shrine[0] || { x: W / 2, y: H / 2 };
       let dx = a.x - sh.x, dy = a.y - sh.y;
       const L4 = Math.hypot(dx, dy) || 1;
       dx /= L4;
@@ -11889,33 +12082,29 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     }
     return _nc;
   }
-  var _rc = null;
-  var _rv = -1;
-  function roadCanvas() {
-    if (!_rc) {
-      _rc = document.createElement("canvas");
-      _rc.width = W * TS;
-      _rc.height = H * TS;
-    }
-    if (_rv === roadInfo.ver) return _rc;
-    _rv = roadInfo.ver;
-    const c = _rc.getContext("2d");
-    c.clearRect(0, 0, _rc.width, _rc.height);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  function drawRoads(c, x0, y0, x1, y1, z) {
+    const a = Math.max(0, Math.floor(x0 / TS)), b = Math.min(W - 1, Math.floor(x1 / TS)), d = Math.max(0, Math.floor(y0 / TS)), e = Math.min(H - 1, Math.floor(y1 / TS)), fine = z >= 0.45;
+    for (let y = d; y <= e; y++) for (let x = a; x <= b; x++) {
       const l = roadLvl[y * W + x];
       if (!l) continue;
       const h3 = hash2(x, y);
       if (l === 1) {
-        c.fillStyle = `rgba(150,118,72,${0.32 + h3 * 0.1})`;
-        c.beginPath();
-        c.roundRect(x * TS + 3, y * TS + 3, TS - 6, TS - 6, 9);
-        c.fill();
+        c.fillStyle = `rgba(150,60,80,${0.3 + h3 * 0.1})`;
+        if (fine) {
+          c.beginPath();
+          c.roundRect(x * TS + 3, y * TS + 3, TS - 6, TS - 6, 9);
+          c.fill();
+        } else c.fillRect(x * TS + 3, y * TS + 3, TS - 6, TS - 6);
       } else {
-        c.fillStyle = "#b8ab92";
+        c.fillStyle = "#b9a3ad";
+        if (!fine) {
+          c.fillRect(x * TS + 1, y * TS + 1, TS - 2, TS - 2);
+          continue;
+        }
         c.beginPath();
         c.roundRect(x * TS + 1, y * TS + 1, TS - 2, TS - 2, 4);
         c.fill();
-        c.fillStyle = "rgba(120,108,90,.6)";
+        c.fillStyle = "rgba(110,90,110,.6)";
         for (let k = 0; k < 5; k++) {
           c.beginPath();
           c.ellipse(x * TS + 5 + hash2(x + k, y) * 22, y * TS + 5 + hash2(x, y + k) * 22, 4, 3, 0, 0, 7);
@@ -11923,7 +12112,6 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         }
       }
     }
-    return _rc;
   }
 
   // src/ui/dom.js
@@ -12038,7 +12226,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       const bad = cl.filter((o) => o.id !== c.id && clanRel(c.id, o.id) <= -30).map((o) => esc(o.name));
       const good = cl.filter((o) => o.id !== c.id && clanRel(c.id, o.id) >= 30).map((o) => esc(o.name));
       return `<div class="ev">${dot(c.color)} <b>${esc(c.name)}</b> \xB7 ${c.n} living \xB7 head ${c.head ? pl(c.head) : "\u2014"} <span class="note">founded year ${yearOf(c.founded)}${c.parent ? ", branch of the " + esc(clanName(c.parent)) : ""}</span>${bad.length ? `<br><span style="color:var(--red)">Feuding with ${bad.join(", ")}</span>` : ""}${good.length ? `<br><span class="note">Close to ${good.join(", ")}</span>` : ""}</div>`;
-    }).join("") : '<p class="note">The children of Adam and Eva found houses when they come of age.</p>');
+    }).join("") : '<p class="note">The children of the first five found houses when they come of age.</p>');
     if (cu.festivals.length) h3 += `<div class="sec">Festivals</div>` + cu.festivals.map((f) => `<div class="ev b1"><b>${esc(f.name)}</b> \xB7 ${SEASONS[f.season]} day ${f.day + 1} \xB7 ${esc(FESTIVALS[f.kind].why)} <span class="note">held ${f.held} times</span></div>`).join("");
     const sts = cu.stories.slice().reverse();
     if (sts.length) h3 += `<div class="sec">Stories</div>` + sts.slice(0, 12).map((st) => `<div class="ev ${st.lost ? "" : "pk"}"${st.lost ? ' style="opacity:.5"' : ""}><b>${esc(storyTitle(st))}</b> <span class="note">year ${yearOf(st.t)} \xB7 told ${st.told} times${st.changed ? `, changed ${st.changed}` : ""}${st.written ? " \xB7 written down" : ""}${st.lost ? " \xB7 forgotten" : ""}</span><br>${esc(storyText(st))}${st.changed ? `<br><span class="note">At first: ${esc(storyText(st, true))}</span>` : ""}</div>`).join("");
@@ -12154,9 +12342,9 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   }
   function drawHolyMap() {
     const cv2 = document.getElementById("holyMap");
-    if (!cv2 || !G.faith || !terrain.canvas) return;
+    if (!cv2 || !G.faith || !terrain.mini) return;
     const c = cv2.getContext("2d"), s = cv2.width / (W * TS);
-    c.drawImage(terrain.canvas, 0, 0, cv2.width, cv2.height);
+    c.drawImage(terrain.mini, 0, 0, cv2.width, cv2.height);
     c.fillStyle = "rgba(8,14,10,.35)";
     c.fillRect(0, 0, cv2.width, cv2.height);
     const at2 = (x, y) => [(x + 0.5) * TS * s, (y + 0.5) * TS * s];
@@ -12201,7 +12389,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   }
   var pl2 = (id, name) => personById(id) ? `<span class="link" data-sel="${id}">${esc(personById(id).name)}</span>` : esc(name || "?") + ' <span class="note">\u2020</span>';
   var dot2 = (c) => `<span style="color:${c};font-size:14px">\u25CF</span>`;
-  var TEMPT = { greed: "greed", drink: "drink", pride: "pride", envy: "envy", sloth: "sloth", pink: "the pink fruit", doubt: "doubt" };
+  var TEMPT = { greed: "greed", drink: "drink", pride: "pride", envy: "envy", sloth: "sloth", pink: "the glowfruit", doubt: "doubt" };
   function villagerFaith(p) {
     const r = religionOf(p), t = p.tempted && p.tempted.until > G.T ? p.tempted.kind : null;
     if (!r && !t && !p.heard && !p.whispered) return "";
@@ -12232,7 +12420,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     let h3 = "";
     const rs = f.religions.slice().sort((a, b) => !!a.gone - !!b.gone || followers(b.id).length - followers(a.id).length);
     const none = G.people.filter((p) => !p.religion).length;
-    h3 += `<div class="sec">Faiths</div>` + (rs.length ? rs.map(religionHtml).join("") + `<div class="note">${none} follow no faith.</div>` : `<p class="note">${G.contacted ? "No faith yet: it forms when enough people have heard you and tell it on." : "No faith yet. Speak to someone at the shrine."}</p>`);
+    h3 += `<div class="sec">Faiths</div>` + (rs.length ? rs.map(religionHtml).join("") + `<div class="note">${none} follow no faith.</div>` : `<p class="note">${G.contacted ? "No faith yet: it forms when enough people have heard you and tell it on." : "No faith yet. Speak to someone at the terminal."}</p>`);
     if (f.pending.length) h3 += `<div class="note">Teachings waiting for a faith: ${f.pending.map((t) => `\u201C${esc(t.text)}\u201D`).join(" ")}</div>`;
     const cm = Object.entries((G.society || {}).norms || {}).filter(([, n2]) => n2.src === "voice" || n2.voice);
     if (cm.length) h3 += `<div class="sec">Commandments</div>` + cm.map(([k, n2]) => `<div class="ev"><b>${esc(NORMS[k].text)}</b><br><span class="note">held ${n2.w > 0.7 ? "strongly" : n2.w > 0.4 ? "fairly" : "weakly"} (${Math.round(n2.w * 100)}%)${n2.written ? " \xB7 written law" : ""}${n2.src !== "voice" ? " \xB7 also an old custom" : ""}</span></div>`).join("");
@@ -12245,7 +12433,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       h3 += `<div class="sec">The family of faiths</div>${treeHtml(rsAll, 0)}`;
       h3 += followersChart(f);
       h3 += `<div class="sec">Holy places</div><canvas id="holyMap" width="560" height="560" style="width:100%;aspect-ratio:1;border-radius:8px"></canvas>
-      <div class="note">\u26AA the shrine \xB7 \u25CF an altar (in its faith's colour) \xB7 \u25CE standing stones \xB7 \u{1F7E1} a temple \xB7 a ring and a name: a faith's holy place</div>`;
+      <div class="note">\u26AA the terminal \xB7 \u25CF an altar (in its faith's colour) \xB7 \u25CE standing stones \xB7 \u{1F7E1} a temple \xB7 a ring and a name: a faith's holy place</div>`;
     }
     const ws = f.words.slice(-10).reverse();
     if (ws.length) h3 += `<div class="sec">Your words, as they were understood</div>` + ws.map((w) => `<div class="ev"><time>${fmtT(w.t)}</time>${QUESTIONS[w.kind] ? QUESTIONS[w.kind].icon + " " : ""}To ${pl2(w.pid, w.name)}: \u201C${esc(w.said)}\u201D${w.understood ? `<br><span class="note">Understood: ${esc(w.understood)}</span>` : ""}</div>`).join("");
@@ -12292,7 +12480,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   var HOME = ["#a9743f", "#d8b48a", "#c46a52"];
   function drawThenNow() {
     const c = document.getElementById("thenNow");
-    if (!c || !terrain.canvas) return;
+    if (!c || !terrain.mini) return;
     const S2 = snapsWithNow(), sl = document.getElementById("tnYear");
     let i = ui.tnIdx == null || ui.tnIdx >= S2.length ? S2.length - 1 : ui.tnIdx;
     if (sl && +sl.value !== i) sl.value = i;
@@ -12304,7 +12492,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, c.width, c.height);
     g.setTransform(k, 0, 0, k, c.width / 2 - cx2 * k, c.height / 2 - cy * k);
-    g.drawImage(terrain.canvas, 0, 0);
+    g.drawImage(terrain.mini, 0, 0, W * TS, H * TS);
     const s = S2[i], L4 = decodeSnap(s), sh = L4.find((o) => o.type === "shrine");
     if (sh && s.sq) {
       g.fillStyle = "rgba(201,184,154,.9)";
@@ -13069,7 +13257,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => setTab(b.dataset.t));
   function actText(p) {
     if (p.asleep) return "Sleeping";
-    if (p.held) return "Speaking with The Lord";
+    if (p.held) return "Speaking with ORA";
     const a = p.cur;
     if (!a) return "Thinking";
     return actLabel(a);
@@ -13083,7 +13271,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     const p = personById(ui.sel);
     const e = $("tabBody");
     if (!p) {
-      const h4 = '<div class="vhead"><div class="vpic" style="display:grid;place-items:center;font-size:38px">\u{1F446}</div><div><div class="vname">Pick someone</div><div class="note">Click a villager on the map (they may jump), or open the People tab.</div></div></div><p class="note">Each one has needs, memories and opinions, and decides for themselves what to do. Double-click to follow one around.</p>';
+      const h4 = '<div class="vhead"><div class="vpic" style="display:grid;place-items:center;font-size:38px">\u{1F446}</div><div><div class="vname">Pick someone</div><div class="note">Click a colonist on the map (they may jump), or open the People tab.</div></div></div><p class="note">Each one has needs, memories and opinions, and decides for themselves what to do. Double-click to follow one around.</p>';
       if (lastHtml.vil !== h4) {
         e.innerHTML = h4;
         lastHtml.vil = h4;
@@ -13266,17 +13454,17 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     const out2 = G.people.filter((p) => age(p) >= 16 && !homeOf(p));
     return (rows || '<p class="note">No huts yet.</p>') + (out2.length ? `<div class="ev d1">Without a home: ${out2.map(pl3).join(", ")}</div>` : "") + '<p class="note">Owners in bold. A hut holds at most 8 people.</p>';
   }
-  var TS2 = { known: ["known", "#6fcf7a"], reach: ["within reach", "#f2b84b"], ripening: ["not ready yet", "#b59b5e"], rumour: ["rumoured", "#ff7ab8"], lost: ["lost", "#ff6b5b"], needs: ["needs what the island lacks", "#7d8a80"], far: ["not yet", "#56655b"] };
+  var TS2 = { known: ["known", "#6fcf7a"], reach: ["within reach", "#f2b84b"], ripening: ["not ready yet", "#b59b5e"], rumour: ["rumoured", "#ff7ab8"], lost: ["lost", "#ff6b5b"], needs: ["needs what this land lacks", "#7d8a80"], far: ["not yet", "#56655b"] };
   function techDetail(k) {
     const d = KNOWLEDGE[k], st = techStatus(k), r = st.r, who = G.people.filter((p) => p.know.includes(k));
     const lines = [];
     if (r.t && !r.start) lines.push(`First worked out by <b>${esc(r.by || "?")}</b> in year ${yearOf(r.t)}${r.how && r.how !== "doing" ? " (" + esc({ observing: "by watching the world", experiment: "by trying things out", voice: "after your words", reading: "from old tablets" }[r.how] || r.how) + ")" : ""}.`);
-    if (r.start) lines.push("Known since Adam and Eva.");
+    if (r.start) lines.push("Known since the landing.");
     if (r.re) lines.push(`Lost and found again ${r.re} time${r.re > 1 ? "s" : ""}.`);
     if (r.lost) lines.push(`<span style="color:var(--red)">Lost in year ${yearOf(r.lost)}: the last who knew it died.</span>${r.written ? " It is written on old tablets." : ""}`);
     else if (r.written) lines.push("Written down on clay tablets.");
-    if (r.rumour && !st.knowers) lines.push('<span style="color:var(--pink)">Rumoured: the Voice once spoke of it, and the story is still told.</span>');
-    if (d.needs) lines.push(`Needs ${esc(d.needs)}, which is not found on this island.`);
+    if (r.rumour && !st.knowers) lines.push('<span style="color:var(--pink)">Rumoured: ORA once spoke of it, and the story is still told.</span>');
+    if (d.needs) lines.push(`Needs ${esc(d.needs)}, which is not found on this land.`);
     if (st.s === "ripening") lines.push(`<span style="color:#b59b5e">Some know what it builds on, but it needs ${esc(st.why)}.</span>`);
     const fx = fxText(k);
     return `<div class="ev" style="border-left:3px solid ${TS2[st.s][1]};padding-left:8px"><b>${esc(d.name)}</b> <span class="note">${ERAS[d.era]} \xB7 ${TS2[st.s][0]}</span><br>${esc(d.desc)}
@@ -13321,9 +13509,9 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   <div class="opt"><span>Key minds<br><span class="note">people who think with the AI at full pace</span></span><span><input type="range" min="2" max="20" step="1" value="${s.keyMinds}" data-o="keyMinds"> <b id="o_keyMinds">${s.keyMinds}</b></span></div>
   <div class="opt"><span>AI budget<br><span class="note">calls a minute; your words always go through</span></span><span><input type="range" min="0" max="${BUDGETS.length - 1}" step="1" value="${Math.max(0, BUDGETS.indexOf(s.aiBudget))}" data-o="aiBudgetI"> <b id="o_aiBudgetI">${s.aiBudget}/min</b></span></div>
   <div class="mem" id="aiUse">${aiUseText()}</div>
-  <div class="opt"><span>Names above villagers</span><input type="checkbox" ${s.tags ? "checked" : ""} data-o="tags"></div>
+  <div class="opt"><span>Names above colonists</span><input type="checkbox" ${s.tags ? "checked" : ""} data-o="tags"></div>
   <div class="opt"><span>Day and night</span><input type="checkbox" ${s.night ? "checked" : ""} data-o="night"></div>
-  <div class="opt"><span>Slow to \xD71 when someone prays</span><input type="checkbox" ${s.autoSlow ? "checked" : ""} data-o="autoSlow"></div>
+  <div class="opt"><span>Slow to \xD71 when someone calls ORA</span><input type="checkbox" ${s.autoSlow ? "checked" : ""} data-o="autoSlow"></div>
   <div class="opt"><span>Siblings may pair<br><span class="note">needed for the first generation</span></span><input type="checkbox" ${s.kin ? "checked" : ""} data-o="kin"></div>
   <div class="sec">Sound</div><div class="note">Birds, wind and the river, a quiet tune that changes with the seasons, and a sound for big moments. Kept in this browser, not in the save. V turns it on and off.</div>
   <div class="opt"><span>Sound</span><input type="checkbox" ${snd.on ? "checked" : ""} data-snd="on"></div>
@@ -13371,7 +13559,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       if (i) i.textContent = ok ? "saved in " + storage.backend : "";
     };
     $("resetW").onclick = async () => {
-      if (await ask({ title: "Start over?", text: "The saved world and everyone in it will be gone for good. A new valley waits.", ok: "Delete and restart", cancel: "Keep my world", danger: true, icon: "\u{1F30B}" }) && ui.restart) ui.restart();
+      if (await ask({ title: "Start over?", text: "The saved world and everyone in it will be gone for good. A new landing waits.", ok: "Delete and restart", cancel: "Keep my world", danger: true, icon: "\u{1F30B}" }) && ui.restart) ui.restart();
     };
   }
   chartHover($("tabBody"));
@@ -13422,13 +13610,13 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   });
   function renderShrine() {
     const ss = $("shrineState");
-    ss.textContent = !G.shrineBuilt ? "being raised\u2026" : G.contacted ? "The Lord is known" : "silent";
+    ss.textContent = !G.shrineBuilt ? "being raised\u2026" : G.contacted ? "ORA is known" : "silent";
     const ib = $("inbox");
     if (!G.shrineBuilt) {
-      ib.innerHTML = '<div class="note">Adam and Eva are raising a shrine of stones. When it is done, you may speak to them here.</div>';
+      ib.innerHTML = '<div class="note">The terminal has no power yet. When the crew brings it back, you may speak to them here.</div>';
     } else {
       const list = G.inbox.slice(-20).reverse();
-      const h3 = list.map((m) => `<div class="msg ${m.answered ? "done" : ""}"><span class="who">${m.kind && QUESTIONS[m.kind] && m.kind !== "other" ? `<span title="${QUESTIONS[m.kind].label}">${QUESTIONS[m.kind].icon}</span> ` : ""}${esc(m.name)}${m.at ? ` <span class="note">at ${esc(m.at)}</span>` : ""}</span><span class="when">${fmtT(m.t)}</span><div>\u201C${esc(m.text)}\u201D</div>${!m.answered && (personById(m.pid) || m.remote) ? `<div class="row"><button data-ans="${m.id}">Answer</button></div>` : ""}</div>`).join("") || '<div class="note">No prayers yet. You can call someone to the shrine below.</div>';
+      const h3 = list.map((m) => `<div class="msg ${m.answered ? "done" : ""}"><span class="who">${m.kind && QUESTIONS[m.kind] && m.kind !== "other" ? `<span title="${QUESTIONS[m.kind].label}">${QUESTIONS[m.kind].icon}</span> ` : ""}${esc(m.name)}${m.at ? ` <span class="note">at ${esc(m.at)}</span>` : ""}</span><span class="when">${fmtT(m.t)}</span><div>\u201C${esc(m.text)}\u201D</div>${!m.answered && (personById(m.pid) || m.remote) ? `<div class="row"><button data-ans="${m.id}">Answer</button></div>` : ""}</div>`).join("") || '<div class="note">No messages yet. You can call someone to the terminal below.</div>';
       if (lastHtml.inbox !== h3) {
         ib.innerHTML = h3;
         lastHtml.inbox = h3;
@@ -13468,7 +13656,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       endConvo(true);
       return;
     }
-    $("cvHead").textContent = c.arrived ? `${p.name} kneels at the shrine and listens.` : `${p.name} feels a pull toward the shrine and is walking there\u2026`;
+    $("cvHead").textContent = c.arrived ? `${p.name} stands at the terminal and listens.` : `${p.name} feels a pull toward the terminal and is walking there\u2026`;
     const log = $("cvLog");
     const h3 = (c.arrived && !c.hist.length ? '<div class="b sys">Speak. They will tell you how they understood it.</div>' : "") + c.hist.map((m) => `<div class="b ${m.who === "lord" ? "lord" : "p"}">${m.who === "lord" ? "" : "<b>" + esc(p.name) + ":</b> "}${esc(m.text)}</div>`).join("") + (c.busy ? '<div class="b sys">\u2026</div>' : "");
     if (lastHtml.cv !== h3) {
@@ -13542,7 +13730,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   var bar = $("powers");
   bar.innerHTML = MIRACLE_ORDER.map((id) => {
     const m = MIRACLES[id];
-    return `<button class="pw" data-pw="${id}" aria-label="${esc(m.name)}"><span class="ring"></span><i>${m.icon}</i><b>${m.cost}</b><span class="tip"><strong>${esc(m.name)}</strong> \xB7 ${m.cost} grace<br>${esc(m.desc)}<em></em></span></button>`;
+    return `<button class="pw" data-pw="${id}" aria-label="${esc(m.name)}"><span class="ring"></span><i>${m.icon}</i><b>${m.cost}</b><span class="tip"><strong>${esc(m.name)}</strong> \xB7 ${m.cost} energy<br>${esc(m.desc)}<em></em></span></button>`;
   }).join("");
   bar.addEventListener("click", (e) => {
     const b = e.target.closest("[data-pw]");
@@ -13597,7 +13785,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     ui.aim = id;
     document.body.classList.toggle("aiming", !!id);
     const h3 = $("aimHint");
-    h3.textContent = id ? MIRACLES[id].need === "person" ? `Click a villager to ${MIRACLES[id].name.toLowerCase()} \xB7 Esc cancels` : `Click where the ${MIRACLES[id].name.toLowerCase()} should strike \xB7 Esc cancels` : "";
+    h3.textContent = id ? MIRACLES[id].need === "person" ? `Click a colonist to ${MIRACLES[id].name.toLowerCase()} \xB7 Esc cancels` : `Click where the ${MIRACLES[id].name.toLowerCase()} should strike \xB7 Esc cancels` : "";
     bar.querySelectorAll(".pw").forEach((b) => b.classList.toggle("aim", b.dataset.pw === id));
   }
   function aimClick(person, tx, ty) {
@@ -13605,7 +13793,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     if (!m) return false;
     if (m.need === "person") {
       if (!person) {
-        toast("Click on a villager.", "\u{1F446}");
+        toast("Click on a colonist.", "\u{1F446}");
         return true;
       }
       use(id, person);
@@ -13625,14 +13813,14 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       const blocked = /^(Needs|Ready again|Your power)/.test(why);
       b.classList.toggle("off", blocked);
       b.style.setProperty("--r", r.toFixed(3));
-      const em = b.querySelector("em"), t = why && !/^Choose/.test(why) ? why : m.need === "person" ? ui.sel ? "Click to use on the selected villager." : "Click, then click a villager." : m.need === "place" ? "Click, then click the world." : "Ready.";
+      const em = b.querySelector("em"), t = why && !/^Choose/.test(why) ? why : m.need === "person" ? ui.sel ? "Click to use on the selected colonist." : "Click, then click a colonist." : m.need === "place" ? "Click, then click the world." : "Ready.";
       if (em.textContent !== t) em.textContent = t;
     }
     const f = Math.min(1, l.grace / cap2);
     $("graceFill").style.height = (f * 100).toFixed(1) + "%";
     $("graceN").textContent = Math.floor(l.grace);
     $("deedsN").textContent = `${deedCount()}/${DEEDS.length}`;
-    $("graceBtn").title = `Grace ${Math.floor(l.grace)} of ${cap2}. The faithful give a little every day. Click for the Book of Deeds.`;
+    $("graceBtn").title = `Energy ${Math.floor(l.grace)} of ${cap2}. The faithful give a little every day. Click for the Book of Deeds.`;
     if (ui.book) renderBook();
   }
   var bookSig = "";
@@ -13652,9 +13840,9 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     if (sig2 === bookSig) return;
     bookSig = sig2;
     const groups = [...new Set(DEEDS.map((d) => d.group))];
-    $("bookBody").innerHTML = `<div class="bkTop"><div class="bkStat"><b>${deedCount()}</b><span>of ${DEEDS.length} deeds</span></div><div class="bkStat"><b>${Math.floor(l.grace)}</b><span>grace now</span></div><div class="bkStat"><b>${l.count}</b><span>miracles</span></div><div class="bkStat"><b>${Math.round(l.given)}</b><span>grace given by the faithful</span></div></div>
+    $("bookBody").innerHTML = `<div class="bkTop"><div class="bkStat"><b>${deedCount()}</b><span>of ${DEEDS.length} deeds</span></div><div class="bkStat"><b>${Math.floor(l.grace)}</b><span>energy now</span></div><div class="bkStat"><b>${l.count}</b><span>interventions</span></div><div class="bkStat"><b>${Math.round(l.given)}</b><span>energy given by the faithful</span></div></div>
   ${groups.map((g) => `<h3>${esc(g)}</h3><div class="deeds">${DEEDS.filter((d) => d.group === g).map((d) => `<div class="deed${got[d.id] != null ? " got" : ""}"><i>${d.icon}</i><div><b>${esc(d.title)}</b><span>${esc(d.text)}</span><small>${got[d.id] != null ? "Year " + yearOf(got[d.id]) : "+" + d.grace + " grace"}</small></div></div>`).join("")}</div>`).join("")}
-  ${l.log.length ? `<h3>Your miracles</h3>${l.log.slice(-12).reverse().map((x) => `<div class="ev pk"><time>${fmtT(x.t)}</time>${MIRACLES[x.id] ? MIRACLES[x.id].icon : ""} ${esc(x.text)}</div>`).join("")}` : ""}`;
+  ${l.log.length ? `<h3>Your interventions</h3>${l.log.slice(-12).reverse().map((x) => `<div class="ev pk"><time>${fmtT(x.t)}</time>${MIRACLES[x.id] ? MIRACLES[x.id].icon : ""} ${esc(x.text)}</div>`).join("")}` : ""}`;
   }
   $("graceBtn").onclick = () => ui.book ? closeBook() : openBook();
   $("bookClose").onclick = closeBook;
@@ -13669,7 +13857,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       return;
     }
     if (queue2.length >= 2) {
-      toast(`Deed done: ${d.title} (+${d.grace} grace)`, d.icon);
+      toast(`Deed done: ${d.title} (+${d.grace} energy)`, d.icon);
       return;
     }
     queue2.push(d);
@@ -13683,7 +13871,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     }
     showing = true;
     const b = $("deedBanner");
-    b.innerHTML = `<i>${d.icon}</i><div><small>Deed done</small><b>${esc(d.title)}</b><span>${esc(d.text)} \xB7 +${d.grace} grace</span></div>`;
+    b.innerHTML = `<i>${d.icon}</i><div><small>Deed done</small><b>${esc(d.title)}</b><span>${esc(d.text)} \xB7 +${d.grace} energy</span></div>`;
     b.classList.remove("show");
     void b.offsetWidth;
     b.classList.add("show");
@@ -13721,7 +13909,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   cv.addEventListener("wheel", (e) => {
     e.preventDefault();
     const f = e.deltaY < 0 ? 1.15 : 1 / 1.15;
-    zoom.to = clamp((zoom.to ?? cam.z) * f, 0.45, 3.2);
+    zoom.to = clamp((zoom.to ?? cam.z) * f, 0.2, 3.2);
     zoom.sx = e.clientX;
     zoom.sy = e.clientY;
   }, { passive: false });
@@ -13814,11 +14002,11 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       syncSoundBtn();
       toast(on4 ? "Sound on." : "Sound off.", on4 ? "\u{1F50A}" : "\u{1F507}");
     } else if (e.key === "+" || e.key === "=") {
-      zoom.to = clamp((zoom.to ?? cam.z) * 1.25, 0.45, 3.2);
+      zoom.to = clamp((zoom.to ?? cam.z) * 1.25, 0.2, 3.2);
       zoom.sx = (view.CW - sideWidth()) / 2;
       zoom.sy = (view.CH - sideHeight()) / 2;
     } else if (e.key === "-") {
-      zoom.to = clamp((zoom.to ?? cam.z) / 1.25, 0.45, 3.2);
+      zoom.to = clamp((zoom.to ?? cam.z) / 1.25, 0.2, 3.2);
       zoom.sx = (view.CW - sideWidth()) / 2;
       zoom.sy = (view.CH - sideHeight()) / 2;
     }
@@ -13913,8 +14101,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     play("prayer");
     if (G.set.autoSlow && ui.speed > 1) {
       setSpeed(1);
-      toast(`${p.name} is praying at the shrine.`, "\u{1F64F}");
-    } else toast(`${p.name} prays at the shrine.`, "\u{1F64F}");
+      toast(`${p.name} is calling ORA at the terminal.`, "\u{1F64F}");
+    } else toast(`${p.name} calls ORA at the terminal.`, "\u{1F64F}");
   };
   var started = false;
   var last2 = performance.now();
@@ -13948,8 +14136,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       }
       if (!G.people.length && !ui.skip && !G._ended) {
         G._ended = true;
-        toast("Everyone has died. The island is quiet.", "\u{1F54A}");
-        chron("The last villager died. The valley falls silent.", "d1");
+        toast("Everyone has died. Only ORA is left, humming in the wreck.", "\u{1F54A}");
+        chron("The last colonist died. The landing zone falls silent.", "d1");
       }
     } catch (e) {
       if (!failed2++) {
@@ -13994,13 +14182,29 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       }
     } catch (e) {
       console.error(e);
+      oldSave(e);
       toast(`The saved world could not be loaded: ${e.message}`);
+      return;
     }
     createWorld();
     begin();
   };
-  hasSave().then((h3) => {
-    if (h3) $("contBtn").style.display = "";
+  function oldSave(e) {
+    if (!e || e.code !== "pre-landing") return;
+    $("contBtn").style.display = "none";
+    const n2 = $("oldSave");
+    n2.textContent = "Your saved world is from Eden before the landing. It cannot continue in this version; it stays saved until you start a new landing.";
+    n2.style.display = "";
+  }
+  hasSave().then(async (h3) => {
+    if (!h3) return;
+    try {
+      await readSave();
+      $("contBtn").style.display = "";
+    } catch (e) {
+      if (e.code === "pre-landing") oldSave(e);
+      else $("contBtn").style.display = "";
+    }
   });
   ui.restart = async () => {
     ui.resetting = true;
@@ -14013,13 +14217,14 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     tagline();
   };
   var TAGS = [
-    "A living world, one prayer at a time.",
+    "A living world, one message at a time.",
     "Now with 100% more free will.",
-    "Contains: one shrine, two humans, zero instructions.",
-    "Results may vary. Prayers may go unanswered.",
+    "Contains: one wreck, five humans, zero instructions.",
+    "Terms of service: Solvane Interstellar is not responsible for crashes.",
+    "Results may vary. Messages may go unanswered.",
     "They will name the stars. They may name one after you.",
-    "Warning: villagers may develop opinions.",
-    "No villagers were harmed in the making of this world. Yet.",
+    "Warning: colonists may develop opinions.",
+    "No colonists were harmed in the making of this world. Yet.",
     "Berries not included. Actually, berries included."
   ];
   var tagI = 0;

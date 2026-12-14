@@ -16,12 +16,12 @@ import { riverPt } from '../world/terrain.js';
 import { foodYears } from './food.js';
 
 export const DISASTERS = {
-  drought: { name: 'drought', text: 'No rain has fallen for days. The fields are dry and the streams are thin.', prayer: ['Voice, the rain has not come. Will you send rain?', 'The fields are dying of thirst, Voice. What have we done?'] },
-  harsh_winter: { name: 'harsh winter', text: 'This winter is bitterly cold, colder than anyone remembers.', prayer: ['Voice, this cold will kill us. Help us through the winter.', 'Why is this winter so hard, Voice?'] },
-  storm: { name: 'storm', text: 'A great storm tore through the village.', prayer: ['The storm broke our fires and our crops, Voice. Why?', 'Voice, protect us from the wind.'] },
-  flood: { name: 'flood', text: 'The river burst its banks and washed over the fields.', prayer: ['The river took our fields, Voice. What do we do now?', 'Voice, why did the water rise against us?'] },
-  wildfire: { name: 'wildfire', text: 'Fire is sweeping through the forest.', prayer: ['The forest burns, Voice! Save us!', 'Voice, the fire took the trees. Was it your anger?'] },
-  famine: { name: 'famine', text: 'There is no food left in the stores, and people are starving.', prayer: ['Voice, we are starving. Show us where to find food.', 'Our children are hungry, Voice. Please help us.'] },
+  drought: { name: 'drought', text: 'No rain has fallen for days. The fields are dry and the streams are thin.', prayer: ['ORA, the rain has not come. Will you send rain?', 'The fields are dying of thirst, ORA. What have we done?'] },
+  harsh_winter: { name: 'harsh winter', text: 'This winter is bitterly cold, colder than anyone remembers.', prayer: ['ORA, this cold will kill us. Help us through the winter.', 'Why is this winter so hard, ORA?'] },
+  storm: { name: 'storm', text: 'A great storm tore through the village.', prayer: ['The storm broke our fires and our crops, ORA. Why?', 'ORA, protect us from the wind.'] },
+  flood: { name: 'flood', text: 'The river burst its banks and washed over the fields.', prayer: ['The river took our fields, ORA. What do we do now?', 'ORA, why did the water rise against us?'] },
+  wildfire: { name: 'wildfire', text: 'Fire is sweeping through the forest.', prayer: ['The forest burns, ORA! Save us!', 'ORA, the fire took the trees. Was it your anger?'] },
+  famine: { name: 'famine', text: 'There is no food left in the stores, and people are starving.', prayer: ['ORA, we are starving. Show us where to find food.', 'Our children are hungry, ORA. Please help us.'] },
 };
 
 // What is happening now, worked out once per moment of game time (asked for every person at every step).

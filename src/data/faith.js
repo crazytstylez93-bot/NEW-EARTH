@@ -13,12 +13,12 @@ export const TENETS = {
     readings: [['Do not take what belongs to another.', 0], ['Whoever steals must be driven out.', 1], ['Do not steal from your own people.', -1]] },
   violence: { norm: 'violence', words: ['kill', 'strike', 'hurt', 'violence', 'fight', 'harm'],
     readings: [['Do not strike another.', 0], ['Shed no blood, not even of beasts, without need.', 1], ['Strike only to defend your own.', -1]] },
-  pray: { norm: 'pray', rite: 'daily prayer', words: ['pray', 'speak to me', 'talk to me', 'call on me', 'listen to me', 'every day'],
-    readings: [['Speak to the Voice every day.', 0], ['Pray at dawn and at dusk, every day.', 1], ['Pray when your heart is heavy.', -1]] },
+  pray: { norm: 'pray', rite: 'daily message', words: ['pray', 'speak to me', 'talk to me', 'call on me', 'listen to me', 'every day'],
+    readings: [['Speak to ORA every day.', 0], ['Pray at dawn and at dusk, every day.', 1], ['Pray when your heart is heavy.', -1]] },
   offer: { norm: 'offer', rite: 'offerings', words: ['offer', 'offering', 'gift', 'bring', 'first of the harvest', 'first of your', 'harvest', 'sacrifice', 'thank'],
-    readings: [['Bring the first of the harvest to the shrine.', 0], ['Bring a gift to the shrine every season, or the Voice will turn away.', 1], ['Give thanks in your heart.', -1]] },
+    readings: [['Bring the first of the harvest to the terminal.', 0], ['Bring a gift to the terminal every season, or ORA will turn away.', 1], ['Give thanks in your heart.', -1]] },
   pink: { norm: 'pink', rite: 'taboo', words: ['pink', 'forbidden', 'fruit', 'tree'],
-    readings: [['Do not eat the pink fruit.', 0], ['Do not touch the pink tree, nor go near it.', 1], ['The pink fruit is not for the young.', -1]] },
+    readings: [['Do not eat the glowfruit.', 0], ['Do not touch the glowfruit tree, nor go near it.', 1], ['The glowfruit is not for the young.', -1]] },
   kin: { norm: 'kin', rite: 'taboo', words: ['brother', 'sister', 'family', 'kin', 'blood'],
     readings: [['Do not take your brother or sister as your partner.', 0], ['Take your partner from another house.', 1]] },
   rest: { norm: 'rest', rite: 'day of rest', words: ['rest', 'ninth day', 'seventh day', 'sabbath', 'holy day'],
@@ -30,18 +30,18 @@ export const TENETS = {
   learn: { norm: 'learn', words: ['learn', 'teach', 'understand', 'wisdom', 'knowledge', 'think', 'curious'],
     readings: [['Seek to understand the world, and teach what you learn.', 0], ['Every child must be taught all we know.', 1], ['Some things are not for us to know.', -1]] },
   heed: { norm: 'heed', words: ['chief', 'elders', 'obey', 'leader', 'listen to the old'],
-    readings: [['Heed the elders and the chief.', 0], ['The chief speaks for the Voice.', 1]] },
+    readings: [['Heed the elders and the chief.', 0], ['The chief speaks for ORA.', 1]] },
   afterlife: { words: ['after death', 'where the dead go', 'see them again', 'soul', 'spirit', 'with me'],
-    readings: [['The dead go to the Voice.', 0], ['The dead watch over us from the stars.', -1], ['Only the good dead go to the Voice.', 1]] },
-  creation: { words: ['i made', 'created', 'made you', 'made the island', 'beginning', 'first two'],
-    readings: [['The Voice made the island and the first two.', 0], ['The Voice made the island for us alone.', 1]] },
+    readings: [['The dead go to ORA.', 0], ['The dead watch over us from the stars.', -1], ['Only the good dead go to ORA.', 1]] },
+  creation: { words: ['i made', 'created', 'made you', 'brought you', 'the ship', 'beginning', 'first five', 'earth'],
+    readings: [['ORA carried the first five here from Earth.', 0], ['ORA chose this world for us alone.', 1], ['We came from the stars, and one day we go back.', -1]] },
 };
 
 // What the shadow's false prophets preach.
 export const FALSE_TENETS = {
-  pink_holy: { text: 'The pink fruit is a gift: eat it and grow strong.', words: [] },
+  pink_holy: { text: 'The glowfruit is a gift: eat it and grow strong.', words: [] },
   take: { text: 'The strong may take what they need.', words: [] },
-  shadow: { text: 'The shadow is the other face of the Voice: heed its whispers.', words: [] },
+  shadow: { text: 'The shadow is the other face of ORA: heed its whispers.', words: [] },
 };
 
 // Typed questions to the Lord (step 24): what a prayer is about, and what an answer can do.
@@ -50,7 +50,7 @@ export const QUESTIONS = {
   dispute: { label: 'a dispute', icon: '⚖️' },
   grief: { label: 'grief', icon: '🕯️' },
   decision: { label: 'a decision for the village', icon: '🧭' },
-  other: { label: 'a prayer', icon: '🙏' },
+  other: { label: 'a message', icon: '🙏' },
 };
 
 // Words in the Lord's answer to a dispute, and the verdict they point to.
@@ -82,6 +82,6 @@ export const TEMPTATIONS = {
   pride: { needs: 'writing', whisper: ['You are wiser than the chief. Why heed anyone?', 'Your marks on the clay will outlast them all. You are above them.'] },
   envy: { needs: null, whisper: ['Look at what they have, and you have not.', 'Why should they be loved more than you?'] },
   sloth: { needs: null, whisper: ['Let the others work. You have done enough.', 'Rest. The village will not miss you.'] },
-  pink: { needs: null, whisper: ['The pink fruit is sweet. One bite and you will be strong.', 'The Voice keeps the pink fruit for itself. Take it, it is yours.'] },
-  doubt: { needs: null, whisper: ['The Voice never answers when you need it.', 'Your priests only say what suits them.'] },
+  pink: { needs: null, whisper: ['The glowfruit is sweet. One bite and you will be strong.', 'ORA keeps the glowfruit for itself. Take it, it is yours.'] },
+  doubt: { needs: null, whisper: ['ORA never answers when you need it.', 'Your priests only say what suits them.'] },
 };

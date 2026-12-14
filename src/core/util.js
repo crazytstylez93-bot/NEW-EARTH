@@ -1,6 +1,7 @@
 // Shared constants and small helpers. No DOM access here: the simulation must run in Node too.
 
-export const W = 80, H = 80, TS = 32, CAP = 12;
+// The landing zone: 160 × 160 tiles (Phase 14: four times Eden's old 80 × 80). K scales the old map's lengths.
+export const W = 160, H = 160, TS = 32, CAP = 12, K = W / 80;
 
 export function mulberry32(a) {
   return function () {

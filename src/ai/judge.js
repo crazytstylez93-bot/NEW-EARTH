@@ -20,7 +20,7 @@ export async function judgeHint(p, text, understood) {
   if (on()) {
     try {
       const cands = Object.keys(KNOWLEDGE).filter(id => !p.know.includes(id));
-      const prompt = `In a village simulation the Voice (the player) said to ${p.name}: "${String(text).slice(0, 400)}"\n${p.name} understood it as: "${String(understood || '').slice(0, 200)}"\n\nDoes this teach or hint at ONE of these pieces of knowledge? Only say yes if the words clearly point at it.\n${cands.map(line).join('\n')}\n\nOUTPUT JSON only: {"k":"<id from the list, or none>","clarity":0.0-1.0 (how clear and practical the hint is)}`;
+      const prompt = `In a colony simulation ORA (the player: the crashed ship's AI) said to ${p.name}: "${String(text).slice(0, 400)}"\n${p.name} understood it as: "${String(understood || '').slice(0, 200)}"\n\nDoes this teach or hint at ONE of these pieces of knowledge? Only say yes if the words clearly point at it.\n${cands.map(line).join('\n')}\n\nOUTPUT JSON only: {"k":"<id from the list, or none>","clarity":0.0-1.0 (how clear and practical the hint is)}`;
       const r = parseJ(await callAI(prompt, 'quick', 'judge'));
       if (r && KNOWLEDGE[r.k]) { k = r.k; clarity = +r.clarity || .5; }
       else if (r && r.k === 'none') return 'none';
@@ -38,7 +38,7 @@ export async function judgeIdea(p, idea) {
   if (!on() || busy || Date.now() - last < 8000 || !ideas.length) { tryIdea(p); return; }
   busy = true; last = Date.now();
   try {
-    const prompt = `In a village simulation (technology no further than the classical era), ${p.name} tries something: "${String(idea).slice(0, 200)}".\nCould this attempt, done by hand with what they have, lead to ONE of these discoveries? Be strict: only if the attempt is really about it.\n${ideas.map(line).join('\n')}\n\nOUTPUT JSON only: {"k":"<id from the list, or none>","what_happened":"one short first-person sentence by ${p.name} about how it went"}`;
+    const prompt = `In a colony simulation (colonists on an alien planet who lost their ship's tools; what they make by hand goes no further than the classical era), ${p.name} tries something: "${String(idea).slice(0, 200)}".\nCould this attempt, done by hand with what they have, lead to ONE of these discoveries? Be strict: only if the attempt is really about it.\n${ideas.map(line).join('\n')}\n\nOUTPUT JSON only: {"k":"<id from the list, or none>","what_happened":"one short first-person sentence by ${p.name} about how it went"}`;
     const r = parseJ(await callAI(prompt, 'quick', 'judge'));
     if (G.people.includes(p)) judgedIdea(p, r && ideas.includes(r.k) ? r.k : null, r && r.what_happened);
   } catch (e) { if (G.people.includes(p)) tryIdea(p); }

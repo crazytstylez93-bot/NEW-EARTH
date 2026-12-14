@@ -16,7 +16,7 @@ import { worldStats } from './explore.js';
 
 export const CATS = {
   life: { label: 'Births, love and deaths', icon: '👶', re: /\b(born|birth|died|death|dies|partner|married|in love|child|twins|widow|old age|drowned)\b/i },
-  faith: { label: 'Faith and the Voice', icon: '🕯', re: /\b(voice|lord|faith|prophet|sect|priest|altar|temple|stones|pray|prayer|teaching|commandment|holy|pilgrim|offering|worship|shadow|pink)\b/i },
+  faith: { label: 'Faith and ORA', icon: '🕯', re: /\b(voice|lord|faith|prophet|sect|priest|altar|temple|stones|pray|prayer|teaching|commandment|holy|pilgrim|offering|worship|shadow|pink|ora|terminal|glowfruit|whisperer|intervention)\b/i },
   society: { label: 'Leaders, houses and law', icon: '⚖', re: /\b(chief|council|elders|judged|custom|law|house of|feud|stole|theft|struck|exile|driven out|festival|feast|leaders)\b/i },
   knowledge: { label: 'Discoveries and knowledge', icon: '💡', re: /\b(discover|worked out|learned|knowledge|invent|first .* (made|built)|tablets|writing|lost: the last)\b/i },
   world: { label: 'Beyond the sea and roads', icon: '⛵', re: /\b(sea|voyage|boat|raft|canoe|colony|settlement|trade|traders|coin|road|trail|land|island|map)\b/i },

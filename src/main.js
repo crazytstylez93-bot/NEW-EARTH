@@ -36,8 +36,8 @@ hooks.prayer = p => {
   ui.newPrayer = (ui.newPrayer || 0) + 1;
   if (ui.skip) return;
   play('prayer');
-  if (G.set.autoSlow && ui.speed > 1) { setSpeed(1); toast(`${p.name} is praying at the shrine.`, '🙏'); }
-  else toast(`${p.name} prays at the shrine.`, '🙏');
+  if (G.set.autoSlow && ui.speed > 1) { setSpeed(1); toast(`${p.name} is calling ORA at the terminal.`, '🙏'); }
+  else toast(`${p.name} calls ORA at the terminal.`, '🙏');
 };
 
 let started = false, last = performance.now(), saveAt = 0, failed = 0;
@@ -52,7 +52,7 @@ function frame(now) {
     else if (!ui.paused && ui.speed > 0) { let gm = 24 * ui.speed * dtR; while (gm > 0) { const d = Math.min(10, gm); stepSim(d); gm -= d; } }
     updateCamera(dtR); render(now / 1000); uiTick(now); tickChrome(); tickPowers(now); drawPortrait(now / 1000); tickSound(now, cam.z);
     if (G.set.autosave && now - saveAt > 30000) { saveAt = now; saveWorld(); }
-    if (!G.people.length && !ui.skip && !G._ended) { G._ended = true; toast('Everyone has died. The island is quiet.', '🕊'); chron('The last villager died. The valley falls silent.', 'd1'); }
+    if (!G.people.length && !ui.skip && !G._ended) { G._ended = true; toast('Everyone has died. Only ORA is left, humming in the wreck.', '🕊'); chron('The last colonist died. The landing zone falls silent.', 'd1'); }
   } catch (e) {
     if (!failed++) { console.error(e); toast(`Something went wrong in the world (${e.message}). It keeps running; a save and reload may help.`, '🛠'); }
   }
@@ -69,10 +69,20 @@ function begin() {
 $('newBtn').onclick = async () => { await deleteSave(); createWorld(); begin(); };
 $('contBtn').onclick = async () => {
   try { const g = await readSave(); if (g) { restoreWorld(g); begin(); return; } }
-  catch (e) { console.error(e); toast(`The saved world could not be loaded: ${e.message}`); }
+  catch (e) { console.error(e); oldSave(e); toast(`The saved world could not be loaded: ${e.message}`); return; }
   createWorld(); begin();
 };
-hasSave().then(h => { if (h) $('contBtn').style.display = ''; });
+// A world from before the landing (Phase 14) cannot continue: say so on the start screen, and keep it until the
+// player starts a new landing (which replaces it).
+function oldSave(e) {
+  if (!e || e.code !== 'pre-landing') return;
+  $('contBtn').style.display = 'none';
+  const n = $('oldSave'); n.textContent = 'Your saved world is from Eden before the landing. It cannot continue in this version; it stays saved until you start a new landing.'; n.style.display = '';
+}
+hasSave().then(async h => {
+  if (!h) return;
+  try { await readSave(); $('contBtn').style.display = ''; } catch (e) { if (e.code === 'pre-landing') oldSave(e); else $('contBtn').style.display = ''; }
+});
 
 // Delete the save and go back to the start screen, without reloading the page (Options, Phase 9).
 ui.restart = async () => {
@@ -82,9 +92,9 @@ ui.restart = async () => {
 };
 
 // Lines under the title on the start screen, one after another.
-const TAGS = ['A living world, one prayer at a time.', 'Now with 100% more free will.', 'Contains: one shrine, two humans, zero instructions.',
-  'Results may vary. Prayers may go unanswered.', 'They will name the stars. They may name one after you.', 'Warning: villagers may develop opinions.',
-  'No villagers were harmed in the making of this world. Yet.', 'Berries not included. Actually, berries included.'];
+const TAGS = ['A living world, one message at a time.', 'Now with 100% more free will.', 'Contains: one wreck, five humans, zero instructions.', 'Terms of service: Solvane Interstellar is not responsible for crashes.',
+  'Results may vary. Messages may go unanswered.', 'They will name the stars. They may name one after you.', 'Warning: colonists may develop opinions.',
+  'No colonists were harmed in the making of this world. Yet.', 'Berries not included. Actually, berries included.'];
 let tagI = 0, tagTimer = 0;
 function tagline() {
   clearInterval(tagTimer); const e = $('tagline');

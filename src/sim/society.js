@@ -322,7 +322,7 @@ function judge(c, v, why) {
   if (b) { bumpRel(b, a.id, 5); if (a.clan && b.clan && a.clan !== b.clan) bumpClanRel(a.clan, b.clan, 8); }   // justice done: anger cools
   remember(a, `The ${c.by} judged me for ${c.kind}: I was ${P.label}.`); a.urgent = true;
   if (b) remember(b, `The ${c.by} judged ${a.name} for what they did to me: ${P.label}.`);
-  const what = c.kind === 'theft' ? `stealing ${c.item} from ${c.bn}` : c.kind === 'violence' ? `striking ${c.bn}` : c.kind === 'cheating' ? `cheating ${c.bn}` : c.kind === 'sacrilege' ? 'eating the forbidden pink fruit' : `what ${c.bn} accused them of`;
+  const what = c.kind === 'theft' ? `stealing ${c.item} from ${c.bn}` : c.kind === 'violence' ? `striking ${c.bn}` : c.kind === 'cheating' ? `cheating ${c.bn}` : c.kind === 'sacrilege' ? 'eating the forbidden glowfruit' : `what ${c.bn} accused them of`;
   if (v === 'exile') {
     chron(`${a.name} is driven out of the village for ${what}, after ${priorOffences(a.id)} earlier offences.`, 'd1');
     emitStory('exile', { who: a.name });

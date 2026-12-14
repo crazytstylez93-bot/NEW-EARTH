@@ -5,22 +5,39 @@ import { inv } from '../sim/people.js';
 import { marketDay } from '../sim/trade.js';
 
 // Per-frame state set by render/scene.js: leaf colours, visual season, occupied huts, objects being worked.
-export const RS = { LC: ['#2f8f45', '#3aa152', '#58bd62'], SEAI: 1, INHUT: new Map(), WORKOBJ: new Map(), SMOKE: false, FENCE: false };
-export const LEAF = [['#3fa65a', '#52bf6c', '#86dc92'], ['#2f8f45', '#3aa152', '#58bd62'], ['#c4692a', '#d98c38', '#ecb64e'], ['#6f948b', '#8cb0a6', '#cfe2dd']];
+export const RS = { LC: ['#16786a', '#1f9c86', '#45c9ad'], TC: ['#4a0f3c', '#931a52', '#cf2f5e', '#ff6b8e'], SEAI: 1, INHUT: new Map(), WORKOBJ: new Map(), SMOKE: false, FENCE: false };
+export const LEAF = [['#1f8f7d', '#2bb59a', '#6fe3c8'], ['#16786a', '#1f9c86', '#45c9ad'], ['#6a2a7a', '#8f3f99', '#c06fc6'], ['#6f8c94', '#93aeb5', '#d5e6ec']];   // alien teal crowns (Phase 14)
 
 // A garden beside a cottage or house (Phase 13): a little fence and flowers, different for every home.
 function garden(c,X,Y,o,lv){const h=(o.id*2654435761>>>0)/4294967296,side=h<.5?-1:1,gx=X+side*34,cols=['#ff6fa8','#ffd24a','#b08cff','#ff8a5c','#ffffff'];
   c.fillStyle='rgba(110,80,40,.35)';c.fillRect(gx-10,Y-8,20,9);for(let i=0;i<6;i++){c.fillStyle='#3e8f3e';c.fillRect(gx-8+i*3.2,Y-10+((i*7)%3),1.4,5);c.fillStyle=cols[(i+Math.floor(h*10))%cols.length];c.beginPath();c.arc(gx-7.4+i*3.2,Y-11+((i*7)%3),1.9,0,7);c.fill()}
   c.fillStyle='#9b6b3a';for(let i=0;i<4;i++)c.fillRect(gx-11+i*7,Y-6,1.6,7);c.fillRect(gx-11,Y-4,22,1.3);
   if(lv>=2){c.fillStyle='#8c5c30';c.fillRect(X-side*30-7,Y-6,14,2.5);c.fillRect(X-side*30-6,Y-4,2,4);c.fillRect(X-side*30+4,Y-4,2,4)}}
+// Alien trees (Phase 14, after the owner's painting): three kinds, chosen by the tree's own number.
+// Spire trees: a bulbous violet trunk and tiers of crimson blades; weepers: a bent trunk, a teal crown with magenta
+// spines and hanging vines; fan trees: a fan of long pointed leaves round a glowing heart.
+export const TREEC=[['#5a1446','#a8205e','#e2406f','#ff8fb0'],['#4a0f3c','#931a52','#cf2f5e','#ff6b8e'],['#2e1240','#5b1f6e','#8c2f8f','#c76bd0'],['#4a3a5c','#7d6d92','#b9aed0','#eef0ff']];
+function blades(c,x,y,w,h,n,col,a0=1.12,a1=1.88){c.fillStyle=col;c.beginPath();for(let i=0;i<n;i++){const a=Math.PI*(a0+(a1-a0)*(n>1?i/(n-1):.5)),tx=x+Math.cos(a)*w,ty=y+Math.sin(a)*h;
+  c.moveTo(x+Math.cos(a-.5)*w*.18,y+Math.sin(a-.5)*h*.18);c.quadraticCurveTo(x+Math.cos(a-.12)*w*.75,y+Math.sin(a-.12)*h*.75,tx,ty);c.quadraticCurveTo(x+Math.cos(a+.12)*w*.75,y+Math.sin(a+.12)*h*.75,x+Math.cos(a+.5)*w*.18,y+Math.sin(a+.5)*h*.18);c.closePath()}c.fill()}
+function bulb(c,X,Y,w,h,col,hi){c.fillStyle=col;c.beginPath();c.moveTo(X-w,Y);c.bezierCurveTo(X-w*1.5,Y-h*.45,X-w*.35,Y-h*.8,X-w*.3,Y-h);c.lineTo(X+w*.3,Y-h);c.bezierCurveTo(X+w*.35,Y-h*.8,X+w*1.5,Y-h*.45,X+w,Y);c.closePath();c.fill();if(hi){c.fillStyle=hi;c.fillRect(X-w*.45,Y-h*.85,w*.3,h*.7)}}
+export function alienTree(c,X,Y,v,tm){const T=RS.TC,s=.85+v*.4,snow=RS.SEAI===3;
+  if(v<.42){bulb(c,X,Y,7*s,22*s,'#2a1238','#4b2363');
+    for(let k=0;k<4;k++){const ty=Y-15*s-k*9.5*s;blades(c,X,ty,(28-k*5.5)*s,(19-k*2.6)*s,9-k,T[k===3?3:k],1.04,1.96);}
+    blades(c,X,Y-52*s,5*s,12*s,1,T[3]);if(snow){ell(c,X-4,Y-40*s,9*s,3*s,'rgba(255,255,255,.9)');ell(c,X+6,Y-28*s,8*s,2.5*s,'rgba(255,255,255,.85)')}return}
+  if(v<.75){const sw=Math.sin(tm*1.6+v*9)*1.5;c.strokeStyle='#2a1238';c.lineWidth=7*s;c.lineCap='round';c.beginPath();c.moveTo(X,Y);c.bezierCurveTo(X-6*s,Y-14*s,X+9*s,Y-22*s,X+3*s,Y-32*s);c.stroke();c.lineCap='butt';
+    const cx=X+3*s,cy=Y-36*s;ell(c,cx,cy,22*s,12*s,RS.LC[0]);ell(c,cx-10*s,cy+3*s,12*s,8*s,RS.LC[1]);ell(c,cx+11*s,cy+2*s,12*s,8*s,RS.LC[1]);
+    blades(c,cx,cy-6*s,20*s,14*s,6,T[1]);blades(c,cx,cy-8*s,11*s,9*s,4,T[3]);
+    c.strokeStyle=T[0];c.lineWidth=1.6;c.beginPath();for(let i=0;i<5;i++){const hx=cx-18*s+i*9*s;c.moveTo(hx,cy+6*s);c.quadraticCurveTo(hx+sw*(1+i%2),cy+16*s,hx+sw*2,cy+(20+(i*7)%9)*s)}c.stroke();
+    if(snow)ell(c,cx,cy-9*s,16*s,4*s,'rgba(255,255,255,.9)');return}
+  bulb(c,X,Y,6*s,12*s,'#2a1238','#4b2363');blades(c,X,Y-12*s,26*s,30*s,9,T[0],1.02,1.98);blades(c,X,Y-12*s,20*s,24*s,7,T[1],1.08,1.92);blades(c,X,Y-12*s,11*s,15*s,5,T[2],1.15,1.85);
+  const gl=.6+.4*Math.sin(tm*2+v*20);ell(c,X,Y-14*s,4*s,4*s,`rgba(125,251,232,${gl})`);if(snow)ell(c,X,Y-30*s,10*s,3*s,'rgba(255,255,255,.88)')}
 export function ell(c,x,y,rx,ry,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill()}
 export function drawObj(c,o,tm){
   let X=o.x*TS+TS/2;const Y=o.y*TS+TS-3,v=o.v;
   switch(o.type){
-  case'tree':{ell(c,X,Y,15,6,'rgba(0,0,0,.2)');if(o.wood<=0){c.fillStyle='#8a5a33';c.fillRect(X-6,Y-8,12,8);ell(c,X,Y-8,6,3,'#b88458');return}
-    c.fillStyle='#7a4e2b';c.fillRect(X-4,Y-20,8,20);const s=.9+v*.25;
-    const w=RS.WORKOBJ.get(o.id),sh=w?Math.sin(tm*14)*2.2:0;X+=sh;ell(c,X,Y-34*s,19*s,17*s,RS.LC[0]);ell(c,X-9*s,Y-25*s,12*s,11*s,RS.LC[1]);ell(c,X+9*s,Y-26*s,12*s,11*s,RS.LC[1]);ell(c,X-3,Y-40*s,11*s,8*s,RS.LC[2]);if(RS.SEAI===3){ell(c,X-3,Y-45*s,10*s,4*s,'rgba(255,255,255,.92)');ell(c,X-12*s,Y-33*s,6*s,2.5*s,'rgba(255,255,255,.85)')}
-    if(w){const ph=(tm*7)%1;c.fillStyle='#d9b27a';for(let i=0;i<3;i++){c.fillRect(X+(i-1)*9*ph+8,Y-14-ph*10+ph*ph*22+i*2,3,2)}}return}
+  case'tree':{ell(c,X,Y,15,6,'rgba(0,0,0,.2)');if(o.wood<=0){c.fillStyle='#3d1d4a';c.fillRect(X-6,Y-8,12,8);ell(c,X,Y-8,6,3,'#8c4f86');return}
+    const w=RS.WORKOBJ.get(o.id),sh=w?Math.sin(tm*14)*2.2:0;alienTree(c,X+sh,Y,v,tm);
+    if(w){const ph=(tm*7)%1;c.fillStyle='#e7a6c8';for(let i=0;i<3;i++){c.fillRect(X+(i-1)*9*ph+8,Y-14-ph*10+ph*ph*22+i*2,3,2)}}return}
   case'fruit':{ell(c,X,Y,15,6,'rgba(0,0,0,.2)');c.fillStyle='#7a4e2b';c.fillRect(X-4,Y-18,8,18);{const sh=RS.WORKOBJ.get(o.id)?Math.sin(tm*12)*1.6:0;X+=sh}ell(c,X,Y-30,19,16,RS.LC[0]);ell(c,X-9,Y-23,11,10,RS.LC[1]);ell(c,X+9,Y-24,11,10,RS.LC[1]);ell(c,X,Y-37,10,7,RS.LC[2]);if(RS.SEAI===3)ell(c,X,Y-42,9,3.5,'rgba(255,255,255,.9)');
     for(let i=0;i<o.fruit;i++){c.fillStyle='#ff5a4a';c.beginPath();c.arc(X-12+((i*9+v*20)%24),Y-18-((i*7)%16)-6,3.2,0,7);c.fill();c.fillStyle='rgba(255,255,255,.6)';c.fillRect(X-13+((i*9+v*20)%24),Y-25-((i*7)%16),1.5,1.5)}return}
   case'bush':{ell(c,X,Y,12,4,'rgba(0,0,0,.18)');{const sh=RS.WORKOBJ.get(o.id)?Math.sin(tm*12)*1.4:0;X+=sh}ell(c,X-6,Y-7,9,8,RS.LC[0]);ell(c,X+6,Y-7,9,8,RS.LC[0]);ell(c,X,Y-11,10,8,RS.LC[1]);if(RS.SEAI===3)ell(c,X,Y-15,8,3,'rgba(255,255,255,.9)');for(let i=0;i<o.berries;i++){c.fillStyle='#d94f9a';c.beginPath();c.arc(X-8+((i*7+v*9)%16),Y-5-((i*5)%8),2.4,0,7);c.fill()}return}

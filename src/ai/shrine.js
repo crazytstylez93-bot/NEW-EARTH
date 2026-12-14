@@ -8,13 +8,14 @@ import { describe } from './plan.js';
 import { judgeHint } from './judge.js';
 import { KNOWLEDGE } from '../data/knowledge.js';
 import { QUESTIONS } from '../data/faith.js';
+import { oraKnown } from '../data/colony.js';
 import { faithFromWords } from './faith-judge.js';
 import { the, religionOf } from '../sim/faith.js';
 import { remoteSpeaker, remoteDone } from '../sim/explore.js';
 
 // remote: the id of a colony far away; its people pray at their own altar and are heard at once (sim/explore.js).
 export function startConvo(pid, remote) {
-  if (!G.shrineBuilt) { hooks.toast('The shrine is not finished yet.'); return; }
+  if (!G.shrineBuilt) { hooks.toast('The terminal is not finished yet.'); return; }
   if (ui.skip) { hooks.toast('Stop skipping first.'); return; }
   if (remote && !personById(pid)) {
     if (G.convo) { hooks.toast('You can only speak to one person at a time. Let them go first.'); return; }
@@ -50,19 +51,19 @@ export async function sendToPerson(text) {
     G.contacted = true; G.contactT = G.T;
     const pos = findClear(G.shrinePos.x + 8, G.shrinePos.y - 6, 1);
     addObj('pinktree', pos[0], pos[1], { fruit: 0, bornT: G.T });
-    chron('The Lord spoke for the first time. A pink tree sprouted in the valley.', 'pk');
-    setTimeout(() => hooks.toast('A pink tree begins to grow near the shrine.'), 1500);
+    chron('ORA spoke for the first time. A glowfruit tree sprouted near the wreck.', 'pk');
+    setTimeout(() => hooks.toast('A glowfruit tree begins to grow near the terminal.'), 1500);
   }
   c.hist.push({ who: 'lord', text }); c.busy = true; c.lastT = G.T; hooks.convoChanged();
   let res = null;
   if (ai.sample && G.set.ai) {
     try {
       const lines = c.hist.slice(0, -1).slice(-8).map(h => h.who === 'lord' ? `The voice said: "${h.text}"` : `${p.name} said: "${h.text}"`).join('\n');
-      const prompt = `You play ${p.name}, a villager in a living-world simulation, ${p.remote ? 'kneeling at the altar of their own small settlement far beyond the sea from Eden' : 'kneeling at the stone shrine they built'}. A mysterious voice that calls itself "The Lord" now speaks to ${p.name}. ${religionOf(p) ? `${p.name} follows ${the(religionOf(p))}, who believe the voice is the Voice that made the valley; they hear it through that faith.` : `${p.name} knows nothing of gods or religion.`} They interpret the voice as they would given their own personality, mood, needs and memories. They may misunderstand, add their own meaning, doubt, fear, revere, bargain or even disagree. They do not repeat the words perfectly: they say what THEY understood.\n\nPERSON:\n${JSON.stringify(describe(p))}\n\n${c.q && c.hist.length <= 1 ? `${p.name} HAD COME TO ASK (${QUESTIONS[c.q.kind].label}): "${c.q.text}"\n` : ''}CONVERSATION SO FAR:\n${lines || '(this is the first thing the voice has ever said)'}\nThe Lord says now: "${text}"\n\nOUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person, at most 60 words, beginning with how they understood the Lord's words in their own terms, and ending with a NEW question or request of their own that has not been asked before","will_tell":"what ${p.name} intends to tell the other villagers about this, in their own version, at most 30 words","feeling":"one or two words","trust":-10 to 10}`;
+      const prompt = `You play ${p.name}, a colonist in a living-world simulation, on an alien planet where a colony ship, the Asterion, crashed. ${p.name} is ${p.remote ? 'at the altar of their own small settlement far beyond the sea from Eden, the first colony' : 'standing at the ship\'s terminal in the wreck'}. The voice of ORA now speaks to ${p.name}. ${oraKnown(p)} ${religionOf(p) ? `${p.name} follows ${the(religionOf(p))}, who hold ORA holy; they hear it through that faith.` : ''} They interpret the voice as they would given their own personality, mood, needs and memories. They may misunderstand, add their own meaning, doubt, fear, revere, bargain or even disagree. They do not repeat the words perfectly: they say what THEY understood.\n\nPERSON:\n${JSON.stringify(describe(p))}\n\n${c.q && c.hist.length <= 1 ? `${p.name} HAD COME TO ASK (${QUESTIONS[c.q.kind].label}): "${c.q.text}"\n` : ''}CONVERSATION SO FAR:\n${lines || '(this is the first thing the voice has ever said)'}\nORA says now: "${text}"\n\nOUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person, at most 60 words, beginning with how they understood ORA's words in their own terms, and ending with a NEW question or request of their own that has not been asked before","will_tell":"what ${p.name} intends to tell the other villagers about this, in their own version, at most 30 words","feeling":"one or two words","trust":-10 to 10}`;
       res = parseJ(await callAI(prompt, 'default', 'lord'));
     } catch (e) { res = null; }
   }
-  if (!res || !res.reply) res = { reply: fallbackReply(text), will_tell: `The voice at the shrine said something about "${text.slice(0, 50)}".`, feeling: 'uncertain', trust: rr(-2, 4) };
+  if (!res || !res.reply) res = { reply: fallbackReply(text), will_tell: `The voice at the terminal said something about "${text.slice(0, 50)}".`, feeling: 'uncertain', trust: rr(-2, 4) };
   c.busy = false;
   if (!G.convo || G.convo.pid !== p.id) return;
   c.hist.push({ who: 'p', text: String(res.reply).slice(0, 500) });
@@ -74,7 +75,7 @@ export async function sendToPerson(text) {
   }
   p.faith = clamp(p.faith + (+res.trust || 0) / 60, 0, 1);
   p.mood = clamp(p.mood + (+res.trust || 0), 0, 100);
-  remember(p, `The voice at the shrine spoke to me. I understood: ${String(res.reply).slice(0, 120)}`);
+  remember(p, `The voice at the terminal spoke to me. I understood: ${String(res.reply).slice(0, 120)}`);
   hooks.convoChanged();
   // What they took from it for the faith (sim/faith.js): teachings, and the answer to what they asked.
   const q = c.q; if (q && q.kind !== 'discovery') c.q = null;
@@ -92,11 +93,11 @@ export async function sendToPerson(text) {
   });
 }
 
-const FOLLOW = ['But how do we know you are real?', 'What should we do about the cold?', 'Who made the pink tree?', 'May we ask you for help when we hunger?', 'Where did the first of us come from?', 'Should I tell the others everything?'];
+const FOLLOW = ['How much power do you have left?', 'What should we do about the cold?', 'What is the glowfruit tree?', 'May we ask you for help when we hunger?', 'Will anyone come from Earth?', 'Should I tell the others everything?'];
 function fallbackReply(t) {
   return pick([
-    `I heard a voice say something about "${t.slice(0, 60)}". I do not fully understand, but I will think on it.`,
-    `You speak, and my heart stirs. I think you ask us to remember: "${t.slice(0, 60)}".`,
-    `I am afraid and glad at once. I believe you said: "${t.slice(0, 60)}".`,
+    `I heard ORA say something about "${t.slice(0, 60)}". I do not fully understand, but I will think on it.`,
+    `The terminal crackled. I think you ask us to remember: "${t.slice(0, 60)}".`,
+    `It is good to hear you again. I believe you said: "${t.slice(0, 60)}".`,
   ]) + ' ' + pick(FOLLOW);
 }

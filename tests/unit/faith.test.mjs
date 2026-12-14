@@ -170,10 +170,14 @@ test('practice: worship, offerings at the shrine, the rest day; the pink fruit i
   G.society.norms.pink = { w: .8, t: G.T, src: 'voice' };
   w.x = p.x + 1; w.y = p.y;
   const before = G.society.cases.length;
-  p.cur = { a: 'gather', what: 'pink_fruit', n: 1 };
-  const tree = addObj('pinktree', Math.floor(p.x) + 1, Math.floor(p.y), { fruit: 3, bornT: 0 });
-  for (let i = 0; i < 300; i++) { G.T += 2; if (runAct(p, 2)) break; }
-  if (p.inv.pink_fruit || tree.fruit < 3) assert.ok(G.society.cases.length > before && G.society.cases.at(-1).kind === 'sacrilege');
+  const tree = addObj('pinktree', Math.floor(p.x) + 1, Math.floor(p.y), { fruit: 30, bornT: 0 });
+  // A witness sees it only now and then (society.js witnesses): eat until someone does.
+  for (let k = 0; k < 20 && G.society.cases.length === before; k++) {
+    p.cur = { a: 'gather', what: 'pink_fruit', n: 1 }; p.sickUntil = 0;
+    for (let i = 0; i < 300; i++) { G.T += 2; if (runAct(p, 2)) break; }
+  }
+  assert.ok(tree.fruit < 30, 'they ate');
+  assert.ok(G.society.cases.length > before && G.society.cases.at(-1).kind === 'sacrilege');
 });
 
 test('holy places: altars, standing stones and a temple are raised when the village can', () => {
@@ -199,14 +203,10 @@ test('the shadow tempts: those who give in steal, idle, rage or doubt for a few 
   G.T += 5 * DAY; assert.ok(!tempted(p, 'doubt'), 'it passes');
 });
 
-test('skin tones are light; a version 7 save moves to the new tones and gains faith', () => {
+test('skin tones are light; faith survives a save', () => {
   assert.ok(SKIN.every(c => parseInt(c.slice(1, 3), 16) > 0xe0), 'all tones light');
   world();
   for (let i = 0; i < 200; i++) stepSim(10);
   const g = deserialize(serialize(G));
   assert.equal(g.v, SAVE_VERSION); assert.ok(g.faith);
-  const old = JSON.parse(serialize(G)); old.version = 7; old.world.v = 7; delete old.world.faith;
-  old.world.people[0].skin = '#7a4a2a'; delete old.world.people[0].religion;
-  const m = deserialize(JSON.stringify(old));
-  assert.equal(m.v, SAVE_VERSION); assert.equal(m.people[0].skin, '#ecbf9a'); assert.equal(m.people[0].religion, 0);
 });

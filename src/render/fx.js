@@ -46,7 +46,7 @@ const QUIPS = {
   thirsty: ['Water… please…', 'Is that a river? Is it?'],
   hungry: ['Was that a snack?', 'My tummy is louder than you.'],
   ill: ['Not now… I feel awful.', '*cough* …hello?'],
-  any: ['Huh? Who\'s there?', 'Did the sky just poke me?', 'I felt that!', 'Hey! I\'m working here.', 'Is that… you, Voice?', 'Oh! A sign?', 'Hello up there!', 'Stop it, that tickles!', 'Was that the wind?', 'I knew someone was watching.'],
+  any: ['Huh? Who\'s there?', 'Did the sky just poke me?', 'I felt that!', 'Hey! I\'m working here.', 'Is that… you, ORA?', 'Oh! A sign?', 'Hello up there!', 'Stop it, that tickles!', 'Was that the wind?', 'I knew someone was watching.'],
   again: ['Yes, yes, I see you.', 'Okay, that\'s enough poking.', 'Do you need something?', 'I\'m starting to think this is a test.'],
 };
 export function poke(p) {

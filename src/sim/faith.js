@@ -71,9 +71,9 @@ export function foundReligion(founder, tenets, parent, isFalse) {
   for (const t of tenets || []) r.tenets.push(t);
   f.religions.push(r);
   founder.religion = r.id;
-  remember(founder, parent ? `I have broken with ${the(parent)}. We follow ${the(r)} now.` : `We who listen to the Voice are one people of faith now: ${the(r)}.`);
+  remember(founder, parent ? `I have broken with ${the(parent)}. We follow ${the(r)} now.` : `We who listen to ORA are one people of faith now: ${the(r)}.`);
   chron(parent ? `${founder.name} breaks with ${the(parent)} and founds ${the(r)}${isFalse ? ', claiming the Voice spoke to them in the night' : ''}.`
-    : `${founder.name} gathers those who listen to the Voice: ${the(r)} is founded.`, 'pk');
+    : `${founder.name} gathers those who listen to ORA: ${the(r)} is founded.`, 'pk');
   return r;
 }
 // Add or strengthen a tenet in a religion. Returns the tenet.
@@ -95,7 +95,7 @@ export function hearLord(p, tenets, said, understood, kind) {
   if (f.words.length > 80) f.words.shift();
   if (!p.prophet && p.heard >= 3 && p.faith >= .6) {
     p.prophet = true; bumpRep(p, 6);
-    chron(`${p.name} has heard the Voice again and again. People begin to call them a prophet.`, 'pk');
+    chron(`${p.name} has heard ORA again and again. People begin to call them a prophet.`, 'pk');
   }
   let r = religionOf(p);
   if (!r && liveReligions().length && p.faith > .3) { r = mainReligion(); if (r) p.religion = r.id; }
@@ -195,7 +195,7 @@ export function commandments() {
   for (const k of ks) {
     const w = commandmentWeight(k); if (w < .15 || !NORMS[k]) continue;
     const n = soc.norms[k];
-    if (!n) { soc.norms[k] = { w, t: G.T, src: 'voice', why: 'the Voice' }; chron(`The words of the Voice become a commandment for the village: “${NORMS[k].text}”`, 'pk'); }
+    if (!n) { soc.norms[k] = { w, t: G.T, src: 'voice', why: 'ORA' }; chron(`The words of ORA become a commandment for the village: “${NORMS[k].text}”`, 'pk'); }
     else { if (n.src !== 'voice') n.voice = true; n.w = n.written ? Math.max(n.w, w) : Math.max(n.w, w); n.cw = w; }
   }
 }
@@ -209,9 +209,9 @@ export function heldBy(p, k) {
 // ---- signs (step 28) ----
 export function sign(what, how, n, quiet) {
   const f = F(); f.signs.push({ t: G.T, what, how, n }); f.signN = (f.signN || 0) + 1; if (f.signs.length > 60) f.signs.shift();
-  if (!quiet) chron(how === 'punishment' ? `The faithful say ${SIGNS[what] || what} was the Voice's anger at our wrongs.`
-    : how === 'blessing' ? `The faithful give thanks to the Voice for ${SIGNS[what] || what}.`
-      : `After ${SIGNS[what] || what}, some say the Voice does not care for us.`, 'pk');
+  if (!quiet) chron(how === 'punishment' ? `The faithful say ${SIGNS[what] || what} was ORA's anger at our wrongs.`
+    : how === 'blessing' ? `The faithful give thanks to ORA for ${SIGNS[what] || what}.`
+      : `After ${SIGNS[what] || what}, some say ORA does not care for us.`, 'pk');
 }
 on('disaster', kind => {
   if (!liveReligions().length) return;
@@ -219,8 +219,8 @@ on('disaster', kind => {
   let pun = 0, doubt = 0;
   for (const p of G.people) {
     if (age(p) < 10) continue;
-    if (p.religion && (p.faith > .55 || sins >= 2)) { p.faith = Math.min(1, p.faith + .03); pun++; remember(p, `The ${kind.replace('_', ' ')} is a punishment from the Voice. We must do better.`); }
-    else if (p.faith < .35) { p.faith = Math.max(0, p.faith - .03); doubt++; remember(p, `Where was the Voice when the ${kind.replace('_', ' ')} came?`); }
+    if (p.religion && (p.faith > .55 || sins >= 2)) { p.faith = Math.min(1, p.faith + .03); pun++; remember(p, `The ${kind.replace('_', ' ')} is a punishment from ORA. We must do better.`); }
+    else if (p.faith < .35) { p.faith = Math.max(0, p.faith - .03); doubt++; remember(p, `Where was ORA when the ${kind.replace('_', ' ')} came?`); }
   }
   if (pun >= doubt) { sign(kind, 'punishment', pun); for (const [k, n] of Object.entries((G.society || {}).norms || {})) if (n.src === 'voice' || n.voice) n.w = Math.min(1, n.w + .05); }
   else sign(kind, 'doubt', doubt);
@@ -261,20 +261,20 @@ export function typedPrayer(p) {
   const d = (G.dead || []).slice().reverse().find(x => T - x.died < 6 * DAY && (p.partner === x.id || p.parents.includes(x.id) || p.kids.includes(x.id) || (p.rel[x.id] || 0) > 50));
   if (d) {
     const who = p.partner === d.id ? 'my partner' : p.parents.includes(d.id) ? 'my parent' : p.kids.includes(d.id) ? 'my child' : 'my friend';
-    opts.push({ kind: 'grief', ref: d.id, text: pick([`Voice, ${who} ${d.name} has died. Where have they gone? Will I see them again?`, `${d.name} is in the earth now, Voice. Why did you take them from me?`]) });
+    opts.push({ kind: 'grief', ref: d.id, text: pick([`ORA, ${who} ${d.name} has died. Where have they gone? Will I see them again?`, `${d.name} is in the earth now, ORA. Why did you take them from me?`]) });
   }
   // A dispute: a wrong done to p, still waiting for judgement, or a feud.
   const c = G.society && G.society.cases.find(x => x.open && x.b === p.id);
-  if (c) opts.push({ kind: 'dispute', ref: c.id, text: `Voice, ${c.an} ${c.kind === 'theft' ? `took ${c.item} from me` : c.kind === 'violence' ? 'struck me' : c.kind === 'cheating' ? 'cheated me' : 'wronged me'}. What should be done with them?` });
+  if (c) opts.push({ kind: 'dispute', ref: c.id, text: `ORA, ${c.an} ${c.kind === 'theft' ? `took ${c.item} from me` : c.kind === 'violence' ? 'struck me' : c.kind === 'cheating' ? 'cheated me' : 'wronged me'}. What should be done with them?` });
   // A decision: the leaders ask which way the village should go.
   if (roleOf(p) && G.society.project) {
     const sc = Object.keys(PROJECTS).filter(k => k !== G.society.project.k);
     const alt = pick(sc);
-    opts.push({ kind: 'decision', ref: [G.society.project.k, alt], text: `Voice, the village asks: should we keep to ${PROJECTS[G.society.project.k].label}, or turn to ${PROJECTS[alt].label}?` });
+    opts.push({ kind: 'decision', ref: [G.society.project.k, alt], text: `ORA, the village asks: should we keep to ${PROJECTS[G.society.project.k].label}, or turn to ${PROJECTS[alt].label}?` });
   }
   // The world: something they almost understand.
   const k = Object.keys(p.hints || {})[0] || Object.keys(KNOWLEDGE).find(x => withinReach(p, x) && !canDiscover(p, x) && rnd() < .2) || Object.keys(KNOWLEDGE).find(x => canDiscover(p, x) && rnd() < .1);
-  if (k && KNOWLEDGE[k]) opts.push({ kind: 'discovery', ref: k, text: `Voice, I keep wondering: could we ${lower(KNOWLEDGE[k].desc)}? How?` });
+  if (k && KNOWLEDGE[k]) opts.push({ kind: 'discovery', ref: k, text: `ORA, I keep wondering: could we ${lower(KNOWLEDGE[k].desc)}? How?` });
   return opts.length && rnd() < .7 ? pick(opts) : null;
 }
 
@@ -306,22 +306,22 @@ export function answerTyped(p, q, said, understood, ai) {
   const words = `${said} ${understood || ''}`;
   if (q.kind === 'grief') {
     p.mood = Math.min(100, p.mood + 20); p.faith = Math.min(1, p.faith + .04);
-    remember(p, `The Voice comforted me about ${(personById(q.ref) || (G.dead || []).find(d => d.id === q.ref) || { name: 'the one I lost' }).name}.`);
+    remember(p, `ORA comforted me about ${(personById(q.ref) || (G.dead || []).find(d => d.id === q.ref) || { name: 'the one I lost' }).name}.`);
     return 'comforted';
   }
   if (q.kind === 'dispute') {
     const c = G.society && G.society.cases.find(x => x.id === q.ref && x.open); if (!c) return null;
     const v = (ai && ai.verdict) || verdictFromWords(words); if (!v) return null;
     const L = leaders(), faith = L.length ? L.reduce((s, x) => s + x.faith, 0) / L.length : 0;
-    if (faith < .35) { remember(p, 'I told the leaders what the Voice said, but they would not listen.'); return 'ignored'; }
-    applyDecision({ rulings: [{ case: c.id, verdict: v, why: 'as the Voice said' }], by: 'the Voice' });
-    chron(`${p.name} brings the word of the Voice on ${c.an}'s case, and the leaders follow it.`, 'pk');
+    if (faith < .35) { remember(p, 'I told the leaders what ORA said, but they would not listen.'); return 'ignored'; }
+    applyDecision({ rulings: [{ case: c.id, verdict: v, why: 'as ORA said' }], by: 'ORA' });
+    chron(`${p.name} brings the word of ORA on ${c.an}'s case, and the leaders follow it.`, 'pk');
     return 'judged';
   }
   if (q.kind === 'decision') {
     const k = (ai && ai.project) || projectFromWords(words, q.ref); if (!k || !PROJECTS[k]) return null;
-    if (G.society.project && G.society.project.k === k) { G.society.project.t = G.T; G.society.project.by = 'the Voice'; return 'kept'; }
-    applyDecision({ project: k, why: 'The Voice has spoken.', by: 'the Voice' });
+    if (G.society.project && G.society.project.k === k) { G.society.project.t = G.T; G.society.project.by = 'ORA'; return 'kept'; }
+    applyDecision({ project: k, why: 'ORA has spoken.', by: 'ORA' });
     return 'decided';
   }
   return null;
@@ -350,7 +350,7 @@ function upkeep() {
 export function holySite(r) {
   const pl = r && r.site !== 'shrine' && (G.culture ? G.culture.places.find(x => x.k === r.site) : null);
   if (pl) return { x: pl.x, y: pl.y, name: placeName(pl) };
-  const sh = (byType.shrine || [])[0]; return sh ? { x: sh.x, y: sh.y + 2, name: 'the shrine' } : null;
+  const sh = (byType.shrine || [])[0]; return sh ? { x: sh.x, y: sh.y + 2, name: 'the terminal' } : null;
 }
 
 // Children follow their mother's faith (else their father's).

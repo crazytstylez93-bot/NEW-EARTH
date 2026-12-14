@@ -110,7 +110,7 @@ test('walls and a gatehouse with the knowledge of town walls; a square around th
   checkDeeds(true); assert.ok(G.deeds.walls != null && G.deeds.square != null);
 });
 
-test('then and now: a picture every ten years that survives a save; an old save gains the album', () => {
+test('then and now: a picture every ten years that survives a save', () => {
   world(); const a = adult(); onlyThese(a); hutFor([a], 1);
   G.snaps = []; G.T = 60 * YEAR + 2 * DAY;            // year 61
   dailyGrowth(); assert.equal(G.snaps.length, 1);
@@ -120,9 +120,6 @@ test('then and now: a picture every ten years that survives a save; an old save 
   const L = decodeSnap(snapshot());
   assert.ok(L.some(o => o.type === 'hut' && o.lvl === 1) && L.some(o => o.type === 'shrine'));
   restoreWorld(deserialize(serialize(G))); assert.equal(G.snaps.length, 2);
-  assert.ok(SAVE_VERSION >= 14);
-  const old = JSON.parse(serialize(G)); old.version = 13; old.world.v = 13; delete old.world.snaps;
-  restoreWorld(deserialize(JSON.stringify(old))); assert.deepEqual(G.snaps, []);
 });
 
 test('nothing is built that shuts a pocket of ground, however big, and people shut in push their way out', () => {

@@ -24,7 +24,7 @@ cv.addEventListener('pointermove', e => {
 cv.addEventListener('pointerup', e => { cv.classList.remove('drag'); if (drag && !drag.moved) clickWorld(e.clientX, e.clientY); drag = null; });
 // Zoom glides toward its target, keeping the spot under the pointer where it is (Phase 9).
 const zoom = { to: null, sx: 0, sy: 0 };
-cv.addEventListener('wheel', e => { e.preventDefault(); const f = e.deltaY < 0 ? 1.15 : 1 / 1.15; zoom.to = clamp((zoom.to ?? cam.z) * f, .45, 3.2); zoom.sx = e.clientX; zoom.sy = e.clientY; }, { passive: false });
+cv.addEventListener('wheel', e => { e.preventDefault(); const f = e.deltaY < 0 ? 1.15 : 1 / 1.15; zoom.to = clamp((zoom.to ?? cam.z) * f, .2, 3.2); zoom.sx = e.clientX; zoom.sy = e.clientY; }, { passive: false });
 cv.addEventListener('dblclick', e => { const p = personAt(e.clientX, e.clientY); if (p) { ui.follow = p.id; zoom.to = Math.max(cam.z, 2); zoom.sx = (view.CW - sideWidth()) / 2; zoom.sy = (view.CH - sideHeight()) / 2; } });
 
 const toWorld = (sx, sy) => [(sx - (view.CW - sideWidth()) / 2) / cam.z + cam.x, (sy - (view.CH - sideHeight()) / 2) / cam.z + cam.y];
@@ -65,8 +65,8 @@ addEventListener('keydown', e => {
   else if (e.key === 'h' || e.key === 'H') togglePanel();
   else if (e.key === 'F') toggleFull();
   else if (e.key === 'v' || e.key === 'V') { const on = toggleSound(); syncSoundBtn(); toast(on ? 'Sound on.' : 'Sound off.', on ? '🔊' : '🔇'); }
-  else if (e.key === '+' || e.key === '=') { zoom.to = clamp((zoom.to ?? cam.z) * 1.25, .45, 3.2); zoom.sx = (view.CW - sideWidth()) / 2; zoom.sy = (view.CH - sideHeight()) / 2; }
-  else if (e.key === '-') { zoom.to = clamp((zoom.to ?? cam.z) / 1.25, .45, 3.2); zoom.sx = (view.CW - sideWidth()) / 2; zoom.sy = (view.CH - sideHeight()) / 2; }
+  else if (e.key === '+' || e.key === '=') { zoom.to = clamp((zoom.to ?? cam.z) * 1.25, .2, 3.2); zoom.sx = (view.CW - sideWidth()) / 2; zoom.sy = (view.CH - sideHeight()) / 2; }
+  else if (e.key === '-') { zoom.to = clamp((zoom.to ?? cam.z) / 1.25, .2, 3.2); zoom.sx = (view.CW - sideWidth()) / 2; zoom.sy = (view.CH - sideHeight()) / 2; }
   const m = 14 / cam.z;
   if (e.key === 'ArrowLeft' || e.key === 'a') { cam.x -= m; ui.follow = null; }
   if (e.key === 'ArrowRight' || e.key === 'd') { cam.x += m; ui.follow = null; }

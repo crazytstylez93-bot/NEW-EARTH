@@ -25,7 +25,7 @@ const toward = (p, a, x, y, dt) => {
 
 defineAction('worship', {
   params: { say: { type: 'text', max: 120 } },
-  doc: '{"a":"worship","say":"a short prayer"}   (pray quietly where you are)',
+  doc: '{"a":"worship","say":"a short message"}   (pray quietly where you are)',
   label: () => 'Praying quietly',
   run(p, a, dt) {
     a.t = (a.t || 0) + dt; p.kneel = true;
@@ -39,19 +39,19 @@ defineAction('worship', {
 
 defineAction('offer', {
   params: { item: { type: 'enum', values: p => Object.keys(p.inv).filter(k => p.inv[k] > 0 && k !== 'spear') } },
-  doc: '{"a":"offer","item":"<item>"}   (bring a gift to the shrine for the Voice)',
+  doc: '{"a":"offer","item":"<item>"}   (bring a gift to the terminal for ORA)',
   label: () => 'Bringing an offering',
   run(p, a, dt) {
-    const sh = (byType.shrine || [])[0]; if (!sh || !sh.built) return fail(p, a, 'there was no shrine');
-    const r = toward(p, a, sh.x, sh.y + 1, dt); if (r === 'fail') return fail(p, a, 'could not reach the shrine'); if (!r) return false;
+    const sh = (byType.shrine || [])[0]; if (!sh || !sh.built) return fail(p, a, 'there was no terminal');
+    const r = toward(p, a, sh.x, sh.y + 1, dt); if (r === 'fail') return fail(p, a, 'could not reach the terminal'); if (!r) return false;
     a.t += dt; p.kneel = true; if (a.t < 20) return false; p.kneel = false;
     const k = a.item && inv(p, a.item) ? a.item : FOOD.find(x => inv(p, x) > 0) || Object.keys(p.inv).find(x => p.inv[x] > 0 && x !== 'spear');
     if (!k) return fail(p, a, 'had nothing to give');
     const n = Math.min(2, inv(p, k)); addInv(p, k, -n);
     sh.offer = (sh.offer || 0) + n; G.faith.offerings += n; p.lastOffer = G.T;
     p.faith = Math.min(1, p.faith + .015); p.mood = Math.min(100, p.mood + 5); bumpRep(p, .3);
-    remember(p, `I laid ${n} ${k} at the shrine for the Voice.`);
-    if (!G.firsts.offering) { G.firsts.offering = 1; chron(`${p.name} lays a gift at the shrine: the first offering to the Voice.`, 'pk'); }
+    remember(p, `I laid ${n} ${k} at the terminal for ORA.`);
+    if (!G.firsts.offering) { G.firsts.offering = 1; chron(`${p.name} lays a gift at the terminal: the first offering to ORA.`, 'pk'); }
     return true;
   },
 });
@@ -90,7 +90,7 @@ defineAction('pilgrimage', {
 
 defineAction('bless', {
   params: { to: { type: 'person', required: true } },
-  doc: '{"a":"bless","to":CHILD_ID}   (give a newborn its blessing before the Voice)',
+  doc: '{"a":"bless","to":CHILD_ID}   (give a newborn its blessing before ORA)',
   label: () => 'Blessing a child',
   run(p, a, dt) {
     const kid = personById(a.to); if (!kid || !kid.alive) return fail(p, a, 'the child was not there');
@@ -99,9 +99,9 @@ defineAction('bless', {
     kid.faith0 = Math.min(1, (kid.faith0 || .35) + .05); kid.blessed = G.T;
     if (!kid.religion && p.religion) kid.religion = p.religion;
     const rr = religionOf(p);
-    speak(p, `Voice, watch over ${kid.name}.`, 'kind');
-    for (const id of kid.parents) { const q = personById(id); if (q) { q.faith = Math.min(1, q.faith + .02); remember(q, `${p.name} blessed our child ${kid.name} before the Voice.`); } }
-    if (!G.firsts.blessing) { G.firsts.blessing = 1; chron(`${p.name} blesses the newborn ${kid.name} before the Voice${rr ? `, as ${the(rr)} do` : ''}: the first naming rite.`, 'pk'); }
+    speak(p, `ORA, watch over ${kid.name}.`, 'kind');
+    for (const id of kid.parents) { const q = personById(id); if (q) { q.faith = Math.min(1, q.faith + .02); remember(q, `${p.name} blessed our child ${kid.name} before ORA.`); } }
+    if (!G.firsts.blessing) { G.firsts.blessing = 1; chron(`${p.name} blesses the newborn ${kid.name} before ORA${rr ? `, as ${the(rr)} do` : ''}: the first naming rite.`, 'pk'); }
     return true;
   },
 });
@@ -119,7 +119,7 @@ export function faithPlan(p) {
   if (tempted(p, 'pink') && (byType.pinktree || []).some(o => o.fruit > 0)) {
     p.tempted = null;
     if (rnd() < .35 * (1 - heldBy(p, 'pink')) * (1.2 - p.faith)) return [{ a: 'gather', what: 'pink_fruit', n: 1 }];
-    remember(p, 'I wanted the pink fruit, but I turned away from it.');
+    remember(p, 'I wanted the glowfruit, but I turned away from it.');
   }
   if (a < ADULT) return null;
   // Priests bless newborns.
@@ -131,7 +131,7 @@ export function faithPlan(p) {
   if (G.shrineBuilt && T - (p.lastOffer || -1e9) > 9 * DAY && foodCount(p) > 3 && rnd() < heldBy(p, 'offer') * .1) return [{ a: 'offer' }];
   if (foodCount(p) > 6 && rnd() < heldBy(p, 'share') * .3) {
     const q = nearbyPeople(p, 8).find(z => z.needs.food < 35 && !foodCount(z));
-    if (q) return [{ a: 'give', to: q.id, item: FOOD.find(k => inv(p, k) > 0), n: 2, say: 'Eat. The Voice asks us to share.', tone: 'kind' }];
+    if (q) return [{ a: 'give', to: q.id, item: FOOD.find(k => inv(p, k) > 0), n: 2, say: 'Eat. ORA asks us to share.', tone: 'kind' }];
   }
   // Pilgrimage: the devout walk to their holy place once a year, in the warm seasons.
   if (p.faith > .7 && p.pilgrim !== yearOf(T) && seasonIdx(T) < 3 && !isNight(T) && rnd() < .003) return [{ a: 'pilgrimage' }];
@@ -142,7 +142,7 @@ export function faithPlan(p) {
 afterWork.push((p, a) => {
   if (a.a !== 'gather' || a.what !== 'pink_fruit' || !(G.society && G.society.norms.pink)) return;
   const w = witnesses(p, null, 7);
-  if (w.length) { openCase('sacrilege', p, null, { proven: true, wit: w.map(q => q.id), seenBy: w[0].name, about: 'ate the forbidden pink fruit' }); for (const q of w) remember(q, `I saw ${p.name} eat the forbidden pink fruit.`); }
+  if (w.length) { openCase('sacrilege', p, null, { proven: true, wit: w.map(q => q.id), seenBy: w[0].name, about: 'ate the forbidden glowfruit' }); for (const q of w) remember(q, `I saw ${p.name} eat the forbidden glowfruit.`); }
 });
 // A death: kin and close friends mourn at the grave; a newborn is blessed.
 on('death', p => {
@@ -159,7 +159,7 @@ export function holyBuildings() {
   if (!builders || !G.shrineBuilt) return;
   const sites = kind => (byType.site || []).filter(s => s.kind === kind).length + (byType[kind] || []).length;
   for (const r of (G.faith.religions || []).filter(x => !x.gone && villageKnows('shelter'))) {
-    const s = holySite(r); if (!s || s.name === 'the shrine') continue;
+    const s = holySite(r); if (!s || s.name === 'the terminal') continue;
     if (!(byType.altar || []).some(o => Math.hypot(o.x - s.x, o.y - s.y) < 6) && !(byType.site || []).some(o => o.kind === 'altar' && Math.hypot(o.x - s.x, o.y - s.y) < 6)) createSite('altar', [], s.x + 1, s.y + 1);
   }
   const sh = (byType.shrine || [])[0];
