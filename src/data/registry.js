@@ -78,6 +78,11 @@ export const BUILDINGS = {
     label: 'Boat', article: 'a boat', cost: { wood: 8 }, time: 240, requires: ['raft'],
     doc: 'a boat on the beach, for voyages beyond the sea (the village decides who goes)', init: () => ({ boat: 'raft' }),
   },
+  // Trade (Phase 12): stalls where goods change hands; market days are held here, and prices are called out.
+  market: {
+    label: 'Marketplace', article: 'a marketplace', cost: { wood: 12, stone: 6 }, time: 480, requires: ['markets'],
+    doc: 'stalls where goods change hands; market days are held here and prices are called out', init: () => ({}),
+  },
   temple: {
     label: 'Temple', article: 'a stone temple', cost: { stone: 30, wood: 10 }, time: 900, requires: ['temples'], holy: true,
     doc: 'a great house of stone for the Voice', init: () => ({ offer: 0 }),

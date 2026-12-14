@@ -31,12 +31,12 @@ export const RESOURCES = {
 
 // Boats (step 37): each needs its knowledge. reach: how many sea regions in a row it can cross; crew: people it
 // carries; speed: sea regions a day; risk: chance of being lost per day on open (deep) sea, a fifth of that on
-// shallow sea. `deep`: whether it may cross open sea at all.
+// shallow sea. `deep`: whether it may cross open sea at all. cargo: how many goods it brings home (Phase 12).
 export const BOATS = {
-  raft: { label: 'raft', know: 'raft', reach: 1, crew: 4, speed: .5, risk: .05, deep: false, cost: { wood: 8 } },
-  canoe: { label: 'dugout canoe', know: 'canoe', reach: 2, crew: 6, speed: .8, risk: .03, deep: false, cost: { wood: 10, stone: 1 } },
-  sail: { label: 'sailing boat', know: 'sail', reach: 5, crew: 12, speed: 1.5, risk: .015, deep: true, cost: { wood: 16 } },
-  galley: { label: 'galley', know: 'galleys', reach: 12, crew: 30, speed: 2, risk: .006, deep: true, cost: { wood: 30, stone: 2 } },
+  raft: { label: 'raft', know: 'raft', reach: 1, crew: 4, speed: .5, risk: .05, deep: false, cost: { wood: 8 }, cargo: 60 },
+  canoe: { label: 'dugout canoe', know: 'canoe', reach: 2, crew: 6, speed: .8, risk: .03, deep: false, cost: { wood: 10, stone: 1 }, cargo: 100 },
+  sail: { label: 'sailing boat', know: 'sail', reach: 5, crew: 12, speed: 1.5, risk: .015, deep: true, cost: { wood: 16 }, cargo: 250 },
+  galley: { label: 'galley', know: 'galleys', reach: 12, crew: 30, speed: 2, risk: .006, deep: true, cost: { wood: 30, stone: 2 }, cargo: 600 },
 };
 export const BOAT_ORDER = ['raft', 'canoe', 'sail', 'galley'];
 
@@ -46,7 +46,23 @@ export const PARTY_KINDS = {
   colony: { label: 'settlers', min: 6, verb: 'set out to found a new home' },
   trade: { label: 'traders', min: 2, verb: 'set out to trade' },
   ore: { label: 'miners', min: 3, verb: 'set out to fetch ore' },
+  camp: { label: 'work crew', min: 2, verb: 'set out to work' },
 };
+
+// Work camps in the near lands (Phase 12, step 61): what a crew can get from a kind of land, per worker per day,
+// and the knowledge it takes. Colonies live off the same: a forest colony has timber to spare, a hill colony stone.
+export const CAMPS = {
+  wood: { label: 'timber camp', icon: '🪓', biomes: ['forest'], rate: 5, verb: 'cut timber' },
+  stone: { label: 'quarry', icon: '⛏️', biomes: ['hills', 'mountains'], rate: 3, verb: 'broke stone' },
+  salt: { label: 'salt pans', icon: '🧂', biomes: ['coast', 'desert'], rate: 1.2, verb: 'boiled salt', know: 'salting' },
+  dried: { label: 'fishing camp', icon: '🐟', biomes: ['coast'], rate: 2.5, verb: 'caught and dried fish', know: 'drying' },
+  crop: { label: 'wild grain', icon: '🌾', biomes: ['grass'], rate: 3, verb: 'gathered wild grain', know: 'farming' },
+  herbs: { label: 'herb gardens', icon: '🌿', biomes: ['marsh'], rate: 1, verb: 'gathered herbs', know: 'herbalism' },
+  furs: { label: 'trapping camp', icon: '🦊', biomes: ['steppe', 'tundra', 'forest'], rate: .4, verb: 'trapped for furs', know: 'hunting' },
+};
+// Which price a camp good goes by (data in sim/market.js).
+export const CAMP_PRICE = { wood: 'wood', stone: 'stone', salt: 'salt', dried: 'food', crop: 'food', herbs: 'herbs', furs: 'furs' };
+export const CAMP_DAYS = 6;      // how long a crew works there before the boat goes home
 
 // Names of the lands, made with the village's own words (sim/culture.js word()).
 export const LAND_FORMS = ['{w} Isle', 'the {w} Shore', 'the {w} Hills', 'the {w} Wood', '{w} Bay', 'the {w} Plain', 'the {w} Peaks', 'the {w} Fen'];

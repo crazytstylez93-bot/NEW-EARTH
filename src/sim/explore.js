@@ -9,6 +9,7 @@
 //   parties [Party]    people on a voyage: taken out of the village while away, their full selves kept here
 //   settlements [Settlement]   colonies: whole villages simulated once a day as numbers and short records
 //   routes { 'a>b': { n, level } }   ways between regions, worn by travel (step 39): trails, then roads
+//   camps { 'regionKey|good': Camp }   work camps in the near lands (Phase 12): { k, good, name, level, trips, brought, founded, last }
 //   nextId, voyages, trades, coins, anims (boats seen leaving and landing, for the screen)
 // }
 // A region is only known while someone alive who saw it remembers (or it is charted, or a colony is near):
@@ -16,7 +17,7 @@
 import { rnd, rr, pick, clamp, W, H } from '../core/util.js';
 import { DAY, YEAR, seasonIdx, hourOf, doyOf } from '../core/time.js';
 import { G, ui, age, personById, chron, remember, hooks } from '../state.js';
-import { BIOMES, RESOURCES, BOATS, BOAT_ORDER, PARTY_KINDS, LAND_FORMS, SETTLEMENT_FORMS } from '../data/world.js';
+import { BIOMES, RESOURCES, BOATS, BOAT_ORDER, PARTY_KINDS, LAND_FORMS, SETTLEMENT_FORMS, CAMPS, CAMP_PRICE, CAMP_DAYS } from '../data/world.js';
 import { KNOWLEDGE, resources, learn } from '../data/knowledge.js';
 import { FOOD } from '../data/registry.js';
 import { PROJECTS } from '../data/society.js';
@@ -31,6 +32,8 @@ import { rulePlans } from './work.js';
 import { createSite } from './sites.js';
 import { religionOf, religionById, mainReligion, followers, the } from './faith.js';
 import { foodYears } from './food.js';
+import { scarcity, priceOf, noteImport } from './market.js';
+import { forestThin } from './planner.js';
 
 const ADULT = 16, EDEN = '0,0';
 const Wd = () => G.world;
@@ -38,7 +41,7 @@ const ageAt = r => (G.T - r.born) / YEAR;
 const names = ps => ps.length <= 2 ? ps.map(p => p.name).join(' and ') : `${ps.slice(0, 2).map(p => p.name).join(', ')} and ${ps.length - 2} more`;
 
 export function initWorld() {
-  G.world = { known: {}, charted: {}, names: {}, found: {}, parties: [], settlements: [], routes: {}, nextId: 1, voyages: 0, trades: 0, coins: 0, anims: [] };
+  G.world = { known: {}, charted: {}, names: {}, found: {}, parties: [], settlements: [], routes: {}, camps: {}, nextId: 1, voyages: 0, trades: 0, coins: 0, anims: [] };
   setWorldSeed(G.seed || 1337);
   see(EDEN, [], 1, true);
 }
@@ -46,6 +49,7 @@ export function restoreWorldState() {
   if (!G.world) initWorld();
   setWorldSeed(G.seed || 1337);
   G.world.anims = [];
+  if (!G.world.camps) G.world.camps = {};
 }
 
 // ---- what the village knows (step 36) ----
@@ -236,10 +240,12 @@ function arrive(pt) {
   if (pt.kind === 'colony') return foundSettlement(pt);
   if (pt.kind === 'trade') { const s = Wd().settlements.find(x => x.id === pt.to); if (s && !s.gone) tradeWith(pt, s); return stay(pt, 1); }
   if (pt.kind === 'ore') return stay(pt, 3);
+  if (pt.kind === 'camp') return stay(pt, CAMP_DAYS);
   goHome(pt);
 }
 function stay(pt, days) { pt.state = 'stay'; pt.nextT = G.T + days * DAY; }
 function afterStay(pt) {
+  if (pt.kind === 'camp') campWork(pt);
   if (pt.kind === 'ore') {
     const reg = regionK(pt.target), res = (reg.res.find(r => r === pt.res) || reg.res[0]);
     if (res) { const n = pt.crew.length * 3; pt.goods[RESOURCES[res].item] = (pt.goods[RESOURCES[res].item] || 0) + n; for (const p of pt.crew) remember(p, `We dug ${RESOURCES[res].label} far from home.`); }
@@ -273,6 +279,7 @@ function returnHome(pt) {
   const firstLand = newly.map(regionK).find(r => r && r.land);
   if (firstLand) nameLand(firstLand.k);
   storeGoods(pt.goods);
+  if (Object.values(pt.goods).some(n => n > 0)) noteImport(pt.kind === 'trade' ? 'colony' : pt.kind === 'camp' ? 'camp' : 'ore', pt.goods);
   W_.voyages++;
   pt.state = 'done';
   const days = Math.round((G.T - pt.departed) / DAY), who = pt.crew.length ? names(pt.crew) : 'No one';
@@ -339,11 +346,56 @@ function colonySite(boat, crewN) {
   return biomeOf(regionK(best || EDEN)).food >= .45 ? best : null;
 }
 
+// ---- work camps (Phase 12, step 61) ----
+// A good the village is short of, from land it knows and can reach: { k, good, d } or null. A camp already in use
+// is preferred (the way is known, the work is set up); wood counts as short while the island's forest is thin.
+const campKnown = c => !c.know || villageKnows(c.know);
+export function campWish(boat, extra) {
+  const W_ = Wd(), want = {};
+  for (const [g, c] of Object.entries(CAMPS)) {
+    if (!campKnown(c)) continue;
+    const sc = scarcity(CAMP_PRICE[g]) * (g === 'wood' && forestThin() ? 1.6 : 1);
+    if (sc >= 1.25) want[g] = sc;
+  }
+  if (!Object.keys(want).length) return null;
+  const re = reachable(EDEN, boat, BUDGET[boat] / 2, W_.routes);
+  let best = null, bs = -1e9;
+  for (const [k, d] of re) {
+    if (!isKnown(k) || k === EDEN) continue;
+    const reg = regionK(k); if (!reg.land) continue;
+    if (liveSettlements().some(s => s.k === k)) continue;              // a colony lives there: trade with it instead
+    for (const [g, sc] of Object.entries(want)) {
+      if (!CAMPS[g].biomes.includes(reg.biome)) continue;
+      if (W_.parties.some(pt => pt.kind === 'camp' && pt.target === k && pt.good === g)) continue;
+      const s_ = sc * (W_.camps[k + '|' + g] ? 1.3 : 1) - d * .08 + (extra ? 0 : rnd() * .1);
+      if (s_ > bs) { bs = s_; best = { k, good: g, d }; }
+    }
+  }
+  return best;
+}
+export const campOf = (k, g) => Wd().camps[k + '|' + g];
+export const liveCamps = () => Object.values((G.world && G.world.camps) || {});
+export const campTitle = c => `${CAMPS[c.good].label} ${c.level >= 3 ? '(an outpost)' : c.level >= 2 ? '(a lodge)' : ''}`.trim();
+function campWork(pt) {
+  const W_ = Wd(), g = pt.good, C = CAMPS[g], key_ = pt.target + '|' + g;
+  const c = W_.camps[key_] || (W_.camps[key_] = { k: pt.target, good: g, name: nameLand(pt.target), level: 0, trips: 0, brought: 0, founded: G.T, last: G.T });
+  const n = Math.min(BOATS[pt.boat].cargo, Math.round(pt.crew.length * C.rate * CAMP_DAYS * (1 + .25 * c.level)));
+  if (n > 0) pt.goods[g] = (pt.goods[g] || 0) + n;
+  c.trips++; c.last = G.T; c.brought += n; if (c.trips % 3 === 0 && c.level < 4) c.level++;
+  for (const p of pt.crew) remember(p, `We ${C.verb} in ${c.name} for ${CAMP_DAYS} days.`);
+  if (c.trips === 1) chron(`${names(pt.crew)} set up a ${C.label} in ${c.name}, over the water.`, 'f1');
+  else if (c.trips === 9) chron(`The ${C.label} in ${c.name} has become an outpost: crews go there every year.`, '');
+}
+
 // ---- crews ----
 const ready = p => age(p) >= ADULT && age(p) <= 50 && !p.preg && !p.voyage && !p.injury && p.health > 60 && !(p.duty > G.T)
   && !G.people.some(q => q.carer === p.id && age(q) < 3);
 function explorers(n) {
   return G.people.filter(ready).sort((a, b) => (b.traits.brave + b.traits.curious + (b.partner ? 0 : .5)) - (a.traits.brave + a.traits.curious + (a.partner ? 0 : .5))).slice(0, n);
+}
+// A work crew: grown, fit people who are not the village's healers or priests.
+function workers(n) {
+  return G.people.filter(p => ready(p) && p.job !== 'healer' && p.job !== 'priest').sort((a, b) => (b.traits.brave + (b.partner ? 0 : .3) + (b.job === 'woodcutter' ? .5 : 0)) - (a.traits.brave + (a.partner ? 0 : .3) + (a.job === 'woodcutter' ? .5 : 0))).slice(0, n);
 }
 // Settlers: families, led by someone with a reason to go.
 function settlers(n, lead, religion) {
@@ -363,13 +415,22 @@ export function planVoyages() {
   // Build a boat, and a better one when the village learns how.
   const have = boatObjs(), best = have.reduce((m, o) => Math.max(m, BOAT_ORDER.indexOf(o.boat)), -1);
   const away = W_.parties.filter(pt => pt.state !== 'done').length;
-  if ((have.length + away === 0 || (BOAT_ORDER.indexOf(boat) > best && have.length < 2)) && foodYears() > .3) wantBoat(boat);
+  const camps = Object.keys(W_.camps || {}).length;
+  if ((have.length + away === 0 || (BOAT_ORDER.indexOf(boat) > best && have.length < 2) || (camps && have.length + away < 2)) && foodYears() > .3) wantBoat(boat);
   if (seasonIdx(G.T) === 3) return;
   const proj = G.society && G.society.project && PROJECTS[G.society.project.k] || {}, push = proj.explore || 1;
-  if (away >= (BOATS[boat].deep ? 2 : 1)) return;
+  if (away >= (BOATS[boat].deep ? 2 : 1) + (camps ? 1 : 0)) return;
+  // Send a crew to a work camp when the village is short of something the near lands have (Phase 12).
+  if (!W_.parties.some(pt => pt.kind === 'camp') && rnd() < .15 * push) {
+    const b = idleBoat(2), cw = b && campWish(b.boat);
+    if (cw && macroPath(EDEN, cw.k, b.boat, W_.routes)) {
+      const n = Math.min(BOATS[b.boat].crew, 3 + Math.floor(adults / 30), 6), crew = workers(n);
+      if (crew.length >= 2) { nameLand(cw.k); return newParty('camp', b, crew, cw.k, { good: cw.good }); }
+    }
+  }
   // Trade with a colony.
-  const tradeTo = W_.settlements.find(s => !s.gone && s.rel > -30 && G.T - (s.lastTrade || s.founded) > YEAR && !W_.parties.some(pt => pt.to === s.id));
-  if (tradeTo && rnd() < .03 * push) { const b = idleBoat(2); const crew = b && explorers(Math.min(4, BOATS[b.boat].crew)); if (b && crew.length >= 2 && macroPath(EDEN, tradeTo.k, b.boat, W_.routes)) return tradeTo.lastTrade = G.T, loadTrade(newParty('trade', b, crew, tradeTo.k, { to: tradeTo.id, toName: tradeTo.name }), tradeTo); }
+  const tradeTo = W_.settlements.find(s => !s.gone && s.rel > -30 && G.T - (s.lastTrade || s.founded) > (colonyHasWanted(s) ? .5 : 1) * YEAR && !W_.parties.some(pt => pt.to === s.id));
+  if (tradeTo && rnd() < (colonyHasWanted(tradeTo) ? .1 : .03) * push) { const b = idleBoat(2); const crew = b && explorers(Math.min(4, BOATS[b.boat].crew)); if (b && crew.length >= 2 && macroPath(EDEN, tradeTo.k, b.boat, W_.routes)) return tradeTo.lastTrade = G.T, loadTrade(newParty('trade', b, crew, tradeTo.k, { to: tradeTo.id, toName: tradeTo.name }), tradeTo); }
   // Fetch ore the village needs.
   const ore = oreTarget(boat);
   if (ore && rnd() < .02 * push) { const b = idleBoat(3); const crew = b && explorers(Math.min(BOATS[b.boat].crew, 5)); if (crew && crew.length >= 3) return newParty('ore', b, crew, ore.k, { res: ore.res }); }
@@ -481,7 +542,8 @@ export function dailySettlements() {
     if (s.altar && G.shrineBuilt && rnd() < .015) remotePrayer(s);
     // what they mine and gather, for trade
     for (const res of reg.res) { const it = RESOURCES[res].item; s.goods[it] = Math.min(60, (s.goods[it] || 0) + ad.length * .02); }
-    for (const g of b.gives || []) if (g === 'furs' || g === 'salt') s.goods[g] = Math.min(40, (s.goods[g] || 0) + ad.length * .02);
+    // and what their land gives them more of than they need: a forest colony has timber, a hill colony stone (Phase 12)
+    for (const [g, c] of Object.entries(CAMPS)) if (c.biomes.includes(reg.biome) && (!c.know || s.know.includes(c.know))) s.goods[g] = Math.min(GOODS_CAP, (s.goods[g] || 0) + ad.length * c.rate * .12);
     relations(s);
   }
 }
@@ -501,15 +563,23 @@ function loadTrade(pt, s) {
   if (st && villageKnows('coinage')) { const c = Math.min(st.inv.coin || 0, 20); if (c) { st.inv.coin -= c; out.coin = c; } }
   pt.cargo = out;
 }
+// What a colony has that Eden is short of.
+const colonyHasWanted = s => Object.entries(s.goods || {}).some(([g, n]) => n >= 20 && scarcity(CAMP_PRICE[g] || g) >= 1.3);
+const GOODS_CAP = 400;
 function tradeWith(pt, s) {
   const W_ = Wd(), got = {}, cheat = !villageKnows('measures') && rnd() < .15;
-  // What Eden brings feeds the colony; what the colony has to spare goes back.
+  // What Eden brings feeds the colony; what the colony has to spare goes back, what Eden is shortest of first,
+  // as much as the boat holds. They are our own people: they give more than they get, the better they like Eden.
   s.food += (pt.cargo && pt.cargo.food) || 0;
-  let value = Object.entries(pt.cargo || {}).reduce((v, [k, n]) => v + n * (k === 'food' ? 1 : k === 'coin' ? 1 : 3), 0) + 10;
-  for (const [it, n] of Object.entries(s.goods).sort((a, b) => b[1] - a[1])) {
-    const v = Object.values(RESOURCES).find(r => r.item === it)?.value || 2, take = Math.min(Math.floor(n), Math.floor(value / v), pt.crew.length * 4);
-    if (take > 0) { got[it] = take; s.goods[it] -= take; value -= take * v; }
+  const brought = Object.entries(pt.cargo || {}).reduce((v, [k, n]) => v + n * (k === 'food' ? 1 : k === 'coin' ? 1 : 3), 0);
+  let value = brought + 20 + Math.max(0, s.rel) * .6, room = (BOATS[pt.boat] || {}).cargo || 60;
+  const worthHome = it => (Object.values(RESOURCES).find(r => r.item === it)?.value || 0) || priceOf(CAMP_PRICE[it] || it);
+  for (const [it, n] of Object.entries(s.goods).sort((a, b) => scarcity(CAMP_PRICE[b[0]] || b[0]) - scarcity(CAMP_PRICE[a[0]] || a[0]) || b[1] - a[1])) {
+    const v = Math.max(.3, worthHome(it)), take = Math.min(Math.floor(n), Math.floor(value / v), room);
+    if (take > 0) { got[it] = take; s.goods[it] -= take; value -= take * v; room -= take; }
+    if (room <= 0) break;
   }
+  const took = Object.entries(got).reduce((v, [k, n]) => v + n * Math.max(.3, worthHome(k)), 0);
   if (cheat) for (const k in got) got[k] = Math.max(0, got[k] - 1);
   for (const [k, n] of Object.entries(got)) pt.goods[k] = (pt.goods[k] || 0) + n;
   // Knowledge travels with traders, both ways.
@@ -520,7 +590,7 @@ function tradeWith(pt, s) {
   const single = s.people.filter(r => !r.partner && ageAt(r) >= ADULT && ageAt(r) < 35);
   if (single.length > 2 && s.people.length > 10 && rnd() < .25) { const r = pick(single); s.people.splice(s.people.indexOf(r), 1); r.from = s.name; pt.migrants.push(r); }
   s.lastTrade = G.T; W_.trades++;
-  s.rel = clamp(s.rel + (cheat ? -12 : 8), -100, 100);
+  s.rel = clamp(s.rel + (cheat ? -12 : took > brought * 3 + 40 ? 3 : 8), -100, 100);
   if (pt.gift) s.rel = clamp(s.rel + 25, -100, 100);
   s.events.push(cheat ? 'felt cheated by the traders from Eden' : `traded with ${names(pt.crew)}`);
   if (!G.firsts.colonyTrade) { G.firsts.colonyTrade = 1; chron(`${names(pt.crew)} trade with ${s.name}: the first trade between settlements.`, 'f1'); }
@@ -622,16 +692,18 @@ export function worldText(p) {
   if (fnd.length) out.push(`Found beyond the sea: ${fnd.join(', ')}.`);
   const st = liveSettlements().map(s => `${s.name} (${s.people.length} people${s.rel < -30 ? ', hostile' : s.free ? ', rules itself' : ''})`);
   if (st.length) out.push(`Settlements of our people beyond the sea: ${st.join(', ')}.`);
+  const cs = liveCamps().filter(c => G.T - c.last < 3 * YEAR).map(c => `a ${CAMPS[c.good].label} in ${c.name}`).slice(0, 3);
+  if (cs.length) out.push(`The village sends crews to work over the water: ${cs.join(', ')}.`);
   if (W_.parties.length) out.push(`${W_.parties.length === 1 ? 'A boat is' : W_.parties.length + ' boats are'} out at sea now.`);
   if (!out.length) return boat ? `Eden is an island. With ${BOATS[boat].label === 'raft' ? 'rafts' : BOATS[boat].label + 's'} the village could cross to other land.` : undefined;
   return out.join(' ');
 }
 export function worldStats() {
-  if (!G.world) return { known: 0, land: 0, settlements: 0, colonists: 0, parties: 0, voyages: 0, trades: 0, coins: 0 };
+  if (!G.world) return { known: 0, land: 0, settlements: 0, colonists: 0, parties: 0, voyages: 0, trades: 0, coins: 0, camps: 0, imported: 0 };
   const W_ = Wd(), L = liveSettlements();
   return { known: knownCount(), land: Object.keys(W_.known).filter(k => regionK(k).land).length, settlements: L.length, colonists: L.reduce((s, x) => s + x.people.length, 0),
-    parties: W_.parties.length, voyages: W_.voyages, trades: W_.trades, coins: W_.coins, found: Object.values(W_.found).flat().length };
+    parties: W_.parties.length, voyages: W_.voyages, trades: W_.trades, coins: W_.coins, found: Object.values(W_.found).flat().length, camps: liveCamps().length, imported: G.market ? Math.round(G.market.total) : 0 };
 }
 
 // For the tests.
-export const _t = { forget, tradeWith, mint, newParty, see, foundSettlement, relations };
+export const _t = { forget, tradeWith, mint, newParty, see, foundSettlement, relations, campWork, returnHome, planVoyages };

@@ -6,7 +6,7 @@ Technology stops at the classical (ancient) era: no gunpowder, printing or engin
 
 **Status:** ✅ done · 🔨 in progress · ⬜ not started · ★ essential
 
-**Now working on:** Phase 12 (trade between areas). Phases 0–11 are done; 12 and 13 are planned from your list after Phase 9.
+**Now working on:** Phase 13 (the village grows visibly). Phases 0–12 are done.
 
 **How we work:** one full phase at a time, not step by step. Each phase ends with tests, 100-year runs, both builds
 and a log entry, and every report says what is still left (phases and steps).
@@ -27,8 +27,8 @@ and a log entry, and every report says what is still left (phases and steps).
 | 9 | Play and feel: a livelier, funnier screen | ✅ |
 | 10 | The Lord's hand: powers and the Book of Deeds | ✅ |
 | 11 | Sound: ambience, music and effects | ✅ |
-| 12 | Trade between areas | 🔨 |
-| 13 | The village grows visibly | ⬜ |
+| 12 | Trade between areas | ✅ |
+| 13 | The village grows visibly | 🔨 |
 
 Each phase ends with a playable build, a test run and a short "what changed" note in the log at the bottom.
 
@@ -625,7 +625,70 @@ What was built:
   the sound with a click, plays every sound, mutes with V and keeps the Options levels. Measured in the browser:
   real sound comes out, and the loudest effect (lightning) stays well below clipping.
 
+## Phase 12 – Trade between areas ✅
+Asked for after Phase 9 (idea 5 of the list): areas with more wood (and other things) than the village has,
+that trade with it.
+- ✅ 61. ★ Work camps in the near lands: crews sail over, work for a few days and bring a boatload home.
+- ✅ 62. ★ Colonies live off their land and ship what they have to spare.
+- ✅ 63. Prices that follow what is scarce, and the marketplace.
+- ✅ 64. Seeing it: the Trade section, camps on the world map, trade deeds.
+
+What was built:
+- **Prices (63).** Every morning the village weighs what it has of food, wood, stone, salt, herbs, furs and clay
+  against what it needs (wood for fires and building sites, stone for sites, salt once it salts, herbs for the
+  sick, food for half a year). A good it is short of becomes dear (up to ×3), a full shed makes it cheap (down to
+  about ×0.35). Prices move a third of the way each day, so one big delivery does not swing them. Barter between
+  villagers follows them partly (the square root: habit counts most). Tools and jars keep their worth.
+- **Work camps (61).** Once the village has a boat, when it is short of something (price ×1.25 or more, or wood
+  while the island's forest is thin) and knows a land within reach that has it, a crew of 3–6 fit adults (not the
+  healers or priests) sails there, works six days and brings home what the boat holds (raft 60, canoe 100,
+  sailing boat 250, galley 600):
+
+  | Camp | Land | Per worker per day | Needs |
+  |---|---|---|---|
+  | timber camp | forest | 5 wood | – |
+  | quarry | hills, mountains | 3 stone | – |
+  | salt pans | coast, desert | 1.2 salt | salting |
+  | fishing camp | coast | 2.5 dried fish | drying |
+  | wild grain | grassland | 3 grain | farming |
+  | herb gardens | marsh | 1 herbs | herbalism |
+  | trapping camp | steppe, tundra, forest | 0.4 furs | hunting |
+
+  A camp that is used again grows: every third trip it brings a quarter more, and after nine trips it is an
+  outpost. Crews prefer a camp they know. The sea and the wild are as dangerous as on any voyage. A village with
+  camps builds a second boat.
+- **Colonies (62).** A colony now has more of what its land gives than it needs: a forest colony timber, a hill
+  colony stone, a coast colony salt and dried fish. Traders bring home what Eden is shortest of first, as much as
+  the boat holds; colonies give more the more they like Eden, and like it a little less if Eden takes far more than
+  it brings. When a colony has what Eden is short of, traders go much more often (every half year or so).
+- **The marketplace (63).** With the knowledge of markets and 30 people the village builds a marketplace (stalls
+  with striped awnings, a flag on market day). Prices are called out there, so guesses in barter are half as rough.
+- **Seeing it (64).** The Village tab has a Trade section: the prices against normal (red when short, green when
+  plentiful, arrows for the last season), the camps (trips, what they brought, when a crew was last there), and
+  what came home from camps, colonies and ore trips. The world map shows each camp with its sign and a dotted line
+  home. Five new deeds in a new group, Trade: Over the Water for Wood, Home Away from Home (an outpost), Special
+  Delivery (a colony's goods), Import Business (a thousand goods) and Market Day. The villagers know about the
+  camps (the AI minds are told).
+- Saves are now version 13 (camps; prices are worked out again when a world loads).
+- Tests: 7 new unit tests (`tests/unit/phase12.test.mjs`) and a browser check for the Trade section and the map.
+  The barter test now sets prices to normal (a world with no food yet makes food dear).
+- **100-year runs** (five seeds, `--lord 4 --powers 2`): every village survives, with 67, 154, 96, 156 and 114
+  people at year 100 (Phase 10: 69–158). Camps start once a boat is built (years 70–90): 2–5 camps per village,
+  for salt, stone, furs and, in seed 2, wood (4 trips, 400 wood); a colony in seed 2 sent 129 stone home. In the
+  first century the island's forest stays full, so wood is mostly cheap (×0.6–1.3) and timber camps are rare.
+  Deaths: one from hunger in all five runs; one raft crew of four was lost at sea (seed 3).
+- **A longer run** (seed 1, 135 years, without powers, to compare with Phase 8 where wood ran short): timber camps
+  start at year 105 when wood gets dear and make 42 trips by year 136, bringing 3,960 wood; a colony sends 779
+  grain. The island's forest stays fuller (294–297 of 300 trees with wood at years 121–136; Phase 8: 264 at 131).
+  The sheds still run low at times in a village this size (78 of 240 wanted at year 131; Phase 8: 68 of 250),
+  because the village keeps growing (408 people at year 136). Deaths over 135 years: 2 from cold, none from hunger.
+
 ## Log
+- **2026-12-14** – Phase 12 done (steps 61–64 as one piece): trade between areas. Prices follow what is scarce;
+  crews sail to work camps in the near lands (timber, quarries, salt pans, fishing, grain, herbs, furs) when the
+  village is short and bring home a boatload; camps grow into outposts; colonies ship what their land gives;
+  a marketplace with the knowledge of markets; a Trade section, camps on the world map, five trade deeds. Saves
+  are version 13. Five 100-year runs all survive (67–156 people), with camps for salt, stone, furs and wood. Tests: 142 unit tests and 17 browser checks pass on both builds.
 - **2026-12-14** – Phase 11 done (steps 58–60 as one piece): sound, all made in the browser. Birds, crickets,
   wind, the river, rain and fire follow the season, the hour and the weather; a quiet tune changes with the seasons;
   births, deaths, couples, discoveries, buildings, disasters, deeds, prayers, pokes, buttons and every miracle have

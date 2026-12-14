@@ -2,6 +2,7 @@
 import { TS, clamp } from '../core/util.js';
 import { G, age } from '../state.js';
 import { inv } from '../sim/people.js';
+import { marketDay } from '../sim/trade.js';
 
 // Per-frame state set by render/scene.js: leaf colours, visual season, occupied huts, objects being worked.
 export const RS = { LC: ['#2f8f45', '#3aa152', '#58bd62'], SEAI: 1, INHUT: new Map(), WORKOBJ: new Map() };
@@ -46,6 +47,11 @@ export function drawObj(c,o,tm){
   case'stones':{ell(c,X,Y,34,12,'rgba(0,0,0,.18)');for(let i=0;i<8;i++){const a=i*.785,px=X+Math.cos(a)*26,py=Y+Math.sin(a)*9;c.fillStyle=i%2?'#8b9196':'#a3aaae';c.fillRect(px-4,py-22,8,22);c.fillStyle='#c3c9cc';c.fillRect(px-4,py-22,8,3)}c.fillStyle='#8b9196';c.fillRect(X-16,Y-30,32,5);return}
   case'temple':{ell(c,X,Y,40,10,'rgba(0,0,0,.22)');c.fillStyle='#d8d2c2';c.fillRect(X-34,Y-6,68,6);for(let i=0;i<6;i++){c.fillStyle='#ece6d6';c.fillRect(X-30+i*11.5,Y-40,6,34)}c.fillStyle='#e4ddcb';c.fillRect(X-36,Y-46,72,6);c.fillStyle='#cfc7b2';c.beginPath();c.moveTo(X-38,Y-46);c.lineTo(X,Y-66);c.lineTo(X+38,Y-46);c.closePath();c.fill();c.fillStyle=`rgba(255,235,150,${.2+.1*Math.sin(tm*2)})`;c.beginPath();c.arc(X,Y-26,14,0,7);c.fill();return}
   case'storage':{ell(c,X,Y,22,7,'rgba(0,0,0,.22)');c.fillStyle='#b78548';c.fillRect(X-18,Y-24,36,24);c.fillStyle='#8a6232';c.fillRect(X-18,Y-24,36,5);c.fillStyle='#d4a05f';c.fillRect(X-14,Y-17,12,12);c.fillRect(X+2,Y-17,12,12);c.strokeStyle='#8a6232';c.strokeRect(X-14,Y-17,12,12);c.strokeRect(X+2,Y-17,12,12);return}
+  case'market':{ell(c,X,Y,40,10,'rgba(0,0,0,.2)');c.fillStyle='#c8a46e';c.fillRect(X-36,Y-6,72,6);const md=marketDay(),aw=['#e05a47','#f2c14e','#4fa3d1'];
+    for(let i=0;i<3;i++){const sx=X-30+i*22;c.fillStyle='#7a5530';c.fillRect(sx,Y-30,2,26);c.fillRect(sx+16,Y-30,2,26);c.fillStyle='#a77a45';c.fillRect(sx-1,Y-12,20,6);
+      for(let j=0;j<4;j++){c.fillStyle=j%2?'#fff':aw[i];c.beginPath();c.moveTo(sx-3+j*6,Y-30);c.lineTo(sx+3+j*6,Y-30);c.lineTo(sx+3+j*6,Y-25);c.lineTo(sx-3+j*6,Y-25);c.fill()}
+      c.fillStyle=['#d94f4f','#e8c040','#8a6232'][i];for(let j=0;j<3;j++){c.beginPath();c.arc(sx+4+j*5,Y-14,2.2,0,7);c.fill()}}
+    if(md){c.fillStyle='#f2c14e';c.fillRect(X+33,Y-44,2,40);c.fillStyle='#e05a47';c.beginPath();c.moveTo(X+35,Y-44);c.lineTo(X+47,Y-40+Math.sin(tm*4)*2);c.lineTo(X+35,Y-36);c.fill()}return}
   case'boat':{drawBoat(c,X,Y,o.boat,tm,!!o.party);return}
   case'grave':{ell(c,X,Y-2,10,4,'#6b5a3a');c.fillStyle='#b9bfc2';c.beginPath();c.roundRect(X-5,Y-17,10,16,4);c.fill();c.fillStyle='#8c9396';c.fillRect(X-1,Y-14,2,9);c.fillRect(X-3,Y-12,6,2);return}
   }

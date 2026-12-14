@@ -117,6 +117,9 @@ body.nopanel #top{right:12px}
 .pr small{color:var(--mut)}
 .ev{font-size:12.5px;margin:4px 0;color:#dbe7dc}.ev time{color:var(--mut);font-size:11px;margin-right:6px}
 .ev.b1{color:var(--grn)}.ev.d1{color:#ff9a8c}.ev.f1{color:var(--acc)}.ev.dv{color:#c58bff}.ev.pk{color:var(--pink)}.ev.tk{color:#9fb3a3}
+/* trade (Phase 12) */
+.prices{display:flex;flex-wrap:wrap;gap:5px}.price{font-size:12px;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+.price b{font-weight:600;margin-right:3px}.price.short{background:rgba(255,120,100,.18);border-color:rgba(255,120,100,.45)}.price.plenty{background:rgba(110,210,120,.16);border-color:rgba(110,210,120,.4)}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:13px}
 .opt input[type=range]{width:150px;accent-color:var(--acc)}
 .opt input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
@@ -744,7 +747,7 @@ body.nopanel #deedBanner{left:50%}
   }
 
   // src/persist/migrate.js
-  var SAVE_VERSION = 12;
+  var SAVE_VERSION = 13;
   var OLDEST_SUPPORTED = 2;
   var TRANSIENT_WORLD = ["pmap", "_sf", "_si"];
   var TRANSIENT_PERSON = ["aiBusy"];
@@ -863,6 +866,12 @@ body.nopanel #deedBanner{left:50%}
       if (!g.lord) g.lord = { grace: g.shrineBuilt ? 20 : 0, last: {}, used: {}, count: 0, recent: [], log: [], pokes: 0, given: 0 };
       if (!g.deeds) g.deeds = {};
       g.v = 12;
+      return g;
+    },
+    // 12 → 13 (Phase 12): work camps in the near lands, and prices (set from the stocks when the world loads).
+    12(g) {
+      if (g.world && !g.world.camps) g.world.camps = {};
+      g.v = 13;
       return g;
     }
   };
@@ -1104,6 +1113,16 @@ body.nopanel #deedBanner{left:50%}
       requires: ["raft"],
       doc: "a boat on the beach, for voyages beyond the sea (the village decides who goes)",
       init: () => ({ boat: "raft" })
+    },
+    // Trade (Phase 12): stalls where goods change hands; market days are held here, and prices are called out.
+    market: {
+      label: "Marketplace",
+      article: "a marketplace",
+      cost: { wood: 12, stone: 6 },
+      time: 480,
+      requires: ["markets"],
+      doc: "stalls where goods change hands; market days are held here and prices are called out",
+      init: () => ({})
     },
     temple: {
       label: "Temple",
@@ -2109,18 +2128,30 @@ body.nopanel #deedBanner{left:50%}
     amber: { label: "amber", item: "amber", far: 5, in: ["coast", "forest"], value: 10 }
   };
   var BOATS = {
-    raft: { label: "raft", know: "raft", reach: 1, crew: 4, speed: 0.5, risk: 0.05, deep: false, cost: { wood: 8 } },
-    canoe: { label: "dugout canoe", know: "canoe", reach: 2, crew: 6, speed: 0.8, risk: 0.03, deep: false, cost: { wood: 10, stone: 1 } },
-    sail: { label: "sailing boat", know: "sail", reach: 5, crew: 12, speed: 1.5, risk: 0.015, deep: true, cost: { wood: 16 } },
-    galley: { label: "galley", know: "galleys", reach: 12, crew: 30, speed: 2, risk: 6e-3, deep: true, cost: { wood: 30, stone: 2 } }
+    raft: { label: "raft", know: "raft", reach: 1, crew: 4, speed: 0.5, risk: 0.05, deep: false, cost: { wood: 8 }, cargo: 60 },
+    canoe: { label: "dugout canoe", know: "canoe", reach: 2, crew: 6, speed: 0.8, risk: 0.03, deep: false, cost: { wood: 10, stone: 1 }, cargo: 100 },
+    sail: { label: "sailing boat", know: "sail", reach: 5, crew: 12, speed: 1.5, risk: 0.015, deep: true, cost: { wood: 16 }, cargo: 250 },
+    galley: { label: "galley", know: "galleys", reach: 12, crew: 30, speed: 2, risk: 6e-3, deep: true, cost: { wood: 30, stone: 2 }, cargo: 600 }
   };
   var BOAT_ORDER = ["raft", "canoe", "sail", "galley"];
   var PARTY_KINDS = {
     explore: { label: "explorers", min: 2, verb: "set out to explore" },
     colony: { label: "settlers", min: 6, verb: "set out to found a new home" },
     trade: { label: "traders", min: 2, verb: "set out to trade" },
-    ore: { label: "miners", min: 3, verb: "set out to fetch ore" }
+    ore: { label: "miners", min: 3, verb: "set out to fetch ore" },
+    camp: { label: "work crew", min: 2, verb: "set out to work" }
   };
+  var CAMPS = {
+    wood: { label: "timber camp", icon: "\u{1FA93}", biomes: ["forest"], rate: 5, verb: "cut timber" },
+    stone: { label: "quarry", icon: "\u26CF\uFE0F", biomes: ["hills", "mountains"], rate: 3, verb: "broke stone" },
+    salt: { label: "salt pans", icon: "\u{1F9C2}", biomes: ["coast", "desert"], rate: 1.2, verb: "boiled salt", know: "salting" },
+    dried: { label: "fishing camp", icon: "\u{1F41F}", biomes: ["coast"], rate: 2.5, verb: "caught and dried fish", know: "drying" },
+    crop: { label: "wild grain", icon: "\u{1F33E}", biomes: ["grass"], rate: 3, verb: "gathered wild grain", know: "farming" },
+    herbs: { label: "herb gardens", icon: "\u{1F33F}", biomes: ["marsh"], rate: 1, verb: "gathered herbs", know: "herbalism" },
+    furs: { label: "trapping camp", icon: "\u{1F98A}", biomes: ["steppe", "tundra", "forest"], rate: 0.4, verb: "trapped for furs", know: "hunting" }
+  };
+  var CAMP_PRICE = { wood: "wood", stone: "stone", salt: "salt", dried: "food", crop: "food", herbs: "herbs", furs: "furs" };
+  var CAMP_DAYS = 6;
   var LAND_FORMS = ["{w} Isle", "the {w} Shore", "the {w} Hills", "the {w} Wood", "{w} Bay", "the {w} Plain", "the {w} Peaks", "the {w} Fen"];
   var SETTLEMENT_FORMS = ["New {w}", "{w}", "{w} Landing", "{w}hold", "Far {w}"];
 
@@ -2579,6 +2610,7 @@ body.nopanel #deedBanner{left:50%}
     }
     const stor = (byType.storage || []).length + openSites("storage").length;
     if (someoneCanBuild("storage") && pop >= 4 && stor < Math.ceil(pop / 15) && !openSites("storage").length) createSite("storage", [], sh.x + rr(-5, 5), sh.y + rr(3, 7));
+    if (someoneCanBuild("market") && pop >= 30 && !(byType.market || []).length && !openSites("market").length) createSite("market", [], sh.x + rr(5, 9), sh.y + rr(-3, 3));
     const fld = (byType.field || []).length + openSites("field").length;
     const b = foodBalance(), y = foodYears();
     const short = b !== null && b < 1.15 && y < 20 || y < 2;
@@ -2589,11 +2621,11 @@ body.nopanel #deedBanner{left:50%}
       createSite("field", [], hut.x + rr(-5, 5), hut.y + rr(2, 6));
     }
   }
-  function jobQuotas(workers) {
-    const W2 = workers.length, q = Object.fromEntries(Object.keys(JOBS).map((k) => [k, 0]));
+  function jobQuotas(workers2) {
+    const W2 = workers2.length, q = Object.fromEntries(Object.keys(JOBS).map((k) => [k, 0]));
     if (!W2) return { q, needs: [], wood: { have: 0, want: 0 } };
     const season = seasonIdx(G.T), coldSoon = season >= 2;
-    const able = (job) => workers.filter((p) => canDo(p, job)).length;
+    const able = (job) => workers2.filter((p) => canDo(p, job)).length;
     const needs = [];
     const y = foodYears(), b = foodBalance();
     const fs = winterForesight();
@@ -2663,13 +2695,13 @@ body.nopanel #deedBanner{left:50%}
   }
   function planJobs(v) {
     for (const p of G.people) if (p.duty > G.T && p.dutyJob) p.job = p.dutyJob;
-    const workers = G.people.filter((p) => age(p) >= ADULT2 && age(p) < OLD && !(p.duty > G.T));
+    const workers2 = G.people.filter((p) => age(p) >= ADULT2 && age(p) < OLD && !(p.duty > G.T));
     for (const p of G.people) if ((age(p) < ADULT2 || age(p) >= OLD) && !(p.duty > G.T)) p.job = "";
-    const { q, needs, wood, foresight } = jobQuotas(workers);
+    const { q, needs, wood, foresight } = jobQuotas(workers2);
     const left = { ...q }, free2 = [];
     const score = (p, job) => !JOBS[job] ? 0 : (JOBS[job].skill ? p.skill[JOBS[job].skill] || 0 : 0) + (TRAIT[job] ? 0.3 * (p.traits[TRAIT[job]] || 0) : 0) + (job === "priest" ? 0.5 * p.faith : 0);
     const byJob = {};
-    for (const p of workers) (byJob[p.job] || (byJob[p.job] = [])).push(p);
+    for (const p of workers2) (byJob[p.job] || (byJob[p.job] = [])).push(p);
     for (const job in byJob) {
       const list = byJob[job].sort((a, b) => score(b, job) - score(a, job));
       for (const p of list) {
@@ -5978,6 +6010,114 @@ body.nopanel #deedBanner{left:50%}
     return out2;
   }
 
+  // src/sim/market.js
+  var VALUE = {
+    cooked: 3,
+    meat: 3,
+    fish: 2,
+    berries: 1,
+    fruit: 1,
+    crop: 2,
+    smoked: 4,
+    dried: 3,
+    salted: 4,
+    wood: 1,
+    stone: 1,
+    seeds: 1,
+    herbs: 2,
+    clay: 1,
+    salt: 2,
+    jar: 6,
+    spear: 8,
+    copper_ore: 4,
+    tin: 5,
+    iron_ore: 4,
+    gold: 12,
+    obsidian: 3,
+    amber: 6,
+    furs: 4,
+    coin: 1
+  };
+  var PRICED = ["food", "wood", "stone", "salt", "herbs", "furs", "clay"];
+  var GOOD_LABEL = { food: "food", wood: "wood", stone: "stone", salt: "salt", herbs: "herbs", furs: "furs", clay: "clay" };
+  var inStore = (k) => (byType.storage || []).reduce((s, o) => s + (o.inv[k] || 0), 0);
+  var held2 = (k) => G.people.reduce((s, p) => s + (p.inv[k] || 0), 0);
+  var stockOf = (g) => g === "food" ? FOOD.reduce((s, k) => s + inStore(k) + held2(k), 0) : inStore(g) + held2(g);
+  function demandOf(g) {
+    const pop = G.people.length, v = G.village || {};
+    switch (g) {
+      case "food":
+        return pop * 14;
+      // about half a year of meals
+      case "wood":
+        return (v.wood ? v.wood.want : 0) + 25 + 1.5 * pop;
+      case "stone": {
+        let s = 0;
+        for (const o of byType.site || []) s += Math.max(0, (o.need.stone || 0) - (o.have.stone || 0));
+        return s + 10 + 0.3 * pop;
+      }
+      case "salt":
+        return G.people.some((p) => p.know.includes("salting")) ? 5 + 0.15 * pop : 1;
+      case "herbs":
+        return 3 + 2 * G.people.filter((p) => p.ill || p.injury).length + 0.05 * pop;
+      case "furs":
+        return 2 + 0.1 * G.people.filter((p) => age(p) >= 3).length;
+      case "clay":
+        return G.people.some((p) => p.know.includes("pottery")) ? 4 + 0.05 * pop : 1;
+      default:
+        return 2;
+    }
+  }
+  function scarcity(g) {
+    if (g !== "food" && FOOD.includes(g)) g = "food";
+    if (!PRICED.includes(g)) return 1;
+    if (G.market && G.market.mult[g] != null) return G.market.mult[g];
+    return measure(g);
+  }
+  var measure = (g) => clamp(Math.sqrt((demandOf(g) + 2) / (stockOf(g) + 2)), 0.35, 3);
+  var priceOf = (k, n2 = 1) => (VALUE[k] || 1) * n2 * scarcity(k);
+  function initMarket() {
+    G.market = { mult: {}, prev: {}, prevT: 0, imports: {}, year: {}, yearOf: 0, total: 0 };
+    updatePrices();
+  }
+  function updatePrices() {
+    const M = G.market || initMarket() || G.market;
+    for (const g of PRICED) {
+      const m = measure(g);
+      M.mult[g] = M.mult[g] == null ? m : +(M.mult[g] + (m - M.mult[g]) / 3).toFixed(3);
+    }
+    if (G.T - (M.prevT || 0) >= 9 * DAY) {
+      M.prev = Object.assign({}, M.mult);
+      M.prevT = G.T;
+    }
+    const y = Math.floor(G.T / YEAR);
+    if (M.yearOf !== y) {
+      M.yearOf = y;
+      M.year = {};
+    }
+  }
+  function noteImport(from, goods) {
+    const M = G.market || (initMarket(), G.market);
+    let n2 = 0;
+    const I = M.imports[from] || (M.imports[from] = {});
+    for (const [k, v] of Object.entries(goods || {})) {
+      if (!(v > 0)) continue;
+      I[k] = (I[k] || 0) + v;
+      n2 += v;
+    }
+    M.year[from] = (M.year[from] || 0) + n2;
+    M.total += n2;
+    return n2;
+  }
+  function priceBoard() {
+    const M = G.market;
+    if (!M) return [];
+    return PRICED.map((g) => {
+      const m = M.mult[g] ?? 1, p = M.prev[g] ?? m;
+      return { g, label: GOOD_LABEL[g], mult: m, have: stockOf(g), want: Math.round(demandOf(g)), trend: m > p * 1.08 ? 1 : m < p / 1.08 ? -1 : 0 };
+    });
+  }
+
   // src/sim/explore.js
   var ADULT6 = 16;
   var EDEN = "0,0";
@@ -5985,7 +6125,7 @@ body.nopanel #deedBanner{left:50%}
   var ageAt = (r) => (G.T - r.born) / YEAR;
   var names = (ps) => ps.length <= 2 ? ps.map((p) => p.name).join(" and ") : `${ps.slice(0, 2).map((p) => p.name).join(", ")} and ${ps.length - 2} more`;
   function initWorld() {
-    G.world = { known: {}, charted: {}, names: {}, found: {}, parties: [], settlements: [], routes: {}, nextId: 1, voyages: 0, trades: 0, coins: 0, anims: [] };
+    G.world = { known: {}, charted: {}, names: {}, found: {}, parties: [], settlements: [], routes: {}, camps: {}, nextId: 1, voyages: 0, trades: 0, coins: 0, anims: [] };
     setWorldSeed(G.seed || 1337);
     see(EDEN, [], 1, true);
   }
@@ -5993,6 +6133,7 @@ body.nopanel #deedBanner{left:50%}
     if (!G.world) initWorld();
     setWorldSeed(G.seed || 1337);
     G.world.anims = [];
+    if (!G.world.camps) G.world.camps = {};
   }
   function see(k, ids, radius, home) {
     const [x, y] = unkey(k), K = Wd().known;
@@ -6300,6 +6441,7 @@ body.nopanel #deedBanner{left:50%}
       return stay(pt, 1);
     }
     if (pt.kind === "ore") return stay(pt, 3);
+    if (pt.kind === "camp") return stay(pt, CAMP_DAYS);
     goHome(pt);
   }
   function stay(pt, days) {
@@ -6307,6 +6449,7 @@ body.nopanel #deedBanner{left:50%}
     pt.nextT = G.T + days * DAY;
   }
   function afterStay(pt) {
+    if (pt.kind === "camp") campWork(pt);
     if (pt.kind === "ore") {
       const reg = regionK(pt.target), res = reg.res.find((r) => r === pt.res) || reg.res[0];
       if (res) {
@@ -6369,6 +6512,7 @@ body.nopanel #deedBanner{left:50%}
     const firstLand = newly.map(regionK).find((r) => r && r.land);
     if (firstLand) nameLand(firstLand.k);
     storeGoods(pt.goods);
+    if (Object.values(pt.goods).some((n2) => n2 > 0)) noteImport(pt.kind === "trade" ? "colony" : pt.kind === "camp" ? "camp" : "ore", pt.goods);
     W_.voyages++;
     pt.state = "done";
     const days = Math.round((G.T - pt.departed) / DAY), who = pt.crew.length ? names(pt.crew) : "No one";
@@ -6445,9 +6589,55 @@ body.nopanel #deedBanner{left:50%}
     }
     return biomeOf(regionK(best || EDEN)).food >= 0.45 ? best : null;
   }
+  var campKnown = (c) => !c.know || villageKnows(c.know);
+  function campWish(boat, extra) {
+    const W_ = Wd(), want = {};
+    for (const [g, c] of Object.entries(CAMPS)) {
+      if (!campKnown(c)) continue;
+      const sc = scarcity(CAMP_PRICE[g]) * (g === "wood" && forestThin() ? 1.6 : 1);
+      if (sc >= 1.25) want[g] = sc;
+    }
+    if (!Object.keys(want).length) return null;
+    const re = reachable(EDEN, boat, BUDGET[boat] / 2, W_.routes);
+    let best = null, bs = -1e9;
+    for (const [k, d] of re) {
+      if (!isKnown(k) || k === EDEN) continue;
+      const reg = regionK(k);
+      if (!reg.land) continue;
+      if (liveSettlements().some((s) => s.k === k)) continue;
+      for (const [g, sc] of Object.entries(want)) {
+        if (!CAMPS[g].biomes.includes(reg.biome)) continue;
+        if (W_.parties.some((pt) => pt.kind === "camp" && pt.target === k && pt.good === g)) continue;
+        const s_ = sc * (W_.camps[k + "|" + g] ? 1.3 : 1) - d * 0.08 + (extra ? 0 : rnd() * 0.1);
+        if (s_ > bs) {
+          bs = s_;
+          best = { k, good: g, d };
+        }
+      }
+    }
+    return best;
+  }
+  var liveCamps = () => Object.values(G.world && G.world.camps || {});
+  var campTitle = (c) => `${CAMPS[c.good].label} ${c.level >= 3 ? "(an outpost)" : c.level >= 2 ? "(a lodge)" : ""}`.trim();
+  function campWork(pt) {
+    const W_ = Wd(), g = pt.good, C2 = CAMPS[g], key_ = pt.target + "|" + g;
+    const c = W_.camps[key_] || (W_.camps[key_] = { k: pt.target, good: g, name: nameLand(pt.target), level: 0, trips: 0, brought: 0, founded: G.T, last: G.T });
+    const n2 = Math.min(BOATS[pt.boat].cargo, Math.round(pt.crew.length * C2.rate * CAMP_DAYS * (1 + 0.25 * c.level)));
+    if (n2 > 0) pt.goods[g] = (pt.goods[g] || 0) + n2;
+    c.trips++;
+    c.last = G.T;
+    c.brought += n2;
+    if (c.trips % 3 === 0 && c.level < 4) c.level++;
+    for (const p of pt.crew) remember(p, `We ${C2.verb} in ${c.name} for ${CAMP_DAYS} days.`);
+    if (c.trips === 1) chron(`${names(pt.crew)} set up a ${C2.label} in ${c.name}, over the water.`, "f1");
+    else if (c.trips === 9) chron(`The ${C2.label} in ${c.name} has become an outpost: crews go there every year.`, "");
+  }
   var ready = (p) => age(p) >= ADULT6 && age(p) <= 50 && !p.preg && !p.voyage && !p.injury && p.health > 60 && !(p.duty > G.T) && !G.people.some((q) => q.carer === p.id && age(q) < 3);
   function explorers(n2) {
     return G.people.filter(ready).sort((a, b) => b.traits.brave + b.traits.curious + (b.partner ? 0 : 0.5) - (a.traits.brave + a.traits.curious + (a.partner ? 0 : 0.5))).slice(0, n2);
+  }
+  function workers(n2) {
+    return G.people.filter((p) => ready(p) && p.job !== "healer" && p.job !== "priest").sort((a, b) => b.traits.brave + (b.partner ? 0 : 0.3) + (b.job === "woodcutter" ? 0.5 : 0) - (a.traits.brave + (a.partner ? 0 : 0.3) + (a.job === "woodcutter" ? 0.5 : 0))).slice(0, n2);
   }
   function settlers(n2, lead, religion) {
     const out2 = [], add2 = (p) => {
@@ -6477,12 +6667,23 @@ body.nopanel #deedBanner{left:50%}
     if (adults2 < 6) return;
     const have = boatObjs(), best = have.reduce((m, o) => Math.max(m, BOAT_ORDER.indexOf(o.boat)), -1);
     const away = W_.parties.filter((pt) => pt.state !== "done").length;
-    if ((have.length + away === 0 || BOAT_ORDER.indexOf(boat) > best && have.length < 2) && foodYears() > 0.3) wantBoat(boat);
+    const camps2 = Object.keys(W_.camps || {}).length;
+    if ((have.length + away === 0 || BOAT_ORDER.indexOf(boat) > best && have.length < 2 || camps2 && have.length + away < 2) && foodYears() > 0.3) wantBoat(boat);
     if (seasonIdx(G.T) === 3) return;
     const proj = G.society && G.society.project && PROJECTS[G.society.project.k] || {}, push = proj.explore || 1;
-    if (away >= (BOATS[boat].deep ? 2 : 1)) return;
-    const tradeTo = W_.settlements.find((s) => !s.gone && s.rel > -30 && G.T - (s.lastTrade || s.founded) > YEAR && !W_.parties.some((pt) => pt.to === s.id));
-    if (tradeTo && rnd() < 0.03 * push) {
+    if (away >= (BOATS[boat].deep ? 2 : 1) + (camps2 ? 1 : 0)) return;
+    if (!W_.parties.some((pt) => pt.kind === "camp") && rnd() < 0.15 * push) {
+      const b = idleBoat(2), cw = b && campWish(b.boat);
+      if (cw && macroPath(EDEN, cw.k, b.boat, W_.routes)) {
+        const n2 = Math.min(BOATS[b.boat].crew, 3 + Math.floor(adults2 / 30), 6), crew = workers(n2);
+        if (crew.length >= 2) {
+          nameLand(cw.k);
+          return newParty("camp", b, crew, cw.k, { good: cw.good });
+        }
+      }
+    }
+    const tradeTo = W_.settlements.find((s) => !s.gone && s.rel > -30 && G.T - (s.lastTrade || s.founded) > (colonyHasWanted(s) ? 0.5 : 1) * YEAR && !W_.parties.some((pt) => pt.to === s.id));
+    if (tradeTo && rnd() < (colonyHasWanted(tradeTo) ? 0.1 : 0.03) * push) {
       const b = idleBoat(2);
       const crew = b && explorers(Math.min(4, BOATS[b.boat].crew));
       if (b && crew.length >= 2 && macroPath(EDEN, tradeTo.k, b.boat, W_.routes)) return tradeTo.lastTrade = G.T, loadTrade(newParty("trade", b, crew, tradeTo.k, { to: tradeTo.id, toName: tradeTo.name }), tradeTo);
@@ -6707,7 +6908,7 @@ body.nopanel #deedBanner{left:50%}
         const it = RESOURCES[res].item;
         s.goods[it] = Math.min(60, (s.goods[it] || 0) + ad.length * 0.02);
       }
-      for (const g of b.gives || []) if (g === "furs" || g === "salt") s.goods[g] = Math.min(40, (s.goods[g] || 0) + ad.length * 0.02);
+      for (const [g, c] of Object.entries(CAMPS)) if (c.biomes.includes(reg.biome) && (!c.know || s.know.includes(c.know))) s.goods[g] = Math.min(GOODS_CAP, (s.goods[g] || 0) + ad.length * c.rate * 0.12);
       relations(s);
     }
   }
@@ -6740,18 +6941,25 @@ body.nopanel #deedBanner{left:50%}
     }
     pt.cargo = out2;
   }
+  var colonyHasWanted = (s) => Object.entries(s.goods || {}).some(([g, n2]) => n2 >= 20 && scarcity(CAMP_PRICE[g] || g) >= 1.3);
+  var GOODS_CAP = 400;
   function tradeWith(pt, s) {
     const W_ = Wd(), got = {}, cheat = !villageKnows("measures") && rnd() < 0.15;
     s.food += pt.cargo && pt.cargo.food || 0;
-    let value = Object.entries(pt.cargo || {}).reduce((v, [k, n2]) => v + n2 * (k === "food" ? 1 : k === "coin" ? 1 : 3), 0) + 10;
-    for (const [it, n2] of Object.entries(s.goods).sort((a, b) => b[1] - a[1])) {
-      const v = Object.values(RESOURCES).find((r) => r.item === it)?.value || 2, take = Math.min(Math.floor(n2), Math.floor(value / v), pt.crew.length * 4);
+    const brought = Object.entries(pt.cargo || {}).reduce((v, [k, n2]) => v + n2 * (k === "food" ? 1 : k === "coin" ? 1 : 3), 0);
+    let value = brought + 20 + Math.max(0, s.rel) * 0.6, room = (BOATS[pt.boat] || {}).cargo || 60;
+    const worthHome = (it) => Object.values(RESOURCES).find((r) => r.item === it)?.value || 0 || priceOf(CAMP_PRICE[it] || it);
+    for (const [it, n2] of Object.entries(s.goods).sort((a, b) => scarcity(CAMP_PRICE[b[0]] || b[0]) - scarcity(CAMP_PRICE[a[0]] || a[0]) || b[1] - a[1])) {
+      const v = Math.max(0.3, worthHome(it)), take = Math.min(Math.floor(n2), Math.floor(value / v), room);
       if (take > 0) {
         got[it] = take;
         s.goods[it] -= take;
         value -= take * v;
+        room -= take;
       }
+      if (room <= 0) break;
     }
+    const took = Object.entries(got).reduce((v, [k, n2]) => v + n2 * Math.max(0.3, worthHome(k)), 0);
     if (cheat) for (const k in got) got[k] = Math.max(0, got[k] - 1);
     for (const [k, n2] of Object.entries(got)) pt.goods[k] = (pt.goods[k] || 0) + n2;
     const theirs = s.know.filter((k) => !villageKnows(k)), ours = [...new Set(pt.crew.flatMap((p) => p.know))].filter((k) => !s.know.includes(k));
@@ -6771,7 +6979,7 @@ body.nopanel #deedBanner{left:50%}
     }
     s.lastTrade = G.T;
     W_.trades++;
-    s.rel = clamp(s.rel + (cheat ? -12 : 8), -100, 100);
+    s.rel = clamp(s.rel + (cheat ? -12 : took > brought * 3 + 40 ? 3 : 8), -100, 100);
     if (pt.gift) s.rel = clamp(s.rel + 25, -100, 100);
     s.events.push(cheat ? "felt cheated by the traders from Eden" : `traded with ${names(pt.crew)}`);
     if (!G.firsts.colonyTrade) {
@@ -6910,12 +7118,14 @@ body.nopanel #deedBanner{left:50%}
     if (fnd.length) out2.push(`Found beyond the sea: ${fnd.join(", ")}.`);
     const st = liveSettlements().map((s) => `${s.name} (${s.people.length} people${s.rel < -30 ? ", hostile" : s.free ? ", rules itself" : ""})`);
     if (st.length) out2.push(`Settlements of our people beyond the sea: ${st.join(", ")}.`);
+    const cs = liveCamps().filter((c) => G.T - c.last < 3 * YEAR).map((c) => `a ${CAMPS[c.good].label} in ${c.name}`).slice(0, 3);
+    if (cs.length) out2.push(`The village sends crews to work over the water: ${cs.join(", ")}.`);
     if (W_.parties.length) out2.push(`${W_.parties.length === 1 ? "A boat is" : W_.parties.length + " boats are"} out at sea now.`);
     if (!out2.length) return boat ? `Eden is an island. With ${BOATS[boat].label === "raft" ? "rafts" : BOATS[boat].label + "s"} the village could cross to other land.` : void 0;
     return out2.join(" ");
   }
   function worldStats() {
-    if (!G.world) return { known: 0, land: 0, settlements: 0, colonists: 0, parties: 0, voyages: 0, trades: 0, coins: 0 };
+    if (!G.world) return { known: 0, land: 0, settlements: 0, colonists: 0, parties: 0, voyages: 0, trades: 0, coins: 0, camps: 0, imported: 0 };
     const W_ = Wd(), L4 = liveSettlements();
     return {
       known: knownCount(),
@@ -6926,10 +7136,12 @@ body.nopanel #deedBanner{left:50%}
       voyages: W_.voyages,
       trades: W_.trades,
       coins: W_.coins,
-      found: Object.values(W_.found).flat().length
+      found: Object.values(W_.found).flat().length,
+      camps: liveCamps().length,
+      imported: G.market ? Math.round(G.market.total) : 0
     };
   }
-  var _t = { forget, tradeWith, mint, newParty, see, foundSettlement, relations };
+  var _t = { forget, tradeWith, mint, newParty, see, foundSettlement, relations, campWork, returnHome, planVoyages };
 
   // src/sim/memory.js
   var PAST_MAX = 12;
@@ -8013,7 +8225,7 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
       return true;
     }
   });
-  var BUILT = /* @__PURE__ */ new Set(["hut", "storage", "shrine", "fire", "altar", "stones", "temple", "site", "boat"]);
+  var BUILT = /* @__PURE__ */ new Set(["hut", "storage", "shrine", "fire", "altar", "stones", "temple", "site", "boat", "market"]);
   function saplingSpot(p) {
     const trees = (byType.tree || []).map((t) => [(t.x - p.x) ** 2 + (t.y - p.y) ** 2, t]).sort((a, b) => a[0] - b[0]).slice(0, 8);
     const fields = new Set((byType.field || []).map((f) => f.y * W + f.x));
@@ -8393,38 +8605,11 @@ OUTPUT JSON only: {"whisper":"..."}`;
   var temptWords = (kind) => (TEMPTATIONS[kind] || TEMPTATIONS.doubt).whisper;
 
   // src/sim/trade.js
-  var VALUE = {
-    cooked: 3,
-    meat: 3,
-    fish: 2,
-    berries: 1,
-    fruit: 1,
-    crop: 2,
-    smoked: 4,
-    dried: 3,
-    salted: 4,
-    wood: 1,
-    stone: 1,
-    seeds: 1,
-    herbs: 2,
-    clay: 1,
-    salt: 2,
-    jar: 6,
-    spear: 8,
-    copper_ore: 4,
-    tin: 5,
-    iron_ore: 4,
-    gold: 12,
-    obsidian: 3,
-    amber: 6,
-    furs: 4,
-    coin: 1
-  };
   var KEEP = { coin: 0, wood: 6, stone: 3, seeds: 3, herbs: 3, clay: 3, salt: 2, jar: 1, spear: 1 };
   var spare = (p, k) => Math.max(0, inv(p, k) - (FOOD.includes(k) ? Math.max(0, 6 - (foodCount(p) - inv(p, k))) : KEEP[k] ?? 2));
   function worth(p, k, n2) {
-    const v = (VALUE[k] || 1) * n2;
-    const exact = p.know.includes("measures") ? 0 : p.know.includes("counting") ? 0.15 : 0.4;
+    const v = (VALUE[k] || 1) * n2 * (G.market ? Math.sqrt(scarcity(k)) : 1);
+    const exact = (p.know.includes("measures") ? 0 : p.know.includes("counting") ? 0.15 : 0.4) * ((byType.market || []).length ? 0.5 : 1);
     return v * (1 + rr(-exact, exact));
   }
   var marketDay = () => villageKnows("markets") && doyOf(G.T) % 9 === 4 && hourOf(G.T) >= 8 && hourOf(G.T) < 15;
@@ -8949,6 +9134,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
   };
 
   // src/sim/deeds.js
+  var camps = () => Object.values(G.world && G.world.camps || {});
   var n = (t) => (byType[t] || []).length;
   var L2 = () => G.lord || {};
   var years = () => G.T / YEAR;
@@ -8997,6 +9183,12 @@ OUTPUT JSON only: {"whisper":"..."}`;
     { id: "trade", group: "The world", icon: "\u{1F91D}", title: "Trade Winds", text: "The first trade was made.", grace: 15, test: () => !!(G.firsts.trade || G.firsts.colonyTrade || G.firsts.market) },
     { id: "coin", group: "The world", icon: "\u{1FA99}", title: "Show Me the Money", text: "The first coins were struck.", grace: 20, test: () => !!G.firsts.coin },
     { id: "road", group: "The world", icon: "\u{1F6E4}\uFE0F", title: "Road Trip", text: "The first road was paved.", grace: 10, test: () => !!G.firsts.road },
+    // Trade between the lands (Phase 12).
+    { id: "camp", group: "Trade", icon: "\u{1FA93}", title: "Over the Water for Wood", text: "A work crew brought goods home from a camp in the near lands.", grace: 15, test: () => camps().some((c) => c.trips > 0) },
+    { id: "outpost", group: "Trade", icon: "\u{1F3D5}\uFE0F", title: "Home Away from Home", text: "A work camp grew into an outpost.", grace: 20, test: () => camps().some((c) => c.level >= 3) },
+    { id: "shipment", group: "Trade", icon: "\u{1F4E6}", title: "Special Delivery", text: "Traders brought a colony's goods home.", grace: 15, test: () => !!(G.market && G.market.imports.colony && Object.values(G.market.imports.colony).some((n2) => n2 > 0)) },
+    { id: "imports", group: "Trade", icon: "\u{1F6A2}", title: "Import Business", text: "A thousand goods came home from beyond the sea.", grace: 30, test: () => !!(G.market && G.market.total >= 1e3) },
+    { id: "market", group: "Trade", icon: "\u{1F3EA}", title: "Market Day", text: "A marketplace was built.", grace: 20, test: () => (byType.market || []).length > 0 },
     { id: "miracle", group: "The Lord", icon: "\u2728", title: "Abracadabra", text: "You worked your first miracle.", grace: 5, test: () => (L2().count || 0) >= 1 },
     { id: "miracle10", group: "The Lord", icon: "\u{1FA84}", title: "Miracle Worker", text: "Ten miracles.", grace: 15, test: () => (L2().count || 0) >= 10 },
     { id: "rainmaker", group: "The Lord", icon: "\u2614", title: "Make It Rain", text: "Your rain ended a drought.", grace: 10, test: () => (L2().endedDrought || 0) >= 1 },
@@ -9366,6 +9558,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     initLord();
     G.deeds = {};
     G.deedsSeen = 1;
+    initMarket();
     chron("Adam and Eva wake in a green valley.", "f1");
     rebuildIndex();
     planVillage();
@@ -9396,6 +9589,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     restoreHistory();
     for (const p of G.people) if (!p.past) p.past = [];
     if (!G.lord) initLord();
+    if (!G.market) initMarket();
     if (!G.deeds) G.deeds = {};
     if (!G.deedsSeen) {
       checkDeeds(true);
@@ -9434,6 +9628,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
       dailyClans();
       dailyCulture();
       dailyGrace();
+      updatePrices();
       checkDeeds();
     }
     if (hod === 6) {
@@ -10205,6 +10400,46 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         c.strokeStyle = "#8a6232";
         c.strokeRect(X - 14, Y - 17, 12, 12);
         c.strokeRect(X + 2, Y - 17, 12, 12);
+        return;
+      }
+      case "market": {
+        ell(c, X, Y, 40, 10, "rgba(0,0,0,.2)");
+        c.fillStyle = "#c8a46e";
+        c.fillRect(X - 36, Y - 6, 72, 6);
+        const md = marketDay(), aw = ["#e05a47", "#f2c14e", "#4fa3d1"];
+        for (let i = 0; i < 3; i++) {
+          const sx = X - 30 + i * 22;
+          c.fillStyle = "#7a5530";
+          c.fillRect(sx, Y - 30, 2, 26);
+          c.fillRect(sx + 16, Y - 30, 2, 26);
+          c.fillStyle = "#a77a45";
+          c.fillRect(sx - 1, Y - 12, 20, 6);
+          for (let j = 0; j < 4; j++) {
+            c.fillStyle = j % 2 ? "#fff" : aw[i];
+            c.beginPath();
+            c.moveTo(sx - 3 + j * 6, Y - 30);
+            c.lineTo(sx + 3 + j * 6, Y - 30);
+            c.lineTo(sx + 3 + j * 6, Y - 25);
+            c.lineTo(sx - 3 + j * 6, Y - 25);
+            c.fill();
+          }
+          c.fillStyle = ["#d94f4f", "#e8c040", "#8a6232"][i];
+          for (let j = 0; j < 3; j++) {
+            c.beginPath();
+            c.arc(sx + 4 + j * 5, Y - 14, 2.2, 0, 7);
+            c.fill();
+          }
+        }
+        if (md) {
+          c.fillStyle = "#f2c14e";
+          c.fillRect(X + 33, Y - 44, 2, 40);
+          c.fillStyle = "#e05a47";
+          c.beginPath();
+          c.moveTo(X + 35, Y - 44);
+          c.lineTo(X + 47, Y - 40 + Math.sin(tm * 4) * 2);
+          c.lineTo(X + 35, Y - 36);
+          c.fill();
+        }
         return;
       }
       case "boat": {
@@ -11730,6 +11965,22 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       c.stroke();
       label(`${s.name} (${s.people.length})`, px(x), py(y) - cs * 0.75);
     }
+    for (const cm of liveCamps()) {
+      const [x, y] = unkey(cm.k), old = G.T - cm.last > 3 * YEAR;
+      c.globalAlpha = old ? 0.4 : 1;
+      c.strokeStyle = "#f5d76e";
+      c.lineWidth = 1.5;
+      c.setLineDash([2, 3]);
+      c.beginPath();
+      c.moveTo(px(0), py(0));
+      c.lineTo(px(x), py(y));
+      c.stroke();
+      c.setLineDash([]);
+      const same = liveCamps().filter((o) => o.k === cm.k), i = same.indexOf(cm);
+      c.font = `${Math.max(10, cs * 0.62)}px sans-serif`;
+      c.fillText(CAMPS[cm.good].icon, px(x) + (i - (same.length - 1) / 2) * cs * 0.6, py(y) + cs * 0.05);
+      c.globalAlpha = 1;
+    }
     for (const pt of Wd2.parties) {
       if (!pt.pos) continue;
       const [x, y] = unkey(pt.pos);
@@ -12487,6 +12738,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   <div class="ev">Population <b>${G.people.length}</b> \xB7 huts <b>${cnt("hut")}</b> \xB7 homeless adults <b>${homeless}</b><br>Fires: ${fires}<br>Fields ${cnt("field")} \xB7 storage ${cnt("storage")}<br>Stored: ${Object.entries(st).map(([k, v]) => k + " " + v).join(", ") || "nothing"}<br>Food put by: ${foodText()}</div>
   ${troubles()}
   <h4 style="margin:10px 0 4px">Work</h4>${work()}
+  <h4 style="margin:10px 0 4px">Trade</h4>${tradeSec()}
   <h4 style="margin:10px 0 4px">Health and land</h4>${land()}
   <h4 style="margin:10px 0 4px">Building tasks</h4>${sites2}
   <h4 style="margin:12px 0 4px">Homes</h4>${huts()}`;
@@ -12494,6 +12746,27 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       e.innerHTML = h2;
       lastHtml.vg = h2;
     }
+  }
+  function tradeSec() {
+    const M = G.market;
+    if (!M) return '<p class="note">Nothing yet.</p>';
+    const board = priceBoard().map((r) => {
+      const cls = r.mult >= 1.3 ? "short" : r.mult <= 0.75 ? "plenty" : "";
+      return `<span class="price ${cls}" title="${r.have} in store or carried, the village wants about ${r.want}"><b>${esc(r.label)}</b> \xD7${r.mult.toFixed(1)}${r.trend > 0 ? " \u2191" : r.trend < 0 ? " \u2193" : ""}</span>`;
+    }).join("");
+    const camps2 = liveCamps().sort((a, b) => b.last - a.last).slice(0, 6).map((c) => {
+      const out2 = G.world.parties.some((pt) => pt.kind === "camp" && pt.target === c.k && pt.good === c.good);
+      const ago = Math.floor((G.T - c.last) / 1440);
+      return `<div class="ev">${CAMPS[c.good].icon} <b>${esc(campTitle(c))}</b> in ${esc(c.name)} \xB7 ${c.trips} trip${c.trips > 1 ? "s" : ""}, ${Math.round(c.brought)} ${esc(c.good)} brought home<br><span class="note">${out2 ? "a crew is there now" : ago < 36 ? `last crew ${ago} day${ago === 1 ? "" : "s"} ago` : `last crew ${Math.floor(ago / 36)} year${ago >= 72 ? "s" : ""} ago`}</span></div>`;
+    }).join("");
+    const from = (k) => Object.entries(M.imports[k] || {}).filter(([, n2]) => n2 > 0).map(([g, n2]) => `${Math.round(n2)} ${g.replace("_", " ")}`).join(", ");
+    const imp = ["camp", "colony", "ore"].filter((k) => M.imports[k]).map((k) => `<div>${{ camp: "From work camps", colony: "From the colonies", ore: "Ore fetched" }[k]}: ${esc(from(k))}</div>`).join("");
+    const mk = (byType.market || []).length ? `A marketplace stands${marketDay() ? ": <b>today is market day</b>" : "; market day is the fifth day of each season"}.` : villageKnows("markets") ? "The village knows markets; a marketplace will be built when it has 30 people." : "No marketplace yet (it takes the knowledge of markets).";
+    const boat = bestBoat();
+    return `<div class="prices">${board}</div><div class="note" style="margin:4px 0">Prices against normal: dear when the village is short, cheap when the sheds are full. They decide where work crews go and what traders bring home.</div>
+  ${camps2 || `<p class="note">${boat ? "No work camps yet: a crew goes over the water when the village is short of something the near lands have." : "Work camps over the water need a boat (rafts come with the knowledge of rafts)."}</p>`}
+  ${imp ? `<div class="ev">${imp}${M.year.camp || M.year.colony ? `<div class="note">This year: ${Math.round((M.year.camp || 0) + (M.year.colony || 0) + (M.year.ore || 0))} goods from beyond the sea.</div>` : ""}</div>` : ""}
+  <p class="note">${mk}</p>`;
   }
   function troubles() {
     const ev = activeEvents();

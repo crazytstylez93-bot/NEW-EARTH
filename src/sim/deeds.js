@@ -7,6 +7,7 @@ import { eraIndex } from './research.js';
 import { liveReligions, followers } from './faith.js';
 import { feuds } from './clans.js';
 import { emit } from './life.js';
+const camps = () => Object.values((G.world && G.world.camps) || {});
 
 const n = t => (byType[t] || []).length;
 const L = () => G.lord || {};
@@ -51,6 +52,12 @@ export const DEEDS = [
   { id: 'trade', group: 'The world', icon: '🤝', title: 'Trade Winds', text: 'The first trade was made.', grace: 15, test: () => !!(G.firsts.trade || G.firsts.colonyTrade || G.firsts.market) },
   { id: 'coin', group: 'The world', icon: '🪙', title: 'Show Me the Money', text: 'The first coins were struck.', grace: 20, test: () => !!G.firsts.coin },
   { id: 'road', group: 'The world', icon: '🛤️', title: 'Road Trip', text: 'The first road was paved.', grace: 10, test: () => !!G.firsts.road },
+  // Trade between the lands (Phase 12).
+  { id: 'camp', group: 'Trade', icon: '🪓', title: 'Over the Water for Wood', text: 'A work crew brought goods home from a camp in the near lands.', grace: 15, test: () => camps().some(c => c.trips > 0) },
+  { id: 'outpost', group: 'Trade', icon: '🏕️', title: 'Home Away from Home', text: 'A work camp grew into an outpost.', grace: 20, test: () => camps().some(c => c.level >= 3) },
+  { id: 'shipment', group: 'Trade', icon: '📦', title: 'Special Delivery', text: 'Traders brought a colony\'s goods home.', grace: 15, test: () => !!(G.market && G.market.imports.colony && Object.values(G.market.imports.colony).some(n => n > 0)) },
+  { id: 'imports', group: 'Trade', icon: '🚢', title: 'Import Business', text: 'A thousand goods came home from beyond the sea.', grace: 30, test: () => !!(G.market && G.market.total >= 1000) },
+  { id: 'market', group: 'Trade', icon: '🏪', title: 'Market Day', text: 'A marketplace was built.', grace: 20, test: () => (byType.market || []).length > 0 },
   { id: 'miracle', group: 'The Lord', icon: '✨', title: 'Abracadabra', text: 'You worked your first miracle.', grace: 5, test: () => (L().count || 0) >= 1 },
   { id: 'miracle10', group: 'The Lord', icon: '🪄', title: 'Miracle Worker', text: 'Ten miracles.', grace: 15, test: () => (L().count || 0) >= 10 },
   { id: 'rainmaker', group: 'The Lord', icon: '☔', title: 'Make It Rain', text: 'Your rain ended a drought.', grace: 10, test: () => (L().endedDrought || 0) >= 1 },

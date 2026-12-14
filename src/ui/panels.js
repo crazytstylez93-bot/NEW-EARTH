@@ -6,6 +6,11 @@ import { BUILDINGS } from '../data/registry.js';
 import { KNOWLEDGE, ERAS } from '../data/knowledge.js';
 import { techStatus, eraReached, eraIndex } from '../sim/research.js';
 import { fxText } from '../sim/tech.js';
+import { villageKnows } from '../sim/tech.js';
+import { liveCamps, campTitle, bestBoat } from '../sim/explore.js';
+import { CAMPS } from '../data/world.js';
+import { priceBoard } from '../sim/market.js';
+import { marketDay } from '../sim/trade.js';
 import { byType } from '../world/objects.js';
 import { homeOf } from '../sim/people.js';
 import { residents, HUT_CAP } from '../sim/housing.js';
@@ -124,10 +129,26 @@ function renderVillage(){
   <div class="ev">Population <b>${G.people.length}</b> · huts <b>${cnt('hut')}</b> · homeless adults <b>${homeless}</b><br>Fires: ${fires}<br>Fields ${cnt('field')} · storage ${cnt('storage')}<br>Stored: ${Object.entries(st).map(([k,v])=>k+' '+v).join(', ')||'nothing'}<br>Food put by: ${foodText()}</div>
   ${troubles()}
   <h4 style="margin:10px 0 4px">Work</h4>${work()}
+  <h4 style="margin:10px 0 4px">Trade</h4>${tradeSec()}
   <h4 style="margin:10px 0 4px">Health and land</h4>${land()}
   <h4 style="margin:10px 0 4px">Building tasks</h4>${sites}
   <h4 style="margin:12px 0 4px">Homes</h4>${huts()}`;
   if(lastHtml.vg!==h){e.innerHTML=h;lastHtml.vg=h}
+}
+// Trade (Phase 12): prices, work camps over the water, what came home this year, the marketplace.
+function tradeSec(){
+  const M=G.market;if(!M)return '<p class="note">Nothing yet.</p>';
+  const board=priceBoard().map(r=>{const cls=r.mult>=1.3?'short':r.mult<=.75?'plenty':'';return `<span class="price ${cls}" title="${r.have} in store or carried, the village wants about ${r.want}"><b>${esc(r.label)}</b> ×${r.mult.toFixed(1)}${r.trend>0?' ↑':r.trend<0?' ↓':''}</span>`}).join('');
+  const camps=liveCamps().sort((a,b)=>b.last-a.last).slice(0,6).map(c=>{const out=G.world.parties.some(pt=>pt.kind==='camp'&&pt.target===c.k&&pt.good===c.good);const ago=Math.floor((G.T-c.last)/1440);
+    return `<div class="ev">${CAMPS[c.good].icon} <b>${esc(campTitle(c))}</b> in ${esc(c.name)} · ${c.trips} trip${c.trips>1?'s':''}, ${Math.round(c.brought)} ${esc(c.good)} brought home<br><span class="note">${out?'a crew is there now':ago<36?`last crew ${ago} day${ago===1?'':'s'} ago`:`last crew ${Math.floor(ago/36)} year${ago>=72?'s':''} ago`}</span></div>`}).join('');
+  const from=k=>Object.entries(M.imports[k]||{}).filter(([,n])=>n>0).map(([g,n])=>`${Math.round(n)} ${g.replace('_',' ')}`).join(', ');
+  const imp=['camp','colony','ore'].filter(k=>M.imports[k]).map(k=>`<div>${{camp:'From work camps',colony:'From the colonies',ore:'Ore fetched'}[k]}: ${esc(from(k))}</div>`).join('');
+  const mk=(byType.market||[]).length?`A marketplace stands${marketDay()?': <b>today is market day</b>':'; market day is the fifth day of each season'}.`:villageKnows('markets')?'The village knows markets; a marketplace will be built when it has 30 people.':'No marketplace yet (it takes the knowledge of markets).';
+  const boat=bestBoat();
+  return `<div class="prices">${board}</div><div class="note" style="margin:4px 0">Prices against normal: dear when the village is short, cheap when the sheds are full. They decide where work crews go and what traders bring home.</div>
+  ${camps||`<p class="note">${boat?'No work camps yet: a crew goes over the water when the village is short of something the near lands have.':'Work camps over the water need a boat (rafts come with the knowledge of rafts).'}</p>`}
+  ${imp?`<div class="ev">${imp}${M.year.camp||M.year.colony?`<div class="note">This year: ${Math.round((M.year.camp||0)+(M.year.colony||0)+(M.year.ore||0))} goods from beyond the sea.</div>`:''}</div>`:''}
+  <p class="note">${mk}</p>`;
 }
 // Disasters now (sim/disasters.js).
 function troubles(){

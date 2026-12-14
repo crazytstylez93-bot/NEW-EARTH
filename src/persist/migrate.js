@@ -5,7 +5,7 @@
 import { START_KNOWLEDGE } from '../data/knowledge.js';
 import { fillSkills } from '../sim/skills.js';
 
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 export const OLDEST_SUPPORTED = 2;
 
 // Fields that only exist while the game runs.
@@ -113,6 +113,12 @@ export const MIGRATIONS = {
     if (!g.lord) g.lord = { grace: g.shrineBuilt ? 20 : 0, last: {}, used: {}, count: 0, recent: [], log: [], pokes: 0, given: 0 };
     if (!g.deeds) g.deeds = {};
     g.v = 12;
+    return g;
+  },
+  // 12 → 13 (Phase 12): work camps in the near lands, and prices (set from the stocks when the world loads).
+  12(g) {
+    if (g.world && !g.world.camps) g.world.camps = {};
+    g.v = 13;
     return g;
   },
 };

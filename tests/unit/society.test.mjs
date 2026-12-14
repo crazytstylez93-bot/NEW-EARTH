@@ -167,6 +167,7 @@ test('barter: fair deals happen, unfair ones are refused; needs make offers', ()
   world();
   const hunter = adult({ job: 'hunter', know: START_KNOWLEDGE.concat(['counting', 'markets', 'measures']) }), maker = adult({ know: START_KNOWLEDGE.concat(['counting', 'measures']) });
   onlyThese(hunter, maker);
+  for (const k in G.market.mult) G.market.mult[k] = 1;            // prices at normal (Phase 12 makes scarce things dearer)
   hunter.inv = { smoked: 8 }; maker.inv = { spear: 3 };
   const w = barterWish(hunter);
   assert.ok(w && w.want === 'spear' && w.to === maker.id && w.give === 'smoked');

@@ -8,7 +8,7 @@ Paste this into a new chat to pick the project up where we left off. The full de
 | What | Where |
 |---|---|
 | Repository | `crazytstylez93-bot/new-earth` on GitHub |
-| Branches | `claude/loving-einstein-crk307` (Phases 8–11), `claude/gifted-bohr-rnkxvk` (Phases 0–7, GitHub default) and `main` (Phases 0–7) |
+| Branches | `claude/loving-einstein-crk307` (Phases 8–12), `claude/gifted-bohr-rnkxvk` (Phases 0–7, GitHub default) and `main` (Phases 0–7) |
 | Playable page with AI minds | "Eden — a living world": https://claude.ai/artifact/UoymDf4GRZwvviyZ5iRR5t (private to the owner; artifact slug `e135f034-7fcf-4ce8-b646-f6ce19e8014b`). Updated to the Phase 8 build on 2026-12-14 |
 | Standalone file | `release/index.html` (about 330 KB). It opens in any browser, but outside claude.ai the villagers run on rules only, with no AI |
 | Plan and log | `ROADMAP.md` |
@@ -53,7 +53,7 @@ npm run -s release             # minified → release/index.html (this is what g
 ```
 
 ```bash
-npm test                       # 135 unit tests (node --test tests/unit)
+npm test                       # 142 unit tests (node --test tests/unit)
 ```
 
 ```bash
@@ -66,7 +66,7 @@ node tests/e2e.mjs && node tests/e2e.mjs ../release/index.html
 
 - **Simulation runs:** `tests/sim.mjs` runs the world headless, rules only. `--lord N` adds a stand-in Lord
   who answers a prayer every N days; `--powers N` lets them look every N days for a reason to work a miracle.
-- **Browser checks:** `tests/e2e.mjs` runs 16 checks in headless Chromium and saves screenshots to
+- **Browser checks:** `tests/e2e.mjs` runs 17 checks in headless Chromium and saves screenshots to
   `tests/out/`.
 
 **Tech:**
@@ -74,12 +74,12 @@ node tests/e2e.mjs && node tests/e2e.mjs ../release/index.html
 - The simulation never touches the page, so it runs in Node.
 - Random numbers come from the world seed.
 - A day is 1440 minutes and a year is 36 days.
-- Saves are versioned (now **version 12**) and migrated step by step, so even the original v2 saves still
+- Saves are versioned (now **version 13**) and migrated step by step, so even the original v2 saves still
   load. They are kept in IndexedDB, with localStorage as a fallback.
 
 ## Phases and what each one built
 
-Phases 0–11 are done ✅. Phases 12 and 13 are planned (trade between areas, the village grows visibly).
+Phases 0–12 are done ✅. Phase 13 is planned (the village grows visibly).
 
 ### Phase 0: Foundation (steps 0.1–0.8)
 - Committed the original single-file v2 game in `legacy/`. Its baseline: 10 people after 21 years.
@@ -248,9 +248,22 @@ Phases 0–11 are done ✅. Phases 12 and 13 are planned (trade between areas, t
   Starts on the first click (browsers require it). Works in the claude.ai viewer.
 - Code: `src/audio/sound.js`. The simulation never loads it.
 
-## Results at the end (2026-12-14, after Phase 11)
+### Phase 12: Trade between areas (steps 61–64)
+- **Prices** follow what is scarce (food, wood, stone, salt, herbs, furs, clay: ×0.35 to ×3, updated daily).
+- **Work camps** in the near lands: when the village is short and has a boat, a crew sails to a forest, hills,
+  coast, grassland or marsh it knows, works six days and brings a boatload home (timber, stone, salt, dried fish,
+  grain, herbs, furs). Camps used again grow into outposts.
+- **Colonies** have their land's goods to spare and traders bring home what Eden is shortest of.
+- **Marketplace** with the knowledge of markets; a Trade section in the Village tab; camps on the world map; five
+  trade deeds (51 in all). Code: `src/sim/market.js`, camps in `src/sim/explore.js`, data in `src/data/world.js`.
 
-- **Tests:** 135 unit tests and 16 browser checks pass on both builds.
+## Results at the end (2026-12-14, after Phase 12)
+
+- **Tests:** 142 unit tests and 17 browser checks pass on both builds.
+- **Phase 12 runs** (five seeds, 100 years, with powers): all survive with 67–156 people; 2–5 work camps each;
+  one hunger death in all five.
+  A 135-year run (seed 1) brought 3,960 wood from timber camps after year 105; the forest stays full, the sheds
+  still run low at times at 300–400 people.
 - **Phase 10 runs** (five seeds, 100 years, the stand-in Lord also using the powers): all survive with 69–158
   people, no deaths from hunger, cold or thirst; 31–33 of 46 deeds reached.
 - **100-year runs** (five seeds, with the stand-in Lord answering every 4 days):
@@ -266,8 +279,9 @@ Phases 0–11 are done ✅. Phases 12 and 13 are planned (trade between areas, t
 
 ## Open threads and things to watch
 
-- **Wood in the sheds** is low at the end of each winter in villages of 250+ (the forest itself stays full).
+- **Wood in the sheds** is low at the end of each winter in villages of 250+ (the forest itself stays full). Since
+  Phase 12 timber camps bring wood from over the water, but at 300–400 people the sheds still run low at times.
   The five 100-year runs had 2 deaths from cold in all; it is the thing to watch.
-- **Planned next** (the owner's list after Phase 9): Phase 12 trade between areas (forest areas
-  selling wood, specialisation, a market), Phase 13 the village grows visibly (houses, stone, a temple, walls).
+- **Planned next** (the owner's list after Phase 9): Phase 13 the village grows visibly (houses, stone, a
+  temple, walls).
 - The live page still runs the Phase 8 build; ask the owner before publishing a newer one.

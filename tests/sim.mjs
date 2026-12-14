@@ -22,7 +22,7 @@ import { foodYears } from '../src/sim/food.js';
 import { DAY } from '../src/core/time.js';
 import { addObj, findClear } from '../src/world/objects.js';
 import { hearLord, answerTyped, matchTenets, liveReligions, followers } from '../src/sim/faith.js';
-import { worldStats, bestBoat } from '../src/sim/explore.js';
+import { liveCamps, worldStats, bestBoat } from '../src/sim/explore.js';
 import { roadInfo } from '../src/sim/roads.js';
 import { tierCounts } from '../src/ai/tiers.js';
 import { cast, whyNot, graceCap } from '../src/sim/miracles.js';
@@ -85,6 +85,7 @@ function snapshot() {
     trades: G.trades || 0,
     world: (() => { const w = worldStats(); return `${bestBoat() || '-'} ${w.known}k ${w.voyages}v ${w.found}f ${w.settlements}s/${w.colonists}c`; })(),
     roads: `${roadInfo.trails}/${roadInfo.roads}`,
+    trade: (() => { const w = worldStats(), M = G.market; return `${w.camps}c ${w.imported}i w${M ? M.mult.wood.toFixed(1) : '-'} f${M ? M.mult.food.toFixed(1) : '-'}`; })(),
     minds: (() => { const t = tierCounts(), n = G.people.length || 1; return `${t.key}/${t.aware}/${t.routine} m${(G.people.reduce((s, p) => s + p.mem.length, 0) / n).toFixed(0)} y${(G.people.reduce((s, p) => s + (p.past || []).length, 0) / n).toFixed(1)}`; })(),
     faiths: G.faith ? `${liveReligions().length}r ${liveReligions().filter(r => r.parent).length}s ${G.people.filter(p => p.religion).length}f ${G.faith.signN || 0}g` : '-',
     lord: G.lord ? `${Math.floor(G.lord.grace)}g ${G.lord.count}m ${deedCount()}d` : '-',
@@ -93,7 +94,7 @@ function snapshot() {
 }
 
 const causes = () => G.dead.reduce((m, d) => (m[d.cause] = (m[d.cause] || 0) + 1, m), {});
-const cols = ['year', 'pop', 'adults', 'births', 'deaths', 'huts', 'maxInHut', 'homeless', 'fields', 'storedFood', 'foodYears', 'wood', 'trees', 'health', 'faith', 'known', 'era', 'lost', 'rule', 'houses', 'cases', 'norms', 'trades', 'culture', 'faiths', 'world', 'roads', 'minds', 'lord'];
+const cols = ['year', 'pop', 'adults', 'births', 'deaths', 'huts', 'maxInHut', 'homeless', 'fields', 'storedFood', 'foodYears', 'wood', 'trees', 'health', 'faith', 'known', 'era', 'lost', 'rule', 'houses', 'cases', 'norms', 'trades', 'culture', 'faiths', 'world', 'roads', 'trade', 'minds', 'lord'];
 const pad = (v, w) => String(v).padStart(w);
 
 let failed = false;
@@ -117,7 +118,7 @@ for (const seed of SEEDS) {
   }
   const ms = Date.now() - t0, yearsRun = (G.T - start) / YEAR;
   const result = { seed, years: +yearsRun.toFixed(1), survived: G.people.length > 0, ms, final: snapshot(), deathCauses: causes(), firsts: G.firsts, rows };
-  console.log(`${result.survived ? 'survived' : 'DIED OUT after ' + yearsRun.toFixed(1) + ' years'} · ${(ms / 1000).toFixed(1)} s · deaths by cause ${JSON.stringify(result.deathCauses)}${POWERS ? ' · miracles ' + JSON.stringify(G.lord.used) : ''}`);
+  console.log(`${result.survived ? 'survived' : 'DIED OUT after ' + yearsRun.toFixed(1) + ' years'} · ${(ms / 1000).toFixed(1)} s · deaths by cause ${JSON.stringify(result.deathCauses)}${POWERS ? ' · miracles ' + JSON.stringify(G.lord.used) : ''}${G.market && G.market.total ? ' · imports ' + JSON.stringify(Object.fromEntries(Object.entries(G.market.imports).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).map(([g, n]) => [g, Math.round(n)]))]))) + ' · camps ' + liveCamps().map(c => `${c.good}×${c.trips}`).join(' ') : ''}`);
   fs.writeFileSync(new URL(`./out/sim-seed${seed}.json`, import.meta.url), JSON.stringify(result, null, 1));
   if (!result.survived) failed = true;
 }

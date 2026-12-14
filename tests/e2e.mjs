@@ -349,6 +349,33 @@ const years = (pg, n) => pg.evaluate(n => { const E = __eden, G = E.G, end = G.T
   await ctx.close();
 }
 
+// 7. Phase 12: trade between areas. Prices and a work camp in the Village tab, the camp on the world map.
+{
+  const ctx = await browser.newContext();
+  const pg = await page(ctx);
+  await check('trade: prices, a timber camp in the Village tab and on the world map', async () => {
+    await pg.click('#newBtn');
+    await pg.waitForFunction(() => __eden.G);
+    await years(pg, 1);
+    await pg.evaluate(() => {
+      const E = __eden, G = E.G, k = [...E.reachable('0,0', 'canoe', 13).keys()].find(k => E.regionK(k).land && E.regionK(k).biome === 'forest');
+      G.world.known[k] = { t: G.T, by: [] };
+      E.explore.campWork({ kind: 'camp', target: k, good: 'wood', boat: 'canoe', crew: G.people.slice(0, 2), goods: {} });
+    });
+    await pg.click('#tabs [data-t=vg]');
+    await pg.waitForTimeout(600);
+    const txt = await pg.textContent('#tabBody');
+    assert.match(txt, /Trade/); assert.match(txt, /wood ×/); assert.match(txt, /timber camp/); assert.match(txt, /1 trip/);
+    await pg.screenshot({ path: shot('e2e-trade.png') });
+    await pg.keyboard.press('m');
+    await pg.waitForTimeout(500);
+    await pg.screenshot({ path: shot('e2e-trade-map.png') });
+    await pg.keyboard.press('Escape');
+    assert.deepEqual(pg.errors, []);
+  });
+  await ctx.close();
+}
+
 await browser.close();
 const failed = results.filter(r => r[0] === 'FAIL').length;
 console.log(`\n${results.length - failed}/${results.length} passed`);

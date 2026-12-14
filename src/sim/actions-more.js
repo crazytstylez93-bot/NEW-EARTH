@@ -164,7 +164,7 @@ defineAction('experiment', {
 
 // Planting a sapling (forestry, Phase 8): woodcutters plant young trees beside the forest where the island has
 // room, away from houses, fields and the shrine. A sapling has wood after a year.
-const BUILT = new Set(['hut', 'storage', 'shrine', 'fire', 'altar', 'stones', 'temple', 'site', 'boat']);
+const BUILT = new Set(['hut', 'storage', 'shrine', 'fire', 'altar', 'stones', 'temple', 'site', 'boat', 'market']);
 export function saplingSpot(p) {
   const trees = (byType.tree || []).map(t => [(t.x - p.x) ** 2 + (t.y - p.y) ** 2, t]).sort((a, b) => a[0] - b[0]).slice(0, 8);
   const fields = new Set((byType.field || []).map(f => f.y * W + f.x));

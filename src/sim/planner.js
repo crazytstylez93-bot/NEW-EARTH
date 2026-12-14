@@ -90,6 +90,8 @@ function planBuildings(v) {
   }
   const stor = (byType.storage || []).length + openSites('storage').length;
   if (someoneCanBuild('storage') && pop >= 4 && stor < Math.ceil(pop / 15) && !openSites('storage').length) createSite('storage', [], sh.x + rr(-5, 5), sh.y + rr(3, 7));
+  // A marketplace once the village knows markets and is big enough to need one (Phase 12).
+  if (someoneCanBuild('market') && pop >= 30 && !(byType.market || []).length && !openSites('market').length) createSite('market', [], sh.x + rr(5, 9), sh.y + rr(-3, 3));
   // Fields: at least one for every four people, more while the harvest does not cover what is eaten
   // (up to one for every two people). Nobody breaks new ground in winter.
   const fld = (byType.field || []).length + openSites('field').length;

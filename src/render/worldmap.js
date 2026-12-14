@@ -2,9 +2,10 @@
 // Lands drawn on maps (charted) are clear; lands only remembered by the living are faded; the rest is fog.
 // Used by the World tab (small) and the full-screen map (M or the 🗺 button).
 import { G } from '../state.js';
-import { BIOMES, RESOURCES } from '../data/world.js';
+import { BIOMES, RESOURCES, CAMPS } from '../data/world.js';
+import { YEAR } from '../core/time.js';
 import { regionK, unkey, key } from '../world/macro.js';
-import { liveSettlements } from '../sim/explore.js';
+import { liveSettlements, liveCamps } from '../sim/explore.js';
 
 const RES_ICON = { copper_ore: '⬢', tin: '◆', iron_ore: '■', gold: '★', obsidian: '▲', amber: '●' };
 export const RES_COLOR = { copper_ore: '#e07a3a', tin: '#c9d3dc', iron_ore: '#7b4b3a', gold: '#ffd23f', obsidian: '#222', amber: '#ffb347' };
@@ -57,6 +58,15 @@ export function drawWorldMap(cv, opts = {}) {
     c.fillStyle = s.rel < -30 ? '#e74c3c' : s.free ? '#f5b041' : '#fff'; c.beginPath(); c.arc(px(x), py(y), R, 0, 7); c.fill();
     c.strokeStyle = '#000'; c.lineWidth = 1; c.stroke();
     label(`${s.name} (${s.people.length})`, px(x), py(y) - cs * .75);
+  }
+  // Work camps (Phase 12): a dotted line home and the camp's sign; faded when no crew has been there for years.
+  for (const cm of liveCamps()) {
+    const [x, y] = unkey(cm.k), old = G.T - cm.last > 3 * YEAR;
+    c.globalAlpha = old ? .4 : 1; c.strokeStyle = '#f5d76e'; c.lineWidth = 1.5; c.setLineDash([2, 3]);
+    c.beginPath(); c.moveTo(px(0), py(0)); c.lineTo(px(x), py(y)); c.stroke(); c.setLineDash([]);
+    const same = liveCamps().filter(o => o.k === cm.k), i = same.indexOf(cm);
+    c.font = `${Math.max(10, cs * .62)}px sans-serif`; c.fillText(CAMPS[cm.good].icon, px(x) + (i - (same.length - 1) / 2) * cs * .6, py(y) + cs * .05);
+    c.globalAlpha = 1;
   }
   for (const pt of Wd.parties) {
     if (!pt.pos) continue;
