@@ -22,7 +22,10 @@ import { storage, deleteSave } from '../persist/storage.js';
 import { $, toast } from './dom.js';
 import { saveWorld } from './save.js';
 import { renderSociety, villagerSociety } from './society-panel.js';
-import { renderFaith, villagerFaith } from './faith-panel.js';
+import { renderFaith, villagerFaith, drawHolyMap } from './faith-panel.js';
+import { renderHistory, catChips } from './history-panel.js';
+import { chartHover } from './charts.js';
+import { CATS, catOf } from '../sim/history.js';
 import { renderWorld, drawMini, drawBig, openMap } from './world-panel.js';
 import { BUDGETS, KINDS, recent, budget } from '../ai/budget.js';
 import { assignTiers, tierCounts } from '../ai/tiers.js';
@@ -174,7 +177,8 @@ function renderTree(){
   if(lastHtml.tree!==h){e.innerHTML=h;lastHtml.tree=h}
 }
 function renderChron(){
-  const e=$('tabBody');const h=G.chron.slice(-150).reverse().map(c=>`<div class="ev ${c.kind==='d1'?'d1':c.kind==='b1'?'b1':c.kind==='f1'?'f1':c.kind==='dv'?'dv':c.kind==='pk'?'pk':''}"><time>${fmtT(c.t)}</time>${esc(c.text)}</div>`).join('')||'<p class="note">Nothing yet.</p>';
+  const cat=ui.chrCat||'all';
+  const e=$('tabBody');const h=catChips(cat,'data-ccat')+G.chron.filter(c=>cat==='all'||catOf(c.text,c.kind)===cat).slice(-150).reverse().map(c=>`<div class="ev ${c.kind==='d1'?'d1':c.kind==='b1'?'b1':c.kind==='f1'?'f1':c.kind==='dv'?'dv':c.kind==='pk'?'pk':''}"><time>${fmtT(c.t)}</time>${esc(c.text)}</div>`).join('')||'<p class="note">Nothing yet.</p>';
   if(lastHtml.chr!==h){e.innerHTML=h;lastHtml.chr=h}
 }
 export function renderOptions(){
@@ -189,14 +193,20 @@ export function renderOptions(){
   <div class="opt"><span>Day and night</span><input type="checkbox" ${s.night?'checked':''} data-o="night"></div>
   <div class="opt"><span>Slow to ×1 when someone prays</span><input type="checkbox" ${s.autoSlow?'checked':''} data-o="autoSlow"></div>
   <div class="opt"><span>Siblings may pair<br><span class="note">needed for the first generation</span></span><input type="checkbox" ${s.kin?'checked':''} data-o="kin"></div>
+  <div class="sec">Pop-up news</div><div class="note">Which kinds of news pop up at the bottom of the screen (everything stays in the Chronicle and the History tab).</div>
+  ${Object.entries(CATS).map(([k,c])=>`<div class="opt"><span>${c.icon} ${esc(c.label)}</span><input type="checkbox" ${(s.mute||[]).includes(k)?'':'checked'} data-mute="${k}"></div>`).join('')}
   <div class="opt"><span>Autosave</span><input type="checkbox" ${s.autosave?'checked':''} data-o="autosave"></div>
   <div style="display:flex;gap:8px;margin-top:14px"><button id="saveNow">Save now</button><span class="note" id="saveInfo" style="align-self:center">${storage.backend==='none'?'':'saved in '+storage.backend}</span><button id="resetW" style="margin-left:auto;border-color:#a44">Delete save and restart</button></div>
   <p class="note" style="margin-top:14px">At ×1 one day lasts 60 seconds. Controls: drag to move, wheel to zoom, F follows the selected person.</p>`;
   e.querySelectorAll('[data-o]').forEach(i=>i.oninput=()=>{const k=i.dataset.o;if(i.type==='checkbox')G.set[k]=i.checked;else if(k==='aiBudgetI'){G.set.aiBudget=BUDGETS[+i.value];$('o_aiBudgetI').textContent=G.set.aiBudget+'/min'}else{G.set[k]=+i.value;const lab=$('o_'+k);if(lab)lab.textContent=k==='fert'?i.value+'×':k==='keyMinds'?i.value:i.value+'h';if(k==='keyMinds')assignTiers()}if(k==='ai'&&G.set.ai&&!ai.sample)initAI()});
+  e.querySelectorAll('[data-mute]').forEach(i=>i.onchange=()=>{const k=i.dataset.mute,m=(G.set.mute||[]).filter(x=>x!==k);if(!i.checked)m.push(k);G.set.mute=m});
   $('saveNow').onclick=async()=>{const ok=await saveWorld();toast(ok?'World saved.':'Could not save the world.');const i=$('saveInfo');if(i)i.textContent=ok?'saved in '+storage.backend:''};
   $('resetW').onclick=async()=>{if(confirm('Delete the saved world and start over?')){ui.resetting=true;await deleteSave();location.reload()}};
 }
+chartHover($('tabBody'));
 $('tabBody').addEventListener('pointerdown',e=>{
+  const hc=e.target.closest('[data-hcat]');if(hc){ui.histCat=hc.dataset.hcat;panel.force=true;return}
+  const cc=e.target.closest('[data-ccat]');if(cc){ui.chrCat=cc.dataset.ccat;panel.force=true;return}
   const s=e.target.closest('[data-sel]');if(s){selectP(+s.dataset.sel);return}
   if(e.target.id==='wmini'){openMap();return}const t=e.target.closest('[data-tech]');if(t){if(ui.tab!=='tree'){ui.tech=t.dataset.tech;setTab('tree')}else ui.tech=ui.tech===t.dataset.tech?null:t.dataset.tech;panel.force=true;lastHtml={};return}
   const b=e.target.closest('[data-act]');if(!b)return;const p=personById(ui.sel);if(!p)return;
@@ -233,6 +243,6 @@ export function uiTick(now){
   $('clk').textContent=`Year ${yearOf(G.T)} · ${SEASONS[seasonIdx(G.T)]} ${doyOf(G.T)%9+1}/9`;$('clk2').textContent=`${String(hourOf(G.T)).padStart(2,'0')}:${String(Math.floor(G.T%60)).padStart(2,'0')}`;$('pop').textContent=`Pop ${G.people.length} · ${Math.round(temperature(G.T))}°C`;
   renderShrine();if(G.convo)renderConvo();
   if(ui.tab==='opt'){const u=$('aiUse');if(u){const h=aiUseText();if(u.innerHTML!==h)u.innerHTML=h}}
-  if(ui.tab==='vil')renderVillager();else if(ui.tab==='ppl')renderPeople();else if(ui.tab==='vg')renderVillage();else if(ui.tab==='chr')renderChron();else if(ui.tab==='tree')renderTree();else if(ui.tab==='soc'){const h=renderSociety();if(lastHtml.soc!==h){$('tabBody').innerHTML=h;lastHtml.soc=h}}else if(ui.tab==='fth'){const h=renderFaith();if(lastHtml.fth!==h){$('tabBody').innerHTML=h;lastHtml.fth=h}}else if(ui.tab==='wld'){const h=renderWorld();if(lastHtml.wld!==h){$('tabBody').innerHTML=h;lastHtml.wld=h}drawMini()}
+  if(ui.tab==='vil')renderVillager();else if(ui.tab==='ppl')renderPeople();else if(ui.tab==='vg')renderVillage();else if(ui.tab==='chr')renderChron();else if(ui.tab==='tree')renderTree();else if(ui.tab==='soc'){const h=renderSociety();if(lastHtml.soc!==h){$('tabBody').innerHTML=h;lastHtml.soc=h}}else if(ui.tab==='fth'){const h=renderFaith();if(lastHtml.fth!==h){$('tabBody').innerHTML=h;lastHtml.fth=h;drawHolyMap()}}else if(ui.tab==='his'){const h=renderHistory();if(lastHtml.his!==h){$('tabBody').innerHTML=h;lastHtml.his=h}}else if(ui.tab==='wld'){const h=renderWorld();if(lastHtml.wld!==h){$('tabBody').innerHTML=h;lastHtml.wld=h}drawMini()}
   drawBig();
 }

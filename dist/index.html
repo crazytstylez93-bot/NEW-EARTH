@@ -90,6 +90,25 @@ button:disabled{opacity:.4;cursor:default}
 #worldmap .wmHead{display:flex;gap:14px;align-items:center;color:#e8f0e8}
 #worldmap canvas{border-radius:10px;box-shadow:0 8px 40px rgba(0,0,0,.6)}
 
+/* following along (Phase 7): charts, filter chips, the family of faiths, the history book */
+.chart{position:relative;margin:8px 0 12px}
+.chTitle{font-weight:600;font-size:13px;margin-bottom:2px}
+.chart svg{display:block;overflow:visible}
+.chAx{fill:var(--mut);font-size:10px}
+.chLab{fill:var(--ink);font-size:10px}
+.chLeg{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--mut);margin:2px 0}
+.chLeg i,.chTip i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.chTip{position:absolute;top:22px;background:#16261d;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11px;pointer-events:none;min-width:100px;z-index:2}
+.chTip b{margin-right:4px}
+.chTab summary{font-size:11px;color:var(--mut);cursor:pointer}
+.chTab table{font-size:11px;border-collapse:collapse;margin-top:4px}.chTab td,.chTab th{padding:1px 8px 1px 0;text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 8px}
+.chip2{font-size:11px;padding:3px 8px;border-radius:12px}
+.tree{list-style:none;margin:2px 0 2px 6px;padding-left:12px;border-left:1px solid var(--line)}
+.tree>li{margin:3px 0}
+.tlYear{margin:10px 0 2px;font-weight:700;color:var(--acc);font-size:12px}
+.tlEra{font-weight:700}
+
 </style>
 </head>
 <body>
@@ -124,7 +143,7 @@ button:disabled{opacity:.4;cursor:default}
     <div class="callrow"><select id="callSel"></select><button id="callBtn">Call to shrine</button></div>
   </section>
   <nav id="tabs">
-    <button data-t="vil" class="on">Villager</button><button data-t="ppl">People</button><button data-t="vg">Village</button><button data-t="soc">Society</button><button data-t="fth">Faith</button><button data-t="wld">World</button><button data-t="tree">Knowledge</button><button data-t="chr">Chronicle</button><button data-t="opt">Options</button>
+    <button data-t="vil" class="on">Villager</button><button data-t="ppl">People</button><button data-t="vg">Village</button><button data-t="soc">Society</button><button data-t="fth">Faith</button><button data-t="wld">World</button><button data-t="tree">Knowledge</button><button data-t="his">History</button><button data-t="chr">Chronicle</button><button data-t="opt">Options</button>
   </nav>
   <div id="tabBody"></div>
 </aside>
@@ -207,7 +226,7 @@ button:disabled{opacity:.4;cursor:default}
   function setG(g) {
     G = g;
   }
-  var DEFAULTSET = { fert: 1.5, think: 3, tags: true, night: true, autoSlow: true, autosave: true, ai: true, kin: true, aiBudget: 12, keyMinds: 6 };
+  var DEFAULTSET = { fert: 1.5, think: 3, tags: true, night: true, autoSlow: true, autosave: true, ai: true, kin: true, aiBudget: 12, keyMinds: 6, mute: [] };
   var ui = { sel: null, follow: null, tab: "vil", speed: 1, paused: false, skip: null, newPrayer: 0 };
   var hooks = {
     toast(_text) {
@@ -222,6 +241,8 @@ button:disabled{opacity:.4;cursor:default}
     // set by ai/judge.js when AI minds are on: (person, idea) => void
     judgeAction: null,
     // set by ai/judge.js: the world judge for free-form actions (person, what) => void
+    annal: null,
+    // set by sim/history.js: (text, kind) => keep it in the history book
     reflect: null
     // set by ai/reflect.js: a key person looked back on a year (person, year, memories) => void
   };
@@ -232,6 +253,7 @@ button:disabled{opacity:.4;cursor:default}
   var personById = (id) => G.pmap.get(id);
   function chron(text, kind) {
     G.chron.push({ t: G.T, text, kind: kind || "" });
+    if ((kind === "f1" || kind === "pk" || kind === "d1") && hooks.annal) hooks.annal(text, kind);
     if (G.chron.length > 500) G.chron.splice(0, G.chron.length - 500);
   }
   var IMP = [
@@ -491,7 +513,7 @@ button:disabled{opacity:.4;cursor:default}
   }
 
   // src/persist/migrate.js
-  var SAVE_VERSION = 10;
+  var SAVE_VERSION = 11;
   var OLDEST_SUPPORTED = 2;
   var TRANSIENT_WORLD = ["pmap", "_sf", "_si"];
   var TRANSIENT_PERSON = ["aiBusy"];
@@ -595,6 +617,14 @@ button:disabled{opacity:.4;cursor:default}
         if (!Array.isArray(p.past)) p.past = [];
       }
       g.v = 10;
+      return g;
+    },
+    // v10 → v11: following along (Phase 7). The yearly record and the history book start when the world runs
+    // (sim/history.js restoreHistory takes the firsts and faith from the chronicle); notifications are all on.
+    10(g) {
+      if (!Array.isArray(g.hist)) g.hist = [];
+      if (g.set && !Array.isArray(g.set.mute)) g.set.mute = [];
+      g.v = 11;
       return g;
     }
   };
@@ -4735,7 +4765,7 @@ button:disabled{opacity:.4;cursor:default}
 
   // src/sim/faith.js
   var ADULT5 = 16;
-  var COLORS2 = ["#f2d16b", "#9ad0f5", "#f5a3c7", "#b5e48c", "#d0a3f5", "#f5b971", "#8ee3c8"];
+  var COLORS2 = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];
   function initFaith() {
     G.faith = { religions: [], words: [], signs: [], pending: [], offerings: 0, pilgrims: 0, nextRel: 1 };
   }
@@ -8285,6 +8315,80 @@ OUTPUT JSON only: {"whisper":"..."}`;
   rulePlans.sermon = sermon;
   rulePlans.kinTaboo = (p) => heldBy(p, "kin");
 
+  // src/sim/history.js
+  var CATS = {
+    life: { label: "Births, love and deaths", icon: "\u{1F476}", re: /\b(born|birth|died|death|dies|partner|married|in love|child|twins|widow|old age|drowned)\b/i },
+    faith: { label: "Faith and the Voice", icon: "\u{1F56F}", re: /\b(voice|lord|faith|prophet|sect|priest|altar|temple|stones|pray|prayer|teaching|commandment|holy|pilgrim|offering|worship|shadow|pink)\b/i },
+    society: { label: "Leaders, houses and law", icon: "\u2696", re: /\b(chief|council|elders|judged|custom|law|house of|feud|stole|theft|struck|exile|driven out|festival|feast|leaders)\b/i },
+    knowledge: { label: "Discoveries and knowledge", icon: "\u{1F4A1}", re: /\b(discover|worked out|learned|knowledge|invent|first .* (made|built)|tablets|writing|lost: the last)\b/i },
+    world: { label: "Beyond the sea and roads", icon: "\u26F5", re: /\b(sea|voyage|boat|raft|canoe|colony|settlement|trade|traders|coin|road|trail|land|island|map)\b/i },
+    disaster: { label: "Disasters and hardship", icon: "\u26A0", re: /\b(drought|flood|storm|fire|plague|sickness|illness|famine|hunger|starv|raid|cold snap|blight|wolves)\b/i }
+  };
+  function catOf(text, kind) {
+    const t = String(text);
+    if (kind === "d1" && CATS.disaster.re.test(t)) return "disaster";
+    if (kind === "pk") return "faith";
+    for (const [k, c] of Object.entries(CATS)) if (c.re.test(t)) return k;
+    return "other";
+  }
+  function sampleYear() {
+    const P = G.people, n = P.length || 1, adults2 = P.filter((p) => age(p) >= 16);
+    const prev = G.hist.at(-1) || { births: 0, deaths: 0, bT: 0, dT: 0 };
+    const w = worldStats();
+    const rel2 = {};
+    for (const r of liveReligions()) rel2[r.id] = followers(r.id).length;
+    const e = eraIndex();
+    const rec2 = {
+      y: yearOf(G.T),
+      t: G.T,
+      pop: P.length,
+      adults: adults2.length,
+      births: G.stats.births - (prev.bT || 0),
+      deaths: G.stats.deaths - (prev.dT || 0),
+      bT: G.stats.births,
+      dT: G.stats.deaths,
+      known: Object.keys(KNOWLEDGE).filter((k) => villageKnows(k)).length,
+      era: e.e,
+      food: +foodYears().toFixed(2),
+      health: Math.round(P.reduce((s, p) => s + p.health, 0) / n),
+      faith: +(P.reduce((s, p) => s + p.faith, 0) / n).toFixed(2),
+      believers: P.filter((p) => p.religion).length,
+      rel: rel2,
+      regions: w.known,
+      colonies: w.settlements,
+      colonists: w.colonists,
+      voyages: w.voyages
+    };
+    if (prev.y === rec2.y) G.hist[G.hist.length - 1] = rec2;
+    else G.hist.push(rec2);
+    if (G.hist.length > 2e3) G.hist.shift();
+    if (G.hist.length > 1 && rec2.era > (G.hist.at(-2).era || 0)) annal(`The village enters the ${ERAS[rec2.era].name}.`, "era");
+    return rec2;
+  }
+  function annal(text, kind) {
+    if (!G.annals) G.annals = [];
+    const last3 = G.annals.at(-1);
+    if (last3 && last3.text === text) return;
+    G.annals.push({ t: G.T, text, kind: kind || "", cat: catOf(text, kind) });
+    if (G.annals.length > 1500) G.annals.shift();
+  }
+  function initHistory() {
+    G.hist = [];
+    G.annals = [];
+    sampleYear();
+  }
+  function restoreHistory() {
+    if (!Array.isArray(G.hist)) G.hist = [];
+    if (!Array.isArray(G.annals)) G.annals = (G.chron || []).filter((c) => c.kind === "f1" || c.kind === "pk").map((c) => ({ t: c.t, text: c.text, kind: c.kind, cat: catOf(c.text, c.kind) }));
+    if (!G.hist.length) sampleYear();
+  }
+  function hourlyHistory() {
+    if (doyOf(G.T) === 0 && hourOf(G.T) === 3) sampleYear();
+  }
+  hooks.annal = (text, kind) => {
+    if (kind !== "d1" || catOf(text, kind) === "disaster" || /chief|priest|prophet|founder|lost at sea|never came back|No one lives/.test(text)) annal(text, kind);
+  };
+
   // src/sim/world.js
   var BIRTH_GAP = 2 * YEAR;
   function createWorld(seed) {
@@ -8340,6 +8444,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     initFaith();
     initWorld();
     initRoads();
+    initHistory();
     chron("Adam and Eva wake in a green valley.", "f1");
     rebuildIndex();
     planVillage();
@@ -8367,6 +8472,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     restoreWorldState();
     restoreRoads();
     restoreMemory();
+    restoreHistory();
     for (const p of G.people) if (!p.past) p.past = [];
     G.devil.pend = false;
     G.devil.asked = false;
@@ -8412,6 +8518,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     }
     updateParties();
     hourlyMemory();
+    hourlyHistory();
     if (hod === 7) assignTiers();
     if (hod === 20) teachAtHome();
     updateHealth();
@@ -9939,7 +10046,156 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     return h2;
   }
 
+  // src/ui/charts.js
+  var SERIES = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];
+  var charts = /* @__PURE__ */ new Map();
+  var nice = (v) => {
+    if (v <= 0) return 1;
+    const p = 10 ** Math.floor(Math.log10(v)), m = v / p;
+    return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+  };
+  function lineChart({ title, series, fmt = (v) => String(Math.round(v)), xLabel = "year", height = 120, note = "" }) {
+    const all = series.flatMap((s) => s.pts);
+    if (all.length < 2) return `<div class="chart"><div class="chTitle">${esc(title)}</div><div class="note">Not enough years yet: the first point is drawn at the start of each year.</div></div>`;
+    const id = "ch-" + String(title).toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const W2 = 360, H2 = height, pad = { l: 34, r: 62, t: 8, b: 18 };
+    const x0 = Math.min(...all.map((p) => p[0])), x1 = Math.max(...all.map((p) => p[0])), y1 = nice(Math.max(...all.map((p) => p[1])) * 1.05 || 1);
+    const sx = (x) => pad.l + (x - x0) / Math.max(1, x1 - x0) * (W2 - pad.l - pad.r), sy = (y) => H2 - pad.b - y / y1 * (H2 - pad.t - pad.b);
+    charts.set(id, { series, x0, x1, y1, W: W2, H: H2, pad, fmt, xLabel });
+    let g = "";
+    for (const f of [0, 0.5, 1]) {
+      const y = sy(y1 * f);
+      g += `<line x1="${pad.l}" x2="${W2 - pad.r}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,${f ? 0.07 : 0.18})"/><text x="${pad.l - 4}" y="${y + 3}" text-anchor="end" class="chAx">${esc(fmt(y1 * f))}</text>`;
+    }
+    g += `<text x="${pad.l}" y="${H2 - 4}" class="chAx">${xLabel} ${x0}</text><text x="${W2 - pad.r}" y="${H2 - 4}" text-anchor="end" class="chAx">${x1}</text>`;
+    const ends = series.filter((s) => s.pts.length).map((s) => ({ s, y: sy(s.pts.at(-1)[1]), v: s.pts.at(-1)[1] })).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 11) ends[i].y = ends[i - 1].y + 11;
+    for (const s of series) {
+      if (!s.pts.length) continue;
+      const d = s.pts.map((p, i) => `${i ? "L" : "M"}${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join("");
+      g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    }
+    for (const e of ends) g += `<circle cx="${sx(e.s.pts.at(-1)[0])}" cy="${sy(e.v)}" r="3" fill="${e.s.color}" stroke="#0c1611" stroke-width="2"/><text x="${W2 - pad.r + 6}" y="${Math.min(H2 - pad.b, e.y) + 3}" class="chLab">${esc(fmt(e.v))}${series.length > 1 ? " " + esc(e.s.name.slice(0, 10)) : ""}</text>`;
+    g += `<line class="chX" x1="0" x2="0" y1="${pad.t}" y2="${H2 - pad.b}" stroke="rgba(255,255,255,.45)" stroke-width="1" style="display:none"/>`;
+    const legend = series.length > 1 ? `<div class="chLeg">${series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("")}</div>` : "";
+    const xs = [...new Set(all.map((p) => p[0]))].sort((a, b) => a - b);
+    const step = Math.max(1, Math.ceil(xs.length / 40));
+    const rows = xs.filter((_, i) => i % step === 0 || i === xs.length - 1).reverse().map((x) => `<tr><td>${x}</td>${series.map((s) => {
+      const p = s.pts.find((q) => q[0] === x);
+      return `<td>${p ? esc(fmt(p[1])) : "\u2013"}</td>`;
+    }).join("")}</tr>`).join("");
+    return `<div class="chart"><div class="chTitle">${esc(title)}</div>${legend}
+    <svg data-chart="${id}" viewBox="0 0 ${W2} ${H2}" width="100%" role="img" aria-label="${esc(title)}">${g}<rect class="chHit" x="${pad.l}" y="0" width="${W2 - pad.l - pad.r}" height="${H2}" fill="transparent"/></svg>
+    <div class="chTip" style="display:none"></div>${note ? `<div class="note">${esc(note)}</div>` : ""}
+    <details class="chTab"><summary>Table</summary><table><tr><th>${esc(xLabel)}</th>${series.map((s) => `<th>${esc(s.name)}</th>`).join("")}</tr>${rows}</table></details></div>`;
+  }
+  function chartHover(root) {
+    root.addEventListener("pointermove", (e) => {
+      const svg = e.target.closest && e.target.closest("svg[data-chart]");
+      if (!svg) return;
+      const c = charts.get(svg.dataset.chart);
+      if (!c) return;
+      const r = svg.getBoundingClientRect(), vx = (e.clientX - r.left) / r.width * c.W;
+      const xs = [...new Set(c.series.flatMap((s) => s.pts.map((p) => p[0])))];
+      const x = c.x0 + (vx - c.pad.l) / (c.W - c.pad.l - c.pad.r) * Math.max(1, c.x1 - c.x0);
+      const nx = xs.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a, xs[0]);
+      const px = c.pad.l + (nx - c.x0) / Math.max(1, c.x1 - c.x0) * (c.W - c.pad.l - c.pad.r);
+      const ln = svg.querySelector(".chX");
+      ln.setAttribute("x1", px);
+      ln.setAttribute("x2", px);
+      ln.style.display = "";
+      const tip = svg.parentElement.querySelector(".chTip");
+      tip.textContent = "";
+      const head = document.createElement("b");
+      head.textContent = `${c.xLabel} ${nx}`;
+      tip.appendChild(head);
+      for (const s of c.series) {
+        const p = s.pts.find((q) => q[0] === nx);
+        if (!p) continue;
+        const row = document.createElement("div"), sw = document.createElement("i"), v = document.createElement("b");
+        sw.style.background = s.color;
+        v.textContent = c.fmt(p[1]);
+        row.append(sw, v, document.createTextNode(c.series.length > 1 ? " " + s.name : ""));
+        tip.appendChild(row);
+      }
+      tip.style.display = "";
+      tip.style.left = Math.min(r.width - 130, Math.max(0, e.clientX - r.left + 12)) + "px";
+    });
+    root.addEventListener("pointerout", (e) => {
+      const svg = e.target.closest && e.target.closest("svg[data-chart]");
+      if (!svg || svg.contains(e.relatedTarget)) return;
+      const ln = svg.querySelector(".chX");
+      if (ln) ln.style.display = "none";
+      const tip = svg.parentElement.querySelector(".chTip");
+      if (tip) tip.style.display = "none";
+    });
+  }
+
   // src/ui/faith-panel.js
+  function treeHtml(rs, parent) {
+    const kids = rs.filter((r) => (r.parent || 0) === parent);
+    if (!kids.length) return "";
+    return `<ul class="tree">${kids.map((r) => `<li><span style="color:${r.color}">\u25CF</span> <b${r.gone ? ' style="opacity:.55"' : ""}>${esc(r.name)}</b> <span class="note">${yearOf(r.founded)}${r.gone ? "\u2013" + yearOf(r.gone) : ""} \xB7 ${r.gone ? "gone" : followers(r.id).length + " now"}${r.false ? " \xB7 false prophet" : ""}${r.left ? " \xB7 left over the sea" : ""}</span>${treeHtml(rs, r.id)}</li>`).join("")}</ul>`;
+  }
+  function followersChart(f) {
+    const ids = [...new Set((G.hist || []).flatMap((h2) => Object.keys(h2.rel || {}).map(Number)))];
+    if (!ids.length) return "";
+    const byPeak = ids.map((id) => [id, Math.max(...G.hist.map((h2) => h2.rel && h2.rel[id] || 0))]).sort((a, b) => b[1] - a[1]);
+    const top = byPeak.slice(0, 5).map(([id]) => id), rest = byPeak.slice(5).map(([id]) => id);
+    const series = top.map((id) => {
+      const r = religionById(id) || { name: "faith " + id, color: "#888" };
+      return { name: r.name, color: r.color, pts: G.hist.map((h2) => [h2.y, h2.rel && h2.rel[id] || 0]) };
+    });
+    if (rest.length) series.push({ name: "others", color: "#8a8f8c", pts: G.hist.map((h2) => [h2.y, rest.reduce((s, id) => s + (h2.rel && h2.rel[id] || 0), 0)]) });
+    return lineChart({ title: "Followers over the years", series });
+  }
+  function drawHolyMap() {
+    const cv2 = document.getElementById("holyMap");
+    if (!cv2 || !G.faith || !terrain.canvas) return;
+    const c = cv2.getContext("2d"), s = cv2.width / (W * TS);
+    c.drawImage(terrain.canvas, 0, 0, cv2.width, cv2.height);
+    c.fillStyle = "rgba(8,14,10,.35)";
+    c.fillRect(0, 0, cv2.width, cv2.height);
+    const at = (x, y) => [(x + 0.5) * TS * s, (y + 0.5) * TS * s];
+    const mark = (x, y, color, r, ring) => {
+      const [X, Y] = at(x, y);
+      c.beginPath();
+      c.arc(X, Y, r, 0, 7);
+      c.fillStyle = color;
+      c.fill();
+      c.lineWidth = 2;
+      c.strokeStyle = ring || "#0c1611";
+      c.stroke();
+    };
+    for (const o of byType.altar || []) {
+      const r = G.faith.religions.find((q) => {
+        const hs = holySite(q);
+        return hs && Math.hypot(hs.x - o.x, hs.y - o.y) < 4;
+      });
+      mark(o.x, o.y, r ? r.color : "#cfd6d2", 5);
+    }
+    for (const o of byType.stones || []) mark(o.x, o.y, "#b9c2c6", 6, "#f2b84b");
+    for (const o of byType.temple || []) mark(o.x, o.y, "#f2b84b", 8);
+    const sh = (byType.shrine || [])[0];
+    if (sh) mark(sh.x, sh.y, "#ffffff", 7, "#ff7ab8");
+    c.font = "12px system-ui";
+    c.textAlign = "center";
+    for (const r of G.faith.religions.filter((q) => !q.gone)) {
+      const hs = holySite(r);
+      if (!hs) continue;
+      const [X, Y] = at(hs.x, hs.y);
+      c.beginPath();
+      c.arc(X, Y, 11, 0, 7);
+      c.lineWidth = 2;
+      c.strokeStyle = r.color;
+      c.stroke();
+      c.lineWidth = 3;
+      c.strokeStyle = "rgba(0,0,0,.7)";
+      c.strokeText(r.name, X, Y - 15);
+      c.fillStyle = "#eef3e8";
+      c.fillText(r.name, X, Y - 15);
+    }
+  }
   var pl2 = (id, name) => personById(id) ? `<span class="link" data-sel="${id}">${esc(personById(id).name)}</span>` : esc(name || "?") + ' <span class="note">\u2020</span>';
   var dot2 = (c) => `<span style="color:${c};font-size:14px">\u25CF</span>`;
   var TEMPT = { greed: "greed", drink: "drink", pride: "pride", envy: "envy", sloth: "sloth", pink: "the pink fruit", doubt: "doubt" };
@@ -9981,8 +10237,49 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     if (sg.length) h2 += `<div class="sec">Signs</div>` + sg.map((s) => `<div class="ev ${s.how === "doubt" ? "d1" : s.how === "punishment" ? "" : "b1"}"><time>${fmtT(s.t)}</time>${esc(SIGNS[s.what] || s.what)}: ${s.how === "punishment" ? "a punishment from you" : s.how === "blessing" ? "a blessing from you" : "a reason to doubt you"}${s.n > 1 ? ` <span class="note">(${s.n} people)</span>` : ""}</div>`).join("");
     const holy = ["altar", "stones", "temple"].map((k) => [k, (byType[k] || []).length]).filter(([, n]) => n);
     h2 += `<div class="sec">Practice</div><div class="mem">Offerings: ${f.offerings || 0} \xB7 pilgrimages: ${f.pilgrims || 0}${holy.length ? " \xB7 " + holy.map(([k, n]) => `${n} ${k === "stones" ? "stone ring" : k}${n > 1 ? "s" : ""}`).join(", ") : ""}</div>`;
+    const rsAll = f.religions;
+    if (rsAll.length) {
+      h2 += `<div class="sec">The family of faiths</div>${treeHtml(rsAll, 0)}`;
+      h2 += followersChart(f);
+      h2 += `<div class="sec">Holy places</div><canvas id="holyMap" width="560" height="560" style="width:100%;aspect-ratio:1;border-radius:8px"></canvas>
+      <div class="note">\u26AA the shrine \xB7 \u25CF an altar (in its faith's colour) \xB7 \u25CE standing stones \xB7 \u{1F7E1} a temple \xB7 a ring and a name: a faith's holy place</div>`;
+    }
     const ws = f.words.slice(-10).reverse();
     if (ws.length) h2 += `<div class="sec">Your words, as they were understood</div>` + ws.map((w) => `<div class="ev"><time>${fmtT(w.t)}</time>${QUESTIONS[w.kind] ? QUESTIONS[w.kind].icon + " " : ""}To ${pl2(w.pid, w.name)}: \u201C${esc(w.said)}\u201D${w.understood ? `<br><span class="note">Understood: ${esc(w.understood)}</span>` : ""}</div>`).join("");
+    return h2;
+  }
+
+  // src/ui/history-panel.js
+  var pts = (k, f = (v) => v) => G.hist.map((h2) => [h2.y, f(h2[k] || 0)]);
+  var catChips = (sel, attr) => `<div class="chips">${[["all", "All", ""], ...Object.entries(CATS).map(([k, c]) => [k, c.label, c.icon])].map(([k, l, i]) => `<button class="chip2${sel === k ? " on" : ""}" ${attr}="${k}">${i ? i + " " : ""}${esc(l)}</button>`).join("")}</div>`;
+  function renderHistory() {
+    const H2 = G.hist || [], last3 = H2.at(-1);
+    if (!last3) return '<p class="note">History begins at the start of the first year.</p>';
+    let h2 = `<div class="mem">Year ${yearOf(G.T)} \xB7 ${G.people.length} people \xB7 the ${esc(ERAS[last3.era])} \xB7 ${last3.known} of ${Object.keys(KNOWLEDGE).length} known \xB7 ${G.stats.births} born and ${G.stats.deaths} died since Adam and Eva</div>`;
+    h2 += `<div class="sec">The village over the years</div>`;
+    h2 += lineChart({ title: "People", series: [{ name: "people", color: SERIES[0], pts: pts("pop") }] });
+    h2 += lineChart({ title: "Births and deaths each year", series: [{ name: "births", color: SERIES[0], pts: pts("births") }, { name: "deaths", color: SERIES[1], pts: pts("deaths") }] });
+    h2 += lineChart({ title: "Knowledge the village holds", series: [{ name: "known", color: SERIES[2], pts: pts("known") }], note: "Knowledge is lost when the last who knows it dies, unless it is written down." });
+    h2 += lineChart({ title: "Food put by (years of eating)", series: [{ name: "years of food", color: SERIES[3], pts: pts("food") }], fmt: (v) => v.toFixed(1) });
+    h2 += lineChart({ title: "Faith (average, %)", series: [{ name: "faith", color: SERIES[6], pts: pts("faith", (v) => v * 100) }], fmt: (v) => Math.round(v) + "%" });
+    if (H2.some((x) => x.colonists || x.regions > 9)) h2 += lineChart({ title: "Beyond the sea: people in colonies", series: [{ name: "colonists", color: SERIES[5], pts: pts("colonists") }] });
+    const cat = ui.histCat || "all";
+    const A = (G.annals || []).filter((a) => cat === "all" || a.cat === cat);
+    h2 += `<div class="sec">The history book</div>${catChips(cat, "data-hcat")}`;
+    if (!A.length) h2 += '<p class="note">Nothing of this kind yet.</p>';
+    let y = -1, n = 0;
+    for (const a of A.slice().reverse()) {
+      if (n++ > 220) {
+        h2 += '<p class="note">\u2026and earlier pages.</p>';
+        break;
+      }
+      const ay = yearOf(a.t);
+      if (ay !== y) {
+        y = ay;
+        h2 += `<div class="tlYear">Year ${ay}</div>`;
+      }
+      h2 += `<div class="ev ${a.kind === "era" ? "f1 tlEra" : a.kind}">${CATS[a.cat] ? CATS[a.cat].icon + " " : ""}${esc(a.text)}</div>`;
+    }
     return h2;
   }
 
@@ -10374,8 +10671,9 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     }
   }
   function renderChron() {
+    const cat = ui.chrCat || "all";
     const e = $("tabBody");
-    const h2 = G.chron.slice(-150).reverse().map((c) => `<div class="ev ${c.kind === "d1" ? "d1" : c.kind === "b1" ? "b1" : c.kind === "f1" ? "f1" : c.kind === "dv" ? "dv" : c.kind === "pk" ? "pk" : ""}"><time>${fmtT(c.t)}</time>${esc(c.text)}</div>`).join("") || '<p class="note">Nothing yet.</p>';
+    const h2 = catChips(cat, "data-ccat") + G.chron.filter((c) => cat === "all" || catOf(c.text, c.kind) === cat).slice(-150).reverse().map((c) => `<div class="ev ${c.kind === "d1" ? "d1" : c.kind === "b1" ? "b1" : c.kind === "f1" ? "f1" : c.kind === "dv" ? "dv" : c.kind === "pk" ? "pk" : ""}"><time>${fmtT(c.t)}</time>${esc(c.text)}</div>`).join("") || '<p class="note">Nothing yet.</p>';
     if (lastHtml.chr !== h2) {
       e.innerHTML = h2;
       lastHtml.chr = h2;
@@ -10393,6 +10691,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   <div class="opt"><span>Day and night</span><input type="checkbox" ${s.night ? "checked" : ""} data-o="night"></div>
   <div class="opt"><span>Slow to \xD71 when someone prays</span><input type="checkbox" ${s.autoSlow ? "checked" : ""} data-o="autoSlow"></div>
   <div class="opt"><span>Siblings may pair<br><span class="note">needed for the first generation</span></span><input type="checkbox" ${s.kin ? "checked" : ""} data-o="kin"></div>
+  <div class="sec">Pop-up news</div><div class="note">Which kinds of news pop up at the bottom of the screen (everything stays in the Chronicle and the History tab).</div>
+  ${Object.entries(CATS).map(([k, c]) => `<div class="opt"><span>${c.icon} ${esc(c.label)}</span><input type="checkbox" ${(s.mute || []).includes(k) ? "" : "checked"} data-mute="${k}"></div>`).join("")}
   <div class="opt"><span>Autosave</span><input type="checkbox" ${s.autosave ? "checked" : ""} data-o="autosave"></div>
   <div style="display:flex;gap:8px;margin-top:14px"><button id="saveNow">Save now</button><span class="note" id="saveInfo" style="align-self:center">${storage.backend === "none" ? "" : "saved in " + storage.backend}</span><button id="resetW" style="margin-left:auto;border-color:#a44">Delete save and restart</button></div>
   <p class="note" style="margin-top:14px">At \xD71 one day lasts 60 seconds. Controls: drag to move, wheel to zoom, F follows the selected person.</p>`;
@@ -10410,6 +10710,11 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       }
       if (k === "ai" && G.set.ai && !ai.sample) initAI();
     });
+    e.querySelectorAll("[data-mute]").forEach((i) => i.onchange = () => {
+      const k = i.dataset.mute, m = (G.set.mute || []).filter((x) => x !== k);
+      if (!i.checked) m.push(k);
+      G.set.mute = m;
+    });
     $("saveNow").onclick = async () => {
       const ok = await saveWorld();
       toast(ok ? "World saved." : "Could not save the world.");
@@ -10424,7 +10729,20 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       }
     };
   }
+  chartHover($("tabBody"));
   $("tabBody").addEventListener("pointerdown", (e) => {
+    const hc = e.target.closest("[data-hcat]");
+    if (hc) {
+      ui.histCat = hc.dataset.hcat;
+      panel.force = true;
+      return;
+    }
+    const cc = e.target.closest("[data-ccat]");
+    if (cc) {
+      ui.chrCat = cc.dataset.ccat;
+      panel.force = true;
+      return;
+    }
     const s = e.target.closest("[data-sel]");
     if (s) {
       selectP(+s.dataset.sel);
@@ -10550,6 +10868,13 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       if (lastHtml.fth !== h2) {
         $("tabBody").innerHTML = h2;
         lastHtml.fth = h2;
+        drawHolyMap();
+      }
+    } else if (ui.tab === "his") {
+      const h2 = renderHistory();
+      if (lastHtml.his !== h2) {
+        $("tabBody").innerHTML = h2;
+        lastHtml.his = h2;
       }
     } else if (ui.tab === "wld") {
       const h2 = renderWorld();
@@ -10698,7 +11023,11 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   });
 
   // src/main.js
-  hooks.toast = toast;
+  hooks.toast = (t) => {
+    const m = G && G.set && G.set.mute;
+    if (m && m.length && m.includes(catOf(t))) return;
+    toast(t);
+  };
   hooks.aiStatus = (st, txt) => {
     const e = $("ai");
     e.className = "chip " + st;

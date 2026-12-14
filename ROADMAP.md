@@ -6,7 +6,7 @@ Technology stops at the classical (ancient) era: no gunpowder, printing or engin
 
 **Status:** ✅ done · 🔨 in progress · ⬜ not started · ★ essential
 
-**Now working on:** Phase 7 (following along), all of it as one piece
+**Now working on:** nothing: all eight phases (0–7) are done. Next is whatever you want to add.
 
 **How we work:** one full phase at a time, not step by step. Each phase ends with tests, 100-year runs, both builds
 and a log entry, and every report says what is still left (phases and steps).
@@ -22,7 +22,7 @@ and a log entry, and every report says what is still left (phases and steps).
 | 4 | Faith as a system | ✅ |
 | 5 | A vast world and exploration | ✅ |
 | 6 | AI architecture at scale | ✅ |
-| 7 | Following along (history, faith panel) | 🔨 next |
+| 7 | Following along (history, faith panel) | ✅ |
 
 Each phase ends with a playable build, a test run and a short "what changed" note in the log at the bottom.
 
@@ -428,15 +428,47 @@ What was built:
   importance; everyone starts a life story). The test harness prints key/aware/routine, memories per person and
   years of life story.
 
-## Phase 7 – Following along ⬜
-- ⬜ 44. ★ History book / timeline and graphs.
-- ⬜ 45. ★ Faith panel: a first Faith tab exists since Phase 4; this step adds a family tree of faiths, followers
+## Phase 7 – Following along ✅
+- ✅ 44. ★ History book / timeline and graphs.
+- ✅ 45. ★ Faith panel: a first Faith tab exists since Phase 4; this step adds a family tree of faiths, followers
   over time and a map of holy places.
-- ⬜ 46. Filterable notifications.
+- ✅ 46. Filterable notifications.
+
+What was built:
+- **A record of every year** (`sim/history.js`). At the start of each year the village is written down: people,
+  births and deaths that year, knowledge held, the era, food put by, health, faith, the followers of each faith,
+  and the world beyond the sea. It is kept for the whole game.
+- **The history book.** Firsts, faith, disasters, new eras and the deaths of those who led or prophesied are kept
+  in a book for the whole game (the chronicle only keeps its latest 500 lines). Old saves start the book from
+  their chronicle.
+- **History tab** (`ui/history-panel.js`, `ui/charts.js`). Graphs of people, births and deaths, knowledge, food
+  put by, faith and (once there are colonies) people beyond the sea: one measure per graph, thin lines, the latest
+  value at the end of each line, a legend when there are two, a crosshair that reads out every line at the year
+  under the pointer, and a table of the numbers under each graph. Below, the history book year by year, with a
+  filter by kind.
+- **Faith tab** additions: the family of faiths (which sect broke from which, when, how many follow it now, those
+  gone and those that left over the sea), followers of each faith over the years, and a map of the island with the
+  shrine, altars (in their faith's colour), standing stones, temples and each faith's holy place. Faiths now take
+  their colours from a fixed order checked for colour-blind readers.
+- **Filterable news.** Every line of news has a kind: births, love and deaths; faith and the Voice; leaders,
+  houses and law; discoveries; beyond the sea and roads; disasters. In Options you choose which kinds pop up at the
+  bottom of the screen; the Chronicle and the history book can be filtered by kind.
+- Saves move to version 11.
 
 ---
 
 ## Log
+- **2026-12-14** – Phase 7 done (steps 44–46 as one piece): a yearly record and a history book kept for the whole
+  game, a History tab with graphs (hover readout, table view) and the book filtered by kind, the family of faiths,
+  followers over time and a map of holy places in the Faith tab, and pop-up news you can filter by kind. Tests: 105
+  unit tests and 13 browser checks pass on both builds. All eight phases of the roadmap are done.
+- **2026-12-14** – Phase 6 done (steps 40–43 as one piece): tiered minds (key, aware, routine), memories with
+  importance and a yearly look back that writes each person's life story (with the AI for key people), the world
+  judge for free-form actions with every effect checked, and one AI budget with priorities for every call.
+  Tests: 101 unit tests and 12 browser checks pass on both builds. 100-year runs, five seeds, stand-in Lord every
+  4 days: all survive, 51–274 people, health 85–97, 30–32 of 63 known, 6 key and 12 aware minds, 24 memories and
+  6–10 years of life story per person. Seed 3 stayed small this time (51); it differs from Phase 5 from year 40 on
+  (chance, not a fault found).
 - **2026-12-14** – Phase 5 done (steps 33–39 as one piece): a world of 81 × 81 regions around Eden made from the
   seed, boats from raft to galley, voyages that explore, fetch ore, trade and found colonies, two-level
   pathfinding with sea roads, knowledge of far lands that dies with those who saw it unless charted on maps, ore

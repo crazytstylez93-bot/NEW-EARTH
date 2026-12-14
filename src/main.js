@@ -16,10 +16,12 @@ import { $, toast } from './ui/dom.js';
 import { setTab, renderConvo, uiTick, resetPanels, lastHtml } from './ui/panels.js';
 import { setSpeed, syncSpeeds, updateCamera, doSkip } from './ui/input.js';
 import { saveWorld } from './ui/save.js';
+import { catOf } from './sim/history.js';
 import { _t as explore, nameLand } from './sim/explore.js';
 import { reachable, regionK } from './world/macro.js';
 
-hooks.toast = toast;
+// Pop-up news, unless that kind is turned off in Options (Phase 7, step 46). Prayers and your own actions always show.
+hooks.toast = t => { const m = G && G.set && G.set.mute; if (m && m.length && m.includes(catOf(t))) return; toast(t); };
 hooks.aiStatus = (st, txt) => { const e = $('ai'); e.className = 'chip ' + st; $('aiTxt').textContent = txt; };
 hooks.convoChanged = fresh => { if (fresh) lastHtml.cv = null; renderConvo(true); };
 hooks.prayer = p => {

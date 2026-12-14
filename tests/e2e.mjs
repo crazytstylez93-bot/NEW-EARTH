@@ -113,6 +113,33 @@ const years = (pg, n) => pg.evaluate(n => { const E = __eden, G = E.G, end = G.T
     await pg.click('#tabs button[data-t=vil]'); await pg.waitForTimeout(150);
     assert.deepEqual(pg.errors, []);
   });
+  await check('following along: History graphs and book, the family of faiths, filtered news', async () => {
+    await pg.evaluate(() => { const E = __eden; for (let i = 0; i < 36 * 3; i++) for (let k = 0; k < 144; k++) E.step(10); });
+    await pg.click('#tabs button[data-t=his]'); await pg.waitForTimeout(600);
+    let body = await pg.textContent('#tabBody');
+    assert.match(body, /The village over the years/); assert.match(body, /Births and deaths each year/); assert.match(body, /The history book/);
+    assert.ok(await pg.locator('svg[data-chart]').count() >= 4, 'graphs are drawn');
+    const box = await pg.locator('svg[data-chart]').first().boundingBox();
+    await pg.mouse.move(box.x + box.width * .5, box.y + box.height * .5); await pg.waitForTimeout(150);
+    assert.match(await pg.locator('.chTip').first().textContent(), /year \d+/);
+    await pg.screenshot({ path: shot('e2e-history.png') });
+    await pg.click('[data-hcat=faith]'); await pg.waitForTimeout(400);
+    assert.match(await pg.textContent('#tabBody'), /Faith and the Voice/);
+    await pg.click('#tabs button[data-t=fth]'); await pg.waitForTimeout(500);
+    body = await pg.textContent('#tabBody');
+    assert.match(body, /The family of faiths/); assert.match(body, /Holy places/);
+    await pg.screenshot({ path: shot('e2e-faith-tree.png') });
+    await pg.click('#tabs button[data-t=chr]'); await pg.waitForTimeout(300);
+    await pg.click('[data-ccat=life]'); await pg.waitForTimeout(400);
+    assert.match(await pg.textContent('#tabBody'), /Births, love and deaths/);
+    await pg.click('#tabs button[data-t=opt]'); await pg.waitForTimeout(300);
+    assert.match(await pg.textContent('#tabBody'), /Pop-up news/);
+    await pg.uncheck('[data-mute=life]');
+    assert.deepEqual(await pg.evaluate(() => __eden.G.set.mute), ['life']);
+    await pg.check('[data-mute=life]');
+    await pg.click('#tabs button[data-t=vil]'); await pg.waitForTimeout(150);
+    assert.deepEqual(pg.errors, []);
+  });
   await check('save goes to IndexedDB', async () => {
     saved = await pg.evaluate(async () => { const ok = await __eden.saveWorld(); return { ok, backend: __eden.storage.backend, T: __eden.G.T, pop: __eden.G.people.length }; });
     assert.equal(saved.ok, true);

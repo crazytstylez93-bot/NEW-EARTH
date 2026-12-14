@@ -5,7 +5,7 @@ import { YEAR, fmtT } from './core/time.js';
 export let G = null;
 export function setG(g) { G = g; }
 
-export const DEFAULTSET = { fert: 1.5, think: 3, tags: true, night: true, autoSlow: true, autosave: true, ai: true, kin: true, aiBudget: 12, keyMinds: 6 };
+export const DEFAULTSET = { fert: 1.5, think: 3, tags: true, night: true, autoSlow: true, autosave: true, ai: true, kin: true, aiBudget: 12, keyMinds: 6, mute: [] };
 
 // View state the simulation also reads (selection is cleared when someone dies, speed for prayers).
 export const ui = { sel: null, follow: null, tab: 'vil', speed: 1, paused: false, skip: null, newPrayer: 0 };
@@ -18,6 +18,7 @@ export const hooks = {
   aiStatus(_state, _text) {},
   judgeIdea: null,   // set by ai/judge.js when AI minds are on: (person, idea) => void
   judgeAction: null, // set by ai/judge.js: the world judge for free-form actions (person, what) => void
+  annal: null,       // set by sim/history.js: (text, kind) => keep it in the history book
   reflect: null,     // set by ai/reflect.js: a key person looked back on a year (person, year, memories) => void
 };
 
@@ -27,6 +28,7 @@ export const personById = id => G.pmap.get(id);
 
 export function chron(text, kind) {
   G.chron.push({ t: G.T, text, kind: kind || '' });
+  if ((kind === 'f1' || kind === 'pk' || kind === 'd1') && hooks.annal) hooks.annal(text, kind);   // the history book (sim/history.js)
   if (G.chron.length > 500) G.chron.splice(0, G.chron.length - 500);
 }
 

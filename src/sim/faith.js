@@ -37,7 +37,8 @@ import { withinReach } from '../data/knowledge.js';
 import { canDiscover } from './research.js';
 
 const ADULT = 16;
-const COLORS = ['#f2d16b', '#9ad0f5', '#f5a3c7', '#b5e48c', '#d0a3f5', '#f5b971', '#8ee3c8'];
+// One colour per faith, in a fixed order checked for colour-blind readers on the dark panel (dataviz palette).
+const COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
 
 export function initFaith() { G.faith = { religions: [], words: [], signs: [], pending: [], offerings: 0, pilgrims: 0, nextRel: 1 }; }
 const F = () => G.faith || (initFaith(), G.faith);

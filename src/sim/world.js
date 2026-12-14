@@ -29,6 +29,7 @@ import { holyBuildings } from './actions-faith.js';
 import { initWorld, restoreWorldState, updateParties, dailyWorld } from './explore.js';
 import { initRoads, restoreRoads, dailyRoads } from './roads.js';
 import { hourlyMemory, restoreMemory } from './memory.js';
+import { initHistory, restoreHistory, hourlyHistory } from './history.js';
 import { assignTiers } from '../ai/tiers.js';
 
 const BIRTH_GAP = 2 * YEAR;
@@ -56,6 +57,7 @@ export function createWorld(seed) {
   }
   remember(a, `${e.name} woke beside me. I feel close to her.`, 9); remember(e, `${a.name} woke beside me. I feel close to him.`, 9);
   initTech(); initClans(); initSociety(); initCulture(); initFaith(); initWorld(); initRoads();
+  initHistory();
   chron('Adam and Eva wake in a green valley.', 'f1');
   rebuildIndex(); planVillage();
   return G;
@@ -74,7 +76,7 @@ export function restoreWorld(g) {
   if (!G.society) initSociety();
   if (!G.culture) initCulture();
   if (!G.faith) initFaith();
-  restoreWorldState(); restoreRoads(); restoreMemory();
+  restoreWorldState(); restoreRoads(); restoreMemory(); restoreHistory();
   for (const p of G.people) if (!p.past) p.past = [];
   G.devil.pend = false; G.devil.asked = false;
   return G;
@@ -97,7 +99,7 @@ function hourly(h) {
   if (hod === 6) { dailyFaithSystem(); if (Math.floor(h / 24) % 6 === 0) holyBuildings(); }
   if (hod === 8) dailySociety();
   if (hod === 9) { dailyWorld(); dailyRoads(); }
-  updateParties(); hourlyMemory();
+  updateParties(); hourlyMemory(); hourlyHistory();
   if (hod === 7) assignTiers();
   if (hod === 20) teachAtHome();
   updateHealth(); learnByWatching();

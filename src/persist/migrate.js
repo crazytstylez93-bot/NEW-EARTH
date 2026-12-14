@@ -5,7 +5,7 @@
 import { START_KNOWLEDGE } from '../data/knowledge.js';
 import { fillSkills } from '../sim/skills.js';
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 export const OLDEST_SUPPORTED = 2;
 
 // Fields that only exist while the game runs.
@@ -98,6 +98,14 @@ export const MIGRATIONS = {
       if (!Array.isArray(p.past)) p.past = [];
     }
     g.v = 10;
+    return g;
+  },
+  // v10 → v11: following along (Phase 7). The yearly record and the history book start when the world runs
+  // (sim/history.js restoreHistory takes the firsts and faith from the chronicle); notifications are all on.
+  10(g) {
+    if (!Array.isArray(g.hist)) g.hist = [];
+    if (g.set && !Array.isArray(g.set.mute)) g.set.mute = [];
+    g.v = 11;
     return g;
   },
 };
