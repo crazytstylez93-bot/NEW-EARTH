@@ -5,7 +5,7 @@
 // - Children live with their parents (mother first) until 16. Adult children may stay until they find a
 //   partner, as long as there is room.
 // - A couple lives together: in a hut one of them owns, or else in a family hut with room, while their own
-//   hut is built (genTasks marks a site for every couple or adult without a hut of their own).
+//   hut is built (the planner marks a site for every couple or adult without a hut of their own).
 // - Homeless adults look for room: an empty hut, then family (old people first ask their adult children),
 //   then close friends.
 // - A hut over the limit sends people out, in this order: non-family, then couples who are waiting for their
@@ -76,7 +76,7 @@ function leave(p, h) {
   p.urgent = true;
 }
 
-// Run every few game hours, before genTasks marks building sites.
+// Run every few game hours, before the planner (planner.js) marks building sites.
 export function updateHousing() {
   const huts = byType.hut || [];
   if (!huts.length) { for (const p of G.people) if (p.home) p.home = 0; return; }

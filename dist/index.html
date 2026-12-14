@@ -1035,7 +1035,6 @@ button:disabled{opacity:.4;cursor:default}
 
   // src/sim/sites.js
   var canBuild = (p, kind) => !!BUILDINGS[kind] && knowsAll(p, BUILDINGS[kind].requires);
-  var someoneCanBuild = (kind) => G.people.some((p) => age(p) >= 16 && canBuild(p, kind));
   function createSite(kind, forIds, ax, ay) {
     const b = BUILDINGS[kind];
     if (!b) return null;
@@ -1060,35 +1059,6 @@ button:disabled{opacity:.4;cursor:default}
       chron(`${p ? p.name : "The villagers"} finished the first ${kind}.`, "f1");
     } else if (kind === "hut" || kind === "storage") chron(`A new ${kind} stands: ${b.article}.`, "f1");
     for (const q of G.people) if (q.siteId === s.id) q.siteId = 0;
-  }
-  function genTasks() {
-    const pop = G.people.length, sea = seasonIdx(G.T);
-    if (!pop) return;
-    const sh = G.shrinePos;
-    if (someoneCanBuild("hut")) {
-      const groups = householdsNeedingHuts();
-      const hs = openSites("hut"), maxOpen = Math.max(3, Math.ceil(pop / 25));
-      const covered = /* @__PURE__ */ new Set();
-      for (const s of hs) for (const id of s.forIds) covered.add(id);
-      for (const g of groups) {
-        if (hs.length >= maxOpen) break;
-        if (g.some((id) => covered.has(id))) continue;
-        const s = createSite("hut", g, sh.x + rr(-6, 6), sh.y + rr(2, 9));
-        if (s) hs.push(s);
-      }
-    }
-    const fires = (byType.fire || []).length + openSites("fire").length;
-    if (someoneCanBuild("fire") && fires < Math.ceil(pop / 10) && openSites("fire").length < 1) {
-      const hut = pick((byType.hut || []).concat([{ x: sh.x, y: sh.y + 3 }]));
-      createSite("fire", [], hut.x + rr(-3, 3), hut.y + rr(1, 4));
-    }
-    const stor = (byType.storage || []).length + openSites("storage").length;
-    if (someoneCanBuild("storage") && pop >= 4 && stor < Math.ceil(pop / 15) && !openSites("storage").length) createSite("storage", [], sh.x + rr(-5, 5), sh.y + rr(3, 7));
-    const fld = (byType.field || []).length + openSites("field").length;
-    if (someoneCanBuild("field") && sea !== 3 && pop >= 3 && fld < Math.ceil(pop / 3) && !openSites("field").length) {
-      const hut = pick(byType.hut || [{ x: sh.x, y: sh.y + 3 }]);
-      createSite("field", [], hut.x + rr(-5, 5), hut.y + rr(2, 6));
-    }
   }
   function siteMissing(p, s) {
     const m = {};
@@ -1129,6 +1099,234 @@ button:disabled{opacity:.4;cursor:default}
       }
     }
     return best;
+  }
+
+  // src/sim/food.js
+  var DAILY = { adult: 22, child: 13 };
+  var SAFE_YEARS = 3;
+  var PLENTY_YEARS = 20;
+  var SAMPLE = YEAR / 4;
+  function foodValue(inv2) {
+    let v = 0;
+    for (const k of FOOD) v += (inv2[k] || 0) * FV[k];
+    return v;
+  }
+  function stockAndNeed() {
+    let stock = 0, need = 0;
+    for (const s of byType.storage || []) stock += foodValue(s.inv);
+    for (const p of G.people) {
+      stock += foodValue(p.inv);
+      need += age(p) < 5 ? DAILY.child : DAILY.adult;
+    }
+    return { stock, need: need * YD };
+  }
+  function foodYears() {
+    if (!G.people.length) return 0;
+    const { stock, need } = stockAndNeed();
+    return stock / need;
+  }
+  function recordFood() {
+    const h = G.foodHist || (G.foodHist = []);
+    if (h.length && G.T - h[h.length - 1].t < SAMPLE) return;
+    h.push({ t: G.T, v: Math.round(stockAndNeed().stock) });
+    while (h.length > 9) h.shift();
+  }
+  function foodBalance() {
+    const h = G.foodHist || [];
+    const old = h.find((e) => G.T - e.t >= YEAR - 1);
+    if (!old || !G.people.length) return null;
+    const { stock, need } = stockAndNeed();
+    const years = (G.T - old.t) / YEAR;
+    return 1 - (old.v - stock) / years / need;
+  }
+  var LOW = 0.02;
+  function fertilityFactor(f) {
+    if (!(byType.storage || []).length) return f.needs.food > 60 ? 1 : 0.4;
+    const y = foodYears();
+    const byStock = y >= SAFE_YEARS ? 1 : LOW + (1 - LOW) * Math.max(0, y) / SAFE_YEARS;
+    const b = foodBalance();
+    if (b === null || y >= PLENTY_YEARS) return byStock;
+    const byBalance = b >= 1.1 ? 1 : b <= 0.9 ? LOW : LOW + (1 - LOW) * (b - 0.9) / 0.2;
+    return Math.min(byStock, byBalance);
+  }
+
+  // src/sim/planner.js
+  var ADULT2 = 16;
+  var OLD = 65;
+  var WOOD_PER_FIRE_WINTER = 30;
+  var JOBS = {
+    farmer: { label: "farmer", requires: ["farming"], skill: "farm", why: "to grow crops in the fields" },
+    forager: { label: "forager", requires: ["foraging"], why: "to gather fruit and berries" },
+    fisher: { label: "fisher", requires: ["fishing"], skill: "fish", why: "to catch fish" },
+    hunter: { label: "hunter", requires: ["hunting", "spear"], skill: "hunt", why: "to hunt animals" },
+    woodcutter: { label: "woodcutter", requires: [], why: "to put wood by for fires and building" },
+    builder: { label: "builder", requires: ["shelter"], skill: "build", why: "to finish the buildings the village needs" },
+    firekeeper: { label: "fire keeper", requires: ["fire"], why: "to keep the fires burning" }
+  };
+  var canDo = (p, job) => knowsAll(p, JOBS[job].requires);
+  var someoneCanBuild = (kind) => G.people.some((p) => age(p) >= ADULT2 && canBuild(p, kind));
+  var stored = (k) => (byType.storage || []).reduce((s, o) => s + (o.inv[k] || 0), 0);
+  var held = (k) => G.people.reduce((s, p) => s + (p.inv[k] || 0), 0);
+  function planVillage() {
+    if (!G.people.length) return;
+    const v = G.village || (G.village = {});
+    planBuildings(v);
+    planJobs(v);
+  }
+  function planBuildings(v) {
+    const pop = G.people.length, season = seasonIdx(G.T), sh = G.shrinePos;
+    if (someoneCanBuild("hut")) {
+      const groups = householdsNeedingHuts();
+      const hs = openSites("hut"), maxOpen = Math.max(3, Math.ceil(pop / 25));
+      const covered = /* @__PURE__ */ new Set();
+      for (const s of hs) for (const id of s.forIds) covered.add(id);
+      for (const g of groups) {
+        if (hs.length >= maxOpen) break;
+        if (g.some((id) => covered.has(id))) continue;
+        const s = createSite("hut", g, sh.x + rr(-6, 6), sh.y + rr(2, 9));
+        if (s) hs.push(s);
+      }
+    }
+    const fires = (byType.fire || []).length + openSites("fire").length;
+    const woodOk = !v.wood || v.wood.have >= v.wood.want;
+    if (someoneCanBuild("fire") && fires < Math.ceil(pop / 10) && !openSites("fire").length && (woodOk || !(byType.fire || []).length)) {
+      const hut = pick((byType.hut || []).concat([{ x: sh.x, y: sh.y + 3 }]));
+      createSite("fire", [], hut.x + rr(-3, 3), hut.y + rr(1, 4));
+    }
+    const stor = (byType.storage || []).length + openSites("storage").length;
+    if (someoneCanBuild("storage") && pop >= 4 && stor < Math.ceil(pop / 15) && !openSites("storage").length) createSite("storage", [], sh.x + rr(-5, 5), sh.y + rr(3, 7));
+    const fld = (byType.field || []).length + openSites("field").length;
+    const b = foodBalance(), y = foodYears();
+    const short = b !== null && b < 1.15 && y < 20 || y < 2;
+    const want = Math.ceil(pop / (short ? 2 : 4));
+    v.fieldsWanted = want;
+    if (someoneCanBuild("field") && season !== 3 && pop >= 3 && fld < want && !openSites("field").length) {
+      const hut = pick(byType.hut || [{ x: sh.x, y: sh.y + 3 }]);
+      createSite("field", [], hut.x + rr(-5, 5), hut.y + rr(2, 6));
+    }
+  }
+  function jobQuotas(workers) {
+    const W2 = workers.length, q = Object.fromEntries(Object.keys(JOBS).map((k) => [k, 0]));
+    if (!W2) return { q, needs: [], wood: { have: 0, want: 0 } };
+    const season = seasonIdx(G.T), coldSoon = season >= 2;
+    const able = (job) => workers.filter((p) => canDo(p, job)).length;
+    const needs = [];
+    const y = foodYears(), b = foodBalance();
+    const hungry = y < 1 || b !== null && b < 0.95 && y < 5;
+    if (hungry) needs.push("more food");
+    const sites = (byType.site || []).length;
+    q.builder = Math.min(able("builder"), sites * 2, Math.ceil(W2 * (hungry ? 0.12 : 0.25)));
+    if (sites) needs.push(`${sites} building${sites > 1 ? "s" : ""} to finish`);
+    const fires = (byType.fire || []).length;
+    q.firekeeper = fires ? Math.min(able("firekeeper"), Math.max(1, Math.ceil(fires / (coldSoon ? 3 : 8))), Math.ceil(W2 * 0.15)) : 0;
+    let siteWood = 0;
+    for (const s of byType.site || []) siteWood += Math.max(0, (s.need.wood || 0) - (s.have.wood || 0));
+    const wood = stored("wood") + held("wood"), woodWanted = fires * (coldSoon ? WOOD_PER_FIRE_WINTER : 10) + siteWood;
+    if (wood < woodWanted) {
+      q.woodcutter = Math.max(1, Math.ceil(W2 * (coldSoon ? 0.2 : 0.1)));
+      needs.push(coldSoon ? "wood for winter" : "wood");
+    } else q.woodcutter = W2 >= 10 ? 1 : 0;
+    let over = q.builder + q.firekeeper + q.woodcutter - (W2 - Math.ceil(W2 * 0.5));
+    for (const k of ["woodcutter", "builder", "firekeeper"]) {
+      if (over <= 0) break;
+      const d = Math.min(over, q[k] - (k === "firekeeper" && fires ? 1 : 0));
+      if (d > 0) {
+        q[k] -= d;
+        over -= d;
+      }
+    }
+    let rest = W2 - q.builder - q.firekeeper - q.woodcutter;
+    const fields = (byType.field || []).length;
+    q.farmer = Math.min(able("farmer"), rest, Math.ceil(fields * 2 / 3));
+    rest -= q.farmer;
+    q.hunter = Math.min(able("hunter"), rest, Math.floor(G.animals.length / 4));
+    rest -= q.hunter;
+    q.fisher = Math.min(able("fisher"), Math.ceil(rest * 0.45));
+    rest -= q.fisher;
+    q.forager = rest;
+    return { q, needs, wood: { have: wood, want: woodWanted } };
+  }
+  function planJobs(v) {
+    const workers = G.people.filter((p) => age(p) >= ADULT2 && age(p) < OLD);
+    for (const p of G.people) if (age(p) < ADULT2 || age(p) >= OLD) p.job = "";
+    const { q, needs, wood } = jobQuotas(workers);
+    const left = { ...q }, free2 = [];
+    const score = (p, job) => JOBS[job] && JOBS[job].skill ? p.skill[JOBS[job].skill] || 0 : 0;
+    const byJob = {};
+    for (const p of workers) (byJob[p.job] || (byJob[p.job] = [])).push(p);
+    for (const job in byJob) {
+      const list = byJob[job].sort((a, b) => score(b, job) - score(a, job));
+      for (const p of list) {
+        if (JOBS[job] && left[job] > 0 && canDo(p, job)) left[job]--;
+        else free2.push(p);
+      }
+    }
+    for (const job of Object.keys(JOBS).sort((a, b) => left[b] - left[a])) {
+      while (left[job] > 0) {
+        const cand = free2.filter((p) => canDo(p, job)).sort((a, b) => score(b, job) - score(a, job))[0];
+        if (!cand) break;
+        free2.splice(free2.indexOf(cand), 1);
+        left[job]--;
+        if (cand.job !== job) {
+          if (cand.job) remember(cand, `The village needs me as a ${JOBS[job].label} now.`);
+          cand.job = job;
+        }
+      }
+    }
+    for (const p of free2) {
+      const j = ["forager", "woodcutter"].find((j2) => canDo(p, j2)) || "";
+      if (p.job !== j) p.job = j;
+    }
+    v.quotas = q;
+    v.needs = needs;
+    v.wood = wood;
+    v.t = G.T;
+  }
+  function jobPlan(p) {
+    const job = p.job;
+    if (!job || !JOBS[job]) return null;
+    const store = (byType.storage || []).length && knowsAll(p, ["storage"]);
+    const deposit = store ? [{ a: "deposit" }] : [];
+    switch (job) {
+      case "farmer": {
+        const f = byType.field || [];
+        if (!f.length) return null;
+        if (f.some((z) => z.state === "ripe")) return [{ a: "farm", task: "harvest" }, ...foodCount(p) > 8 ? deposit : []];
+        if (f.some((z) => z.state === "empty")) {
+          if (inv(p, "seeds") > 0) return [{ a: "farm", task: "plant" }];
+          if (store && stored("seeds") > 0) return [{ a: "withdraw", what: "seeds" }, { a: "farm", task: "plant" }];
+          return [{ a: "gather", what: "seeds", n: 3 }, { a: "farm", task: "plant" }];
+        }
+        return foodCount(p) > 6 ? deposit.length ? deposit : null : null;
+      }
+      case "forager":
+        return [pick([{ a: "gather", what: "fruit", n: 6 }, { a: "gather", what: "berries", n: 8 }]), ...deposit];
+      case "fisher":
+        return [{ a: "fish" }, { a: "fish" }, ...deposit];
+      case "hunter":
+        if (!inv(p, "spear")) return inv(p, "wood") >= 2 && inv(p, "stone") >= 1 ? [{ a: "craft", what: "spear" }] : [{ a: "gather", what: "wood", n: 2 }, { a: "gather", what: "stone", n: 1 }, { a: "craft", what: "spear" }];
+        return G.animals.length ? [{ a: "hunt" }, ...deposit] : null;
+      case "woodcutter":
+        return [{ a: "gather", what: "wood", n: 10 }, ...deposit];
+      case "builder": {
+        const s = pickSite(p);
+        return s ? siteWorkPlan(p, s) : [{ a: "gather", what: "wood", n: 8 }, ...deposit];
+      }
+      case "firekeeper": {
+        const low = (byType.fire || []).some((f) => (f.fuel || 0) < 20);
+        if (!low) return null;
+        if (inv(p, "wood") >= 2) return [{ a: "tend_fire" }];
+        if (store && stored("wood") >= 3) return [{ a: "withdraw", what: "wood" }, { a: "tend_fire" }];
+        return [{ a: "gather", what: "wood", n: 6 }, { a: "tend_fire" }];
+      }
+    }
+    return null;
+  }
+  function jobText(p) {
+    const j = JOBS[p.job];
+    if (!j) return void 0;
+    const needs = G.village && G.village.needs || [];
+    return `${j.label}: the village asked you ${j.why}` + (needs.length ? `. Right now the village needs ${needs.join(", ")}` : "");
   }
 
   // src/sim/behaviour.js
@@ -1206,8 +1404,12 @@ button:disabled{opacity:.4;cursor:default}
         return out;
       }
     }
+    if (p.job && rnd() < 0.75) {
+      const jp = jobPlan(p);
+      if (jp) return jp;
+    }
     const sitePick = pickSite(p);
-    if (sitePick && rnd() < 0.8) return siteWorkPlan(p, sitePick);
+    if (sitePick && rnd() < (p.job ? 0.2 : 0.8)) return siteWorkPlan(p, sitePick);
     const lf = litFires(), fireKeeper = knows(p, "fire");
     if (fireKeeper && inv(p, "wood") > 0 && (byType.fire || []).some((f) => (f.fuel || 0) < 12 && Math.hypot(f.x - p.x, f.y - p.y) < 25) && rnd() < 0.6) return [{ a: "tend_fire" }];
     if (fireKeeper && (byType.fire || []).some((f) => (f.fuel || 0) < 10) && inv(p, "wood") < 2 && rnd() < 0.3) return [{ a: "gather", what: "wood", n: 6 }, { a: "tend_fire" }];
@@ -2394,6 +2596,7 @@ The world rules decide whether an action works; you may try anything, including 
       needs: { food: Math.round(n.food), water: Math.round(n.thirst), energy: Math.round(n.energy), company: Math.round(n.social), health: Math.round(p.health) },
       carrying: Object.entries(p.inv).filter(([, v]) => v > 0).map(([k, v]) => k + ":" + v).join(" ") || "nothing",
       home: homeText(p),
+      job: jobText(p),
       partner: part ? { id: part.id, name: part.name } : null,
       children: fm.join(", ") || "none",
       status: st,
@@ -2603,6 +2806,7 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
       carer: 0,
       alive: true,
       skill: { hunt: 0, fish: 0, build: 0, farm: 0 },
+      job: "",
       face: 1,
       hurtBy: ""
     }, o || {});
@@ -2732,55 +2936,6 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
     G.pmap.delete(p.id);
     if (ui.sel === p.id) ui.sel = null;
     if (ui.follow === p.id) ui.follow = null;
-  }
-
-  // src/sim/food.js
-  var DAILY = { adult: 22, child: 13 };
-  var SAFE_YEARS = 3;
-  var PLENTY_YEARS = 20;
-  var SAMPLE = YEAR / 4;
-  function foodValue(inv2) {
-    let v = 0;
-    for (const k of FOOD) v += (inv2[k] || 0) * FV[k];
-    return v;
-  }
-  function stockAndNeed() {
-    let stock = 0, need = 0;
-    for (const s of byType.storage || []) stock += foodValue(s.inv);
-    for (const p of G.people) {
-      stock += foodValue(p.inv);
-      need += age(p) < 5 ? DAILY.child : DAILY.adult;
-    }
-    return { stock, need: need * YD };
-  }
-  function foodYears() {
-    if (!G.people.length) return 0;
-    const { stock, need } = stockAndNeed();
-    return stock / need;
-  }
-  function recordFood() {
-    const h = G.foodHist || (G.foodHist = []);
-    if (h.length && G.T - h[h.length - 1].t < SAMPLE) return;
-    h.push({ t: G.T, v: Math.round(stockAndNeed().stock) });
-    while (h.length > 9) h.shift();
-  }
-  function foodBalance() {
-    const h = G.foodHist || [];
-    const old = h.find((e) => G.T - e.t >= YEAR - 1);
-    if (!old || !G.people.length) return null;
-    const { stock, need } = stockAndNeed();
-    const years = (G.T - old.t) / YEAR;
-    return 1 - (old.v - stock) / years / need;
-  }
-  var LOW = 0.02;
-  function fertilityFactor(f) {
-    if (!(byType.storage || []).length) return f.needs.food > 60 ? 1 : 0.4;
-    const y = foodYears();
-    const byStock = y >= SAFE_YEARS ? 1 : LOW + (1 - LOW) * Math.max(0, y) / SAFE_YEARS;
-    const b = foodBalance();
-    if (b === null || y >= PLENTY_YEARS) return byStock;
-    const byBalance = b >= 1.1 ? 1 : b <= 0.9 ? LOW : LOW + (1 - LOW) * (b - 0.9) / 0.2;
-    return Math.min(byStock, byBalance);
   }
 
   // src/ai/minds.js
@@ -3017,7 +3172,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     e.mem.push(`${a.name} woke beside me. I feel close to him.`);
     chron("Adam and Eva wake in a green valley.", "f1");
     rebuildIndex();
-    genTasks();
+    planVillage();
     return G;
   }
   function restoreWorld(g) {
@@ -3069,7 +3224,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     for (const o of byType.fire || []) if (o.fuel > 0) o.fuel = Math.max(0, o.fuel - 1);
     if (hod % 3 === 0) {
       updateHousing();
-      genTasks();
+      planVillage();
     }
     for (const o of byType.pinktree || []) if (o.fruit < 5 && T - o.bornT > 180 && rnd() < 0.04) o.fruit++;
     for (const o of byType.field || []) if (o.state === "planted") {
@@ -3713,12 +3868,12 @@ OUTPUT JSON only: {"whisper":"..."}`;
   function drawTool(c, p, X, Y, s, f, bob, tm) {
     const a = p.cur;
     if (!a || p.asleep || p.kneel) return;
-    const moving = p.path.length > 0, work = a.s === "work";
+    const moving = p.path.length > 0, work2 = a.s === "work";
     const hx = X + f * 8 * s, hy = Y - 15 * s - bob, ph = tm * 7 + p.id;
     c.lineCap = "round";
     const swing = (base, amp) => (f > 0 ? base : Math.PI - base) + Math.sin(ph) * amp * f;
     if (a.a === "hunt" && inv(p, "spear") > 0 || a.a === "hunt") {
-      const th = work ? Math.max(0, Math.sin(ph * 0.9)) * 10 * s : 0;
+      const th = work2 ? Math.max(0, Math.sin(ph * 0.9)) * 10 * s : 0;
       const ang = f > 0 ? -0.9 : Math.PI + 0.9;
       toolLine(c, hx + f * th - Math.cos(ang) * 8 * s, hy - Math.sin(ang) * 8 * s, ang, 26 * s, "#7a4e2b", 2 * s);
       const tx = hx + f * th + Math.cos(ang) * 18 * s, ty = hy + Math.sin(ang) * 18 * s;
@@ -3728,7 +3883,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
       c.fill();
       return;
     }
-    if (!work) return;
+    if (!work2) return;
     if (a.a === "gather") {
       if (a.what === "wood") {
         const an = swing(-0.4, 1);
@@ -4356,6 +4511,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
   <div class="sec">Family</div><div class="mem">Partner: ${part ? pl(part) : "none"}<br>Children: ${p.kids.map(personById).filter(Boolean).map(pl).join(", ") || "none"}<br>Parents: ${p.parents.map(personById).filter(Boolean).map(pl).join(", ") || "\u2014"}</div>
   <div class="sec">Carrying</div><div>${Object.entries(p.inv).map(([k, v]) => `<span class="tag">${esc(k)} ${v}</span>`).join("") || '<span class="note">nothing</span>'}</div>
   <div class="sec">Character</div><div>${Object.entries(p.traits).map(([k, v]) => `<span class="tag">${k} ${Math.round(v * 100)}</span>`).join("")}<span class="tag">faith ${Math.round(p.faith * 100)}</span></div>
+  <div class="sec">Work</div><div class="mem">${p.job && JOBS[p.job] ? "<b>" + esc(JOBS[p.job].label) + "</b> \xB7 " + esc(JOBS[p.job].why) : age(p) < 16 ? "too young to work" : age(p) >= 65 ? "too old to be given work" : "no job yet"}</div>
   <div class="sec">Knows how to</div><div>${p.know.map((k) => `<span class="tag">${esc(KNOWLEDGE[k] ? KNOWLEDGE[k].name : k)}</span>`).join("") || '<span class="note">nothing yet</span>'}</div>
   <div class="sec">Friends and rivals</div><div class="mem">${fr.slice(0, 3).filter((x) => x[1] > 5).map(([q, v]) => pl(q) + " (" + Math.round(v) + ")").join(", ") || "\u2014"}${fr.length && fr[fr.length - 1][1] < -5 ? "<br>Dislikes: " + fr.slice(-2).filter((x) => x[1] < -5).map(([q, v]) => pl(q) + " (" + Math.round(v) + ")").join(", ") : ""}</div>
   ${p.beliefs.length ? `<div class="sec">What they believe about the Voice</div>${p.beliefs.slice(-3).map((b) => `<div class="mem">${esc(b)}</div>`).join("")}` : ""}
@@ -4404,12 +4560,22 @@ OUTPUT JSON only: {"whisper":"..."}`;
     const homeless = G.people.filter((p) => age(p) >= 16 && !homeOf(p)).length;
     const h = `<div class="ev f1"><b>${SEASONS[sea]}</b>, day ${doyOf(T) % 9 + 1} of 9 \xB7 ${Math.round(tp)}\xB0C \xB7 ${isNight(T) ? "night" : "day"} (sun ${sunrise(T).toFixed(1)}\u2013${sunset(T).toFixed(1)}h)</div>
   <div class="ev">Population <b>${G.people.length}</b> \xB7 huts <b>${cnt("hut")}</b> \xB7 homeless adults <b>${homeless}</b><br>Fires: ${fires}<br>Fields ${cnt("field")} \xB7 storage ${cnt("storage")}<br>Stored: ${Object.entries(st).map(([k, v]) => k + " " + v).join(", ") || "nothing"}<br>Food put by: ${foodText()}</div>
+  <h4 style="margin:10px 0 4px">Work</h4>${work()}
   <h4 style="margin:10px 0 4px">Building tasks</h4>${sites}
   <h4 style="margin:12px 0 4px">Homes</h4>${huts()}`;
     if (lastHtml.vg !== h) {
       e.innerHTML = h;
       lastHtml.vg = h;
     }
+  }
+  function work() {
+    const v = G.village || {};
+    const c = {};
+    for (const p of G.people) if (p.job) c[p.job] = (c[p.job] || 0) + 1;
+    const jobs = Object.keys(JOBS).filter((k) => c[k]).map((k) => `<span class="tag">${esc(JOBS[k].label)} ${c[k]}</span>`).join("") || '<span class="note">nobody has a job yet</span>';
+    const needs = (v.needs || []).length ? "Needs: " + esc(v.needs.join(", ")) : "Nothing urgent.";
+    const wood = v.wood ? `<br>Wood put by: <b>${v.wood.have}</b> of ${v.wood.want} wanted${seasonIdx(G.T) >= 2 ? " for winter" : ""}` : "";
+    return `<div class="ev">${jobs}<br>${needs}${wood}</div>`;
   }
   function huts() {
     const pl = (q) => `<span class="link" data-sel="${q.id}">${esc(q.name)}</span>`;

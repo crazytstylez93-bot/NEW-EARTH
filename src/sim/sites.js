@@ -1,15 +1,13 @@
 // Construction sites: the village marks a place, anyone who knows how brings materials and labour.
-import { rnd, rr, pick } from '../core/util.js';
-import { seasonIdx } from '../core/time.js';
+import { rnd } from '../core/util.js';
 import { G, age, personById, chron, remember } from '../state.js';
 import { BUILDINGS, GATHER_KNOW } from '../data/registry.js';
 import { knowsAll } from '../data/knowledge.js';
-import { byType, addObj, delObj, findSite, openSites } from '../world/objects.js';
+import { byType, addObj, delObj, findSite } from '../world/objects.js';
 import { inv } from './people.js';
-import { householdsNeedingHuts, settleNewHut } from './housing.js';
+import { settleNewHut } from './housing.js';
 
 export const canBuild = (p, kind) => !!BUILDINGS[kind] && knowsAll(p, BUILDINGS[kind].requires);
-const someoneCanBuild = kind => G.people.some(p => age(p) >= 16 && canBuild(p, kind));
 
 export function createSite(kind, forIds, ax, ay) {
   const b = BUILDINGS[kind]; if (!b) return null;
@@ -28,34 +26,6 @@ export function completeSite(s, p) {
   if (!G.firsts[kind]) { G.firsts[kind] = 1; chron(`${p ? p.name : 'The villagers'} finished the first ${kind}.`, 'f1'); }
   else if (kind === 'hut' || kind === 'storage') chron(`A new ${kind} stands: ${b.article}.`, 'f1');
   for (const q of G.people) if (q.siteId === s.id) q.siteId = 0;
-}
-
-// Every 3 game hours: decide which buildings the village needs. (Phase 1 replaces this with a planner.)
-export function genTasks() {
-  const pop = G.people.length, sea = seasonIdx(G.T); if (!pop) return;
-  const sh = G.shrinePos;
-  if (someoneCanBuild('hut')) {
-    const groups = householdsNeedingHuts();
-    const hs = openSites('hut'), maxOpen = Math.max(3, Math.ceil(pop / 25));
-    const covered = new Set(); for (const s of hs) for (const id of s.forIds) covered.add(id);
-    for (const g of groups) {
-      if (hs.length >= maxOpen) break;
-      if (g.some(id => covered.has(id))) continue;
-      const s = createSite('hut', g, sh.x + rr(-6, 6), sh.y + rr(2, 9)); if (s) hs.push(s);
-    }
-  }
-  const fires = (byType.fire || []).length + openSites('fire').length;
-  if (someoneCanBuild('fire') && fires < Math.ceil(pop / 10) && openSites('fire').length < 1) {
-    const hut = pick((byType.hut || []).concat([{ x: sh.x, y: sh.y + 3 }]));
-    createSite('fire', [], hut.x + rr(-3, 3), hut.y + rr(1, 4));
-  }
-  const stor = (byType.storage || []).length + openSites('storage').length;
-  if (someoneCanBuild('storage') && pop >= 4 && stor < Math.ceil(pop / 15) && !openSites('storage').length) createSite('storage', [], sh.x + rr(-5, 5), sh.y + rr(3, 7));
-  const fld = (byType.field || []).length + openSites('field').length;
-  if (someoneCanBuild('field') && sea !== 3 && pop >= 3 && fld < Math.ceil(pop / 3) && !openSites('field').length) {
-    const hut = pick(byType.hut || [{ x: sh.x, y: sh.y + 3 }]);
-    createSite('field', [], hut.x + rr(-5, 5), hut.y + rr(2, 6));
-  }
 }
 
 export function siteMissing(p, s) {

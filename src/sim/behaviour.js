@@ -8,6 +8,7 @@ import { byType, hasObj, litFires, nearFire } from '../world/objects.js';
 import { setPathTo, moveAlong } from '../world/path.js';
 import { inv, addInv, foodCount, rel, bumpRel, kinship, nearbyPeople, die, homeOf } from './people.js';
 import { pickSite, siteWorkPlan, gatherFor } from './sites.js';
+import { jobPlan } from './planner.js';
 import { runAct } from './actions.js';
 import { endConvo } from '../ai/shrine.js';
 
@@ -81,9 +82,11 @@ export function fallbackPlan(p) {
     const sk = p.siteKind, sid = p.siteId, out = gatherFor(p.missing); p.missing = null;
     if (out.length) { if (sk) out.push({ a: 'build', kind: sk, sid }); return out; }
   }
-  // development
+  // work: the job the village planner gave this person (planner.js), most of the time
+  if (p.job && rnd() < .75) { const jp = jobPlan(p); if (jp) return jp; }
+  // development: anyone may lend a hand on a building site
   const sitePick = pickSite(p);
-  if (sitePick && rnd() < .8) return siteWorkPlan(p, sitePick);
+  if (sitePick && rnd() < (p.job ? .2 : .8)) return siteWorkPlan(p, sitePick);
   const lf = litFires(), fireKeeper = knows(p, 'fire');
   if (fireKeeper && inv(p, 'wood') > 0 && (byType.fire || []).some(f => (f.fuel || 0) < 12 && Math.hypot(f.x - p.x, f.y - p.y) < 25) && rnd() < .6) return [{ a: 'tend_fire' }];
   if (fireKeeper && (byType.fire || []).some(f => (f.fuel || 0) < 10) && inv(p, 'wood') < 2 && rnd() < .3) return [{ a: 'gather', what: 'wood', n: 6 }, { a: 'tend_fire' }];

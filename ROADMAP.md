@@ -6,7 +6,7 @@ Technology stops at the classical (ancient) era: no gunpowder, printing or engin
 
 **Status:** ✅ done · 🔨 in progress · ⬜ not started · ★ essential
 
-**Now working on:** Phase 1, step 6 (settlement planner: seasonal foresight, food quotas, jobs)
+**Now working on:** Phase 1, step 7 (food preservation and storage)
 
 ## Overview
 
@@ -87,7 +87,19 @@ How it works (`src/sim/housing.js`, tests in `tests/unit/housing.test.mjs`):
 - Checked: seeds 1–5, 100 years each, never more than 8 people in a hut at any moment.
 
 ### The rest of Phase 1
-- ⬜ 6. ★ Settlement planner replacing `genTasks()`: seasonal foresight, food quotas, job assignment.
+- ✅ 6. ★ Settlement planner replacing `genTasks()`: seasonal foresight, food quotas, job assignment.
+  `src/sim/planner.js`, tests in `tests/unit/planner.test.mjs`. Every 3 hours the planner:
+  - decides buildings: huts for households, fields when the harvest falls short (one per four people, up to one per
+    two), none started in winter; storage; fire pits, but no new ones while there is not enough wood for those there are;
+  - sets job quotas from the village's needs: builders for open sites (fewer when food is short), fire keepers (more
+    when it is cold), woodcutters until there is wood for winter (30 per fire), and everyone else on food
+    (farmers for the fields, hunters while there are animals, fishers, foragers); food always gets at least half;
+  - gives each adult (16–64) a job, keeping people in jobs that are still needed and giving new ones to the most skilled.
+  Villagers follow their job about three times in four; AI minds are told their job and what the village needs.
+  The Village tab shows the jobs, the needs and the wood put by; the Villager tab shows the person's job.
+  Result: all three seeds survive 100 years, 0 starvation deaths, 11–12 fires instead of 15.
+  Found: wood runs short after ~90 years because trees regrow slowly (only 21 of 94 trees had wood left), and food
+  piles up (50+ years). Both belong to step 10 (ecology) and step 7 (spoilage).
 - ⬜ 7. ★ Food preservation and storage (drying, smoking, salting, pottery jars, spoilage).
 - ⬜ 8. ★ Professions and labour division (skill XP for every activity).
 - ⬜ 9. Health: injuries, contagious disease, herbal medicine, healers, old age.
@@ -158,6 +170,9 @@ How it works (`src/sim/housing.js`, tests in `tests/unit/housing.test.mjs`):
 ---
 
 ## Log
+- **2026-12-14** – Step 6 done: the settlement planner gives every adult a job (farmer, forager, fisher, hunter,
+  woodcutter, builder, fire keeper) from what the village needs, puts wood by before winter and adds fields when the
+  harvest falls short. 40 unit tests, 9 browser checks. Next: step 7, food preservation.
 - **2026-12-14** – Starvation with full storage fixed (see above). Births now follow the food: the village grows while
   harvests outpace eating and slows down before the stores run out. 33 unit tests, 9 browser checks. Next: step 6,
   the settlement planner.

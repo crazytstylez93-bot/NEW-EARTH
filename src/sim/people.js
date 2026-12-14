@@ -33,7 +33,7 @@ export function mkPerson(o) {
     traits: { kind: rr(.15, .95), brave: rr(.15, .95), curious: rr(.15, .95), social: rr(.15, .95), temper: rr(.05, .85) }, faith: rr(.15, .5),
     know: [], inv: {}, mem: [], beliefs: [], rel: {}, parents: [], kids: [], partner: 0, home: 0, preg: null, lastBirth: -1e9, curse: 0, frail: 0,
     sickUntil: 0, angryUntil: 0, dreadUntil: 0, asleep: false, held: false, bubble: null, thought: '', mission: '', lastThink: -1e9, urgent: false,
-    skin: pick(SKIN), hair: pick(HAIR), tunic: pick(TUNIC), life: 60 + rnd() * 30, carer: 0, alive: true, skill: { hunt: 0, fish: 0, build: 0, farm: 0 }, face: 1, hurtBy: '',
+    skin: pick(SKIN), hair: pick(HAIR), tunic: pick(TUNIC), life: 60 + rnd() * 30, carer: 0, alive: true, skill: { hunt: 0, fish: 0, build: 0, farm: 0 }, job: '', face: 1, hurtBy: '',
   }, o || {});
   if (!p.name) p.name = genName();
   G.people.push(p); G.pmap.set(p.id, p);
