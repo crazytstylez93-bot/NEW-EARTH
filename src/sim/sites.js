@@ -5,7 +5,8 @@ import { G, age, personById, chron, remember } from '../state.js';
 import { BUILDINGS, GATHER_KNOW } from '../data/registry.js';
 import { knowsAll } from '../data/knowledge.js';
 import { byType, addObj, delObj, findSite, openSites } from '../world/objects.js';
-import { inv, homeOf } from './people.js';
+import { inv } from './people.js';
+import { householdsNeedingHuts, settleNewHut } from './housing.js';
 
 export const canBuild = (p, kind) => !!BUILDINGS[kind] && knowsAll(p, BUILDINGS[kind].requires);
 const someoneCanBuild = kind => G.people.some(p => age(p) >= 16 && canBuild(p, kind));
@@ -22,7 +23,7 @@ export function completeSite(s, p) {
   const kind = s.kind, b = BUILDINGS[kind];
   delObj(s);
   const o = addObj(kind, s.x, s.y, b.init());
-  if (kind === 'hut') for (const id of s.forIds) { const q = personById(id); if (q && q.alive) q.home = o.id; }
+  if (kind === 'hut') settleNewHut(o, s.forIds);
   if (p) { p.skill.build = Math.min(1, p.skill.build + .04); remember(p, `I helped build a ${kind}.`); p.mood += 6; }
   if (!G.firsts[kind]) { G.firsts[kind] = 1; chron(`${p ? p.name : 'The villagers'} finished the first ${kind}.`, 'f1'); }
   else if (kind === 'hut' || kind === 'storage') chron(`A new ${kind} stands: ${b.article}.`, 'f1');
@@ -34,19 +35,11 @@ export function genTasks() {
   const pop = G.people.length, sea = seasonIdx(G.T); if (!pop) return;
   const sh = G.shrinePos;
   if (someoneCanBuild('hut')) {
-    const ad = G.people.filter(p => age(p) >= 16 && !homeOf(p));
-    const groups = [], seen = new Set();
-    for (const p of ad) {
-      if (seen.has(p.id)) continue; seen.add(p.id);
-      const ids = [p.id]; const q = personById(p.partner);
-      if (q && !homeOf(q)) { seen.add(q.id); ids.push(q.id); }
-      for (const k of p.kids.concat(q ? q.kids : [])) { const c = personById(k); if (c && age(c) < 16 && !ids.includes(c.id)) ids.push(c.id); }
-      groups.push(ids);
-    }
-    const hs = openSites('hut');
+    const groups = householdsNeedingHuts();
+    const hs = openSites('hut'), maxOpen = Math.max(3, Math.ceil(pop / 25));
     const covered = new Set(); for (const s of hs) for (const id of s.forIds) covered.add(id);
     for (const g of groups) {
-      if (hs.length >= 3) break;
+      if (hs.length >= maxOpen) break;
       if (g.some(id => covered.has(id))) continue;
       const s = createSite('hut', g, sh.x + rr(-6, 6), sh.y + rr(2, 9)); if (s) hs.push(s);
     }

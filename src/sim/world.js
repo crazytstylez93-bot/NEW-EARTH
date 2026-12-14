@@ -5,9 +5,10 @@ import { G, setG, DEFAULTSET, personById, chron, remember } from '../state.js';
 import { START_KNOWLEDGE } from '../data/knowledge.js';
 import { SAVE_VERSION } from '../persist/migrate.js';
 import { ter, walk, genTerrain, T_SAND } from '../world/terrain.js';
-import { byType, genObjects, resetIndex, rebuildIndex, findClear, spawnAnimal } from '../world/objects.js';
+import { byType, genObjects, resetIndex, rebuildIndex, findClear, spawnAnimal, removeBlockedFields } from '../world/objects.js';
 import { mkPerson, isFertile, birth } from './people.js';
 import { genTasks } from './sites.js';
+import { updateHousing, roomForBaby } from './housing.js';
 import { updatePerson } from './behaviour.js';
 import { updateDevil } from './devil.js';
 
@@ -43,7 +44,7 @@ export function restoreWorld(g) {
   setG(g);
   G.pmap = new Map(); for (const p of G.people) G.pmap.set(p.id, p);
   G.set = Object.assign({}, DEFAULTSET, G.set || {});
-  genTerrain(); rebuildIndex();
+  genTerrain(); rebuildIndex(); removeBlockedFields();
   for (const p of G.people) { p.aiBusy = false; if (p.cur && p.cur.a === 'attend') p.cur = null; p.held = false; }
   G.convo = null;
   if (!G.devil.hist) G.devil.hist = [];
@@ -68,7 +69,7 @@ function hourly(h) {
   for (const o of byType.tree || []) { if (o.wood <= 0 && o.regrow && T >= o.regrow) { o.wood = 2; o.regrow = 0; } else if (o.wood > 0 && o.wood < 4 && rnd() < .014 * (SM > 1 ? 1 : .5)) o.wood++; }
   for (const o of byType.rock || []) if (o.stone < 6 && rnd() < .0021) o.stone++;
   for (const o of byType.fire || []) if (o.fuel > 0) o.fuel = Math.max(0, o.fuel - 1);
-  if (hod % 3 === 0) genTasks();
+  if (hod % 3 === 0) { updateHousing(); genTasks(); }
   for (const o of byType.pinktree || []) if (o.fruit < 5 && (T - o.bornT) > 180 && rnd() < .04) o.fruit++;
   for (const o of byType.field || []) if (o.state === 'planted') { if (tmp > 5) o.grow = (o.grow || 0) + 1; if (o.grow >= 216) o.state = 'ripe'; }
   if (hod === 3 && G.animals.length < 26 && rnd() < .5) spawnAnimal();
@@ -77,12 +78,14 @@ function hourly(h) {
       if (!isFertile(f) || f.preg || !f.partner) continue;
       const m = personById(f.partner);
       if (!m || !m.alive || Math.hypot(m.x - f.x, m.y - f.y) > 14) continue;
-      if (T - f.lastBirth < .6 * YEAR || f.needs.food < 35 || f.health < 45) continue;
+      if (T - f.lastBirth < .6 * YEAR || f.needs.food < 35 || f.health < 45 || !roomForBaby(f)) continue;
       if (rnd() < .03 * G.set.fert) { f.preg = { due: T + .75 * YEAR, father: m.id }; remember(f, 'I think I am carrying a child.'); f.urgent = true; }
     }
     for (const p of G.people) for (const k in p.rel) { p.rel[k] *= .995; if (!G.pmap.has(+k) && Math.abs(p.rel[k]) < 2) delete p.rel[k]; }
   }
+  const b0 = G.stats.births;
   for (const f of G.people.slice()) if (f.alive && f.preg && T >= f.preg.due) birth(f);
+  if (G.stats.births > b0) updateHousing();   // a baby may fill the hut: someone makes room at once
 }
 
 function updateAnimals(dt) {

@@ -21,6 +21,12 @@ test('a v2 save from the old game migrates and keeps running', () => {
     assert.deepEqual(p.know, START_KNOWLEDGE);
     for (const a of [p.cur, ...p.plan]) if (a) assert.notEqual(a.a, 'craft_spear');
   }
+  // v3 → v4: every hut that has people living in it gets owners who live there.
+  for (const h of g.objs.filter(o => o.type === 'hut')) {
+    assert.ok(Array.isArray(h.owners));
+    const living = g.people.filter(p => p.home === h.id).map(p => p.id);
+    if (living.length) assert.ok(h.owners.length && h.owners.every(id => living.includes(id)));
+  }
   restoreWorld(g);
   seedRandom(5);
   const T0 = G.T, end = G.T + YEAR;
@@ -37,7 +43,7 @@ test('craft_spear in a v2 plan becomes craft spear', () => {
   assert.deepEqual(g.people[0].cur, { a: 'craft', what: 'spear', s: 1, t: 12 });
 });
 
-test('a v3 save round-trips without runtime-only fields', () => {
+test('a current save round-trips without runtime-only fields', () => {
   seedRandom(9); createWorld();
   G.people[0].aiBusy = true;
   const json = serialize(G);

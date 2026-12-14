@@ -70,18 +70,21 @@ export function nearestObj(p, type, ok, n) {
   c.sort((x, y) => x[0] - y[0]);
   return c.slice(0, n || 1).map(v => v[1]);
 }
+// A target nobody could find a way to is skipped for a while, so one cut-off field or bush does not
+// cost a full path search every tick (runtime only: not saved).
+const NO_PATH_WAIT = 360;
+const noPath = new Map();
 export function pathToNearest(p, type, ok, adj) {
-  for (const o of nearestObj(p, type, ok, 3)) if (setPathTo(p, o.x, o.y, adj !== false)) return o;
+  const reachable = o => !(noPath.get(o.id) > G.T) && (!ok || ok(o));
+  for (const o of nearestObj(p, type, reachable, 3)) {
+    if (setPathTo(p, o.x, o.y, adj !== false)) return o;
+    noPath.set(o.id, G.T + NO_PATH_WAIT);
+  }
   return null;
 }
 
-export function homeOf(p) {
-  let h = objById.get(p.home); if (h && h.type === 'hut') return h;
-  const q = personById(p.partner);
-  if (q) { h = objById.get(q.home); if (h && h.type === 'hut') { p.home = h.id; return h; } }
-  if (age(p) < 16) for (const id of p.parents) { const m = personById(id); if (m) { h = objById.get(m.home); if (h && h.type === 'hut') { p.home = h.id; return h; } } }
-  return null;
-}
+// Where someone lives. Moving in and out is decided by sim/housing.js.
+export function homeOf(p) { const h = objById.get(p.home); return h && h.type === 'hut' ? h : null; }
 
 /* life events */
 export function birth(m) {

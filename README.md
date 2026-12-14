@@ -42,7 +42,7 @@ npm run e2e            # builds, then drives the real page in headless Chromium 
 | `state.js` | the world `G`, shared UI state, `hooks` (the only way the simulation talks to the UI) |
 | `data/` | **knowledge** (`knowledge.js`) and **items, buildings, recipes** (`registry.js`) as plain data |
 | `world/` | terrain, objects and their indexes, pathfinding |
-| `sim/` | people, construction sites, **actions** (`defineAction`), rule brain, world step, the devil |
+| `sim/` | people, housing (who lives in which hut, at most 8), construction sites, **actions** (`defineAction`), rule brain, world step, the devil |
 | `ai/` | Claude access, plan validation + per-person world rules (`plan.js`), minds, the shrine conversation |
 | `persist/` | save format and migrations (`migrate.js`), IndexedDB/localStorage (`storage.js`) |
 | `render/`, `ui/` | canvas drawing; panels, input, time controls |

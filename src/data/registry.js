@@ -30,8 +30,8 @@ export const BUILDINGS = {
     doc: 'cooks meat/fish, gives light', init: () => ({ fuel: 24 }),
   },
   hut: {
-    label: 'Hut', article: 'a hut', cost: { wood: 10, stone: 2 }, time: 360, requires: ['shelter'],
-    doc: 'home to sleep in', init: () => ({}),
+    label: 'Hut', article: 'a hut', cost: { wood: 10, stone: 2 }, time: 360, requires: ['shelter'], capacity: 8,
+    doc: 'home for one household, at most 8 people', init: () => ({ owners: [] }),
   },
   field: {
     label: 'Field', article: 'a field', cost: { wood: 4, seeds: 2 }, time: 120, requires: ['farming'],

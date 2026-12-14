@@ -51,23 +51,28 @@ export function findClear(cx, cy, r) {
 }
 
 // A free tile for a new building: fields keep off the shrine, others keep a gap from other buildings.
+// Fields do not block walking, so `free` does not see them: nothing may be built on a field either.
 export function findSite(kind, ax, ay) {
+  const fields = new Set((byType.field || []).map(f => f.y * W + f.x));
   const nearSolid = (x, y) => {
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
       const xx = x + i, yy = y + j;
       if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
       const id = occ[yy * W + xx];
       if (id) { const o = objById.get(id); if (o && (o.type === 'hut' || o.type === 'storage' || o.type === 'shrine' || o.type === 'fire')) return true; }
+      if (fields.has(yy * W + xx)) return true;   // keep a path around fields
     }
     return false;
   };
+  // A field needs at least two open sides so it can always be reached.
+  const openSides = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([i, j]) => walk(x + i, y + j)).length;
   for (let r = 1; r <= 16; r++) {
     const c = [];
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
       const x = ax + dx, y = ay + dy;
-      if (!free(x, y)) continue;
-      if (kind === 'field') { if (Math.hypot(x - G.shrinePos.x, y - G.shrinePos.y) < 3) continue; }
+      if (!free(x, y) || fields.has(y * W + x)) continue;
+      if (kind === 'field') { if (Math.hypot(x - G.shrinePos.x, y - G.shrinePos.y) < 3 || openSides(x, y) < 2) continue; }
       else if (nearSolid(x, y)) continue;
       if (x < 7 || y < 7 || x > W - 8 || y > H - 8) continue;
       c.push([x, y]);
@@ -75,6 +80,17 @@ export function findSite(kind, ax, ay) {
     if (c.length) return pick(c);
   }
   return null;
+}
+
+// Saves from before findSite knew about fields can have fields under a building, two on one tile, or
+// fields walled in on all four sides. Nobody can reach those: remove them.
+export function removeBlockedFields() {
+  const seen = new Set();
+  const shut = f => ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => walk(f.x + i, f.y + j));
+  for (const f of (byType.field || []).slice()) {
+    const k = f.y * W + f.x;
+    if (occ[k] || seen.has(k) || shut(f)) delObj(f); else seen.add(k);
+  }
 }
 
 export function genObjects() {

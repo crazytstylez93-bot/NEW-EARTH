@@ -252,7 +252,7 @@ button:disabled{opacity:.4;cursor:default}
   }
 
   // src/persist/migrate.js
-  var SAVE_VERSION = 3;
+  var SAVE_VERSION = 4;
   var OLDEST_SUPPORTED = 2;
   var TRANSIENT_WORLD = ["pmap", "_sf", "_si"];
   var TRANSIENT_PERSON = ["aiBusy"];
@@ -267,6 +267,23 @@ button:disabled{opacity:.4;cursor:default}
         p.cur = renameVerb(p.cur);
       }
       g.v = 3;
+      return g;
+    },
+    // v3 → v4: huts have owners (the eldest adult living there, with their partner). Overfull huts are
+    // sorted out by sim/housing.js once the world runs.
+    3(g) {
+      const yr = 36 * 1440, age2 = (p) => (g.T - p.born) / yr;
+      for (const h of g.objs) {
+        if (h.type !== "hut" || Array.isArray(h.owners)) continue;
+        const adults = g.people.filter((p) => p.home === h.id && age2(p) >= 16).sort((a, b) => a.born - b.born);
+        h.owners = [];
+        if (adults[0]) {
+          h.owners.push(adults[0].id);
+          const q = adults.find((p) => p.id === adults[0].partner);
+          if (q) h.owners.push(q.id);
+        }
+      }
+      g.v = 4;
       return g;
     }
   };
@@ -454,6 +471,7 @@ button:disabled{opacity:.4;cursor:default}
     return [Math.round(cx2), Math.round(cy)];
   }
   function findSite(kind, ax, ay) {
+    const fields = new Set((byType.field || []).map((f) => f.y * W + f.x));
     const nearSolid = (x, y) => {
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
         const xx = x + i, yy = y + j;
@@ -463,17 +481,19 @@ button:disabled{opacity:.4;cursor:default}
           const o = objById.get(id);
           if (o && (o.type === "hut" || o.type === "storage" || o.type === "shrine" || o.type === "fire")) return true;
         }
+        if (fields.has(yy * W + xx)) return true;
       }
       return false;
     };
+    const openSides = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([i, j]) => walk(x + i, y + j)).length;
     for (let r = 1; r <= 16; r++) {
       const c = [];
       for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
         const x = ax + dx, y = ay + dy;
-        if (!free(x, y)) continue;
+        if (!free(x, y) || fields.has(y * W + x)) continue;
         if (kind === "field") {
-          if (Math.hypot(x - G.shrinePos.x, y - G.shrinePos.y) < 3) continue;
+          if (Math.hypot(x - G.shrinePos.x, y - G.shrinePos.y) < 3 || openSides(x, y) < 2) continue;
         } else if (nearSolid(x, y)) continue;
         if (x < 7 || y < 7 || x > W - 8 || y > H - 8) continue;
         c.push([x, y]);
@@ -481,6 +501,15 @@ button:disabled{opacity:.4;cursor:default}
       if (c.length) return pick(c);
     }
     return null;
+  }
+  function removeBlockedFields() {
+    const seen = /* @__PURE__ */ new Set();
+    const shut = (f) => ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => walk(f.x + i, f.y + j));
+    for (const f of (byType.field || []).slice()) {
+      const k = f.y * W + f.x;
+      if (occ[k] || seen.has(k) || shut(f)) delObj(f);
+      else seen.add(k);
+    }
   }
   function genObjects() {
     const R = mulberry32(G.seed || 1337), rx = (a, b) => a + R() * (b - a);
@@ -564,8 +593,9 @@ button:disabled{opacity:.4;cursor:default}
       cost: { wood: 10, stone: 2 },
       time: 360,
       requires: ["shelter"],
-      doc: "home to sleep in",
-      init: () => ({})
+      capacity: 8,
+      doc: "home for one household, at most 8 people",
+      init: () => ({ owners: [] })
     },
     field: {
       label: "Field",
@@ -782,6 +812,227 @@ button:disabled{opacity:.4;cursor:default}
     return null;
   }
 
+  // src/sim/housing.js
+  var HUT_CAP = BUILDINGS.hut.capacity;
+  var ADULT = 16;
+  var ELDER = 55;
+  var hutOf = (p) => {
+    const h = objById.get(p.home);
+    return h && h.type === "hut" ? h : null;
+  };
+  var residents = (h) => G.people.filter((p) => p.home === h.id);
+  var isOwner = (p, h) => !!h && (h.owners || []).includes(p.id);
+  function guardianOf(p) {
+    const f = personById(p.fosteredBy);
+    if (f && f.alive && hutOf(f)) return f;
+    const ps = p.parents.map(personById).filter((q) => q && q.alive && age(q) >= ADULT);
+    const c = personById(p.carer);
+    return ps.find((q) => hutOf(q)) || ps[0] || (c && c.alive ? c : null);
+  }
+  var family = (p, q) => p.partner === q.id || kinship(p, q) > 0;
+  var addOwner = (h, p) => {
+    h.owners = h.owners || [];
+    if (!h.owners.includes(p.id)) h.owners.push(p.id);
+  };
+  var familyOfHousehold = (p, h) => (h.owners || []).some((id) => {
+    const o = personById(id);
+    return o && (o === p || family(p, o));
+  });
+  function leavePriority(p, h) {
+    if (isOwner(p, h) || age(p) < ADULT) return Infinity;
+    if (!familyOfHousehold(p, h)) return 0;
+    if (p.partner) return 1;
+    const owners = (h.owners || []).map(personById).filter(Boolean);
+    const isElder = owners.some((o) => o.parents.includes(p.id));
+    if (isElder) return 3;
+    return 2 - Math.min(0.99, age(p) / 1e3);
+  }
+  function evictable(h, list) {
+    return (list || residents(h)).filter((p) => leavePriority(p, h) < Infinity);
+  }
+  function roomForBaby(f) {
+    const h = hutOf(f);
+    if (!h) return true;
+    const rs = residents(h), expecting = rs.filter((p) => p.preg).length;
+    const over = rs.length + expecting + 1 - HUT_CAP;
+    return over <= 0 || evictable(h, rs).length >= over;
+  }
+  function moveTo(p, h, why) {
+    if (p.home === h.id) return;
+    p.home = h.id;
+    p.inside = 0;
+    const own = (h.owners || []).map(personById).filter(Boolean);
+    const whose = isOwner(p, h) ? "my own hut" : own.length ? `${own.map((o) => o.name).join(" and ")}'s hut` : "an empty hut";
+    remember(p, `I moved into ${whose}${why ? " " + why : ""}.`);
+  }
+  function leave(p, h) {
+    p.home = 0;
+    p.inside = 0;
+    p.leftHut = { id: h.id, t: G.T };
+    if (h.owners) h.owners = h.owners.filter((id) => id !== p.id);
+    remember(p, "There is no room for me in the hut any more. I need a home of my own.");
+    p.urgent = true;
+  }
+  function updateHousing() {
+    const huts2 = byType.hut || [];
+    if (!huts2.length) {
+      for (const p of G.people) if (p.home) p.home = 0;
+      return;
+    }
+    const count = new Map(huts2.map((h) => [h.id, 0]));
+    for (const p of G.people) {
+      if (p.home && !count.has(p.home)) p.home = 0;
+      if (p.home) count.set(p.home, count.get(p.home) + 1);
+    }
+    const room = (h) => HUT_CAP - count.get(h.id);
+    const move = (p, h, why) => {
+      if (p.home) count.set(p.home, count.get(p.home) - 1);
+      count.set(h.id, count.get(h.id) + 1);
+      moveTo(p, h, why);
+    };
+    for (const h of huts2) {
+      h.owners = (h.owners || []).filter((id) => {
+        const o = personById(id);
+        return o && o.home === h.id;
+      });
+      if (!h.owners.length) {
+        const adults = residents(h).filter((p) => age(p) >= ADULT).sort((a, b) => age(b) - age(a));
+        if (adults.length) h.owners = [adults[0].id];
+      }
+      for (const id of h.owners.slice()) {
+        const q = personById(personById(id).partner);
+        if (q && q.home === h.id) addOwner(h, q);
+      }
+    }
+    for (const p of G.people) {
+      if (age(p) >= ADULT) continue;
+      const g = guardianOf(p);
+      if (!g || g.home === p.home) continue;
+      if (!g.home) {
+        if (p.home) {
+          count.set(p.home, count.get(p.home) - 1);
+          p.home = 0;
+        }
+        continue;
+      }
+      move(p, objById.get(g.home), "with my family");
+    }
+    for (const p of G.people) {
+      const q = personById(p.partner);
+      if (!q || q.id < p.id || p.home === q.home || age(p) < ADULT || age(q) < ADULT) continue;
+      const hp = hutOf(p), hq = hutOf(q);
+      const canJoin = (h) => room(h) > 0 || evictable(h).length > 0;
+      if (isOwner(p, hp) && canJoin(hp)) {
+        move(q, hp, "to live with " + p.name);
+        addOwner(hp, q);
+        continue;
+      }
+      if (isOwner(q, hq) && canJoin(hq)) {
+        move(p, hq, "to live with " + q.name);
+        addOwner(hq, p);
+        continue;
+      }
+      if (hp && room(hp) > 0) move(q, hp, "to live with " + p.name);
+      else if (hq && room(hq) > 0) move(p, hq, "to live with " + q.name);
+    }
+    const recentlyLeft = (p, h) => p.leftHut && p.leftHut.id === h.id && G.T - p.leftHut.t < 2 * DAY;
+    for (const p of G.people) {
+      if (p.home || age(p) < ADULT) continue;
+      const q = personById(p.partner), party = q && !q.home ? [p, q] : [p];
+      const fits = (h) => room(h) >= party.length && !recentlyLeft(p, h);
+      const empty = huts2.find((h) => count.get(h.id) === 0 && fits(h));
+      if (empty) {
+        empty.owners = party.map((x) => x.id);
+        party.forEach((x) => move(x, empty, ""));
+        continue;
+      }
+      const owned = huts2.filter((h) => fits(h) && h.owners.length);
+      const ownersOf = (h) => h.owners.map(personById).filter(Boolean);
+      const kids = (h) => ownersOf(h).some((o) => o.parents.includes(p.id));
+      const fam = (h) => ownersOf(h).some((o) => family(p, o));
+      const friend = (h) => ownersOf(h).some((o) => rel(o, p) >= 30 && rel(p, o) >= 30);
+      const pick2 = age(p) >= ELDER && owned.find(kids) || owned.find(fam) || owned.find(friend);
+      if (pick2) party.forEach((x) => move(x, pick2, fam(pick2) ? "with my family" : "with a friend"));
+    }
+    for (const ids of householdsNeedingHuts()) {
+      const h = huts2.find((h2) => count.get(h2.id) === 0);
+      if (!h) break;
+      const party = ids.map(personById).filter(Boolean);
+      h.owners = party.filter((x) => age(x) >= ADULT).map((x) => x.id);
+      for (const x of party) {
+        const old = hutOf(x);
+        if (old && old.owners) old.owners = old.owners.filter((id) => id !== x.id);
+        move(x, h, "into a hut that stood empty");
+      }
+    }
+    for (const h of huts2.slice()) {
+      if (count.get(h.id)) {
+        h.emptySince = 0;
+        continue;
+      }
+      if (!h.emptySince) h.emptySince = G.T;
+      else if (G.T - h.emptySince > YEAR) {
+        delObj(h);
+        chron("An empty hut has fallen into ruin.", "");
+      }
+    }
+    for (const h of huts2) {
+      if (count.get(h.id) <= HUT_CAP) continue;
+      const out = evictable(h).sort((a, b) => leavePriority(a, h) - leavePriority(b, h));
+      while (count.get(h.id) > HUT_CAP && out.length) {
+        const p = out.shift();
+        count.set(h.id, count.get(h.id) - 1);
+        leave(p, h);
+      }
+      if (count.get(h.id) <= HUT_CAP) continue;
+      const ownKid = (k) => (h.owners || []).some((id) => k.parents.includes(id));
+      const kids = residents(h).filter((k) => age(k) < ADULT).sort((a, b) => ownKid(a) - ownKid(b) || age(b) - age(a));
+      for (const k of kids) {
+        if (count.get(h.id) <= HUT_CAP) break;
+        const host = fosterHome(k, h, room);
+        if (!host) break;
+        const o = personById(host.owners[0]);
+        k.fosteredBy = o.id;
+        k.carer = o.id;
+        move(k, host, `with ${o.name}'s family, because our hut was full`);
+      }
+    }
+  }
+  function fosterHome(k, from, room) {
+    const ok = (byType.hut || []).filter((h) => h !== from && room(h) > 0 && (h.owners || []).some((id) => personById(id)));
+    const owners = (h) => h.owners.map(personById).filter(Boolean);
+    const fromOwners = (from.owners || []).map(personById).filter(Boolean);
+    return ok.find((h) => owners(h).some((o) => kinship(k, o) > 0)) || ok.find((h) => owners(h).some((o) => fromOwners.some((f) => rel(o, f) >= 30))) || ok[0] || null;
+  }
+  function householdsNeedingHuts() {
+    const groups = [], seen = /* @__PURE__ */ new Set();
+    for (const p of G.people) {
+      if (seen.has(p.id) || age(p) < ADULT) continue;
+      const h = hutOf(p), q = personById(p.partner);
+      const needs = !h || q && !isOwner(p, h) && !isOwner(q, h);
+      if (!needs) continue;
+      const hq = q && hutOf(q);
+      if (hq && isOwner(q, hq) && (h === hq || HUT_CAP - residents(hq).length > 0 || evictable(hq).length)) continue;
+      const ids = [p.id];
+      seen.add(p.id);
+      if (q && age(q) >= ADULT) {
+        ids.push(q.id);
+        seen.add(q.id);
+      }
+      for (const k of p.kids.concat(q ? q.kids : [])) {
+        const c = personById(k);
+        if (c && age(c) < ADULT && !ids.includes(c.id)) ids.push(c.id);
+      }
+      groups.push(ids);
+    }
+    return groups;
+  }
+  function settleNewHut(h, forIds) {
+    const movers = forIds.map(personById).filter((p) => p && p.alive && !(isOwner(p, hutOf(p)) && hutOf(p) !== h));
+    h.owners = movers.filter((p) => age(p) >= ADULT).map((p) => p.id);
+    for (const p of movers.slice(0, HUT_CAP)) moveTo(p, h, "");
+  }
+
   // src/sim/sites.js
   var canBuild = (p, kind) => !!BUILDINGS[kind] && knowsAll(p, BUILDINGS[kind].requires);
   var someoneCanBuild = (kind) => G.people.some((p) => age(p) >= 16 && canBuild(p, kind));
@@ -798,10 +1049,7 @@ button:disabled{opacity:.4;cursor:default}
     const kind = s.kind, b = BUILDINGS[kind];
     delObj(s);
     const o = addObj(kind, s.x, s.y, b.init());
-    if (kind === "hut") for (const id of s.forIds) {
-      const q = personById(id);
-      if (q && q.alive) q.home = o.id;
-    }
+    if (kind === "hut") settleNewHut(o, s.forIds);
     if (p) {
       p.skill.build = Math.min(1, p.skill.build + 0.04);
       remember(p, `I helped build a ${kind}.`);
@@ -818,28 +1066,12 @@ button:disabled{opacity:.4;cursor:default}
     if (!pop) return;
     const sh = G.shrinePos;
     if (someoneCanBuild("hut")) {
-      const ad = G.people.filter((p) => age(p) >= 16 && !homeOf(p));
-      const groups = [], seen = /* @__PURE__ */ new Set();
-      for (const p of ad) {
-        if (seen.has(p.id)) continue;
-        seen.add(p.id);
-        const ids = [p.id];
-        const q = personById(p.partner);
-        if (q && !homeOf(q)) {
-          seen.add(q.id);
-          ids.push(q.id);
-        }
-        for (const k of p.kids.concat(q ? q.kids : [])) {
-          const c = personById(k);
-          if (c && age(c) < 16 && !ids.includes(c.id)) ids.push(c.id);
-        }
-        groups.push(ids);
-      }
-      const hs = openSites("hut");
+      const groups = householdsNeedingHuts();
+      const hs = openSites("hut"), maxOpen = Math.max(3, Math.ceil(pop / 25));
       const covered = /* @__PURE__ */ new Set();
       for (const s of hs) for (const id of s.forIds) covered.add(id);
       for (const g of groups) {
-        if (hs.length >= 3) break;
+        if (hs.length >= maxOpen) break;
         if (g.some((id) => covered.has(id))) continue;
         const s = createSite("hut", g, sh.x + rr(-6, 6), sh.y + rr(2, 9));
         if (s) hs.push(s);
@@ -1548,8 +1780,8 @@ button:disabled{opacity:.4;cursor:default}
       if (!b || !canBuild(p, kind)) return fail(p, a, "did not know how to build that");
       if (!a.s) {
         let site = a.sid && objById.get(a.sid);
-        if (!site || site.type !== "site") {
-          site = null;
+        if (a.sid && (!site || site.type !== "site")) return true;
+        if (!site) {
           let bd = 1e9;
           for (const z of openSites(kind)) {
             const d = Math.hypot(z.x - p.x, z.y - p.y);
@@ -1630,7 +1862,7 @@ button:disabled{opacity:.4;cursor:default}
       const planting = a.task !== "harvest";
       if (!a.s) {
         if (planting && inv(p, "seeds") < 1) return fail(p, a, "had no seeds");
-        const o = pathToNearest(p, "field", (f2) => planting ? f2.state === "empty" : f2.state === "ripe", false);
+        const o = pathToNearest(p, "field", (f2) => walk(f2.x, f2.y) && (planting ? f2.state === "empty" : f2.state === "ripe"), false);
         if (!o) return fail(p, a, planting ? "there was no empty field" : "nothing was ripe");
         a.fid = o.id;
         a.s = "go";
@@ -1892,11 +2124,6 @@ button:disabled{opacity:.4;cursor:default}
         remember(p, `${q.name} and I are partners now.`);
         remember(q, `${p.name} and I are partners now.`);
         chron(`${p.name} and ${q.name} became partners.`, "b1");
-        const h = homeOf(p) || homeOf(q);
-        if (h) {
-          p.home = h.id;
-          q.home = h.id;
-        }
         p.urgent = q.urgent = true;
       } else if (ok) bumpRel(q, p.id, 3);
     }
@@ -2118,6 +2345,13 @@ The world rules decide whether an action works; you may try anything, including 
     }
     return rulesCache.get(k);
   }
+  function homeText(p) {
+    const h = homeOf(p);
+    if (!h) return "no hut: you sleep by a fire if there is one";
+    const n = residents(h).length;
+    const whose = isOwner(p, h) ? "your own hut" : `the hut of ${h.owners.map(personById).filter(Boolean).map((o) => o.name).join(" and ") || "nobody"}`;
+    return `${whose}, ${n} of ${HUT_CAP} places taken`;
+  }
   var word = (v, lo, mid, hi) => v < 0.35 ? lo : v > 0.65 ? hi : mid;
   function describe(p) {
     const T = G.T, n = p.needs;
@@ -2150,7 +2384,7 @@ The world rules decide whether an action works; you may try anything, including 
       mood: p.mood < 30 ? "low" : p.mood > 70 ? "happy" : "okay",
       needs: { food: Math.round(n.food), water: Math.round(n.thirst), energy: Math.round(n.energy), company: Math.round(n.social), health: Math.round(p.health) },
       carrying: Object.entries(p.inv).filter(([, v]) => v > 0).map(([k, v]) => k + ":" + v).join(" ") || "nothing",
-      home: homeOf(p) ? "has a hut" : "no hut",
+      home: homeText(p),
       partner: part ? { id: part.id, name: part.name } : null,
       children: fm.join(", ") || "none",
       status: st,
@@ -2411,32 +2645,19 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
     c.sort((x, y) => x[0] - y[0]);
     return c.slice(0, n || 1).map((v) => v[1]);
   }
+  var NO_PATH_WAIT = 360;
+  var noPath = /* @__PURE__ */ new Map();
   function pathToNearest(p, type, ok, adj) {
-    for (const o of nearestObj(p, type, ok, 3)) if (setPathTo(p, o.x, o.y, adj !== false)) return o;
+    const reachable = (o) => !(noPath.get(o.id) > G.T) && (!ok || ok(o));
+    for (const o of nearestObj(p, type, reachable, 3)) {
+      if (setPathTo(p, o.x, o.y, adj !== false)) return o;
+      noPath.set(o.id, G.T + NO_PATH_WAIT);
+    }
     return null;
   }
   function homeOf(p) {
-    let h = objById.get(p.home);
-    if (h && h.type === "hut") return h;
-    const q = personById(p.partner);
-    if (q) {
-      h = objById.get(q.home);
-      if (h && h.type === "hut") {
-        p.home = h.id;
-        return h;
-      }
-    }
-    if (age(p) < 16) for (const id of p.parents) {
-      const m = personById(id);
-      if (m) {
-        h = objById.get(m.home);
-        if (h && h.type === "hut") {
-          p.home = h.id;
-          return h;
-        }
-      }
-    }
-    return null;
+    const h = objById.get(p.home);
+    return h && h.type === "hut" ? h : null;
   }
   function birth(m) {
     const f = personById(m.preg.father);
@@ -2747,6 +2968,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     G.set = Object.assign({}, DEFAULTSET, G.set || {});
     genTerrain();
     rebuildIndex();
+    removeBlockedFields();
     for (const p of G.people) {
       p.aiBusy = false;
       if (p.cur && p.cur.a === "attend") p.cur = null;
@@ -2786,7 +3008,10 @@ OUTPUT JSON only: {"whisper":"..."}`;
     }
     for (const o of byType.rock || []) if (o.stone < 6 && rnd() < 21e-4) o.stone++;
     for (const o of byType.fire || []) if (o.fuel > 0) o.fuel = Math.max(0, o.fuel - 1);
-    if (hod % 3 === 0) genTasks();
+    if (hod % 3 === 0) {
+      updateHousing();
+      genTasks();
+    }
     for (const o of byType.pinktree || []) if (o.fruit < 5 && T - o.bornT > 180 && rnd() < 0.04) o.fruit++;
     for (const o of byType.field || []) if (o.state === "planted") {
       if (tmp > 5) o.grow = (o.grow || 0) + 1;
@@ -2798,7 +3023,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
         if (!isFertile(f) || f.preg || !f.partner) continue;
         const m = personById(f.partner);
         if (!m || !m.alive || Math.hypot(m.x - f.x, m.y - f.y) > 14) continue;
-        if (T - f.lastBirth < 0.6 * YEAR || f.needs.food < 35 || f.health < 45) continue;
+        if (T - f.lastBirth < 0.6 * YEAR || f.needs.food < 35 || f.health < 45 || !roomForBaby(f)) continue;
         if (rnd() < 0.03 * G.set.fert) {
           f.preg = { due: T + 0.75 * YEAR, father: m.id };
           remember(f, "I think I am carrying a child.");
@@ -2810,7 +3035,9 @@ OUTPUT JSON only: {"whisper":"..."}`;
         if (!G.pmap.has(+k) && Math.abs(p.rel[k]) < 2) delete p.rel[k];
       }
     }
+    const b0 = G.stats.births;
     for (const f of G.people.slice()) if (f.alive && f.preg && T >= f.preg.due) birth(f);
+    if (G.stats.births > b0) updateHousing();
   }
   function updateAnimals(dt) {
     for (const an of G.animals) {
@@ -4112,11 +4339,22 @@ OUTPUT JSON only: {"whisper":"..."}`;
     const homeless = G.people.filter((p) => age(p) >= 16 && !homeOf(p)).length;
     const h = `<div class="ev f1"><b>${SEASONS[sea]}</b>, day ${doyOf(T) % 9 + 1} of 9 \xB7 ${Math.round(tp)}\xB0C \xB7 ${isNight(T) ? "night" : "day"} (sun ${sunrise(T).toFixed(1)}\u2013${sunset(T).toFixed(1)}h)</div>
   <div class="ev">Population <b>${G.people.length}</b> \xB7 huts <b>${cnt("hut")}</b> \xB7 homeless adults <b>${homeless}</b><br>Fires: ${fires}<br>Fields ${cnt("field")} \xB7 storage ${cnt("storage")}<br>Stored: ${Object.entries(st).map(([k, v]) => k + " " + v).join(", ") || "nothing"}</div>
-  <h4 style="margin:10px 0 4px">Building tasks</h4>${sites}`;
+  <h4 style="margin:10px 0 4px">Building tasks</h4>${sites}
+  <h4 style="margin:12px 0 4px">Homes</h4>${huts()}`;
     if (lastHtml.vg !== h) {
       e.innerHTML = h;
       lastHtml.vg = h;
     }
+  }
+  function huts() {
+    const pl = (q) => `<span class="link" data-sel="${q.id}">${esc(q.name)}</span>`;
+    const rows = (byType.hut || []).map((h) => {
+      const rs = residents(h).sort((a, b) => age(b) - age(a));
+      const own = new Set(h.owners || []);
+      return `<div class="ev"><b>${rs.length}/${HUT_CAP}</b> ${rs.length ? rs.map((q) => (own.has(q.id) ? "<b>" : "") + pl(q) + (own.has(q.id) ? "</b>" : "") + ` <span class="note">${ageY(q)}</span>`).join(", ") : '<span class="note">empty</span>'}</div>`;
+    }).join("");
+    const out = G.people.filter((p) => age(p) >= 16 && !homeOf(p));
+    return (rows || '<p class="note">No huts yet.</p>') + (out.length ? `<div class="ev d1">Without a home: ${out.map(pl).join(", ")}</div>` : "") + '<p class="note">Owners in bold. A hut holds at most 8 people.</p>';
   }
   function renderChron() {
     const e = $("tabBody");

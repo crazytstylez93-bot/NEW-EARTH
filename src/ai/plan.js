@@ -10,6 +10,7 @@ import { objById, byType, hasObj, litFires } from '../world/objects.js';
 import { inv, rel, nearbyPeople, homeOf } from '../sim/people.js';
 import { ACTIONS, ALIASES } from '../sim/actions.js';
 import { canBuild } from '../sim/sites.js';
+import { residents, isOwner, HUT_CAP } from '../sim/housing.js';
 
 /* ---------- plan validation ---------- */
 const NONE = Symbol('none');
@@ -85,6 +86,12 @@ export function worldRules(p) {
 }
 
 /* ---------- a person, as their mind sees themselves ---------- */
+function homeText(p) {
+  const h = homeOf(p); if (!h) return 'no hut: you sleep by a fire if there is one';
+  const n = residents(h).length;
+  const whose = isOwner(p, h) ? 'your own hut' : `the hut of ${h.owners.map(personById).filter(Boolean).map(o => o.name).join(' and ') || 'nobody'}`;
+  return `${whose}, ${n} of ${HUT_CAP} places taken`;
+}
 const word = (v, lo, mid, hi) => v < .35 ? lo : v > .65 ? hi : mid;
 export function describe(p) {
   const T = G.T, n = p.needs;
@@ -112,7 +119,7 @@ export function describe(p) {
     mood: p.mood < 30 ? 'low' : p.mood > 70 ? 'happy' : 'okay',
     needs: { food: Math.round(n.food), water: Math.round(n.thirst), energy: Math.round(n.energy), company: Math.round(n.social), health: Math.round(p.health) },
     carrying: Object.entries(p.inv).filter(([, v]) => v > 0).map(([k, v]) => k + ':' + v).join(' ') || 'nothing',
-    home: homeOf(p) ? 'has a hut' : 'no hut',
+    home: homeText(p),
     partner: part ? { id: part.id, name: part.name } : null, children: fm.join(', ') || 'none', status: st,
     personality: {
       kindness: word(p.traits.kind, 'cold', 'balanced', 'warm'), courage: word(p.traits.brave, 'timid', 'steady', 'bold'),

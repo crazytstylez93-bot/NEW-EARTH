@@ -6,7 +6,7 @@ Technology stops at the classical (ancient) era: no gunpowder, printing or engin
 
 **Status:** ✅ done · 🔨 in progress · ⬜ not started · ★ essential
 
-**Now working on:** Phase 1, step 1.1 (housing: 1–8 people per hut)
+**Now working on:** Phase 1, starvation with full storage (the last "fix first" item)
 
 ## Overview
 
@@ -46,14 +46,20 @@ Nothing changes in gameplay yet. This phase makes everything after it possible.
 
 ### Found by the Phase 0 test harness (fix first)
 The 100-year runs (`npm run sim -- --seeds 1,2,3`) show the population booming to ~100 and then crashing:
-- **Starvation with full storage:** 190 of 224 deaths in one run were starvation while the sheds held 20,000+ food.
-- **Runaway construction:** finished sites get re-created by people still carrying the old plan, e.g. 246 fields or 116 fire pits.
-- **One hut for everyone:** grown children keep their parents' hut, so 1–2 huts serve 100 people.
-- **Speed:** 100 years with ~100 people takes 1–5 minutes headless; skipping decades in the browser is slow.
+- ⬜ **Starvation with full storage:** 190 of 224 deaths in one run were starvation while the sheds held 20,000+ food.
+  Still true after housing: from about year 75 most deaths are starvation (146–184 per 100-year run) while the
+  sheds hold 35,000–46,000 food. **Next.**
+- ✅ **Runaway construction:** finished sites got re-created by people still carrying the old plan (246 fields,
+  116 fire pits). Fixed: a finished site is never re-created, and a new site is only made when none of that kind is open.
+  After 100 years: 52–70 fields, 11–17 storage sheds, 17–21 fire pits for 140–175 people.
+- ✅ **One hut for everyone:** fixed by 1.1 housing.
+- ✅ **Speed:** 100 years now takes 70–85 s headless (was 1–5 minutes and more). The cause was villagers searching
+  every tick for a path to fields nobody could reach (fields built under huts, two on one tile, or walled in).
+  Buildings now keep a path clear around fields, and an unreachable target is skipped for a while.
 
 The old v2 build has the same problems, so they are not caused by the Phase 0 refactor: at year 61 it had 180 fields, 120 storage sheds, 32 fire pits and 1 hut for 94 people; by year 71 the population had fallen from 94 to 56, with 53 starvation deaths and 411 fields.
 
-### 1.1 ★ Housing: a hut holds 1–8 people (your rule) 🔨
+### 1.1 ★ Housing: a hut holds 1–8 people (your rule) ✅
 - A hut belongs to a **household** and never holds more than **8**.
 - A household is a couple (or a single adult) plus their children. Children always live with their parents
   until 16; adult children may stay until they find a partner, as long as there is room.
@@ -62,6 +68,17 @@ The old v2 build has the same problems, so they are not caused by the Phase 0 re
 - Adults without family may share a hut with siblings or close friends (good relations), up to the limit.
 - When a hut is full, the oldest child who is an adult moves out and a hut site is marked for them.
 - The Village tab shows each hut with its people and free places.
+
+How it works (`src/sim/housing.js`, tests in `tests/unit/housing.test.mjs`):
+- Each hut has **owners** (a couple or a single adult); an owner's partner who lives there owns it too.
+- When a hut is over 8, people leave in this order: non-family, couples waiting for their own hut, the oldest adult
+  child, an old parent of the owners. Owners and children under 16 never have to leave.
+- If a big family is still over 8 (children from earlier partners, orphans taken in), children go to live with
+  relatives who have room: foster children first, then the oldest. They stay there.
+- A woman does not become pregnant when her hut is full and nobody could make room.
+- Couples and adults who need a home take an empty hut before a new one is built; a hut empty for a year falls into ruin.
+- Each villager's AI prompt says where they live ("your own hut" or "the hut of X, 6 of 8 places taken").
+- Checked: seeds 1–5, 100 years each, never more than 8 people in a hut at any moment.
 
 ### The rest of Phase 1
 - ⬜ 6. ★ Settlement planner replacing `genTasks()`: seasonal foresight, food quotas, job assignment.
@@ -135,6 +152,11 @@ The old v2 build has the same problems, so they are not caused by the Phase 0 re
 ---
 
 ## Log
+- **2026-12-14** – 1.1 Housing done: at most 8 per hut, households with owners, couples moving out, old parents moving in
+  with their children, children fostered by relatives when a family is too big, empty huts reused or falling into ruin.
+  Village tab lists every home. Also fixed runaway building and a 50× slowdown (paths to fields nobody could reach).
+  All three test seeds now survive 100 years (139–174 people). Saves are now version 4 (older saves still load).
+  Next: starvation while the storage is full.
 - **2026-12-13** – New build published to the live artifact (v3). Phase 0 done. Started Phase 1 with housing.
 - **2026-12-13** – Phase 0 tests: 15 unit tests, 9 browser checks, and a 100-year simulation harness. The harness found the starvation crash, runaway building and hut overcrowding listed under Phase 1. Housing rule from you: 1–8 people per hut.
 - **2026-12-13** – Game split into modules (`src/`), built into `dist/index.html`. Actions, buildings and recipes now live in one registry; each villager has a knowledge list (shown in the Villager tab) and AI prompts are built from it. The simulation now also runs in Node without a browser (5 game years in 0.4 s).

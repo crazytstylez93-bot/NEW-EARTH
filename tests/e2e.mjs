@@ -4,6 +4,7 @@
 import { createRequire } from 'module';
 import fs from 'fs';
 import assert from 'assert/strict';
+import { SAVE_VERSION } from '../src/persist/migrate.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const TARGET = process.argv[2] || '../dist/index.html';   // node tests/e2e.mjs ../release/index.html
@@ -75,7 +76,7 @@ const years = (pg, n) => pg.evaluate(n => { const E = __eden, G = E.G, end = G.T
     await pg.click('#contBtn');
     await pg.waitForTimeout(300);
     const now = await pg.evaluate(() => ({ T: __eden.G.T, pop: __eden.G.people.length, v: __eden.G.v }));
-    assert.equal(now.v, 3);
+    assert.equal(now.v, SAVE_VERSION);
     assert.equal(now.pop, saved.pop);
     assert.ok(now.T >= saved.T && now.T - saved.T < 600, `time jumped: ${saved.T} -> ${now.T}`);
     assert.deepEqual(pg.errors, []);
@@ -102,7 +103,7 @@ const years = (pg, n) => pg.evaluate(n => { const E = __eden, G = E.G, end = G.T
     await pg.click('#contBtn');
     await pg.waitForTimeout(300);
     const r = await pg.evaluate(() => ({ v: __eden.G.v, know: __eden.G.people.every(p => p.know.length > 0), pop: __eden.G.people.length }));
-    assert.equal(r.v, 3); assert.ok(r.know); assert.equal(r.pop, JSON.parse(v2save).people.length);
+    assert.equal(r.v, SAVE_VERSION); assert.ok(r.know); assert.equal(r.pop, JSON.parse(v2save).people.length);
     await years(pg, 1);
     assert.deepEqual(pg.errors, []);
   });

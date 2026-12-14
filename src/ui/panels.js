@@ -6,6 +6,7 @@ import { BUILDINGS } from '../data/registry.js';
 import { KNOWLEDGE } from '../data/knowledge.js';
 import { byType } from '../world/objects.js';
 import { homeOf } from '../sim/people.js';
+import { residents, HUT_CAP } from '../sim/housing.js';
 import { actLabel } from '../sim/actions.js';
 import { ai, initAI } from '../ai/client.js';
 import { startConvo, endConvo, sendToPerson } from '../ai/shrine.js';
@@ -67,8 +68,16 @@ function renderVillage(){
   const homeless=G.people.filter(p=>age(p)>=16&&!homeOf(p)).length;
   const h=`<div class="ev f1"><b>${SEASONS[sea]}</b>, day ${doyOf(T)%9+1} of 9 · ${Math.round(tp)}°C · ${isNight(T)?'night':'day'} (sun ${sunrise(T).toFixed(1)}–${sunset(T).toFixed(1)}h)</div>
   <div class="ev">Population <b>${G.people.length}</b> · huts <b>${cnt('hut')}</b> · homeless adults <b>${homeless}</b><br>Fires: ${fires}<br>Fields ${cnt('field')} · storage ${cnt('storage')}<br>Stored: ${Object.entries(st).map(([k,v])=>k+' '+v).join(', ')||'nothing'}</div>
-  <h4 style="margin:10px 0 4px">Building tasks</h4>${sites}`;
+  <h4 style="margin:10px 0 4px">Building tasks</h4>${sites}
+  <h4 style="margin:12px 0 4px">Homes</h4>${huts()}`;
   if(lastHtml.vg!==h){e.innerHTML=h;lastHtml.vg=h}
+}
+function huts(){
+  const pl=q=>`<span class="link" data-sel="${q.id}">${esc(q.name)}</span>`;
+  const rows=(byType.hut||[]).map(h=>{const rs=residents(h).sort((a,b)=>age(b)-age(a));const own=new Set(h.owners||[]);
+    return `<div class="ev"><b>${rs.length}/${HUT_CAP}</b> ${rs.length?rs.map(q=>(own.has(q.id)?'<b>':'')+pl(q)+(own.has(q.id)?'</b>':'')+` <span class="note">${ageY(q)}</span>`).join(', '):'<span class="note">empty</span>'}</div>`}).join('');
+  const out=G.people.filter(p=>age(p)>=16&&!homeOf(p));
+  return (rows||'<p class="note">No huts yet.</p>')+(out.length?`<div class="ev d1">Without a home: ${out.map(pl).join(', ')}</div>`:'')+'<p class="note">Owners in bold. A hut holds at most 8 people.</p>';
 }
 function renderChron(){
   const e=$('tabBody');const h=G.chron.slice(-150).reverse().map(c=>`<div class="ev ${c.kind==='d1'?'d1':c.kind==='b1'?'b1':c.kind==='f1'?'f1':c.kind==='dv'?'dv':c.kind==='pk'?'pk':''}"><time>${fmtT(c.t)}</time>${esc(c.text)}</div>`).join('')||'<p class="note">Nothing yet.</p>';

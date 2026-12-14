@@ -4,7 +4,7 @@
 // Every change to the shape of the world bumps SAVE_VERSION and adds MIGRATIONS[oldVersion].
 import { START_KNOWLEDGE } from '../data/knowledge.js';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const OLDEST_SUPPORTED = 2;
 
 // Fields that only exist while the game runs.
@@ -23,6 +23,19 @@ export const MIGRATIONS = {
       p.cur = renameVerb(p.cur);
     }
     g.v = 3;
+    return g;
+  },
+  // v3 → v4: huts have owners (the eldest adult living there, with their partner). Overfull huts are
+  // sorted out by sim/housing.js once the world runs.
+  3(g) {
+    const yr = 36 * 1440, age = p => (g.T - p.born) / yr;
+    for (const h of g.objs) {
+      if (h.type !== 'hut' || Array.isArray(h.owners)) continue;
+      const adults = g.people.filter(p => p.home === h.id && age(p) >= 16).sort((a, b) => a.born - b.born);
+      h.owners = [];
+      if (adults[0]) { h.owners.push(adults[0].id); const q = adults.find(p => p.id === adults[0].partner); if (q) h.owners.push(q.id); }
+    }
+    g.v = 4;
     return g;
   },
 };

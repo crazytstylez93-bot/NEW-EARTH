@@ -279,8 +279,9 @@ defineAction('build', {
     if (!b || !canBuild(p, kind)) return fail(p, a, 'did not know how to build that');
     if (!a.s) {
       let site = a.sid && objById.get(a.sid);
-      if (!site || site.type !== 'site') {
-        site = null; let bd = 1e9;
+      if (a.sid && (!site || site.type !== 'site')) return true;   // that site is finished or gone: nothing to do
+      if (!site) {
+        let bd = 1e9;
         for (const z of openSites(kind)) { const d = Math.hypot(z.x - p.x, z.y - p.y); if (d < bd) { bd = d; site = z; } }
       }
       if (!site) {
@@ -320,7 +321,7 @@ defineAction('farm', {
     const planting = a.task !== 'harvest';
     if (!a.s) {
       if (planting && inv(p, 'seeds') < 1) return fail(p, a, 'had no seeds');
-      const o = pathToNearest(p, 'field', f => planting ? f.state === 'empty' : f.state === 'ripe', false);
+      const o = pathToNearest(p, 'field', f => walk(f.x, f.y) && (planting ? f.state === 'empty' : f.state === 'ripe'), false);
       if (!o) return fail(p, a, planting ? 'there was no empty field' : 'nothing was ripe');
       a.fid = o.id; a.s = 'go'; a.t = 0;
     }
@@ -471,8 +472,7 @@ function socialRun(p, a, dt) {
       p.partner = q.id; q.partner = p.id; bumpRel(p, q.id, 15); bumpRel(q, p.id, 15); p.mood += 15; q.mood += 15;
       remember(p, `${q.name} and I are partners now.`); remember(q, `${p.name} and I are partners now.`);
       chron(`${p.name} and ${q.name} became partners.`, 'b1');
-      const h = homeOf(p) || homeOf(q); if (h) { p.home = h.id; q.home = h.id; }
-      p.urgent = q.urgent = true;
+      p.urgent = q.urgent = true;   // where they live together is decided by sim/housing.js
     } else if (ok) bumpRel(q, p.id, 3);
   }
   return true;
