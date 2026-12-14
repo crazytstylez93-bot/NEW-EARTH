@@ -6,7 +6,7 @@ Technology stops at the classical (ancient) era: no gunpowder, printing or engin
 
 **Status:** ✅ done · 🔨 in progress · ⬜ not started · ★ essential
 
-**Now working on:** Phase 5 (a vast world and exploration), all of it as one piece
+**Now working on:** Phase 6 (AI architecture at scale), all of it as one piece
 
 **How we work:** one full phase at a time, not step by step. Each phase ends with tests, 100-year runs, both builds
 and a log entry, and every report says what is still left (phases and steps).
@@ -20,8 +20,8 @@ and a log entry, and every report says what is still left (phases and steps).
 | 2 | Knowledge and research tree | ✅ |
 | 3 | Society | ✅ |
 | 4 | Faith as a system | ✅ |
-| 5 | A vast world and exploration | 🔨 next |
-| 6 | AI architecture at scale | ⬜ |
+| 5 | A vast world and exploration | ✅ |
+| 6 | AI architecture at scale | 🔨 next |
 | 7 | Following along (history, faith panel) | ⬜ |
 
 Each phase ends with a playable build, a test run and a short "what changed" note in the log at the bottom.
@@ -339,15 +339,54 @@ What was built:
 - Saves move to version 8. The test harness has a `--lord N` option: a stand-in for you answers a prayer every N
   days, so faith can be tested over 100 years without a player.
 
-## Phase 5 – A vast world ⬜
-- ⬜ 33. ★ Chunked procedural world around Eden: biomes, ores far away.
-- ⬜ 34. ★ Simulation level of detail: distant settlements simulated abstractly.
-- ⬜ 35. ★ Hierarchical pathfinding.
-- ⬜ 36. ★ Fog of war as knowledge; maps as technology.
-- ⬜ 37. ★ Sea travel gated by tech: raft → canoe → sail → ship.
-- ⬜ 38. ★ Expeditions and colonies (sects may found their own); trade and (tame) conflict between settlements;
+## Phase 5 – A vast world ✅
+- ✅ 33. ★ Chunked procedural world around Eden: biomes, ores far away.
+- ✅ 34. ★ Simulation level of detail: distant settlements simulated abstractly.
+- ✅ 35. ★ Hierarchical pathfinding.
+- ✅ 36. ★ Fog of war as knowledge; maps as technology.
+- ✅ 37. ★ Sea travel gated by tech: raft → canoe → sail → ship.
+- ✅ 38. ★ Expeditions and colonies (sects may found their own); trade and (tame) conflict between settlements;
   coinage once metal is found; altars in remote settlements.
-- ⬜ 39. Roads from foot traffic.
+- ✅ 39. Roads from foot traffic.
+
+What was built:
+- **The world around Eden** (`world/macro.js`, `data/world.js`). Eden is one region of a world 81 × 81 regions
+  wide, each about the size of the island. It is made from the world's seed, 8 × 8 regions at a time and only when
+  something looks at it: open and shallow sea, coast, grassland, forest, hills, mountains, marsh, dry steppe, desert
+  and cold tundra (colder to the north and south). Eden is ringed by sea, with land a raft can reach. Ores are far
+  away, because the island has none: obsidian from 3 regions out, copper 4, amber 5, tin 7, iron 9, gold 10.
+- **Boats** (step 37). A raft needs cordage and fishing (new knowledge); the dugout canoe now builds on the raft;
+  then sail and galleys. A raft carries 4 people over one stretch of shallow water, a canoe 6 over two, a sailing
+  boat 12 across open sea, a galley 30 far away. Boats are built on the shore like any building, and the village
+  builds a better one when it learns how.
+- **Voyages** (step 38). Once a day the village decides whether to go: to see what lies beyond (the bold and
+  curious go), to fetch ore it needs, to trade with a colony, or to found one when Eden is crowded. The crew walk to
+  the boat and wait aboard, take food from the stores and sail out (you see the boat leave). While they are away
+  they are not in the village: they travel region by region, may drown, be lost in a storm (winter is worse), be
+  hurt or die in the wild, and grow old. They come home to the shore with what they saw, found and brought. The
+  council can make "beyond the sea" the village's work.
+- **Pathfinding at two levels** (step 35). Between regions the way is found on the region map (by boat or on foot,
+  with each boat's reach); on the island, by tiles as before. Sea ways that are used often become known routes,
+  then sea roads, and are quicker.
+- **Knowledge of the world** (step 36). The village knows only what its living people have seen. When the last
+  person who saw a land dies, it is forgotten, unless the village can draw maps: then what explorers saw is
+  charted and kept. Lands are named in the village's language (the Noshiala Plain, Wutiael Bay).
+- **Ore and metal.** Copper smelting, bronze and iron can only be worked out once their ore is in the village.
+  With coinage, copper is struck into coins, paid on market day for work and taken in barter.
+- **Colonies** (step 34). A colony is a whole village kept as short records and numbers and run once a day: food by
+  its land and season, partners, children, old age and hunger, slow learning, goods from its land for trade. It
+  raises an altar if it has a faith, and its people pray to you from there: you can answer them at once, from the
+  shrine. A sect may leave Eden to found its own colony. Colonies may starve out, rule themselves, quarrel with
+  Eden (raiders take food from the stores when it turns bitter; the leaders send gifts for peace) and with each
+  other. Traders carry goods and knowledge both ways, can give short measure, and sometimes bring someone back.
+- **Roads** (step 39, `sim/roads.js`). Every step wears the ground; ground walked every day becomes a trail, and
+  with the roads knowledge the busiest trails are paved. Trails and roads are quicker and the pathfinder prefers
+  them; trails no one walks grow over.
+- **World map and World tab.** Press M (or 🗺 World) for the map of the world as Eden knows it: charted lands,
+  remembered lands (faded), fog, colonies, boats at sea, finds and sea roads. The World tab lists boats, voyages,
+  colonies and how they feel about Eden, finds, coins and roads. AI minds are told what they know of the world.
+- Saves move to version 9. The test harness prints the best boat, regions known, voyages, finds, colonies and
+  trails.
 
 ## Phase 6 – AI architecture ⬜
 - ⬜ 40. ★ Tiered minds: AI for important people, routines for the rest.

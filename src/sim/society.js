@@ -250,6 +250,9 @@ export function projectScores(L) {
     faith: G.shrineBuilt ? .4 + faith * 1.2 + ((G.events || []).some(e => e.until > G.T) ? 1 : 0) : 0,
     learning: .4 + lean('curious') * .8,
     crafts: villageKnows('pottery') ? .3 + (villageKnows('markets') ? .8 : 0) : 0,
+    // beyond the sea (sim/explore.js): once they can build boats; more when crowded or when ore lies waiting
+    explore: villageKnows('raft') ? .2 + lean('curious') * .6 + (G.people.length > 60 ? homeless / 4 : 0)
+      + (G.world && Object.keys(G.world.found).length && !villageKnows('copper') ? .8 : 0) : 0,
     feast: (feuds().length ? 2 : 0) + (G.people.length >= 10 && season === 2 && y > 1.5 ? .7 : 0) + (avgMood() < 40 ? 1 : 0),
   };
   if (s.project && s.project.k === 'feast' && G.T - s.project.t < 2 * DAY) sc.feast = 0;

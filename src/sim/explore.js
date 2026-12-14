@@ -25,13 +25,12 @@ import { seaShore, occ } from '../world/terrain.js';
 import { setPathTo, moveAlong } from '../world/path.js';
 import { setWorldSeed, regionK, key, unkey, dist, macroPath, reachable, biomeOf } from '../world/macro.js';
 import { villageKnows } from './tech.js';
-import { mkPerson, die, genName, kinship, foodCount } from './people.js';
+import { mkPerson, die, genName, kinship } from './people.js';
 import { word, addStory } from './culture.js';
 import { rulePlans } from './work.js';
 import { createSite } from './sites.js';
 import { religionOf, religionById, mainReligion, followers, the } from './faith.js';
 import { foodYears } from './food.js';
-import { bumpRep } from './society.js';
 
 const ADULT = 16, EDEN = '0,0';
 const Wd = () => G.world;
