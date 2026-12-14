@@ -229,7 +229,7 @@ function rulingFor(c, kind, temper, stage) {
     const a = personById(c.a), b = personById(c.b);
     return a && b && standing(b) > standing(a) + 25 ? 'warn' : 'none';
   }
-  const prior = priorOffences(c.a), nw = normW({ theft: 'steal', violence: 'violence', cheating: 'cheat', complaint: 'heed' }[c.kind] || '');
+  const prior = priorOffences(c.a), nw = normW({ theft: 'steal', violence: 'violence', cheating: 'cheat', complaint: 'heed', sacrilege: 'pink' }[c.kind] || '');
   let i = 1 + prior + (nw > .6 ? 1 : 0) + (temper > .6 ? 1 : 0) - (kind > .65 ? 1 : 0) + (c.kind === 'theft' || c.kind === 'cheating' ? 1 : 0);
   i = clamp(i, 1, prior >= 3 && stage >= 1 ? 5 : 4);
   let v = PUNISH_ORDER[i];
@@ -272,7 +272,7 @@ export function applyDecision(d, fallback) {
   if (fallback) for (const r of fallback.rulings || []) { const c = s.cases.find(x => x.id === r.case && x.open); if (c) { judge(c, r.verdict); out.rulings.push([c.id, r.verdict]); } }
   if (d.project && PROJECTS[d.project] && (!s.project || s.project.k !== d.project)) {
     s.project = { k: d.project, t: G.T, why: String(d.why || '').slice(0, 160), by: d.by || 'rules' };
-    chron(`The ${s.stage === 2 ? 'council' : s.stage === 1 ? 'chief' : 'elders'} ask everyone to put first: ${PROJECTS[d.project].label}.${d.speech ? ' ' + String(d.speech).slice(0, 160) : ''}`, '');
+    chron(`The ${s.stage === 2 ? 'council asks' : s.stage === 1 ? 'chief asks' : 'elders ask'} everyone to put first: ${PROJECTS[d.project].label}.${d.speech ? ' ' + String(d.speech).slice(0, 160) : ''}`, '');
     for (const p of G.people) if (age(p) >= 12) remember(p, `The ${s.stage === 2 ? 'council' : s.stage === 1 ? 'chief' : 'elders'} asked us: ${PROJECTS[d.project].text}`);
     out.project = d.project;
     if (d.project === 'feast' && hooks.callFeast) hooks.callFeast();
@@ -293,7 +293,7 @@ function judge(c, v, why) {
   const P = PUNISH[v];
   bumpRep(a, P.rep);
   if (c.proven && v !== 'none') {
-    const nk = { theft: 'steal', violence: 'violence', cheating: 'cheat' }[c.kind];
+    const nk = { theft: 'steal', violence: 'violence', cheating: 'cheat', sacrilege: 'pink' }[c.kind];
     if (nk && s.norms[nk]) s.norms[nk].w = Math.min(1, s.norms[nk].w + .08);
   }
   if (v === 'none') {
@@ -311,7 +311,7 @@ function judge(c, v, why) {
   if (b) { bumpRel(b, a.id, 5); if (a.clan && b.clan && a.clan !== b.clan) bumpClanRel(a.clan, b.clan, 8); }   // justice done: anger cools
   remember(a, `The ${c.by} judged me for ${c.kind}: I was ${P.label}.`); a.urgent = true;
   if (b) remember(b, `The ${c.by} judged ${a.name} for what they did to me: ${P.label}.`);
-  const what = c.kind === 'theft' ? `stealing ${c.item} from ${c.bn}` : c.kind === 'violence' ? `striking ${c.bn}` : c.kind === 'cheating' ? `cheating ${c.bn}` : `what ${c.bn} accused them of`;
+  const what = c.kind === 'theft' ? `stealing ${c.item} from ${c.bn}` : c.kind === 'violence' ? `striking ${c.bn}` : c.kind === 'cheating' ? `cheating ${c.bn}` : c.kind === 'sacrilege' ? 'eating the forbidden pink fruit' : `what ${c.bn} accused them of`;
   if (v === 'exile') {
     chron(`${a.name} is driven out of the village for ${what}, after ${priorOffences(a.id)} earlier offences.`, 'd1');
     emitStory('exile', { who: a.name });

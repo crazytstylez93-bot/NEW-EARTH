@@ -1,10 +1,10 @@
 // AI minds: villagers think in batches of up to 4 that share the same knowledge (so they share one rule text).
-import { pick } from '../core/util.js';
+import { pick, rnd } from '../core/util.js';
 import { G, ui, age } from '../state.js';
 import { knowSig } from '../data/knowledge.js';
 import { ai, setAI, callAI, parseJ } from './client.js';
 import { cleanPlan, describe, worldRules } from './plan.js';
-import { WHISPERS } from '../sim/devil.js';
+import { WHISPERS, temptWords } from '../sim/devil.js';
 import { personById } from '../state.js';
 
 export async function mindsTick() {
@@ -45,14 +45,15 @@ export async function mindsTick() {
 
 export async function whisperRequest(t) {
   const d = G.devil;
-  if (!ai.sample || !G.set.ai) { d.whisper = pick(WHISPERS); return; }
+  const kind = d.tempt || 'doubt', fall = () => pick(rnd() < .75 ? temptWords(kind) : WHISPERS);
+  if (!ai.sample || !G.set.ai) { d.whisper = fall(); return; }
   d.pend = true;
   try {
-    const prompt = `You are a cunning, malevolent trickster spirit of darkness in a living-world simulation. You appear to villagers as a dark purple shadow with glowing eyes. You cannot touch anyone. You only whisper. Your aim is to sow doubt, envy, pride and distrust, to turn villagers against the mysterious Voice at the shrine and against one another, and to tempt them to eat the pink fruit of the strange pink tree. Be subtle, personal and specific to this villager's situation: use their lonely moments, hurts and desires. Lie plausibly. One or two sentences, in simple words. Do not encourage anyone to harm or kill themselves or others; keep it psychological, not violent.\n\nVICTIM:\n${JSON.stringify(describe(t))}\nYOUR RECENT WHISPERS: ${JSON.stringify(d.hist.slice(-3))}\n\nOUTPUT JSON only: {"whisper":"..."}`;
+    const prompt = `You are a cunning, malevolent trickster spirit of darkness in a living-world simulation. You appear to villagers as a dark purple shadow with glowing eyes. You cannot touch anyone. You only whisper. Your aim is to sow doubt, envy, pride and distrust, to turn villagers against the mysterious Voice at the shrine and against one another, and to tempt them to eat the pink fruit of the strange pink tree. Be subtle, personal and specific to this villager's situation: use their lonely moments, hurts and desires. Lie plausibly. One or two sentences, in simple words. Do not encourage anyone to harm or kill themselves or others; keep it psychological, not violent.\n\nTHIS TIME, TEMPT THEM TOWARD: ${kind} (${{ greed: 'taking more than their share, stealing, cheating at trade', drink: 'drinking too much', pride: 'thinking themselves above the chief and the others', envy: 'envying what others have', sloth: 'idleness, leaving the work to others', pink: 'eating the forbidden pink fruit', doubt: 'doubting the Voice and its priests' }[kind]}).\n\nVICTIM:\n${JSON.stringify(describe(t))}\nYOUR RECENT WHISPERS: ${JSON.stringify(d.hist.slice(-3))}\n\nOUTPUT JSON only: {"whisper":"..."}`;
     const r = parseJ(await callAI(prompt, 'default'));
-    d.whisper = String((r && r.whisper) || pick(WHISPERS)).slice(0, 220);
+    d.whisper = String((r && r.whisper) || fall()).slice(0, 220);
   } catch (e) {
-    d.whisper = pick(WHISPERS);
+    d.whisper = fall();
     if (e && e.code === 'rate_limited') { ai.dBack = true; setTimeout(() => ai.dBack = false, 20000); }
   }
   d.pend = false;

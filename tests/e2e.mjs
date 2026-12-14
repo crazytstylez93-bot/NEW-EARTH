@@ -29,7 +29,7 @@ window.claude={use:async n=>{if(n!=='sample')return null;
 const results = [];
 async function check(name, fn) {
   try { await fn(); results.push(['ok', name]); console.log('ok  ', name); }
-  catch (e) { results.push(['FAIL', name]); console.log('FAIL', name, '\n     ', e.message.split('\n')[0]); }
+  catch (e) { results.push(['FAIL', name]); console.log('FAIL', name, '\n     ', e.message.split('\n').slice(0, process.env.E2E_VERBOSE ? 12 : 1).join('\n      ')); }
 }
 
 const browser = await chromium.launch();
@@ -70,6 +70,26 @@ const years = (pg, n) => pg.evaluate(n => { const E = __eden, G = E.G, end = G.T
     assert.match(await pg.textContent('#tabBody'), /Knows how to/);
     assert.match(await pg.textContent('#tabBody'), /House and standing/);
     await pg.screenshot({ path: shot('e2e-play.png') });
+    assert.deepEqual(pg.errors, []);
+  });
+  await check('the Lord speaks at the shrine; a faith forms and shows in the Faith tab', async () => {
+    const said = ['Share your food with the hungry.', 'Do not eat the pink fruit.', 'Be kind to one another.'];
+    for (const [i, text] of said.entries()) {
+      await pg.evaluate(async ({ i, text }) => {
+        const G = __eden.G; G.set.ai = false; G.shrineBuilt = true;
+        const p = G.people[i % G.people.length]; p.faith = .8;
+        __eden.startConvo(p.id); G.convo.arrived = true;
+        await __eden.sendToPerson(text); G.convo = null;
+      }, { i, text });
+      await pg.waitForTimeout(100);
+    }
+    await pg.click('#tabs button[data-t=fth]'); await pg.waitForTimeout(400);
+    const body = await pg.textContent('#tabBody');
+    assert.match(body, /Faiths/); assert.match(body, /founded by/);
+    assert.match(body, /Share your food with the hungry/);
+    assert.match(body, /Your words, as they were understood/);
+    await pg.screenshot({ path: shot('e2e-faith.png') });
+    await pg.click('#tabs button[data-t=vil]'); await pg.waitForTimeout(150);
     assert.deepEqual(pg.errors, []);
   });
   await check('save goes to IndexedDB', async () => {

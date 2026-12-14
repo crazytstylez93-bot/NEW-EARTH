@@ -5,7 +5,7 @@
 import { START_KNOWLEDGE } from '../data/knowledge.js';
 import { fillSkills } from '../sim/skills.js';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 export const OLDEST_SUPPORTED = 2;
 
 // Fields that only exist while the game runs.
@@ -64,6 +64,18 @@ export const MIGRATIONS = {
   6(g) {
     for (const p of g.people || []) { if (p.rep === undefined) p.rep = 50; if (!Array.isArray(p.stories)) p.stories = []; }
     g.v = 7;
+    return g;
+  },
+  // v7 → v8: faith (Phase 4) and the lighter skin tones. Religions start from nothing and form as the world runs
+  // (sim/world.js restoreWorld sets up G.faith); everyone keeps the same place in the range of skin tones.
+  7(g) {
+    const OLD = ['#f6d3b3', '#e8b48a', '#c98c5e', '#a56a3f', '#7a4a2a'], NEW = ['#fde7d6', '#f9dcc4', '#f6d3b3', '#f1c7a5', '#ecbf9a'];
+    for (const p of g.people || []) {
+      const i = OLD.indexOf(p.skin); if (i >= 0) p.skin = NEW[i];
+      if (p.religion === undefined) p.religion = 0;
+      if (p.heard === undefined) p.heard = 0;
+    }
+    g.v = 8;
     return g;
   },
 };

@@ -22,6 +22,8 @@ import { storage, deleteSave } from '../persist/storage.js';
 import { $, toast } from './dom.js';
 import { saveWorld } from './save.js';
 import { renderSociety, villagerSociety } from './society-panel.js';
+import { renderFaith, villagerFaith } from './faith-panel.js';
+import { QUESTIONS } from '../data/faith.js';
 
 // How long the village could eat from what it has put by. Fewer children are born below three years.
 function foodText() {
@@ -57,6 +59,7 @@ function renderVillager(){
   <div class="lbl"><span>Mood</span><span>${Math.round(p.mood)}</span></div>${bar(p.mood,'#f2b84b')}
   <div class="sec">Family</div><div class="mem">Partner: ${part?pl(part):'none'}<br>Children: ${p.kids.map(personById).filter(Boolean).map(pl).join(', ')||'none'}<br>Parents: ${p.parents.map(personById).filter(Boolean).map(pl).join(', ')||'—'}</div>
   ${villagerSociety(p)}
+  ${villagerFaith(p)}
   <div class="sec">Carrying</div><div>${Object.entries(p.inv).map(([k,v])=>`<span class="tag">${esc(k)} ${v}</span>`).join('')||'<span class="note">nothing</span>'}</div>
   <div class="sec">Character</div><div>${Object.entries(p.traits).map(([k,v])=>`<span class="tag">${k} ${Math.round(v*100)}</span>`).join('')}<span class="tag">faith ${Math.round(p.faith*100)}</span></div>
   <div class="sec">Work</div><div class="mem">${p.job&&JOBS[p.job]?'<b>'+esc(JOBS[p.job].label)+'</b> · '+esc(JOBS[p.job].why):age(p)<16?'too young to work':age(p)>=65?'too old to be given work':'no job yet'}</div>
@@ -190,7 +193,7 @@ function renderShrine(){
   const ss=$('shrineState');ss.textContent=!G.shrineBuilt?'being raised…':G.contacted?'The Lord is known':'silent';
   const ib=$('inbox');
   if(!G.shrineBuilt){ib.innerHTML='<div class="note">Adam and Eva are raising a shrine of stones. When it is done, you may speak to them here.</div>'}
-  else{const list=G.inbox.slice(-20).reverse();const h=list.map(m=>`<div class="msg ${m.answered?'done':''}"><span class="who">${esc(m.name)}</span><span class="when">${fmtT(m.t)}</span><div>“${esc(m.text)}”</div>${!m.answered&&personById(m.pid)?`<div class="row"><button data-ans="${m.id}">Answer</button></div>`:''}</div>`).join('')||'<div class="note">No prayers yet. You can call someone to the shrine below.</div>';
+  else{const list=G.inbox.slice(-20).reverse();const h=list.map(m=>`<div class="msg ${m.answered?'done':''}"><span class="who">${m.kind&&QUESTIONS[m.kind]&&m.kind!=='other'?`<span title="${QUESTIONS[m.kind].label}">${QUESTIONS[m.kind].icon}</span> `:''}${esc(m.name)}${m.at?` <span class="note">at ${esc(m.at)}</span>`:''}</span><span class="when">${fmtT(m.t)}</span><div>“${esc(m.text)}”</div>${!m.answered&&personById(m.pid)?`<div class="row"><button data-ans="${m.id}">Answer</button></div>`:''}</div>`).join('')||'<div class="note">No prayers yet. You can call someone to the shrine below.</div>';
     if(lastHtml.inbox!==h){ib.innerHTML=h;lastHtml.inbox=h}}
   ib.style.display=G.convo?'none':'flex';
   const sel=$('callSel');const opts=G.people.slice().sort((a,b)=>a.name.localeCompare(b.name));const sig=opts.map(p=>p.id).join(',')+'|'+(sel.dataset.sig||'');
@@ -215,5 +218,5 @@ export function uiTick(now){
   if(now-lastUI<250&&!panel.force)return;lastUI=now;panel.force=false;
   $('clk').textContent=`Year ${yearOf(G.T)} · ${SEASONS[seasonIdx(G.T)]} ${doyOf(G.T)%9+1}/9`;$('clk2').textContent=`${String(hourOf(G.T)).padStart(2,'0')}:${String(Math.floor(G.T%60)).padStart(2,'0')}`;$('pop').textContent=`Pop ${G.people.length} · ${Math.round(temperature(G.T))}°C`;
   renderShrine();if(G.convo)renderConvo();
-  if(ui.tab==='vil')renderVillager();else if(ui.tab==='ppl')renderPeople();else if(ui.tab==='vg')renderVillage();else if(ui.tab==='chr')renderChron();else if(ui.tab==='tree')renderTree();else if(ui.tab==='soc'){const h=renderSociety();if(lastHtml.soc!==h){$('tabBody').innerHTML=h;lastHtml.soc=h}}
+  if(ui.tab==='vil')renderVillager();else if(ui.tab==='ppl')renderPeople();else if(ui.tab==='vg')renderVillage();else if(ui.tab==='chr')renderChron();else if(ui.tab==='tree')renderTree();else if(ui.tab==='soc'){const h=renderSociety();if(lastHtml.soc!==h){$('tabBody').innerHTML=h;lastHtml.soc=h}}else if(ui.tab==='fth'){const h=renderFaith();if(lastHtml.fth!==h){$('tabBody').innerHTML=h;lastHtml.fth=h}}
 }

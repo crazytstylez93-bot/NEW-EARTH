@@ -24,6 +24,8 @@ import { initClans, dailyClans } from './clans.js';
 import { initSociety, dailySociety } from './society.js';
 import { initCulture, dailyCulture } from './culture.js';
 import './actions-society.js';
+import { initFaith, dailyFaithSystem } from './faith.js';
+import { holyBuildings } from './actions-faith.js';
 
 const BIRTH_GAP = 2 * YEAR;
 
@@ -49,7 +51,7 @@ export function createWorld(seed) {
     p.plan = [{ a: 'raise' }];
   }
   a.mem.push(`${e.name} woke beside me. I feel close to her.`); e.mem.push(`${a.name} woke beside me. I feel close to him.`);
-  initTech(); initClans(); initSociety(); initCulture();
+  initTech(); initClans(); initSociety(); initCulture(); initFaith();
   chron('Adam and Eva wake in a green valley.', 'f1');
   rebuildIndex(); planVillage();
   return G;
@@ -67,6 +69,7 @@ export function restoreWorld(g) {
   if (!G.clans) initClans();
   if (!G.society) initSociety();
   if (!G.culture) initCulture();
+  if (!G.faith) initFaith();
   G.devil.pend = false; G.devil.asked = false;
   return G;
 }
@@ -85,6 +88,7 @@ function hourly(h) {
   const dry = droughtNow();
   const SM = [.8, 1.2, 1.5, .12][seasonIdx(T)] * (dry ? .4 : 1), tmp = temperature(T) + tempMod(); G.tmp = tmp;
   if (hod === 1) { spoilDaily(); dailyEcology(); dailyDisasters(); dailyHealth(); dailyFaith(); dailyResearch(); dailyClans(); dailyCulture(); }
+  if (hod === 6) { dailyFaithSystem(); if (Math.floor(h / 24) % 6 === 0) holyBuildings(); }
   if (hod === 8) dailySociety();
   if (hod === 20) teachAtHome();
   updateHealth(); learnByWatching();

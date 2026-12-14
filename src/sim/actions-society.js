@@ -16,6 +16,7 @@ import { tellStory, storiesOf, makeArt, celebrating, festivalToday, gatheringPla
 import { PROJECTS } from '../data/society.js';
 import { rulePlans } from './work.js';
 import { strike } from './society.js';
+import { heldBy, tempted } from './faith.js';
 
 const ITEM = { type: 'enum', required: true, values: Object.keys(VALUE) };
 // Walk up to q. Returns true when close, false while walking, or a fail result.
@@ -128,11 +129,11 @@ export function societyPlan(p) {
   // Theft: someone hungry with nothing to eat, cold-hearted or desperate, takes food from someone who has it.
   if (p.needs.food < 30 && !foodCount(p) && !(byType.storage || []).some(s => FOOD.some(k => (s.inv[k] || 0) > 0))) {
     const v = nearbyPeople(p, 10).find(q => foodCount(q) > 2);
-    const ch = .35 * (1.2 - (p.traits.kind || .5)) * (1 - .8 * normW('steal')) * (1 - .3 * p.faith) * (p.needs.food < 15 ? 1.6 : 1);
+    const ch = .35 * (1.2 - (p.traits.kind || .5)) * (1 - .8 * normW('steal')) * (1 - .5 * heldBy(p, 'steal')) * (1 - .3 * p.faith) * (p.needs.food < 15 ? 1.6 : 1) * (tempted(p, 'greed') ? 3 : 1);
     if (v && rnd() < ch) return [{ a: 'steal', to: v.id, item: FOOD.find(k => inv(v, k) > 0), n: 2 }, { a: 'eat' }];
   }
   // Envy: the cold-hearted sometimes take tools they lack.
-  if ((p.traits.kind || .5) < .25 && rnd() < .004 * (1 - normW('steal'))) {
+  if (((p.traits.kind || .5) < .25 || tempted(p, 'greed') || tempted(p, 'envy')) && rnd() < .004 * (1 - normW('steal')) * (1 - .5 * heldBy(p, 'steal')) * (tempted(p, 'greed') ? 3 : 1)) {
     const v = nearbyPeople(p, 8).find(q => inv(q, 'spear') > 1 || inv(q, 'jar') > 1);
     if (v) return [{ a: 'steal', to: v.id, item: inv(v, 'spear') > 1 ? 'spear' : 'jar', n: 1 }];
   }

@@ -11,6 +11,15 @@ export const NORMS = {
   share: { text: 'In hard times, share food with those who have none.', offence: null },
   heed: { text: 'Heed the elders and the chief.', offence: null },
   dead: { text: 'Lay the dead in the earth and remember them.', offence: null },
+  // Commandments (Phase 4): they come from the Lord's words as a religion understands them (data/faith.js).
+  kind: { text: 'Be kind to one another.', offence: null },
+  pray: { text: 'Speak to the Voice every day.', offence: null },
+  offer: { text: 'Bring gifts to the shrine.', offence: null },
+  pink: { text: 'Do not eat the pink fruit.', offence: 'sacrilege' },
+  kin: { text: 'Do not take close kin as a partner.', offence: null },
+  rest: { text: 'Rest on the ninth day.', offence: null },
+  land: { text: 'Care for the trees and the fields.', offence: null },
+  learn: { text: 'Seek to understand the world, and teach.', offence: null },
 };
 
 // Punishments, from light to heavy. The deciders pick one by the offence, how often the offender did it before,

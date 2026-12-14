@@ -19,6 +19,7 @@ import { NORMS, PROJECTS } from '../data/society.js';
 import { roleOf, repWord } from '../sim/society.js';
 import { clanName, clanRel } from '../sim/clans.js';
 import { storiesOf, storyText, festivalToday, placeNear } from '../sim/culture.js';
+import { the, religionOf, holySite } from '../sim/faith.js';
 
 /* ---------- plan validation ---------- */
 const NONE = Symbol('none');
@@ -78,6 +79,7 @@ function buildRules(p) {
     'Nobody has any written knowledge: you only know what is in your own memories and skills. You do not know words like god, devil, religion or Eden unless someone taught you.',
     'Knowledge lives in people: teach what you know (teach) or it dies with you. New things are found by doing work, watching the world, trying out ideas (experiment) and listening to the Voice.',
     'The village has leaders (first the elders, later a chief, then a council of the heads of the houses): they ask everyone to put something first, set customs and judge wrongs. Stealing, striking someone or cheating in a trade can be seen and judged; punishments go from a warning to being driven out. Trade (barter) what you have to spare for what you need.',
+    'Faith: those who follow what the Voice said form a faith with teachings; they pray (worship), bring gifts (offer), mourn at graves (mourn), walk to their holy place (pilgrimage), and priests bless newborns (bless). Teachings change as they are retold, until they are written down. A dark shadow whispers temptations: you may give in or resist.',
   ].filter(Boolean).join(' ');
   const craft = [
     ...Object.entries(RECIPES).filter(([, r]) => knowsAll(p, r.requires)).map(([, r]) => `${r.label} = ${costText(r.in)}.`),
@@ -116,6 +118,17 @@ function villageText(p) {
     customs: norms.length ? norms : undefined, lastJudgements: judged.length ? judged : undefined,
     yourPunishment: p.duty > G.T ? `you must work as a ${p.dutyJob} for the village until the punishment is over` : undefined,
     today: fest ? `${fest.name} this evening: everyone gathers to eat and celebrate (celebrate)` : undefined,
+  };
+}
+function faithText(p) {
+  const r = religionOf(p), t = p.tempted && p.tempted.until > G.T ? p.tempted.kind : null;
+  const temptation = t ? { greed: 'the shadow urged you to take more than your share', drink: 'the shadow urged you to drink', pride: 'the shadow told you that you are above the others', envy: 'the shadow made you envy what others have', sloth: 'the shadow told you to leave the work to others', pink: 'the shadow urged you to eat the forbidden pink fruit', doubt: 'the shadow made you doubt the Voice' }[t] : undefined;
+  if (!r) return temptation ? { temptation } : undefined;
+  const hs = holySite(r);
+  return {
+    youFollow: the(r), teachings: r.tenets.map(x => x.text).slice(0, 8),
+    yourRole: r.high === p.id ? 'high priest' : p.prophet ? 'prophet: you have heard the Voice many times' : p.job === 'priest' ? 'priest' : undefined,
+    holyPlace: hs ? hs.name : undefined, holyText: r.text ? 'the teachings are written on clay' : undefined, temptation,
   };
 }
 function houseFeuds(p) {
@@ -169,6 +182,7 @@ export function describe(p) {
     house: p.clan ? `${clanName(p.clan)} (generation ${p.gen || 0})` : undefined,
     village: villageText(p),
     feuds: houseFeuds(p),
+    faith: faithText(p),
     nearPlace: placeNear(p.x, p.y, 8) || undefined,
     nearby: near, sees, memories: p.mem.slice(-8), teachingsFromTheVoiceAtTheShrine: p.beliefs.slice(-3),
     wantsToTellOthers: p.mission || undefined, lastThought: p.thought || undefined,

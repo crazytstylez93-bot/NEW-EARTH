@@ -60,7 +60,7 @@ export function barter(p, q, give, n, want, m) {
   const offer = worth(q, give, n), ask = worth(q, want, m) * (1 - Math.max(-30, Math.min(60, rel(q, p))) / 200);
   if (offer < ask * .85) { remember(p, `${q.name} would not give ${m} ${want} for ${n} ${give}.`); return 'refused'; }
   // A cold trader may hand over less than promised.
-  const cheat = n > 1 && (p.traits.kind || .5) < .3 && !(p.know.includes('measures') && q.know.includes('measures')) && rnd() < .35;
+  const cheat = n > 1 && ((p.traits.kind || .5) < .3 || (p.tempted && p.tempted.kind === 'greed' && p.tempted.until > G.T)) && !(p.know.includes('measures') && q.know.includes('measures')) && rnd() < .35;
   const handed = cheat ? n - 1 : n;
   addInv(p, give, -handed); addInv(q, give, handed); addInv(q, want, -m); addInv(p, want, m);
   bumpRel(p, q.id, 3); bumpRel(q, p.id, 2); bumpRep(p, .3); bumpRep(q, .3);

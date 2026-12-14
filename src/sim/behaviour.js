@@ -87,6 +87,7 @@ export function fallbackPlan(p) {
   // spiritual
   const troubled = activeEvents().length ? 3 : 1;   // people pray more in hard times
   const proj = (G.society && G.society.project && PROJECTS[G.society.project.k]) || {};
+  const fp = rulePlans.faith && rulePlans.faith(p); if (fp) return fp;
   const sp = rulePlans.society && rulePlans.society(p); if (sp) return sp;
   if (G.shrineBuilt && G.T - (p.lastPray || -1e9) > 1.5 * DAY / troubled && !G.inbox.some(m => m.pid === p.id && !m.answered) && G.inbox.filter(m => !m.answered).length < 6 && rnd() < (.05 + p.faith * .12) * troubled * (proj.pray || 1)) return [{ a: 'pray' }];
   if (a < 16) {
@@ -102,7 +103,9 @@ export function fallbackPlan(p) {
     if (out.length) { if (sk && sid) out.push({ a: 'build', kind: sk, sid }); return out; }
   }
   // work: the job the village planner gave this person (planner.js), most of the time
-  if (p.job && rnd() < .75) { const jp = jobPlan(p); if (jp) return jp; }
+  // (the shadow's whisper of sloth makes a worker idle)
+  const sloth = p.tempted && p.tempted.kind === 'sloth' && p.tempted.until > G.T;
+  if (p.job && rnd() < (sloth ? .35 : .75)) { const jp = jobPlan(p); if (jp) return jp; }
   // development: anyone may lend a hand on a building site
   const sitePick = pickSite(p);
   if (sitePick && rnd() < (p.job ? .2 : .8)) return siteWorkPlan(p, sitePick);
@@ -129,7 +132,10 @@ export function fallbackPlan(p) {
   if (a >= 14 && rnd() < (p.hints && Object.keys(p.hints).length ? .2 : .002 * (p.traits.curious || .5)) * (proj.experiment || 1)) return [{ a: 'experiment' }];
   // social & partnership
   if (ad && !p.partner) {
-    const c = G.people.filter(q => q !== p && age(q) >= 16 && q.sex !== p.sex && !q.partner && kinship(p, q) < 2 && (kinship(p, q) === 0 || G.set.kin))
+    const all = G.people.filter(q => q !== p && age(q) >= 16 && q.sex !== p.sex && !q.partner && kinship(p, q) < 2), unrelated = all.filter(q => kinship(p, q) === 0);
+    // A commandment against marrying kin binds the faithful, but only once there is someone else to marry.
+    const taboo = unrelated.length && rulePlans.kinTaboo && rnd() < rulePlans.kinTaboo(p);
+    const c = (taboo || !G.set.kin ? unrelated : all)
       .sort((x, y) => Math.hypot(x.x - p.x, x.y - p.y) - Math.hypot(y.x - p.x, y.y - p.y))[0];
     if (c && rnd() < .5) return rel(p, c) >= 20 ? [{ a: 'court', to: c.id }] : [{ a: 'talk', to: c.id, say: pick(['Shall we gather fruit together?', 'Walk with me a while.', 'You are good company.']), tone: 'friendly' }];
   }

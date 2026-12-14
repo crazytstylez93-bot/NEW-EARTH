@@ -14,6 +14,7 @@ import { skill, SKILLS } from './skills.js';
 import { treat } from './health.js';
 import { personFx, villageFx } from './tech.js';
 import { tryIdea } from './research.js';
+import { rulePlans } from './work.js';
 
 const canPreserve = (p, how) => PRESERVE[how] && knowsAll(p, PRESERVE[how].requires);
 
@@ -98,7 +99,10 @@ defineAction('preach', {
       a.s = 'work'; a.t = 0;
     }
     a.t += dt; if (a.t < 25) return false;
-    const text = a.say || pick(p.beliefs.length ? p.beliefs.slice(-3) : ['The Voice at the shrine watches over us.', 'Let us thank the Voice for the harvest.', 'Pray at the shrine, and the Voice will hear you.']);
+    // A believer preaches a teaching of their faith (Phase 4: listeners may join it, and the teaching may drift).
+    const listeners = nearbyPeople(p, 6).filter(q => q.alive && !q.asleep);
+    const t = rulePlans.sermon ? rulePlans.sermon(p, listeners) : null;
+    const text = a.say || (t && rnd() < .7 ? t.text : pick(p.beliefs.length ? p.beliefs.slice(-3) : ['The Voice at the shrine watches over us.', 'Let us thank the Voice for the harvest.', 'Pray at the shrine, and the Voice will hear you.']));
     speak(p, text, 'kind');
     for (const q of nearbyPeople(p, 6)) if (q.alive && !q.asleep) q.faith = Math.min(1, q.faith + (.003 + .006 * skill(p, 'lore')) * (1 + villageFx('preach')) * (1 - q.faith));   // less each time, as faith grows
     return true;

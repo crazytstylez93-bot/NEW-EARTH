@@ -9,4 +9,4 @@ export const actTag = a => !a ? '' : a.a + (a.what ? ':' + a.what : a.how ? ':' 
 
 // The rule brain's extra choices, filled in by modules that load later (sim/actions-society.js), so the rule
 // brain does not import them (that would make an import cycle with sim/actions.js).
-export const rulePlans = { society: null, strike: null };
+export const rulePlans = { society: null, strike: null, faith: null, typedPrayer: null, sermon: null };

@@ -10,7 +10,7 @@ import { lifeBonus } from './health.js';
 import { fillSkills } from './skills.js';
 import { emit } from './life.js';
 
-export const SKIN = ['#f6d3b3', '#e8b48a', '#c98c5e', '#a56a3f', '#7a4a2a'];
+export const SKIN = ['#fde7d6', '#f9dcc4', '#f6d3b3', '#f1c7a5', '#ecbf9a'];   // light tones
 export const HAIR = ['#2b1b12', '#5a3520', '#8a5a2b', '#d9a441', '#c2452d', '#e6e0d0', '#1a1a22'];
 export const TUNIC = ['#d96a4a', '#5aa0d6', '#6cc070', '#e6b84a', '#a76bd1', '#e8e2c8', '#d6728f', '#4fc1b0'];
 
@@ -95,7 +95,10 @@ export function homeOf(p) { const h = objById.get(p.home); return h && h.type ==
 /* life events */
 export function birth(m) {
   const f = personById(m.preg.father);
-  const kid = mkPerson({ sex: rnd() < .5 ? 'm' : 'f', born: G.T, x: m.x, y: m.y, parents: [m.id].concat(f ? [f.id] : []) });
+  // A small village where every young person is of one sex has no future: the next child leans the other way.
+  const young = G.people.filter(q => age(q) < 30 && q !== m && q !== f), ms = young.filter(q => q.sex === 'm').length, fs = young.length - ms;
+  const pM = young.length >= 3 && (!ms || !fs) ? (ms ? .15 : .85) : .5;
+  const kid = mkPerson({ sex: rnd() < pM ? 'm' : 'f', born: G.T, x: m.x, y: m.y, parents: [m.id].concat(f ? [f.id] : []) });
   const fa = f || m;
   for (const k in kid.traits) kid.traits[k] = clamp((m.traits[k] + fa.traits[k]) / 2 + rr(-.2, .2), .05, .98);
   kid.faith = kid.faith0 = clamp(((m.faith0 ?? m.faith) + (fa.faith0 ?? fa.faith)) / 2 + rr(-.15, .15), 0, 1);

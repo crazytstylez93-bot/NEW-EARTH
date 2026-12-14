@@ -56,6 +56,19 @@ export const BUILDINGS = {
     label: 'Storage', article: 'a storage shed', cost: { wood: 8, stone: 2 }, time: 300, requires: ['storage'],
     doc: 'shared food/material store', init: () => ({ inv: {} }),
   },
+  // Holy places (Phase 4). The village's faith decides where and when (sim/actions-faith.js holyBuildings).
+  altar: {
+    label: 'Altar', article: 'an altar', cost: { stone: 4, wood: 1 }, time: 90, requires: ['shelter'], holy: true,
+    doc: 'a small holy place away from the shrine; prayers said there reach the Voice', init: () => ({ offer: 0 }),
+  },
+  stones: {
+    label: 'Standing stones', article: 'a ring of standing stones', cost: { stone: 14 }, time: 420, requires: ['megaliths'], holy: true,
+    doc: 'great stones that mark the turning of the year; preaching there moves hearts', init: () => ({}),
+  },
+  temple: {
+    label: 'Temple', article: 'a stone temple', cost: { stone: 30, wood: 10 }, time: 900, requires: ['temples'], holy: true,
+    doc: 'a great house of stone for the Voice', init: () => ({ offer: 0 }),
+  },
 };
 
 // Things one person makes by hand. `unique`: a person carries at most one.

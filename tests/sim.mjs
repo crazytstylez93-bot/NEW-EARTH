@@ -3,6 +3,7 @@
 //   npm run sim                         100 years, seed 1
 //   npm run sim -- --years 50 --seeds 1,2,3 --every 5
 //   npm run sim -- --save tests/fixtures/v2-save.json   continue from a save file
+//   npm run sim -- --lord 4             the Lord answers a prayer every 4 days (canned words, keyword reading)
 //
 // Exits with code 1 if any run dies out before the end, so it can be used as a survival check.
 import fs from 'fs';
@@ -16,12 +17,28 @@ import { FOOD } from '../src/data/registry.js';
 import { KNOWLEDGE } from '../src/data/knowledge.js';
 import { homeOf } from '../src/sim/people.js';
 import { foodYears } from '../src/sim/food.js';
+import { DAY } from '../src/core/time.js';
+import { addObj, findClear } from '../src/world/objects.js';
+import { hearLord, answerTyped, matchTenets, liveReligions, followers } from '../src/sim/faith.js';
 const jobsText = () => { const c = {}; for (const p of G.people) if (p.job) c[p.job] = (c[p.job] || 0) + 1; return Object.entries(c).map(([k, v]) => k[0] + k[1] + v).join(' '); };
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : def; };
 const YEARS = +arg('years', 100), EVERY = +arg('every', 10), STEP = +arg('step', 10);
 const SEEDS = String(arg('seeds', arg('seed', '1'))).split(',').map(Number);
-const SAVE = arg('save', null);
+const SAVE = arg('save', null), LORD = +arg('lord', 0);
+
+// A stand-in for the player: answers the oldest open prayer with words that carry a teaching or a verdict.
+const LORD_WORDS = ['Be kind to one another and share your food with the hungry.', 'Do not eat the pink fruit.', 'Do not steal; give back what you took.',
+  'Pray to me each morning.', 'Rest on the last day of the week.', 'Honour your dead and bury them.', 'Take your partner from another family, not your brother or sister.',
+  'Forgive them this once, and warn them.', 'Teach your children all you know.', 'Care for the land and the trees.', 'Bring me the first of your harvest.'];
+function lordSpeaks() {
+  const m = G.inbox.find(x => !x.answered && G.people.some(p => p.id === x.pid)); if (!m) return;
+  const p = G.people.find(q => q.id === m.pid); m.answered = true;
+  if (!G.contacted) { G.contacted = true; G.contactT = G.T; const pos = findClear(G.shrinePos.x + 8, G.shrinePos.y - 6, 1); addObj('pinktree', pos[0], pos[1], { fruit: 0, bornT: G.T }); }
+  const said = LORD_WORDS[(G.faith.words.length * 7 + p.id) % LORD_WORDS.length];
+  hearLord(p, matchTenets(said), said, said, m.kind || 'other');
+  if (m.kind && m.kind !== 'other') answerTyped(p, { kind: m.kind, ref: m.ref, text: m.text }, said, said, null);
+}
 
 const count = t => G.objs.filter(o => o.type === t).length;
 function snapshot() {
@@ -42,12 +59,13 @@ function snapshot() {
     cases: (G.society ? G.society.cases.length : 0) + '/' + ((G.society && G.society.hidden) || 0),
     norms: G.society ? Object.keys(G.society.norms).length : 0,
     trades: G.trades || 0,
+    faiths: G.faith ? `${liveReligions().length}r ${liveReligions().filter(r => r.parent).length}s ${G.people.filter(p => p.religion).length}f ${G.faith.signN || 0}g` : '-',
     culture: G.culture ? `${G.culture.places.filter(p => p.name).length}p ${G.culture.stories.filter(s => !s.lost).length}s ${G.culture.festivals.length}f ${G.culture.art.length}a` : '-',
   };
 }
 
 const causes = () => G.dead.reduce((m, d) => (m[d.cause] = (m[d.cause] || 0) + 1, m), {});
-const cols = ['year', 'pop', 'adults', 'births', 'deaths', 'huts', 'maxInHut', 'homeless', 'fields', 'storedFood', 'foodYears', 'wood', 'health', 'faith', 'known', 'era', 'lost', 'rule', 'houses', 'cases', 'norms', 'trades', 'culture'];
+const cols = ['year', 'pop', 'adults', 'births', 'deaths', 'huts', 'maxInHut', 'homeless', 'fields', 'storedFood', 'foodYears', 'wood', 'health', 'faith', 'known', 'era', 'lost', 'rule', 'houses', 'cases', 'norms', 'trades', 'culture', 'faiths'];
 const pad = (v, w) => String(v).padStart(w);
 
 let failed = false;
@@ -55,14 +73,15 @@ fs.mkdirSync(new URL('./out/', import.meta.url), { recursive: true });
 for (const seed of SEEDS) {
   seedRandom(seed);
   if (SAVE) restoreWorld(deserialize(fs.readFileSync(SAVE, 'utf8'))); else createWorld();
-  console.log(`\n=== seed ${seed}${SAVE ? ' from ' + SAVE : ''}: ${YEARS} years, rules only ===`);
+  console.log(`\n=== seed ${seed}${SAVE ? ' from ' + SAVE : ''}: ${YEARS} years, rules only${LORD ? `, the Lord speaks every ${LORD} days` : ''} ===`);
   console.log(cols.map(c => pad(c, Math.max(5, c.length))).join(' '));
   const rows = [], t0 = Date.now(), start = G.T, end = G.T + YEARS * YEAR;
-  let next = start + EVERY * YEAR;
+  let next = start + EVERY * YEAR, nextLord = start + LORD * DAY;
   const print = r => console.log(cols.map(c => pad(r[c], Math.max(5, c.length))).join(' '));
   print(snapshot());
   while (G.T < end && G.people.length) {
     stepSim(Math.min(STEP, end - G.T));
+    if (LORD && G.T >= nextLord) { lordSpeaks(); nextLord += LORD * DAY; }
     if (G.T >= next || G.T >= end) { const r = snapshot(); rows.push(r); print(r); next += EVERY * YEAR; }
   }
   const ms = Date.now() - t0, yearsRun = (G.T - start) / YEAR;

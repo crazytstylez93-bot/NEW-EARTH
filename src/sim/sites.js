@@ -26,7 +26,7 @@ export function completeSite(s, p) {
   const o = addObj(kind, s.x, s.y, b.init());
   if (kind === 'hut') settleNewHut(o, s.forIds);
   if (p) { remember(p, `I helped build a ${kind}.`); p.mood += 6; }
-  if (!G.firsts[kind]) { G.firsts[kind] = 1; chron(`${p ? p.name : 'The villagers'} finished the first ${kind}.`, 'f1'); }
+  if (!G.firsts[kind]) { G.firsts[kind] = 1; chron(`${p ? p.name : 'The villagers'} finished the first ${(b.label || kind).toLowerCase()}.`, b.holy ? 'pk' : 'f1'); }
   else if (kind === 'hut' || kind === 'storage') chron(`A new ${kind} stands: ${b.article}.`, 'f1');
   for (const q of G.people) if (q.siteId === s.id) { q.siteId = 0; q.siteKind = null; q.missing = null; }
 }

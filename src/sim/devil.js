@@ -2,7 +2,10 @@
 import { rnd, rr } from '../core/util.js';
 import { DAY, isNight } from '../core/time.js';
 import { G, age, personById, chron, remember } from '../state.js';
-import { nearbyPeople } from './people.js';
+import { nearbyPeople, bumpRel } from './people.js';
+import { temptationFor, heldBy } from './faith.js';
+import { TEMPTATIONS } from '../data/faith.js';
+import { villageKnows } from './tech.js';
 import { whisperRequest } from '../ai/minds.js';
 
 export const WHISPERS = [
@@ -23,7 +26,7 @@ export function updateDevil(dt) {
     d.vis = Math.max(0, d.vis - dt * .012);
     if ((T >= d.nextT && isNight(T)) || T >= d.nextT + DAY) {
       const t = chooseVictim();
-      if (t) { d.state = 'roam'; d.target = t.id; d.x = t.x + rr(-9, 9); d.y = t.y + rr(-9, 9); d.until = T + rr(240, 420); d.whisper = null; d.pend = false; d.asked = false; d.delivered = false; }
+      if (t) { d.state = 'roam'; d.target = t.id; d.x = t.x + rr(-9, 9); d.y = t.y + rr(-9, 9); d.until = T + rr(240, 420); d.whisper = null; d.pend = false; d.asked = false; d.delivered = false; d.tempt = temptationFor(t); }
       else d.nextT = T + DAY;
     }
     return;
@@ -56,4 +59,21 @@ function deliverWhisper(t, text) {
   t.urgent = true; t.mood -= 6; t.bubble = { text: '…?', until: G.T + 40 };
   for (const q of nearbyPeople(t, 7)) { remember(q, `I saw a dark purple shadow hovering near ${t.name}.`); q.urgent = true; }
   chron(`A dark shadow whispered to ${t.name}.`, 'dv');
+  tempt(t, d.tempt || 'doubt');
 }
+
+// What a whisper does (Phase 4, step 32): the temptation takes hold for a few days unless faith holds it off.
+// greed: theft and cheating (sim/actions-society.js, sim/trade.js); sloth: idle at work (sim/behaviour.js);
+// pink: the forbidden fruit (sim/actions-faith.js); drink, envy, pride and doubt act here.
+export function tempt(t, kind) {
+  t.whispered = (t.whispered || 0) + 1;
+  const T = G.T, resist = .15 + t.faith * .45 + (kind === 'pink' ? heldBy(t, 'pink') * .3 : 0);
+  if (rnd() < resist) { remember(t, 'I would not listen to the shadow. The Voice is with me.'); t.faith = Math.min(1, t.faith + .01); return false; }
+  t.tempted = { kind, until: T + rr(2, 4) * DAY };
+  if (kind === 'doubt') t.faith = Math.max(0, t.faith - .05);
+  if (kind === 'drink' && villageKnows('fermentation')) { t.angryUntil = Math.max(t.angryUntil || 0, T + DAY); t.needs.energy = Math.max(0, t.needs.energy - 25); remember(t, 'I drank until the world spun, and woke angry.'); }
+  if (kind === 'envy') { const q = nearbyPeople(t, 14).sort((a, b) => Object.values(b.inv).reduce((x, y) => x + y, 0) - Object.values(a.inv).reduce((x, y) => x + y, 0))[0]; if (q) { bumpRel(t, q.id, -8); remember(t, `Why should ${q.name} have so much more than me?`); } }
+  if (kind === 'pride') { const c = G.society && personById(G.society.chief); if (c && c !== t) { bumpRel(t, c.id, -8); remember(t, `I am wiser than ${c.name}. Why should I heed them?`); } }
+  return true;
+}
+export const temptWords = kind => (TEMPTATIONS[kind] || TEMPTATIONS.doubt).whisper;

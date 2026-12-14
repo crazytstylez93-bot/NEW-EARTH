@@ -18,7 +18,7 @@ import { createSite, completeSite, canBuild } from './sites.js';
 import { prayerText } from './behaviour.js';
 import { convoArrived } from '../ai/shrine.js';
 import { skillFor, practice, workSpeed, skill } from './skills.js';
-import { afterWork } from './work.js';
+import { rulePlans, afterWork } from './work.js';
 import { householdsNeedingHuts } from './housing.js';
 import { personFx, villageFx } from './tech.js';
 
@@ -538,16 +538,22 @@ defineAction('pray', {
     if (!a.s) {
       const s = byType.shrine && byType.shrine[0];
       if (!s || !s.built) return fail(p, a, 'there was no shrine');
-      if (!setPathTo(p, s.x, s.y, true)) return fail(p, a, 'could not reach the shrine');
+      // An altar nearer than the shrine will do (Phase 4): prayers said there reach the Lord too.
+      const al = (byType.altar || []).filter(o => Math.hypot(o.x - p.x, o.y - p.y) + 6 < Math.hypot(s.x - p.x, s.y - p.y))
+        .sort((x, y) => Math.hypot(x.x - p.x, x.y - p.y) - Math.hypot(y.x - p.x, y.y - p.y))[0];
+      const to = al || s; a.at = al ? 'altar' : '';
+      if (!setPathTo(p, to.x, to.y, true)) return fail(p, a, 'could not reach the shrine');
       a.s = 'go'; a.t = 0;
     }
     if (a.s === 'go') {
       if (!moveAlong(p, dt)) return false;
       a.s = 'work'; p.kneel = true;
-      const txt = String(a.say || prayerText(p)).slice(0, 220);
+      // A typed question (Phase 4: grief, a dispute, a decision, the world) or an everyday prayer.
+      const typed = !a.say && rulePlans.typedPrayer ? rulePlans.typedPrayer(p) : null;
+      const txt = String(a.say || (typed ? typed.text : prayerText(p))).slice(0, 220);
       p.bubble = { text: txt, until: G.T + 120 };
       G.inbox = G.inbox.filter(m => m.answered || m.pid !== p.id);
-      G.inbox.push({ id: G.nextId++, pid: p.id, name: p.name, text: txt, t: G.T, answered: false });
+      G.inbox.push({ id: G.nextId++, pid: p.id, name: p.name, text: txt, t: G.T, answered: false, kind: typed ? typed.kind : 'other', ref: typed ? typed.ref : null, at: a.at || '' });
       p.lastPray = G.T; (p.prayed = p.prayed || []).push(txt); if (p.prayed.length > 14) p.prayed.shift();
       p.prayN = (p.prayN || 0) + 1; if (G.inbox.length > 60) G.inbox.shift();
       remember(p, 'I prayed at the shrine.'); p.mood += 4;

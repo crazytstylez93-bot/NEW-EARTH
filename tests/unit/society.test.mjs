@@ -249,7 +249,7 @@ test('the council\'s AI: its answer is checked, and the rules fill in', () => {
   assert.ok(G.people.includes(t)); assert.equal(G.society.cases.at(-1).verdict, 'shame');
 });
 
-test('saves: version 7 keeps society; a version 6 save gets houses and leaders once it runs', () => {
+test('saves: the current version keeps society; a version 6 save gets houses and leaders once it runs', () => {
   world();
   for (let i = 0; i < 400; i++) stepSim(10);
   const g = deserialize(serialize(G));
@@ -258,5 +258,5 @@ test('saves: version 7 keeps society; a version 6 save gets houses and leaders o
   delete old.world.society; delete old.world.culture; delete old.world.clans;
   for (const p of old.world.people) { delete p.rep; delete p.stories; delete p.clan; }
   const m = deserialize(JSON.stringify(old));
-  assert.equal(m.v, 7); assert.ok(m.people.every(p => p.rep === 50 && Array.isArray(p.stories)));
+  assert.equal(m.v, SAVE_VERSION); assert.ok(m.people.every(p => p.rep === 50 && Array.isArray(p.stories)));
 });

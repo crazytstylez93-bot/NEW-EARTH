@@ -6,7 +6,7 @@ Technology stops at the classical (ancient) era: no gunpowder, printing or engin
 
 **Status:** ✅ done · 🔨 in progress · ⬜ not started · ★ essential
 
-**Now working on:** Phase 4 (faith as a system), all of it as one piece
+**Now working on:** Phase 5 (a vast world and exploration), all of it as one piece
 
 **How we work:** one full phase at a time, not step by step. Each phase ends with tests, 100-year runs, both builds
 and a log entry, and every report says what is still left (phases and steps).
@@ -19,8 +19,8 @@ and a log entry, and every report says what is still left (phases and steps).
 | 1 | Survival without help | ✅ |
 | 2 | Knowledge and research tree | ✅ |
 | 3 | Society | ✅ |
-| 4 | Faith as a system | 🔨 next |
-| 5 | A vast world and exploration | ⬜ |
+| 4 | Faith as a system | ✅ |
+| 5 | A vast world and exploration | 🔨 next |
 | 6 | AI architecture at scale | ⬜ |
 | 7 | Following along (history, faith panel) | ⬜ |
 
@@ -273,18 +273,71 @@ What was built:
   steal, accuse, tell stories, paint and celebrate.
 - Saves move to version 7.
 
-## Phase 4 – Faith as a system ⬜
-- ⬜ 24. ★ Typed questions to The Lord (discovery, dispute, grief, decision). Hints within reach speed up
+## Phase 4 – Faith as a system ✅
+- ✅ 24. ★ Typed questions to The Lord (discovery, dispute, grief, decision). Hints within reach speed up
   discovery; hints too advanced are misunderstood and become myth.
-- ⬜ 25. ★ Religions as entities: name, founder, holy site, tenets from the Lord's words as understood,
+- ✅ 25. ★ Religions as entities: name, founder, holy site, tenets from the Lord's words as understood,
   rituals, taboos, followers. Doctrine drifts as it spreads.
-- ⬜ 26. ★ Sects and schisms that still address The Lord; schisms can found colonies.
-- ⬜ 27. ★ Practice: daily prayer, offerings, seasonal festivals, burial rites, naming, taboos, pilgrimage, temples.
-- ⬜ 28. ★ Attribution: events are credited to (or blamed on) The Lord.
-- ⬜ 29. ★ Commandments become weighted norms; compliance depends on faith.
-- ⬜ 30. ★ Priests/prophets as representatives; holy texts once writing exists.
-- ⬜ 31. Remote settlements and altars.
-- ⬜ 32. A stronger devil: sects, false prophets, temptations tied to new technology.
+- ✅ 26. ★ Sects and schisms that still address The Lord. (Sects *founding colonies* moved to Phase 5, step 38:
+  there is nowhere to go until the world is larger.)
+- ✅ 27. ★ Practice: daily prayer, offerings, seasonal festivals, burial rites, naming, taboos, pilgrimage, temples.
+- ✅ 28. ★ Attribution: events are credited to (or blamed on) The Lord.
+- ✅ 29. ★ Commandments become weighted norms; compliance depends on faith.
+- ✅ 30. ★ Priests/prophets as representatives; holy texts once writing exists.
+- ✅ 31. Altars away from the shrine. (Altars in *remote settlements* come with the settlements, Phase 5.)
+- ✅ 32. A stronger devil: sects, false prophets, temptations tied to new technology.
+
+What was built:
+- **Typed prayers** (`sim/faith.js` typedPrayer). Besides everyday prayers, people now bring the Lord particular
+  questions: grief (someone close has just died), a dispute (a wrong done to them that is still waiting for
+  judgement), a decision (leaders asking which work the village should put first) and the world (something they
+  almost understand). The inbox shows which kind with an icon, and where they prayed (at the shrine or an altar).
+  When you call them, the conversation starts from what they asked.
+- **What your words become** (`ai/faith-judge.js`). After each answer the villager takes teachings from it: with AI
+  on, picked from a fixed list of fifteen teachings and put in their own words (and checked); without AI, by the
+  words you used. Your answer to a dispute can settle it (forgive, warn, give back, work, shame, drive out) if the
+  leaders are faithful enough to listen; your answer to a decision can change the village's work; an answer in
+  grief comforts. Hints at knowledge still go through the research judge from Phase 2.
+- **Religions** (`sim/faith.js`). Once three people have heard you (or one devout person has heard you twice), the
+  one who heard you most gathers the faithful: a religion with a name in the village's own language, a founder, a
+  high priest, a holy place and the teachings heard so far. Others join when they hear it preached and their faith
+  is high enough; children follow their mother's faith; those whose faith runs out leave it. Someone who has heard
+  you three times and believes is called a prophet.
+- **Doctrine drift.** Each teaching has several readings (stricter, looser); preaching can shift it to another
+  reading ("Be kind to one another" may become "Be kind to those of your own house"). The Faith tab shows each
+  teaching now and as first heard. Once the village can write, the teachings are written down as a holy text and
+  stop changing.
+- **Sects and false prophets.** A large faith whose teachings have drifted, or who hears the shadow, may split over
+  one reading: a hot-tempered or devout follower founds a sect with its own name and holy place, and their kin and
+  friends follow. Someone the shadow has whispered to again and again, and who is cold-hearted, may claim the
+  Voice spoke to them and found a false faith with a false teaching (the pink fruit is a gift; the strong may take
+  what they need), drawing in others the shadow has touched. All of them still pray to you.
+- **Commandments.** A teaching that matches a custom (do not steal, share, do not strike, pray each morning, bring
+  offerings, do not eat the pink fruit, do not marry kin, rest on the ninth day, honour the dead, care for the
+  land, teach the young, heed the elders) becomes a commandment of the village, held as strongly as its share of
+  believers and their faith. Believers keep it more the more devout they are; others keep it less.
+- **Practice** (`sim/actions-faith.js`). Morning worship, a rest day every ninth day, offerings at the shrine,
+  sharing food with the hungry, mourning at a fresh grave (family and friends gather), priests blessing newborns,
+  a yearly pilgrimage to the holy place. Eating the pink fruit where it is forbidden is sacrilege and can be judged.
+  Marrying kin is avoided where it is forbidden, but only once there is someone else to marry.
+- **Signs.** Disasters are taken as punishment by the devout (and commandments grow stronger) or as a reason for
+  doubt by the faithless; good harvests, healings, children and rain after a prayer are taken as blessings;
+  discoveries after your hint strengthen faith.
+- **Holy places.** New buildings: an altar (at a sect's holy place), standing stones (with *megaliths*, 25 people)
+  and a stone temple (with *temples*, 60 people). Prayers at a nearer altar reach you too.
+- **A stronger shadow** (`sim/devil.js`). Each whisper now tempts towards something: greed (with storage), drink
+  (with fermentation), pride (with writing), envy, sloth, the pink fruit, doubt. Someone with strong faith may
+  resist; whoever gives in steals and cheats more (greed), works less (sloth), rages (drink), turns against the
+  chief (pride) or someone richer (envy), loses faith (doubt) or goes for the pink fruit. AI whispers are told which
+  temptation to use.
+- **Faith tab**: faiths and sects with founder, high priest, prophets, holy place, followers, holy text and
+  teachings (now and as first heard); commandments; signs; offerings, pilgrimages and holy buildings; your words
+  and how they were understood. The Villager tab shows someone's faith, role, the commandments they keep, the
+  shadow's whispers and any temptation. AI minds are told their faith and teachings and can worship, offer,
+  mourn, go on pilgrimage and bless.
+- **Lighter skin.** Villagers are drawn with light skin tones; old saves move each person to the matching new tone.
+- Saves move to version 8. The test harness has a `--lord N` option: a stand-in for you answers a prayer every N
+  days, so faith can be tested over 100 years without a player.
 
 ## Phase 5 – A vast world ⬜
 - ⬜ 33. ★ Chunked procedural world around Eden: biomes, ores far away.
@@ -292,7 +345,8 @@ What was built:
 - ⬜ 35. ★ Hierarchical pathfinding.
 - ⬜ 36. ★ Fog of war as knowledge; maps as technology.
 - ⬜ 37. ★ Sea travel gated by tech: raft → canoe → sail → ship.
-- ⬜ 38. ★ Expeditions and colonies; trade and (tame) conflict between settlements; coinage once metal is found.
+- ⬜ 38. ★ Expeditions and colonies (sects may found their own); trade and (tame) conflict between settlements;
+  coinage once metal is found; altars in remote settlements.
 - ⬜ 39. Roads from foot traffic.
 
 ## Phase 6 – AI architecture ⬜
@@ -303,7 +357,8 @@ What was built:
 
 ## Phase 7 – Following along ⬜
 - ⬜ 44. ★ History book / timeline and graphs.
-- ⬜ 45. ★ Faith panel: religions, doctrine drift, followers, holy places.
+- ⬜ 45. ★ Faith panel: a first Faith tab exists since Phase 4; this step adds a family tree of faiths, followers
+  over time and a map of holy places.
 - ⬜ 46. Filterable notifications.
 
 ---

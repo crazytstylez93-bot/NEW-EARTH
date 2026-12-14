@@ -3,7 +3,7 @@ import { W, H, rnd, ri, pick, mulberry32 } from '../core/util.js';
 import { G } from '../state.js';
 import { ter, occ, free, walk, riverPt, T_GRASS } from './terrain.js';
 
-export const SOLID = new Set(['tree', 'fruit', 'bush', 'rock', 'pinktree', 'shrine', 'hut', 'storage', 'fire', 'site']);
+export const SOLID = new Set(['tree', 'fruit', 'bush', 'rock', 'pinktree', 'shrine', 'hut', 'storage', 'fire', 'site', 'altar', 'stones', 'temple']);
 
 // Indexes are mutated in place (never reassigned) so every module sees the same objects.
 export const objById = new Map();
@@ -59,7 +59,7 @@ export function findSite(kind, ax, ay) {
       const xx = x + i, yy = y + j;
       if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
       const id = occ[yy * W + xx];
-      if (id) { const o = objById.get(id); if (o && (o.type === 'hut' || o.type === 'storage' || o.type === 'shrine' || o.type === 'fire')) return true; }
+      if (id) { const o = objById.get(id); if (o && (o.type === 'hut' || o.type === 'storage' || o.type === 'shrine' || o.type === 'fire' || o.type === 'altar' || o.type === 'stones' || o.type === 'temple')) return true; }
       if (fields.has(yy * W + xx)) return true;   // keep a path around fields
     }
     return false;
