@@ -334,7 +334,7 @@ body.nopanel #deedBanner{left:50%}
   </div>
   <div class="chip" id="mapwrap"><button id="mapBtn" title="The world beyond the sea (M)">🗺 World</button></div>
   <div class="chip" id="ai"><i></i><span id="aiTxt">minds</span></div>
-  <div class="chip" id="viewBtns"><button id="panelBtn" title="Hide the panel (H)" aria-label="Hide or show the panel">◧</button><button id="fullBtn" title="Full screen (Shift+F)" aria-label="Full screen">⛶</button></div>
+  <div class="chip" id="viewBtns"><button id="sndBtn" title="Sound on (V)" aria-label="Sound on or off">🔊</button><button id="panelBtn" title="Hide the panel (H)" aria-label="Hide or show the panel">◧</button><button id="fullBtn" title="Full screen (Shift+F)" aria-label="Full screen">⛶</button></div>
 </div>
 
 <aside id="side">
@@ -675,9 +675,9 @@ body.nopanel #deedBanner{left:50%}
   };
   function fxText(k) {
     const d = KNOWLEDGE[k];
-    const out = [];
-    for (const [kind, v] of Object.entries(d.fx || {})) if (FX_TEXT[kind]) out.push(...FX_TEXT[kind](v));
-    return out;
+    const out2 = [];
+    for (const [kind, v] of Object.entries(d.fx || {})) if (FX_TEXT[kind]) out2.push(...FX_TEXT[kind](v));
+    return out2;
   }
 
   // src/sim/skills.js
@@ -1310,9 +1310,9 @@ body.nopanel #deedBanner{left:50%}
     chron(`The fire burned ${burnt} trees${huts2 ? ` and ${huts2} hut${huts2 > 1 ? "s" : ""}` : ""}.`, "d1");
   }
   function disasterPrayers() {
-    const out = [];
-    for (const e of activeEvents()) out.push(...DISASTERS[e.kind].prayer);
-    return out;
+    const out2 = [];
+    for (const e of activeEvents()) out2.push(...DISASTERS[e.kind].prayer);
+    return out2;
   }
 
   // src/world/objects.js
@@ -1788,9 +1788,9 @@ body.nopanel #deedBanner{left:50%}
     budget.pausedUntil = Math.max(budget.pausedUntil, now2() + ms);
   }
   function recent(min = 10) {
-    const since = now2() - min * 6e4, out = {};
-    for (const e of budget.log) if (e.t >= since) out[e.kind] = (out[e.kind] || 0) + 1;
-    return out;
+    const since = now2() - min * 6e4, out2 = {};
+    for (const e of budget.log) if (e.t >= since) out2[e.kind] = (out2[e.kind] || 0) + 1;
+    return out2;
   }
 
   // src/ai/client.js
@@ -2031,9 +2031,9 @@ body.nopanel #deedBanner{left:50%}
     }
     for (const h2 of huts2) {
       if (count.get(h2.id) <= HUT_CAP) continue;
-      const out = evictable(h2).sort((a, b) => leavePriority(a, h2) - leavePriority(b, h2));
-      while (count.get(h2.id) > HUT_CAP && out.length) {
-        const p = out.shift();
+      const out2 = evictable(h2).sort((a, b) => leavePriority(a, h2) - leavePriority(b, h2));
+      while (count.get(h2.id) > HUT_CAP && out2.length) {
+        const p = out2.shift();
         count.set(h2.id, count.get(h2.id) - 1);
         leave(p, h2);
       }
@@ -2181,19 +2181,19 @@ body.nopanel #deedBanner{left:50%}
   }
   var TRIP = { wood: 8, stone: 4 };
   function gatherFor(missing) {
-    const out = [];
-    for (const k in missing) if (GATHER_KNOW[k]) out.push({ a: "gather", what: k, n: Math.min(TRIP[k] || missing[k], missing[k]) });
-    return out;
+    const out2 = [];
+    for (const k in missing) if (GATHER_KNOW[k]) out2.push({ a: "gather", what: k, n: Math.min(TRIP[k] || missing[k], missing[k]) });
+    return out2;
   }
   function siteWorkPlan(p, s) {
-    const m = siteMissing(p, s), out = [];
+    const m = siteMissing(p, s), out2 = [];
     for (const k in m) {
       const st = (byType.storage || []).find((z) => (z.inv[k] || 0) >= Math.min(m[k], 2));
-      if (st) out.push({ a: "withdraw", what: k });
-      else out.push(...gatherFor({ [k]: m[k] }));
+      if (st) out2.push({ a: "withdraw", what: k });
+      else out2.push(...gatherFor({ [k]: m[k] }));
     }
-    out.push({ a: "build", kind: s.kind, sid: s.id });
-    return out;
+    out2.push({ a: "build", kind: s.kind, sid: s.id });
+    return out2;
   }
   function pickSite(p) {
     const ss = byType.site || [];
@@ -2750,11 +2750,11 @@ body.nopanel #deedBanner{left:50%}
       case "keeper": {
         const how = ["smoke", "salt", "dry"].find((h2) => knowsAll(p, PRESERVE[h2].requires) && (h2 !== "dry" || seasonIdx(G.T) !== 3) && (h2 !== "smoke" || (byType.fire || []).some((f) => f.fuel > 0)) && (h2 !== "salt" || inv(p, "salt") > 0 || stored("salt") > 0 || rnd() < 0.3));
         if (!how) return null;
-        const out = [];
-        if (how === "salt" && inv(p, "salt") < 2) out.push(stored("salt") >= 2 && store2 ? { a: "withdraw", what: "salt" } : { a: "gather", what: "salt", n: 3 });
-        out.push(store2 && rawInStorage() ? { a: "withdraw", what: "raw" } : how === "dry" ? { a: "gather", what: "fruit", n: 6 } : { a: "fish" });
-        out.push({ a: "preserve", how }, ...deposit);
-        return out;
+        const out2 = [];
+        if (how === "salt" && inv(p, "salt") < 2) out2.push(stored("salt") >= 2 && store2 ? { a: "withdraw", what: "salt" } : { a: "gather", what: "salt", n: 3 });
+        out2.push(store2 && rawInStorage() ? { a: "withdraw", what: "raw" } : how === "dry" ? { a: "gather", what: "fruit", n: 6 } : { a: "fish" });
+        out2.push({ a: "preserve", how }, ...deposit);
+        return out2;
       }
       case "healer": {
         let patient = null, pd = 1e9;
@@ -2950,15 +2950,15 @@ body.nopanel #deedBanner{left:50%}
     if (a < 16) {
       const c = personById(p.carer) || personById(p.parents[0]);
       if (c && Math.hypot(c.x - p.x, c.y - p.y) > 6 && setPathTo(p, Math.floor(c.x), Math.floor(c.y), true)) return [{ a: "wander" }];
-      const play = [{ a: "play", role: playRole(p, p.parents.map(personById)), d: 40 }];
-      return pick([[{ a: "wander" }], [{ a: "rest", d: 40 }], play, play, knows(p, "foraging") ? [{ a: "gather", what: "berries", n: 2 }] : play]);
+      const play2 = [{ a: "play", role: playRole(p, p.parents.map(personById)), d: 40 }];
+      return pick([[{ a: "wander" }], [{ a: "rest", d: 40 }], play2, play2, knows(p, "foraging") ? [{ a: "gather", what: "berries", n: 2 }] : play2]);
     }
     if (p.missing) {
-      const sk = p.siteKind, sid = p.siteId, out = gatherFor(p.missing);
+      const sk = p.siteKind, sid = p.siteId, out2 = gatherFor(p.missing);
       p.missing = null;
-      if (out.length) {
-        if (sk && sid) out.push({ a: "build", kind: sk, sid });
-        return out;
+      if (out2.length) {
+        if (sk && sid) out2.push({ a: "build", kind: sk, sid });
+        return out2;
       }
     }
     const sloth = p.tempted && p.tempted.kind === "sloth" && p.tempted.until > G.T;
@@ -3162,8 +3162,8 @@ body.nopanel #deedBanner{left:50%}
 
   // src/sim/actions.js
   var ACTIONS = {};
-  function defineAction(verb, def) {
-    ACTIONS[verb] = Object.assign({ verb, requires: [], ai: true, params: {}, doc: null, label: () => verb }, def);
+  function defineAction(verb2, def) {
+    ACTIONS[verb2] = Object.assign({ verb: verb2, requires: [], ai: true, params: {}, doc: null, label: () => verb2 }, def);
   }
   var ALIASES = { craft_spear: { a: "craft", what: "spear" } };
   function runAct(p, dt) {
@@ -3255,7 +3255,7 @@ body.nopanel #deedBanner{left:50%}
       q.urgent = true;
     }
   }
-  function speak(p, text2, tone, toId) {
+  function speak(p, text2, tone2, toId) {
     text2 = String(text2 || "").slice(0, 160);
     if (!text2) return;
     p.bubble = { text: text2, until: G.T + 80 };
@@ -3265,7 +3265,7 @@ body.nopanel #deedBanner{left:50%}
       const isT = tg && q === tg;
       remember(q, `${p.name}${tg && !isT ? " (to " + tg.name + ")" : ""} said: "${text2.slice(0, 110)}"`);
       if (isT || !tg) {
-        const d = { friendly: 4, kind: 6, neutral: 1, hostile: -8, flirt: isFertile(q) || isFertile(p) ? 5 : 2 }[tone || "neutral"] ?? 1;
+        const d = { friendly: 4, kind: 6, neutral: 1, hostile: -8, flirt: isFertile(q) || isFertile(p) ? 5 : 2 }[tone2 || "neutral"] ?? 1;
         bumpRel(q, p.id, isT ? d : d / 2);
         if (isT) {
           q.urgent = true;
@@ -4162,18 +4162,18 @@ body.nopanel #deedBanner{left:50%}
     return c;
   }
   function livingDescendants(p) {
-    const out = [], seen = /* @__PURE__ */ new Set([p.id]), q = [...p.kids];
+    const out2 = [], seen = /* @__PURE__ */ new Set([p.id]), q = [...p.kids];
     while (q.length) {
       const id = q.shift();
       if (seen.has(id)) continue;
       seen.add(id);
       const k = personById(id);
       if (k) {
-        out.push(k);
+        out2.push(k);
         q.push(...k.kids);
       }
     }
-    return out;
+    return out2;
   }
   function members(id) {
     return G.people.filter((p) => p.clan === id);
@@ -4559,7 +4559,7 @@ body.nopanel #deedBanner{left:50%}
   }
   var avgMood = () => G.people.length ? G.people.reduce((x, p) => x + p.mood, 0) / G.people.length : 60;
   function applyDecision(d, fallback) {
-    const s = S(), out = { rulings: [] };
+    const s = S(), out2 = { rulings: [] };
     d = d || {};
     for (const r of Array.isArray(d.rulings) ? d.rulings : []) {
       const c = s.cases.find((x) => x.id === +r.case && x.open);
@@ -4567,28 +4567,28 @@ body.nopanel #deedBanner{left:50%}
       let v = r.verdict;
       if (v === "exile" && (s.stage < 1 || priorOffences(c.a) < 2 || !c.proven)) v = "shame";
       judge(c, v, r.why);
-      out.rulings.push([c.id, v]);
+      out2.rulings.push([c.id, v]);
     }
     if (fallback) for (const r of fallback.rulings || []) {
       const c = s.cases.find((x) => x.id === r.case && x.open);
       if (c) {
         judge(c, r.verdict);
-        out.rulings.push([c.id, r.verdict]);
+        out2.rulings.push([c.id, r.verdict]);
       }
     }
     if (d.project && PROJECTS[d.project] && (!s.project || s.project.k !== d.project)) {
       s.project = { k: d.project, t: G.T, why: String(d.why || "").slice(0, 160), by: d.by || "rules" };
       chron(`The ${s.stage === 2 ? "council asks" : s.stage === 1 ? "chief asks" : "elders ask"} everyone to put first: ${PROJECTS[d.project].label}.${d.speech ? " " + String(d.speech).slice(0, 160) : ""}`, "");
       for (const p of G.people) if (age(p) >= 12) remember(p, `The ${s.stage === 2 ? "council" : s.stage === 1 ? "chief" : "elders"} asked us: ${PROJECTS[d.project].text}`);
-      out.project = d.project;
+      out2.project = d.project;
       if (d.project === "feast" && hooks.callFeast) hooks.callFeast();
     }
-    if (d.norm && NORMS[d.norm] && adoptNorm(d.norm, s.stage === 2 ? "council" : s.stage === 1 ? "chief" : "custom", d.normWhy)) out.norm = d.norm;
-    if (d.festival && FESTIVALS[d.festival.kind] && hooks.foundFestival) out.festival = hooks.foundFestival(d.festival.kind, d.festival.name);
+    if (d.norm && NORMS[d.norm] && adoptNorm(d.norm, s.stage === 2 ? "council" : s.stage === 1 ? "chief" : "custom", d.normWhy)) out2.norm = d.norm;
+    if (d.festival && FESTIVALS[d.festival.kind] && hooks.foundFestival) out2.festival = hooks.foundFestival(d.festival.kind, d.festival.name);
     if (d.speech) s.speech = String(d.speech).slice(0, 200);
     if (d.mediate) mediate();
     s.lastBy = d.by || "rules";
-    return out;
+    return out2;
   }
   function judge(c, v, why) {
     const s = S(), a = personById(c.a), b = personById(c.b);
@@ -4675,9 +4675,9 @@ body.nopanel #deedBanner{left:50%}
   var EN = ["", "n", "l", "r", "s", "k", "m", "th", "na", "ra", "la", "el", "en", "or", "ash", "im"];
   var sub = (a, n2) => {
     const c = a.slice();
-    const out = [];
-    while (out.length < n2 && c.length) out.push(c.splice(Math.floor(rnd() * c.length), 1)[0]);
-    return out;
+    const out2 = [];
+    while (out2.length < n2 && c.length) out2.push(c.splice(Math.floor(rnd() * c.length), 1)[0]);
+    return out2;
   };
   function initCulture() {
     G.culture = { lang: { on: sub(ON, 10), vo: sub(VO, 5), en: sub(EN, 6) }, village: "", places: [], stories: [], festivals: [], art: [], nextStory: 1, feast: 0 };
@@ -5167,12 +5167,12 @@ body.nopanel #deedBanner{left:50%}
     }
   }
   function ideasFor(p) {
-    const out = [];
+    const out2 = [];
     for (const k of Object.keys(KNOWLEDGE)) if (canDiscover(p, k)) {
       const w = (1 + 10 * (p.hints && p.hints[k] || 0)) * (G.tech && G.tech[k] && G.tech[k].rumour ? 3 : 1) / (1 + KNOWLEDGE[k].era);
-      out.push([k, w]);
+      out2.push([k, w]);
     }
-    return out;
+    return out2;
   }
   function tryIdea(p, k) {
     const ideas = ideasFor(p);
@@ -5531,12 +5531,12 @@ body.nopanel #deedBanner{left:50%}
     if (n2.src === "voice" || n2.voice) return Math.min(1, n2.w * (holds(p, k) ? 0.5 + 0.6 * p.faith : 0.4));
     return n2.w;
   }
-  function sign(what, how, n2, quiet2) {
+  function sign(what, how, n2, quiet3) {
     const f = F();
     f.signs.push({ t: G.T, what, how, n: n2 });
     f.signN = (f.signN || 0) + 1;
     if (f.signs.length > 60) f.signs.shift();
-    if (!quiet2) chron(how === "punishment" ? `The faithful say ${SIGNS[what] || what} was the Voice's anger at our wrongs.` : how === "blessing" ? `The faithful give thanks to the Voice for ${SIGNS[what] || what}.` : `After ${SIGNS[what] || what}, some say the Voice does not care for us.`, "pk");
+    if (!quiet3) chron(how === "punishment" ? `The faithful say ${SIGNS[what] || what} was the Voice's anger at our wrongs.` : how === "blessing" ? `The faithful give thanks to the Voice for ${SIGNS[what] || what}.` : `After ${SIGNS[what] || what}, some say the Voice does not care for us.`, "pk");
   }
   on("disaster", (kind) => {
     if (!liveReligions().length) return;
@@ -5613,12 +5613,12 @@ body.nopanel #deedBanner{left:50%}
     return opts.length && rnd() < 0.7 ? pick(opts) : null;
   }
   function matchTenets(text2) {
-    const t = " " + String(text2).toLowerCase() + " ", out = [];
+    const t = " " + String(text2).toLowerCase() + " ", out2 = [];
     for (const [k, d] of Object.entries(TENETS)) {
       const n2 = d.words.filter((w) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(s|es)?\\b`).test(t)).length;
-      if (n2 >= (d.words.length > 5 ? 2 : 1) || n2 && /\b(be|must|should|do not|don't|never|always)\b/.test(t)) out.push({ k, text: d.readings[0][0] });
+      if (n2 >= (d.words.length > 5 ? 2 : 1) || n2 && /\b(be|must|should|do not|don't|never|always)\b/.test(t)) out2.push({ k, text: d.readings[0][0] });
     }
-    return out.slice(0, 3);
+    return out2.slice(0, 3);
   }
   function verdictFromWords(text2) {
     const t = String(text2).toLowerCase();
@@ -5871,9 +5871,9 @@ body.nopanel #deedBanner{left:50%}
   };
   var biomeOf = (r) => r.biome === "eden" ? { label: "Eden", color: "#5fbf5a", cost: 1, food: 1, danger: 0 } : BIOMES[r.biome];
   function neighbours(x, y) {
-    const out = [];
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && inWorld(x + dx, y + dy)) out.push(region(x + dx, y + dy));
-    return out;
+    const out2 = [];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && inWorld(x + dx, y + dy)) out2.push(region(x + dx, y + dy));
+    return out2;
   }
   function heap() {
     const a = [];
@@ -5958,7 +5958,7 @@ body.nopanel #deedBanner{left:50%}
   }
   function reachable(from, boat, maxDays, routes) {
     const B = boat ? BOATS[boat] : null, [sx, sy] = unkey(from);
-    const out = /* @__PURE__ */ new Map([[from, 0]]), best = /* @__PURE__ */ new Map([[from + "|0", 0]]), q = heap();
+    const out2 = /* @__PURE__ */ new Map([[from, 0]]), best = /* @__PURE__ */ new Map([[from + "|0", 0]]), q = heap();
     q.push({ x: sx, y: sy, k: from, run: 0, g: 0, f: 0 });
     while (q.size) {
       const cur = q.pop();
@@ -5971,11 +5971,11 @@ body.nopanel #deedBanner{left:50%}
         const s = n2.k + "|" + st[1];
         if (best.has(s) && best.get(s) <= g) continue;
         best.set(s, g);
-        if (!out.has(n2.k) || out.get(n2.k) > g) out.set(n2.k, g);
+        if (!out2.has(n2.k) || out2.get(n2.k) > g) out2.set(n2.k, g);
         q.push({ x: n2.x, y: n2.y, k: n2.k, run: st[1], g, f: g });
       }
     }
-    return out;
+    return out2;
   }
 
   // src/sim/explore.js
@@ -6413,13 +6413,13 @@ body.nopanel #deedBanner{left:50%}
     return best;
   }
   function neededOre() {
-    const out = [];
+    const out2 = [];
     for (const [rk, d] of Object.entries(RESOURCES)) {
       if (!d.unlocks || villageHas(d.item)) continue;
       const k = Object.keys(KNOWLEDGE).find((x) => KNOWLEDGE[x].needs === d.unlocks);
-      if (k && !villageKnows(k) && G.people.some((p) => KNOWLEDGE[k].prereq.every((q) => p.know.includes(q)))) out.push(rk);
+      if (k && !villageKnows(k) && G.people.some((p) => KNOWLEDGE[k].prereq.every((q) => p.know.includes(q)))) out2.push(rk);
     }
-    return out;
+    return out2;
   }
   function oreTarget(boat) {
     const want = neededOre();
@@ -6450,8 +6450,8 @@ body.nopanel #deedBanner{left:50%}
     return G.people.filter(ready).sort((a, b) => b.traits.brave + b.traits.curious + (b.partner ? 0 : 0.5) - (a.traits.brave + a.traits.curious + (a.partner ? 0 : 0.5))).slice(0, n2);
   }
   function settlers(n2, lead, religion) {
-    const out = [], add2 = (p) => {
-      if (p && !out.includes(p) && out.length < n2 && !p.voyage) out.push(p);
+    const out2 = [], add2 = (p) => {
+      if (p && !out2.includes(p) && out2.length < n2 && !p.voyage) out2.push(p);
     };
     const fam = (p) => {
       add2(p);
@@ -6464,11 +6464,11 @@ body.nopanel #deedBanner{left:50%}
     if (lead) fam(lead);
     const pool = G.people.filter((p) => age(p) >= ADULT6 && age(p) <= 45 && !p.voyage && !p.preg && p !== lead && (!religion || p.religion === religion)).sort((a, b) => b.traits.brave + b.traits.curious + (!b.home ? 1 : 0) - (a.traits.brave + a.traits.curious + (!a.home ? 1 : 0)));
     for (const p of pool) {
-      if (out.length >= n2) break;
-      if (out.length + 2 + p.kids.length > n2 && p.partner) continue;
+      if (out2.length >= n2) break;
+      if (out2.length + 2 + p.kids.length > n2 && p.partner) continue;
       fam(p);
     }
-    return out;
+    return out2;
   }
   function planVoyages() {
     const W_ = Wd(), boat = bestBoat();
@@ -6720,25 +6720,25 @@ body.nopanel #deedBanner{left:50%}
     if (G.dead.length > 400) G.dead.shift();
   }
   function loadTrade(pt, s) {
-    const out = {}, n2 = pt.wait.length * 5;
+    const out2 = {}, n2 = pt.wait.length * 5;
     const food = takeFood(n2);
-    if (food) out.food = food;
+    if (food) out2.food = food;
     const st = stores()[0];
     if (st) for (const k of ["jar", "salt", "herbs"]) {
       const t = Math.min(st.inv[k] || 0, 3);
       if (t) {
         st.inv[k] -= t;
-        out[k] = t;
+        out2[k] = t;
       }
     }
     if (st && villageKnows("coinage")) {
       const c = Math.min(st.inv.coin || 0, 20);
       if (c) {
         st.inv.coin -= c;
-        out.coin = c;
+        out2.coin = c;
       }
     }
-    pt.cargo = out;
+    pt.cargo = out2;
   }
   function tradeWith(pt, s) {
     const W_ = Wd(), got = {}, cheat = !villageKnows("measures") && rnd() < 0.15;
@@ -6900,19 +6900,19 @@ body.nopanel #deedBanner{left:50%}
   }
   function worldText(p) {
     if (!G.world) return void 0;
-    const W_ = Wd(), out = [], boat = bestBoat();
+    const W_ = Wd(), out2 = [], boat = bestBoat();
     const mine = Object.entries(W_.known).filter(([k, e]) => e.by.includes(p.id) && k !== EDEN).length;
-    if (p.voyage) out.push("You are about to sail out with a crew: wait at the boat.");
-    if (mine) out.push(`You have sailed beyond the sea yourself and seen ${mine} lands and waters.`);
+    if (p.voyage) out2.push("You are about to sail out with a crew: wait at the boat.");
+    if (mine) out2.push(`You have sailed beyond the sea yourself and seen ${mine} lands and waters.`);
     const named = Object.entries(W_.names).filter(([k]) => W_.known[k]).map(([, n2]) => n2).slice(0, 4);
-    if (named.length) out.push(`Lands the village knows: ${named.join(", ")}.`);
+    if (named.length) out2.push(`Lands the village knows: ${named.join(", ")}.`);
     const fnd = Object.entries(W_.found).filter(([k]) => W_.known[k]).flatMap(([k, l]) => l.map((r) => `${RESOURCES[r].label} in ${W_.names[k] || "a far land"}`)).slice(0, 3);
-    if (fnd.length) out.push(`Found beyond the sea: ${fnd.join(", ")}.`);
+    if (fnd.length) out2.push(`Found beyond the sea: ${fnd.join(", ")}.`);
     const st = liveSettlements().map((s) => `${s.name} (${s.people.length} people${s.rel < -30 ? ", hostile" : s.free ? ", rules itself" : ""})`);
-    if (st.length) out.push(`Settlements of our people beyond the sea: ${st.join(", ")}.`);
-    if (W_.parties.length) out.push(`${W_.parties.length === 1 ? "A boat is" : W_.parties.length + " boats are"} out at sea now.`);
-    if (!out.length) return boat ? `Eden is an island. With ${BOATS[boat].label === "raft" ? "rafts" : BOATS[boat].label + "s"} the village could cross to other land.` : void 0;
-    return out.join(" ");
+    if (st.length) out2.push(`Settlements of our people beyond the sea: ${st.join(", ")}.`);
+    if (W_.parties.length) out2.push(`${W_.parties.length === 1 ? "A boat is" : W_.parties.length + " boats are"} out at sea now.`);
+    if (!out2.length) return boat ? `Eden is an island. With ${BOATS[boat].label === "raft" ? "rafts" : BOATS[boat].label + "s"} the village could cross to other land.` : void 0;
+    return out2.join(" ");
   }
   function worldStats() {
     if (!G.world) return { known: 0, land: 0, settlements: 0, colonists: 0, parties: 0, voyages: 0, trades: 0, coins: 0 };
@@ -7024,12 +7024,12 @@ body.nopanel #deedBanner{left:50%}
   }
   function cleanPlan(p, plan) {
     if (!Array.isArray(plan)) return [];
-    const out = [];
+    const out2 = [];
     for (const s of plan.slice(0, 5)) {
       const o = cleanStep(p, s);
-      if (o) out.push(o);
+      if (o) out2.push(o);
     }
-    return out;
+    return out2;
   }
   function actionDoc(p, def) {
     if (!def.ai || !def.doc || !knowsAll(p, def.requires)) return null;
@@ -7223,7 +7223,7 @@ The world rules decide whether an action works; you may try anything, including 
     return false;
   }
   function applyFreeform(p, what, verdict) {
-    const out = [];
+    const out2 = [];
     const effects = Array.isArray(verdict && verdict.effects) ? verdict.effects.slice(0, 4) : [];
     for (const e of effects) {
       if (!e || !EFFECTS.includes(e.type)) continue;
@@ -7232,7 +7232,7 @@ The world rules decide whether an action works; you may try anything, including 
         const d = clamp(n2, -10, 10);
         if (!d) continue;
         p.mood = clamp(p.mood + d, 0, 100);
-        out.push({ type: "mood", n: d });
+        out2.push({ type: "mood", n: d });
       } else if (e.type === "rel") {
         const q = personById(+e.id);
         if (!q || q === p || !near(p, { x: q.x - 0.5, y: q.y - 0.5 })) continue;
@@ -7240,7 +7240,7 @@ The world rules decide whether an action works; you may try anything, including 
         if (!d) continue;
         bumpRel(p, q.id, d);
         bumpRel(q, p.id, Math.round(d / 2));
-        out.push({ type: "rel", id: q.id, n: d });
+        out2.push({ type: "rel", id: q.id, n: d });
       } else if (e.type === "need") {
         const k = e.need;
         if (!["energy", "social", "food", "thirst"].includes(k)) continue;
@@ -7248,7 +7248,7 @@ The world rules decide whether an action works; you may try anything, including 
         if ((k === "food" || k === "thirst") && d > 0) d = 0;
         if (!d) continue;
         p.needs[k] = clamp(p.needs[k] + d, 0, 100);
-        out.push({ type: "need", need: k, n: d });
+        out2.push({ type: "need", need: k, n: d });
       } else if (e.type === "item") {
         const k = e.item;
         if (!ITEMS[k]) continue;
@@ -7256,7 +7256,7 @@ The world rules decide whether an action works; you may try anything, including 
           const d = Math.min(-n2, inv(p, k), 3);
           if (!d) continue;
           addInv(p, k, -d);
-          out.push({ type: "item", item: k, n: -d });
+          out2.push({ type: "item", item: k, n: -d });
         } else if (n2 > 0) {
           const how = canGet(p, k);
           if (!how) continue;
@@ -7264,27 +7264,27 @@ The world rules decide whether an action works; you may try anything, including 
           const got = how === true ? d : how.out[k];
           if (how !== true) for (const [i, m] of Object.entries(how.in)) addInv(p, i, -m);
           addInv(p, k, got);
-          out.push({ type: "item", item: k, n: got });
+          out2.push({ type: "item", item: k, n: got });
         }
       } else if (e.type === "skill") {
         if (!SKILLS[e.skill]) continue;
         practice(p, e.skill, 0.03);
-        out.push({ type: "skill", skill: e.skill });
+        out2.push({ type: "skill", skill: e.skill });
       } else if (e.type === "hurt") {
-        if (out.some((x) => x.type === "hurt")) continue;
+        if (out2.some((x) => x.type === "hurt")) continue;
         injure(p, 1, `I hurt myself trying to ${String(what).slice(0, 60)}.`);
-        out.push({ type: "hurt" });
+        out2.push({ type: "hurt" });
       } else if (e.type === "knowledge") {
         if (!ideasFor(p).some(([k]) => k === e.k)) continue;
         judgedIdea(p, e.k, null);
-        out.push({ type: "knowledge", k: e.k });
+        out2.push({ type: "knowledge", k: e.k });
       }
     }
     const said = verdict && typeof verdict.outcome === "string" ? verdict.outcome.replace(/\s+/g, " ").trim().slice(0, 160) : "";
     const imp = clamp(Math.round(+(verdict && verdict.importance) || 4), 1, 8);
     remember(p, said || `I tried to ${String(what).slice(0, 80)}.`, imp);
     p.freeform = (p.freeform || 0) + 1;
-    return out;
+    return out2;
   }
 
   // src/ai/judge.js
@@ -7386,7 +7386,7 @@ OUTPUT JSON only: {"outcome":"one short first-person sentence by ${p.name} about
   // src/ai/faith-judge.js
   var on3 = () => !!(ai.sample && G && G.set.ai);
   async function judgeWords(p, said, understood, q) {
-    let out = null;
+    let out2 = null;
     if (on3()) {
       try {
         const list = Object.entries(TENETS).map(([k, t]) => `${k}: ${t.readings[0][0]}`).join("\n");
@@ -7406,17 +7406,17 @@ OUTPUT JSON only: {"tenets":[{"k":"<id from the list>","text":"..."}],"verdict":
           const ts = (Array.isArray(r.tenets) ? r.tenets : []).filter((t) => t && TENETS[t.k]).slice(0, 3).map((t) => ({ k: t.k, text: String(t.text || TENETS[t.k].readings[0][0]).slice(0, 160) }));
           const verdict = PUNISH_ORDER.includes(r.verdict) ? r.verdict : null;
           const project = q && q.kind === "decision" && q.ref.includes(r.project) ? r.project : null;
-          out = { tenets: ts, verdict, project };
+          out2 = { tenets: ts, verdict, project };
         }
       } catch (e) {
-        out = null;
+        out2 = null;
       }
     }
-    if (!out) {
+    if (!out2) {
       const words = `${said} ${understood || ""}`;
-      out = { tenets: matchTenets(words), verdict: q && q.kind === "dispute" ? verdictFromWords(words) : null, project: q && q.kind === "decision" ? projectFromWords(words, q.ref) : null };
+      out2 = { tenets: matchTenets(words), verdict: q && q.kind === "dispute" ? verdictFromWords(words) : null, project: q && q.kind === "decision" ? projectFromWords(words, q.ref) : null };
     }
-    return out;
+    return out2;
   }
   async function faithFromWords(p, said, understood, q) {
     const j = await judgeWords(p, said, understood, q);
@@ -7548,10 +7548,10 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
       if (msg) setTimeout(() => hooks.toast(msg), tenets.length ? 2500 : 0);
     });
     const before = p.know.length;
-    judgeHint(p, text2, will).then((out) => {
-      if (out === "discovered" && p.know.length > before) hooks.toast(`${p.name} understood you: ${KNOWLEDGE[p.know[p.know.length - 1]].name.toLowerCase()}!`);
-      else if (out === "hint") hooks.toast(`${p.name} is thinking hard about what you said.`);
-      else if (out === "myth") hooks.toast(`What you said is beyond ${p.name}; it will be told as a myth.`);
+    judgeHint(p, text2, will).then((out2) => {
+      if (out2 === "discovered" && p.know.length > before) hooks.toast(`${p.name} understood you: ${KNOWLEDGE[p.know[p.know.length - 1]].name.toLowerCase()}!`);
+      else if (out2 === "hint") hooks.toast(`${p.name} is thinking hard about what you said.`);
+      else if (out2 === "myth") hooks.toast(`What you said is beyond ${p.name}; it will be told as a myth.`);
     });
   }
   var FOLLOW = ["But how do we know you are real?", "What should we do about the cold?", "Who made the pink tree?", "May we ask you for help when we hunger?", "Where did the first of us come from?", "Should I tell the others everything?"];
@@ -7694,14 +7694,14 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
   }
   function nearbyPeople(p, r) {
     if (gridT !== G.T || gridWorld !== G || gridN !== G.people.length) buildGrid();
-    const out = [], R3 = r + SLACK;
+    const out2 = [], R3 = r + SLACK;
     const x0 = Math.floor((p.x - R3) / CELL), x1 = Math.floor((p.x + R3) / CELL), y0 = Math.floor((p.y - R3) / CELL), y1 = Math.floor((p.y + R3) / CELL);
     for (let cy = y0; cy <= y1; cy++) for (let cx2 = x0; cx2 <= x1; cx2++) {
       const l = grid.get((cy + 1) * 64 + cx2 + 1);
       if (!l) continue;
-      for (const q of l) if (q !== p && Math.abs(q.x - p.x) <= r && Math.abs(q.y - p.y) <= r && Math.hypot(q.x - p.x, q.y - p.y) <= r && G.pmap.get(q.id) === q) out.push(q);
+      for (const q of l) if (q !== p && Math.abs(q.x - p.x) <= r && Math.abs(q.y - p.y) <= r && Math.hypot(q.x - p.x, q.y - p.y) <= r && G.pmap.get(q.id) === q) out2.push(q);
     }
-    return out;
+    return out2;
   }
   function nearestObj(p, type, ok, n2) {
     const a = byType[type] || [], k = n2 || 1, best = [];
@@ -8146,8 +8146,8 @@ OUTPUT JSON only: {"reflection":"...","lesson":"...","importance":1-10}`;
     busy2 = true;
     const g = G;
     try {
-      const out = readReflection(parseJ(await callAI(reflectPrompt(p, q.y, q.mems), "quick", "reflect")));
-      if (out && G === g && p.alive) addPast(p, Object.assign({ y: q.y, by: "ai" }, out));
+      const out2 = readReflection(parseJ(await callAI(reflectPrompt(p, q.y, q.mems), "quick", "reflect")));
+      if (out2 && G === g && p.alive) addPast(p, Object.assign({ y: q.y, by: "ai" }, out2));
     } catch (e) {
     }
     busy2 = false;
@@ -8522,8 +8522,8 @@ OUTPUT JSON only: {"whisper":"..."}`;
       a.t = (a.t || 0) + dt;
       if (a.t < 20) return false;
       if (a.say) speak(p, a.say, "friendly", q.id);
-      const out = barter(p, q, a.give, a.n || 1, a.want, a.m || 1);
-      if (out !== "done") return fail(p, a, out);
+      const out2 = barter(p, q, a.give, a.n || 1, a.want, a.m || 1);
+      if (out2 !== "done") return fail(p, a, out2);
       return true;
     }
   });
@@ -8538,8 +8538,8 @@ OUTPUT JSON only: {"whisper":"..."}`;
       const r = approach(p, a, q, dt);
       if (r === "fail") return true;
       if (!r) return false;
-      const out = stealFrom(p, q, a.item, a.n || 1);
-      if (!out) return fail(p, a, `${q.name} had nothing to take`);
+      const out2 = stealFrom(p, q, a.item, a.n || 1);
+      if (!out2) return fail(p, a, `${q.name} had nothing to take`);
       return true;
     }
   });
@@ -9549,15 +9549,15 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   }
   function readCouncil(r, d) {
     if (!r || typeof r !== "object") return null;
-    const out = { by: "council AI", rulings: [], why: String(r.why || "").slice(0, 160), speech: String(r.speech || "").slice(0, 200) };
-    out.project = PROJECTS[r.project] ? r.project : d.project;
+    const out2 = { by: "council AI", rulings: [], why: String(r.why || "").slice(0, 160), speech: String(r.speech || "").slice(0, 200) };
+    out2.project = PROJECTS[r.project] ? r.project : d.project;
     const open2 = new Set(openCases().map((c) => c.id));
-    for (const x of Array.isArray(r.rulings) ? r.rulings : []) if (x && open2.has(+x.case) && PUNISH[x.verdict]) out.rulings.push({ case: +x.case, verdict: x.verdict, why: x.why });
-    out.norm = NORMS[r.norm] && !G.society.norms[r.norm] ? r.norm : d.norm;
+    for (const x of Array.isArray(r.rulings) ? r.rulings : []) if (x && open2.has(+x.case) && PUNISH[x.verdict]) out2.rulings.push({ case: +x.case, verdict: x.verdict, why: x.why });
+    out2.norm = NORMS[r.norm] && !G.society.norms[r.norm] ? r.norm : d.norm;
     const fests = G.culture && G.culture.festivals || [];
-    out.festival = r.festival && FESTIVALS[r.festival.kind] && !fests.some((f) => f.kind === r.festival.kind) ? { kind: r.festival.kind, name: String(r.festival.name || "").slice(0, 40) || void 0 } : d.festival;
-    out.mediate = !!r.mediate && feuds().length > 0;
-    return out;
+    out2.festival = r.festival && FESTIVALS[r.festival.kind] && !fests.some((f) => f.kind === r.festival.kind) ? { kind: r.festival.kind, name: String(r.festival.name || "").slice(0, 40) || void 0 } : d.festival;
+    out2.mediate = !!r.mediate && feuds().length > 0;
+    return out2;
   }
   hooks.councilDecide = (d) => {
     if (!ai.sample || !G || !G.set.ai || busy3 || ui.skip || !leaders().length) return false;
@@ -11627,11 +11627,11 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     h2 += lineChart({ title: "Faith (average, %)", series: [{ name: "faith", color: SERIES[6], pts: pts("faith", (v) => v * 100) }], fmt: (v) => Math.round(v) + "%" });
     if (H2.some((x) => x.colonists || x.regions > 9)) h2 += lineChart({ title: "Beyond the sea: people in colonies", series: [{ name: "colonists", color: SERIES[5], pts: pts("colonists") }] });
     const cat = ui.histCat || "all";
-    const A = (G.annals || []).filter((a) => cat === "all" || a.cat === cat);
+    const A2 = (G.annals || []).filter((a) => cat === "all" || a.cat === cat);
     h2 += `<div class="sec">The history book</div>${catChips(cat, "data-hcat")}`;
-    if (!A.length) h2 += '<p class="note">Nothing of this kind yet.</p>';
+    if (!A2.length) h2 += '<p class="note">Nothing of this kind yet.</p>';
     let y = -1, n2 = 0;
-    for (const a of A.slice().reverse()) {
+    for (const a of A2.slice().reverse()) {
       if (n2++ > 220) {
         h2 += '<p class="note">\u2026and earlier pages.</p>';
         break;
@@ -11820,6 +11820,497 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     const st = worldStats();
     drawWorldMap(cv2, { labels: true });
     document.getElementById("wmInfo").textContent = `${st.known} regions known \xB7 ${st.settlements} settlement${st.settlements === 1 ? "" : "s"} \xB7 ${st.parties} boat${st.parties === 1 ? "" : "s"} at sea \xB7 ${fmtT(G.T).slice(0, -6)}`;
+  }
+
+  // src/audio/sound.js
+  var KEY = "eden.sound";
+  var HAS_DOM = typeof window !== "undefined";
+  var SOUND_DEFAULTS = { on: true, vol: 0.7, music: 0.5, amb: 0.6, sfx: 0.8 };
+  var snd = (() => {
+    let s = null;
+    try {
+      s = JSON.parse(localStorage.getItem(KEY) || "null");
+    } catch {
+    }
+    return Object.assign({}, SOUND_DEFAULTS, s || {});
+  })();
+  function saveSound() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(snd));
+    } catch {
+    }
+    apply();
+  }
+  var A = null;
+  var out;
+  var busMusic;
+  var busAmb;
+  var busSfx;
+  var noiseBuf;
+  var verb;
+  var quiet2 = () => !A || !snd.on || !!ui.skip;
+  function wake() {
+    if (!snd.on || !HAS_DOM) return;
+    try {
+      if (!A) {
+        const C2 = window.AudioContext || window.webkitAudioContext;
+        if (!C2) return;
+        A = new C2();
+        out = A.createGain();
+        out.connect(A.destination);
+        const comp = A.createDynamicsCompressor();
+        comp.threshold.value = -18;
+        comp.ratio.value = 4;
+        comp.connect(out);
+        busMusic = A.createGain();
+        busAmb = A.createGain();
+        busSfx = A.createGain();
+        verb = A.createConvolver();
+        verb.buffer = impulse(2.4);
+        const vg = A.createGain();
+        vg.gain.value = 0.35;
+        verb.connect(vg);
+        vg.connect(comp);
+        for (const b of [busMusic, busAmb, busSfx]) b.connect(comp);
+        busMusic.connect(verb);
+        busSfx.connect(verb);
+        noiseBuf = A.createBuffer(1, A.sampleRate * 2, A.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        startAmbience();
+        apply();
+      }
+      if (A.state === "suspended") A.resume();
+    } catch {
+      A = null;
+    }
+  }
+  function apply() {
+    if (!A) return;
+    const t = A.currentTime, on4 = snd.on ? 1 : 0;
+    out.gain.setTargetAtTime(on4 * snd.vol, t, 0.1);
+    busMusic.gain.setTargetAtTime(snd.music * 0.55, t, 0.2);
+    busAmb.gain.setTargetAtTime(snd.amb, t, 0.2);
+    busSfx.gain.setTargetAtTime(snd.sfx, t, 0.05);
+    if (!snd.on && A.state === "running") A.suspend();
+    else if (snd.on && A.state === "suspended") A.resume();
+  }
+  function toggleSound() {
+    snd.on = !snd.on;
+    if (snd.on) wake();
+    saveSound();
+    return snd.on;
+  }
+  function impulse(sec) {
+    const n2 = Math.floor(A.sampleRate * sec), b = A.createBuffer(2, n2, A.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = b.getChannelData(c);
+      for (let i = 0; i < n2; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n2, 3);
+    }
+    return b;
+  }
+  if (HAS_DOM) for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, wake, { capture: true, passive: true });
+  var hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  function tone(freq, { at: at2 = 0, dur = 0.3, type = "sine", vol = 0.3, bus = busSfx, attack = 5e-3, glide = 0, vib = 0, filter = 0 } = {}) {
+    if (!A) return;
+    const t = A.currentTime + at2, o = A.createOscillator(), g = A.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (glide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq * glide), t + dur);
+    if (vib) {
+      const l = A.createOscillator(), lg = A.createGain();
+      l.frequency.value = 6;
+      lg.gain.value = vib;
+      l.connect(lg);
+      lg.connect(o.frequency);
+      l.start(t);
+      l.stop(t + dur + 0.05);
+    }
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + attack);
+    g.gain.exponentialRampToValueAtTime(5e-4, t + dur);
+    let node = o;
+    if (filter) {
+      const f = A.createBiquadFilter();
+      f.type = "lowpass";
+      f.frequency.value = filter;
+      o.connect(f);
+      node = f;
+    }
+    node.connect(g);
+    g.connect(bus);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  }
+  function noise({ at: at2 = 0, dur = 0.3, vol = 0.3, bus = busSfx, type = "lowpass", freq = 1200, q = 0.7, sweep = 0, attack = 5e-3 } = {}) {
+    if (!A) return;
+    const t = A.currentTime + at2, s = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain();
+    s.buffer = noiseBuf;
+    s.loop = true;
+    f.type = type;
+    f.frequency.setValueAtTime(freq, t);
+    f.Q.value = q;
+    if (sweep) f.frequency.exponentialRampToValueAtTime(Math.max(30, freq * sweep), t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + attack);
+    g.gain.exponentialRampToValueAtTime(5e-4, t + dur);
+    s.connect(f);
+    f.connect(g);
+    g.connect(bus);
+    s.start(t, Math.random());
+    s.stop(t + dur + 0.05);
+  }
+  var bell = (m, at2 = 0, vol = 0.18, dur = 1.4) => {
+    tone(hz(m), { at: at2, dur, vol, type: "sine" });
+    tone(hz(m) * 2.76, { at: at2, dur: dur * 0.4, vol: vol * 0.25, type: "sine" });
+    tone(hz(m) * 5.4, { at: at2, dur: dur * 0.2, vol: vol * 0.1 });
+  };
+  var pluck = (m, at2 = 0, vol = 0.14, bus = busMusic, dur = 1.2) => {
+    tone(hz(m), { at: at2, dur, vol, type: "triangle", bus, filter: 2400 });
+    tone(hz(m + 12), { at: at2, dur: dur * 0.5, vol: vol * 0.2, type: "sine", bus });
+  };
+  var SFX = {
+    click: () => tone(1500, { dur: 0.05, vol: 0.05, type: "triangle" }),
+    tab: () => {
+      tone(660, { dur: 0.08, vol: 0.06 });
+      tone(990, { at: 0.04, dur: 0.1, vol: 0.05 });
+    },
+    nope: () => {
+      tone(330, { dur: 0.12, vol: 0.08, type: "square", filter: 900 });
+      tone(247, { at: 0.11, dur: 0.2, vol: 0.08, type: "square", filter: 900 });
+    },
+    aim: () => tone(880, { dur: 0.3, vol: 0.05, glide: 1.5, vib: 12 }),
+    book: () => {
+      noise({ dur: 0.25, vol: 0.12, freq: 2500, type: "bandpass", q: 0.6, sweep: 0.5 });
+      tone(hz(76), { at: 0.1, dur: 0.5, vol: 0.05 });
+    },
+    prayer: () => {
+      bell(84, 0, 0.08, 1.6);
+      bell(91, 0.12, 0.06, 1.4);
+    },
+    birth: () => [72, 76, 79, 84].forEach((m, i) => bell(m, i * 0.12, 0.14)),
+    death: () => {
+      tone(hz(57), { dur: 2.2, vol: 0.12, attack: 0.2, filter: 900 });
+      tone(hz(60), { at: 0.5, dur: 2, vol: 0.09, attack: 0.2, filter: 900 });
+    },
+    partners: () => {
+      bell(79, 0, 0.12);
+      bell(84, 0.18, 0.12);
+      tone(2400, { at: 0.3, dur: 0.4, vol: 0.03, glide: 1.6 });
+    },
+    discovery: () => {
+      bell(88, 0, 0.16, 1.6);
+      for (let i = 0; i < 6; i++) tone(hz(84 + i * 2), { at: 0.08 + i * 0.045, dur: 0.25, vol: 0.04 });
+    },
+    built: () => {
+      for (let i = 0; i < 3; i++) noise({ at: i * 0.16, dur: 0.09, vol: 0.35, freq: 380, q: 4 });
+      tone(hz(72), { at: 0.55, dur: 0.25, vol: 0.1, type: "square", filter: 1800 });
+      tone(hz(79), { at: 0.72, dur: 0.5, vol: 0.1, type: "square", filter: 1800 });
+    },
+    deed: () => [[67, 0], [72, 0.14], [76, 0.28], [79, 0.42]].forEach(([m, at2]) => {
+      tone(hz(m), { at: at2, dur: at2 > 0.4 ? 0.9 : 0.22, vol: 0.1, type: "sawtooth", filter: 2200, attack: 0.02 });
+      tone(hz(m - 12), { at: at2, dur: at2 > 0.4 ? 0.9 : 0.22, vol: 0.06, type: "square", filter: 900 });
+    }),
+    poke: (child) => tone(child ? 900 : 520, { dur: 0.45, vol: 0.14, glide: 0.45, vib: 30 }),
+    disaster: () => {
+      noise({ dur: 2.2, vol: 0.25, freq: 160, attack: 0.3, sweep: 0.5 });
+      tone(55, { dur: 2, vol: 0.12, attack: 0.3 });
+    },
+    miracle: {
+      rain: () => noise({ dur: 3, vol: 0.25, freq: 3e3, type: "highpass", attack: 1.2 }),
+      bless: () => {
+        for (let i = 0; i < 10; i++) tone(hz(88 + i % 5 * 2), { at: i * 0.07, dur: 0.5, vol: 0.04 });
+        bell(76, 0.2, 0.1, 2);
+      },
+      heal: () => {
+        [72, 76, 79, 83].forEach((m) => tone(hz(m), { dur: 2.2, vol: 0.05, attack: 0.4, vib: 4 }));
+        bell(91, 0.5, 0.08);
+      },
+      manna: () => {
+        noise({ dur: 0.2, vol: 0.25, freq: 300 });
+        bell(84, 0.15, 0.12);
+        bell(88, 0.3, 0.1);
+      },
+      calm: () => [60, 67, 72, 76].forEach((m, i) => tone(hz(m), { at: i * 0.15, dur: 2.5, vol: 0.06, attack: 0.6, type: "triangle" })),
+      sign: () => [72, 74, 76, 79, 81, 84, 86, 88, 91].forEach((m, i) => pluck(m, i * 0.06, 0.08, busSfx, 1.6)),
+      forest: () => {
+        noise({ dur: 1.4, vol: 0.18, freq: 2500, type: "bandpass", q: 0.8, attack: 0.3 });
+        bell(79, 0.4, 0.1);
+      },
+      bolt: () => {
+        noise({ dur: 0.25, vol: 0.7, freq: 6e3, type: "highpass" });
+        noise({ at: 0.05, dur: 2.6, vol: 0.55, freq: 220, sweep: 0.3, attack: 0.05 });
+        tone(42, { at: 0.05, dur: 2, vol: 0.3 });
+      }
+    }
+  };
+  var GAP = { birth: 700, death: 900, partners: 900, discovery: 900, built: 800, click: 40, tab: 80, prayer: 1500, deed: 600, disaster: 3e3, poke: 120, nope: 200, aim: 150, book: 300 };
+  var lastPlayed = {};
+  function play(name, ...a) {
+    if (quiet2()) return false;
+    const now4 = Date.now(), g = GAP[name] ?? 300;
+    if (now4 - (lastPlayed[name] || 0) < g) return false;
+    lastPlayed[name] = now4;
+    try {
+      const f = name.split(".").reduce((o, k) => o && o[k], SFX);
+      if (f) f(...a);
+    } catch {
+    }
+    return true;
+  }
+  on("birth", () => play("birth"));
+  on("death", () => play("death"));
+  on("partners", () => play("partners"));
+  on("discovery", (p, k, first) => {
+    if (first) play("discovery");
+  });
+  on("built", () => play("built"));
+  on("disaster", () => play("disaster"));
+  var rainUntil = 0;
+  on("miracle", (id) => {
+    if (id === "rain") rainUntil = (HAS_DOM ? performance.now() : 0) + 9e3;
+    play("miracle." + id);
+  });
+  on("deed", () => setTimeout(() => play("deed"), 150));
+  var amb = null;
+  function mixFor({ season = 0, night = 0, storm: storm2 = false, hardWinter = false, wildfire: wildfire2 = false, raining = false, near: near3 = 1 } = {}) {
+    return {
+      wind: 0.03 + (season === 3 ? 0.07 : 0) + (hardWinter ? 0.05 : 0) + (storm2 ? 0.18 : 0),
+      river: (season === 3 ? 0.012 : 0.028) * near3,
+      rain: raining || storm2 ? 0.12 : 0,
+      fire: wildfire2 ? 0.08 : 0,
+      birds: night < 0.35 && !storm2 ? [1.6, 1.1, 0.6, 0.25][season] : 0,
+      // how often birds sing (0 = never)
+      crickets: night > 0.5 && (season === 1 || season === 2),
+      music: SEAS[season]
+    };
+  }
+  function loopNoise(type, freq, q) {
+    const s = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain();
+    s.buffer = noiseBuf;
+    s.loop = true;
+    f.type = type;
+    f.frequency.value = freq;
+    f.Q.value = q;
+    g.gain.value = 0;
+    s.connect(f);
+    f.connect(g);
+    g.connect(busAmb);
+    s.start();
+    return { g, f };
+  }
+  function startAmbience() {
+    amb = { wind: loopNoise("lowpass", 500, 0.5), river: loopNoise("bandpass", 900, 0.4), rain: loopNoise("highpass", 2500, 0.3), fire: loopNoise("bandpass", 700, 1.5), nextBird: 0, nextCricket: 0, nextCrackle: 0, nextNote: 0, step: 0, lfo: 0 };
+  }
+  function tickSound(now4, camZ) {
+    if (!A || !amb || !G || !snd.on) return;
+    const t = A.currentTime, ev = activeEvents(), has = (k) => ev.some((e) => e.kind === k);
+    const m = mixFor({ season: seasonIdx(G.T), night: G.set.night ? nightAmt(G.T) : 0, storm: has("storm"), hardWinter: has("harsh_winter"), wildfire: has("wildfire"), raining: now4 < rainUntil, near: Math.min(1, Math.max(0.3, (camZ || 1) / 1.6)) });
+    amb.lfo += 0.02;
+    amb.wind.g.gain.setTargetAtTime(m.wind * (1 + 0.4 * Math.sin(amb.lfo)), t, 0.8);
+    amb.wind.f.frequency.setTargetAtTime(380 + 300 * Math.sin(amb.lfo * 0.7) + (m.wind > 0.15 ? 400 : 0), t, 1);
+    amb.river.g.gain.setTargetAtTime(m.river, t, 1);
+    amb.rain.g.gain.setTargetAtTime(m.rain, t, 1.2);
+    amb.fire.g.gain.setTargetAtTime(m.fire, t, 1);
+    if (ui.paused || ui.skip) return;
+    if (m.fire && now4 > amb.nextCrackle) {
+      amb.nextCrackle = now4 + 60 + Math.random() * 260;
+      noise({ dur: 0.04, vol: 0.12, freq: 1800 + Math.random() * 2e3, type: "bandpass", q: 3, bus: busAmb });
+    }
+    if (m.birds && now4 > amb.nextBird) {
+      amb.nextBird = now4 + (600 + Math.random() * 2600) / m.birds;
+      const base = 2200 + Math.random() * 1800, n2 = 2 + Math.floor(Math.random() * 4), v = 0.025 * Math.min(1, Math.max(0.3, (camZ || 1) / 1.6));
+      for (let i = 0; i < n2; i++) tone(base * (1 + 0.15 * Math.sin(i * 1.7)), { at: i * 0.09, dur: 0.08 + Math.random() * 0.05, vol: v, glide: Math.random() < 0.5 ? 1.25 : 0.8, bus: busAmb });
+    }
+    if (m.crickets && now4 > amb.nextCricket) {
+      amb.nextCricket = now4 + 350 + Math.random() * 900;
+      for (let i = 0; i < 3; i++) tone(4300 + Math.random() * 200, { at: i * 0.05, dur: 0.03, vol: 0.012, bus: busAmb });
+    }
+    music(now4, seasonIdx(G.T), G.set.night ? nightAmt(G.T) : 0);
+  }
+  var SEAS = [
+    { root: 67, scale: [0, 2, 4, 7, 9], beat: 0.52, wave: "triangle" },
+    // spring: G major pentatonic, lively
+    { root: 65, scale: [0, 2, 4, 7, 9], beat: 0.6, wave: "triangle" },
+    // summer: F, warm and slower
+    { root: 62, scale: [0, 3, 5, 7, 10], beat: 0.66, wave: "sine" },
+    // autumn: D minor pentatonic
+    { root: 64, scale: [0, 3, 5, 7, 10], beat: 0.82, wave: "sine" }
+    // winter: E minor, sparse
+  ];
+  var deg = 0;
+  function music(now4, s, night) {
+    if (now4 < amb.nextNote || snd.music <= 0) return;
+    const S2 = SEAS[s], beat = S2.beat * (night > 0.5 ? 1.35 : 1) * 1e3;
+    amb.nextNote = now4 + beat;
+    amb.step++;
+    const bar2 = amb.step % 16;
+    if (bar2 === 0) {
+      const ch = [0, 5, 3, 4][Math.floor(amb.step / 16) % 4], r = S2.root - 24 + S2.scale[ch % S2.scale.length];
+      for (const iv of [0, 7, 12]) tone(hz(r + iv), { dur: beat / 1e3 * 15, vol: 0.028, attack: 1.2, type: "sine", bus: busMusic });
+    }
+    const rest = s === 3 ? 0.55 : night > 0.5 ? 0.5 : 0.35;
+    if (Math.random() < rest) return;
+    deg = Math.max(0, Math.min(9, deg + [-2, -1, -1, 0, 1, 1, 2][Math.floor(Math.random() * 7)]));
+    const m = S2.root + S2.scale[deg % 5] + 12 * Math.floor(deg / 5) - 12;
+    if (S2.wave === "triangle") pluck(m, 0, 0.07, busMusic, beat / 1e3 * 2.4);
+    else tone(hz(m), { dur: beat / 1e3 * 3, vol: 0.06, attack: 0.05, type: "sine", bus: busMusic });
+    if (bar2 === 8 && Math.random() < 0.4) bell(m + 12, beat / 2e3, 0.03, 2);
+  }
+  var soundState = () => ({ ready: !!A, state: A ? A.state : "none", on: snd.on });
+
+  // src/ui/chrome.js
+  var store = { get(k) {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  }, set(k, v) {
+    try {
+      localStorage.setItem(k, v);
+    } catch {
+    }
+  } };
+  function setPanel(show) {
+    ui.panel = show;
+    document.body.classList.toggle("nopanel", !show);
+    const b = $("panelBtn");
+    if (b) {
+      b.classList.toggle("on", !show);
+      b.title = show ? "Hide the panel (H)" : "Show the panel (H)";
+      b.setAttribute("aria-pressed", String(!show));
+    }
+    store.set("eden.panel", show ? "1" : "0");
+  }
+  var togglePanel = () => setPanel(ui.panel === false);
+  function toggleFull() {
+    const d = document;
+    if (d.fullscreenElement) {
+      d.exitFullscreen().catch(() => {
+      });
+      return;
+    }
+    const el = d.documentElement;
+    if (!el.requestFullscreen) {
+      refused();
+      return;
+    }
+    try {
+      el.requestFullscreen({ navigationUI: "hide" }).catch(refused);
+    } catch {
+      refused();
+    }
+  }
+  function refused() {
+    if (ui.panel !== false) setPanel(false);
+    toast("This viewer does not allow full screen from inside the page, so the panel is hidden instead (H brings it back). The viewer\u2019s own expand button makes it bigger still.", "\u26F6");
+  }
+  document.addEventListener("fullscreenchange", () => {
+    const on4 = !!document.fullscreenElement;
+    document.body.classList.toggle("full", on4);
+    const b = $("fullBtn");
+    if (b) b.classList.toggle("on", on4);
+  });
+  $("panelBtn").onclick = togglePanel;
+  $("fullBtn").onclick = toggleFull;
+  function syncSoundBtn() {
+    const b = $("sndBtn");
+    if (!b) return;
+    b.textContent = snd.on ? "\u{1F50A}" : "\u{1F507}";
+    b.classList.toggle("on", !snd.on);
+    b.title = snd.on ? "Sound on (V)" : "Sound off (V)";
+    b.setAttribute("aria-pressed", String(!snd.on));
+  }
+  $("sndBtn").onclick = () => {
+    const on4 = toggleSound();
+    syncSoundBtn();
+    if (on4) {
+      wake();
+      play("click");
+    }
+  };
+  syncSoundBtn();
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("button");
+    if (!b || b.id === "sndBtn") return;
+    play(b.closest("#tabs") ? "tab" : "click");
+  }, true);
+  setPanel(store.get("eden.panel") !== "0");
+  var SEASON = [["Spring", "\u{1F338}", "#ff9ccc"], ["Summer", "\u2600\uFE0F", "#ffd24a"], ["Autumn", "\u{1F342}", "#ff8a3d"], ["Winter", "\u2744\uFE0F", "#9fd8ff"]];
+  var lastPop = -1;
+  var lastSeason = -1;
+  function tickChrome() {
+    if (!G) return;
+    const c = $("dial"), x = c.getContext("2d"), W2 = c.width, H2 = c.height, h2 = hourOf(G.T) + G.T % 60 / 60, n2 = G.set.night ? nightAmt(G.T) : 0;
+    const day = [120, 200, 255], dusk = [255, 150, 90], night = [20, 28, 70];
+    const mix = (a2, b, f) => a2.map((v, i) => Math.round(v + (b[i] - v) * f));
+    const sky = n2 > 0.5 ? mix(dusk, night, (n2 - 0.5) * 2) : mix(day, dusk, n2 * 2);
+    x.clearRect(0, 0, W2, H2);
+    x.save();
+    x.beginPath();
+    x.arc(W2 / 2, H2 / 2, W2 / 2, 0, 7);
+    x.clip();
+    x.fillStyle = `rgb(${sky})`;
+    x.fillRect(0, 0, W2, H2);
+    const isNightNow = n2 > 0.5, a = (isNightNow ? (h2 + 6) % 12 : (h2 - 6 + 24) % 24) / 12 * Math.PI;
+    const bx = W2 / 2 - Math.cos(a) * W2 * 0.36, by = H2 * 0.78 - Math.sin(a) * H2 * 0.5;
+    if (isNightNow) {
+      x.fillStyle = "#f4f1d8";
+      x.beginPath();
+      x.arc(bx, by, 5, 0, 7);
+      x.fill();
+      x.fillStyle = `rgb(${sky})`;
+      x.beginPath();
+      x.arc(bx + 2.5, by - 1.5, 4.2, 0, 7);
+      x.fill();
+      x.fillStyle = "rgba(255,255,255,.8)";
+      for (let i = 0; i < 5; i++) x.fillRect((i * 13 + 5) % W2, (i * 7 + 4) % (H2 * 0.6), 1.2, 1.2);
+    } else {
+      x.fillStyle = "rgba(255,220,90,.35)";
+      x.beginPath();
+      x.arc(bx, by, 8, 0, 7);
+      x.fill();
+      x.fillStyle = "#ffd94a";
+      x.beginPath();
+      x.arc(bx, by, 5, 0, 7);
+      x.fill();
+    }
+    x.fillStyle = ["#7fd37a", "#62c25e", "#d08a3c", "#eef5fb"][seasonIdx(G.T)];
+    x.beginPath();
+    x.ellipse(W2 / 2, H2 * 0.98, W2 * 0.7, H2 * 0.26, 0, 0, 7);
+    x.fill();
+    x.restore();
+    const si = seasonIdx(G.T), sb = $("season");
+    if (si !== lastSeason) {
+      lastSeason = si;
+      const [nm, ic, col] = SEASON[si];
+      sb.textContent = ic + " " + nm;
+      sb.style.setProperty("--sc", col);
+      sb.classList.remove("bump");
+      void sb.offsetWidth;
+      sb.classList.add("bump");
+    }
+    const t = Math.round(temperature(G.T)), te = $("temp");
+    te.textContent = `${t}\xB0C`;
+    te.className = t <= 0 ? "cold" : t >= 26 ? "hot" : "";
+    const pop = G.people.length, pe = $("pop");
+    $("popN").textContent = String(pop);
+    if (lastPop >= 0 && pop !== lastPop && !ui.skip) {
+      pe.classList.remove("bump");
+      void pe.offsetWidth;
+      pe.classList.add("bump");
+      const f = document.createElement("span");
+      f.className = "popfly " + (pop > lastPop ? "up" : "down");
+      f.textContent = (pop > lastPop ? "+" : "") + (pop - lastPop);
+      pe.appendChild(f);
+      setTimeout(() => f.remove(), 1300);
+    }
+    lastPop = pop;
+  }
+  function resetChrome() {
+    lastPop = -1;
+    lastSeason = -1;
   }
 
   // src/ui/panels.js
@@ -12033,8 +12524,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       const own = new Set(h2.owners || []);
       return `<div class="ev"><b>${rs.length}/${HUT_CAP}</b> ${rs.length ? rs.map((q) => (own.has(q.id) ? "<b>" : "") + pl3(q) + (own.has(q.id) ? "</b>" : "") + ` <span class="note">${ageY(q)}</span>`).join(", ") : '<span class="note">empty</span>'}</div>`;
     }).join("");
-    const out = G.people.filter((p) => age(p) >= 16 && !homeOf(p));
-    return (rows || '<p class="note">No huts yet.</p>') + (out.length ? `<div class="ev d1">Without a home: ${out.map(pl3).join(", ")}</div>` : "") + '<p class="note">Owners in bold. A hut holds at most 8 people.</p>';
+    const out2 = G.people.filter((p) => age(p) >= 16 && !homeOf(p));
+    return (rows || '<p class="note">No huts yet.</p>') + (out2.length ? `<div class="ev d1">Without a home: ${out2.map(pl3).join(", ")}</div>` : "") + '<p class="note">Owners in bold. A hut holds at most 8 people.</p>';
   }
   var TS2 = { known: ["known", "#6fcf7a"], reach: ["within reach", "#f2b84b"], ripening: ["not ready yet", "#b59b5e"], rumour: ["rumoured", "#ff7ab8"], lost: ["lost", "#ff6b5b"], needs: ["needs what the island lacks", "#7d8a80"], far: ["not yet", "#56655b"] };
   function techDetail(k) {
@@ -12095,6 +12586,9 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   <div class="opt"><span>Day and night</span><input type="checkbox" ${s.night ? "checked" : ""} data-o="night"></div>
   <div class="opt"><span>Slow to \xD71 when someone prays</span><input type="checkbox" ${s.autoSlow ? "checked" : ""} data-o="autoSlow"></div>
   <div class="opt"><span>Siblings may pair<br><span class="note">needed for the first generation</span></span><input type="checkbox" ${s.kin ? "checked" : ""} data-o="kin"></div>
+  <div class="sec">Sound</div><div class="note">Birds, wind and the river, a quiet tune that changes with the seasons, and a sound for big moments. Kept in this browser, not in the save. V turns it on and off.</div>
+  <div class="opt"><span>Sound</span><input type="checkbox" ${snd.on ? "checked" : ""} data-snd="on"></div>
+  ${[["vol", "Volume"], ["music", "Music"], ["amb", "Nature"], ["sfx", "Effects"]].map(([k, l]) => `<div class="opt"><span>${l}</span><span><input type="range" min="0" max="1" step="0.05" value="${snd[k]}" data-snd="${k}"> <b id="o_snd_${k}">${Math.round(snd[k] * 100)}%</b></span></div>`).join("")}
   <div class="sec">Pop-up news</div><div class="note">Which kinds of news pop up at the bottom of the screen (everything stays in the Chronicle and the History tab).</div>
   ${Object.entries(CATS).map(([k, c]) => `<div class="opt"><span>${c.icon} ${esc(c.label)}</span><input type="checkbox" ${(s.mute || []).includes(k) ? "" : "checked"} data-mute="${k}"></div>`).join("")}
   <div class="opt"><span>Autosave</span><input type="checkbox" ${s.autosave ? "checked" : ""} data-o="autosave"></div>
@@ -12113,6 +12607,18 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         if (k === "keyMinds") assignTiers();
       }
       if (k === "ai" && G.set.ai && !ai.sample) initAI();
+    });
+    e.querySelectorAll("[data-snd]").forEach((i) => i.oninput = () => {
+      const k = i.dataset.snd;
+      if (k === "on") {
+        snd.on = i.checked;
+        if (snd.on) wake();
+        syncSoundBtn();
+      } else {
+        snd[k] = +i.value;
+        $("o_snd_" + k).textContent = Math.round(snd[k] * 100) + "%";
+      }
+      saveSound();
     });
     e.querySelectorAll("[data-mute]").forEach((i) => i.onchange = () => {
       const k = i.dataset.mute, m = (G.set.mute || []).filter((x) => x !== k);
@@ -12286,138 +12792,6 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     drawBig();
   }
 
-  // src/ui/chrome.js
-  var store = { get(k) {
-    try {
-      return localStorage.getItem(k);
-    } catch {
-      return null;
-    }
-  }, set(k, v) {
-    try {
-      localStorage.setItem(k, v);
-    } catch {
-    }
-  } };
-  function setPanel(show) {
-    ui.panel = show;
-    document.body.classList.toggle("nopanel", !show);
-    const b = $("panelBtn");
-    if (b) {
-      b.classList.toggle("on", !show);
-      b.title = show ? "Hide the panel (H)" : "Show the panel (H)";
-      b.setAttribute("aria-pressed", String(!show));
-    }
-    store.set("eden.panel", show ? "1" : "0");
-  }
-  var togglePanel = () => setPanel(ui.panel === false);
-  function toggleFull() {
-    const d = document;
-    if (d.fullscreenElement) {
-      d.exitFullscreen().catch(() => {
-      });
-      return;
-    }
-    const el = d.documentElement;
-    if (!el.requestFullscreen) {
-      refused();
-      return;
-    }
-    try {
-      el.requestFullscreen({ navigationUI: "hide" }).catch(refused);
-    } catch {
-      refused();
-    }
-  }
-  function refused() {
-    if (ui.panel !== false) setPanel(false);
-    toast("This viewer does not allow full screen from inside the page, so the panel is hidden instead (H brings it back). The viewer\u2019s own expand button makes it bigger still.", "\u26F6");
-  }
-  document.addEventListener("fullscreenchange", () => {
-    const on4 = !!document.fullscreenElement;
-    document.body.classList.toggle("full", on4);
-    const b = $("fullBtn");
-    if (b) b.classList.toggle("on", on4);
-  });
-  $("panelBtn").onclick = togglePanel;
-  $("fullBtn").onclick = toggleFull;
-  setPanel(store.get("eden.panel") !== "0");
-  var SEASON = [["Spring", "\u{1F338}", "#ff9ccc"], ["Summer", "\u2600\uFE0F", "#ffd24a"], ["Autumn", "\u{1F342}", "#ff8a3d"], ["Winter", "\u2744\uFE0F", "#9fd8ff"]];
-  var lastPop = -1;
-  var lastSeason = -1;
-  function tickChrome() {
-    if (!G) return;
-    const c = $("dial"), x = c.getContext("2d"), W2 = c.width, H2 = c.height, h2 = hourOf(G.T) + G.T % 60 / 60, n2 = G.set.night ? nightAmt(G.T) : 0;
-    const day = [120, 200, 255], dusk = [255, 150, 90], night = [20, 28, 70];
-    const mix = (a2, b, f) => a2.map((v, i) => Math.round(v + (b[i] - v) * f));
-    const sky = n2 > 0.5 ? mix(dusk, night, (n2 - 0.5) * 2) : mix(day, dusk, n2 * 2);
-    x.clearRect(0, 0, W2, H2);
-    x.save();
-    x.beginPath();
-    x.arc(W2 / 2, H2 / 2, W2 / 2, 0, 7);
-    x.clip();
-    x.fillStyle = `rgb(${sky})`;
-    x.fillRect(0, 0, W2, H2);
-    const isNightNow = n2 > 0.5, a = (isNightNow ? (h2 + 6) % 12 : (h2 - 6 + 24) % 24) / 12 * Math.PI;
-    const bx = W2 / 2 - Math.cos(a) * W2 * 0.36, by = H2 * 0.78 - Math.sin(a) * H2 * 0.5;
-    if (isNightNow) {
-      x.fillStyle = "#f4f1d8";
-      x.beginPath();
-      x.arc(bx, by, 5, 0, 7);
-      x.fill();
-      x.fillStyle = `rgb(${sky})`;
-      x.beginPath();
-      x.arc(bx + 2.5, by - 1.5, 4.2, 0, 7);
-      x.fill();
-      x.fillStyle = "rgba(255,255,255,.8)";
-      for (let i = 0; i < 5; i++) x.fillRect((i * 13 + 5) % W2, (i * 7 + 4) % (H2 * 0.6), 1.2, 1.2);
-    } else {
-      x.fillStyle = "rgba(255,220,90,.35)";
-      x.beginPath();
-      x.arc(bx, by, 8, 0, 7);
-      x.fill();
-      x.fillStyle = "#ffd94a";
-      x.beginPath();
-      x.arc(bx, by, 5, 0, 7);
-      x.fill();
-    }
-    x.fillStyle = ["#7fd37a", "#62c25e", "#d08a3c", "#eef5fb"][seasonIdx(G.T)];
-    x.beginPath();
-    x.ellipse(W2 / 2, H2 * 0.98, W2 * 0.7, H2 * 0.26, 0, 0, 7);
-    x.fill();
-    x.restore();
-    const si = seasonIdx(G.T), sb = $("season");
-    if (si !== lastSeason) {
-      lastSeason = si;
-      const [nm, ic, col] = SEASON[si];
-      sb.textContent = ic + " " + nm;
-      sb.style.setProperty("--sc", col);
-      sb.classList.remove("bump");
-      void sb.offsetWidth;
-      sb.classList.add("bump");
-    }
-    const t = Math.round(temperature(G.T)), te = $("temp");
-    te.textContent = `${t}\xB0C`;
-    te.className = t <= 0 ? "cold" : t >= 26 ? "hot" : "";
-    const pop = G.people.length, pe = $("pop");
-    $("popN").textContent = String(pop);
-    if (lastPop >= 0 && pop !== lastPop && !ui.skip) {
-      pe.classList.remove("bump");
-      void pe.offsetWidth;
-      pe.classList.add("bump");
-      const f = document.createElement("span");
-      f.className = "popfly " + (pop > lastPop ? "up" : "down");
-      f.textContent = (pop > lastPop ? "+" : "") + (pop - lastPop);
-      pe.appendChild(f);
-      setTimeout(() => f.remove(), 1300);
-    }
-    lastPop = pop;
-  }
-  function resetChrome() {
-    lastPop = -1;
-    lastSeason = -1;
-  }
-
   // src/ui/powers.js
   var bar = $("powers");
   bar.innerHTML = MIRACLE_ORDER.map((id) => {
@@ -12451,10 +12825,13 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       nope(b, w);
       return;
     }
-    if (m.need === "place") aim(id);
-    else use(id);
+    if (m.need === "place") {
+      play("aim");
+      aim(id);
+    } else use(id);
   });
   function nope(b, why) {
+    play("nope");
     b.classList.remove("no");
     void b.offsetWidth;
     b.classList.add("no");
@@ -12463,7 +12840,10 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   function use(id, target) {
     const r = cast(id, target);
     if (r.ok) toast(r.text, MIRACLES[id].icon);
-    else toast(r.text, "\u{1F645}");
+    else {
+      play("nope");
+      toast(r.text, "\u{1F645}");
+    }
     aim(null);
     return r.ok;
   }
@@ -12511,6 +12891,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   }
   var bookSig = "";
   function openBook() {
+    play("book");
     ui.book = true;
     $("book").classList.add("show");
     bookSig = "";
@@ -12631,6 +13012,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     if (p) {
       selectP(p.id);
       poke(p);
+      play("poke", age(p) < 12);
       if (G.lord) G.lord.pokes = (G.lord.pokes || 0) + 1;
     } else ui.sel = null;
   }
@@ -12681,7 +13063,11 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     else if (e.key === "f" && ui.sel) ui.follow = ui.follow ? null : ui.sel;
     else if (e.key === "h" || e.key === "H") togglePanel();
     else if (e.key === "F") toggleFull();
-    else if (e.key === "+" || e.key === "=") {
+    else if (e.key === "v" || e.key === "V") {
+      const on4 = toggleSound();
+      syncSoundBtn();
+      toast(on4 ? "Sound on." : "Sound off.", on4 ? "\u{1F50A}" : "\u{1F507}");
+    } else if (e.key === "+" || e.key === "=") {
       zoom.to = clamp((zoom.to ?? cam.z) * 1.25, 0.45, 3.2);
       zoom.sx = (view.CW - sideWidth()) / 2;
       zoom.sy = (view.CH - sideHeight()) / 2;
@@ -12778,6 +13164,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   hooks.prayer = (p) => {
     ui.newPrayer = (ui.newPrayer || 0) + 1;
     if (ui.skip) return;
+    play("prayer");
     if (G.set.autoSlow && ui.speed > 1) {
       setSpeed(1);
       toast(`${p.name} is praying at the shrine.`, "\u{1F64F}");
@@ -12808,6 +13195,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       tickChrome();
       tickPowers(now4);
       drawPortrait(now4 / 1e3);
+      tickSound(now4, cam.z);
       if (G.set.autosave && now4 - saveAt > 3e4) {
         saveAt = now4;
         saveWorld();
@@ -12937,7 +13325,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     regionK,
     fx: { poke, hop, fxCount },
     cast,
-    usePower: use
+    usePower: use,
+    sound: { snd, soundState, play }
   };
   requestAnimationFrame(frame);
 })();

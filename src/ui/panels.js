@@ -38,6 +38,8 @@ function aiUseText(){
   return `Minds: ${tc.key} key · ${tc.aware} aware · ${tc.routine} routine<br>AI calls in the last 10 minutes: ${tot}${tot?' ('+Object.entries(r).map(([k,n])=>`${KINDS[k]?KINDS[k].label:k} ${n}`).join(', ')+')':''}${ref?`<br><span class="note">${ref} calls left to the rules to stay within budget</span>`:''}`;
 }
 import { QUESTIONS } from '../data/faith.js';
+import { snd, saveSound, wake } from '../audio/sound.js';
+import { syncSoundBtn } from './chrome.js';
 
 // How long the village could eat from what it has put by. Fewer children are born below three years.
 function foodText() {
@@ -208,12 +210,16 @@ export function renderOptions(){
   <div class="opt"><span>Day and night</span><input type="checkbox" ${s.night?'checked':''} data-o="night"></div>
   <div class="opt"><span>Slow to ×1 when someone prays</span><input type="checkbox" ${s.autoSlow?'checked':''} data-o="autoSlow"></div>
   <div class="opt"><span>Siblings may pair<br><span class="note">needed for the first generation</span></span><input type="checkbox" ${s.kin?'checked':''} data-o="kin"></div>
+  <div class="sec">Sound</div><div class="note">Birds, wind and the river, a quiet tune that changes with the seasons, and a sound for big moments. Kept in this browser, not in the save. V turns it on and off.</div>
+  <div class="opt"><span>Sound</span><input type="checkbox" ${snd.on?'checked':''} data-snd="on"></div>
+  ${[['vol','Volume'],['music','Music'],['amb','Nature'],['sfx','Effects']].map(([k,l])=>`<div class="opt"><span>${l}</span><span><input type="range" min="0" max="1" step="0.05" value="${snd[k]}" data-snd="${k}"> <b id="o_snd_${k}">${Math.round(snd[k]*100)}%</b></span></div>`).join('')}
   <div class="sec">Pop-up news</div><div class="note">Which kinds of news pop up at the bottom of the screen (everything stays in the Chronicle and the History tab).</div>
   ${Object.entries(CATS).map(([k,c])=>`<div class="opt"><span>${c.icon} ${esc(c.label)}</span><input type="checkbox" ${(s.mute||[]).includes(k)?'':'checked'} data-mute="${k}"></div>`).join('')}
   <div class="opt"><span>Autosave</span><input type="checkbox" ${s.autosave?'checked':''} data-o="autosave"></div>
   <div style="display:flex;gap:8px;margin-top:14px"><button id="saveNow">Save now</button><span class="note" id="saveInfo" style="align-self:center">${storage.backend==='none'?'':'saved in '+storage.backend}</span><button id="resetW" style="margin-left:auto;border-color:#a44">Delete save and restart</button></div>
   <p class="note" style="margin-top:14px">At ×1 one day lasts 60 seconds. Controls: drag to move, wheel to zoom, F follows the selected person.</p>`;
   e.querySelectorAll('[data-o]').forEach(i=>i.oninput=()=>{const k=i.dataset.o;if(i.type==='checkbox')G.set[k]=i.checked;else if(k==='aiBudgetI'){G.set.aiBudget=BUDGETS[+i.value];$('o_aiBudgetI').textContent=G.set.aiBudget+'/min'}else{G.set[k]=+i.value;const lab=$('o_'+k);if(lab)lab.textContent=k==='fert'?i.value+'×':k==='keyMinds'?i.value:i.value+'h';if(k==='keyMinds')assignTiers()}if(k==='ai'&&G.set.ai&&!ai.sample)initAI()});
+  e.querySelectorAll('[data-snd]').forEach(i=>i.oninput=()=>{const k=i.dataset.snd;if(k==='on'){snd.on=i.checked;if(snd.on)wake();syncSoundBtn()}else{snd[k]=+i.value;$('o_snd_'+k).textContent=Math.round(snd[k]*100)+'%'}saveSound()});
   e.querySelectorAll('[data-mute]').forEach(i=>i.onchange=()=>{const k=i.dataset.mute,m=(G.set.mute||[]).filter(x=>x!==k);if(!i.checked)m.push(k);G.set.mute=m});
   $('saveNow').onclick=async()=>{const ok=await saveWorld();toast(ok?'World saved.':'Could not save the world.');const i=$('saveInfo');if(i)i.textContent=ok?'saved in '+storage.backend:''};
   $('resetW').onclick=async()=>{if(await ask({title:'Start over?',text:'The saved world and everyone in it will be gone for good. A new valley waits.',ok:'Delete and restart',cancel:'Keep my world',danger:true,icon:'🌋'})&&ui.restart)ui.restart()};

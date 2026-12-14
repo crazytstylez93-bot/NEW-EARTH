@@ -16,6 +16,7 @@ import { $, toast } from './ui/dom.js';
 import { setTab, renderConvo, uiTick, resetPanels, lastHtml, drawPortrait } from './ui/panels.js';
 import { tickChrome, resetChrome } from './ui/chrome.js';
 import { poke, hop, fxCount } from './render/fx.js';
+import { tickSound, play, snd, soundState } from './audio/sound.js';
 import { tickPowers, use as usePower } from './ui/powers.js';
 import { cast } from './sim/miracles.js';
 import { setSpeed, syncSpeeds, updateCamera, doSkip } from './ui/input.js';
@@ -31,6 +32,7 @@ hooks.convoChanged = fresh => { if (fresh) lastHtml.cv = null; renderConvo(true)
 hooks.prayer = p => {
   ui.newPrayer = (ui.newPrayer || 0) + 1;
   if (ui.skip) return;
+  play('prayer');
   if (G.set.autoSlow && ui.speed > 1) { setSpeed(1); toast(`${p.name} is praying at the shrine.`, '🙏'); }
   else toast(`${p.name} prays at the shrine.`, '🙏');
 };
@@ -45,7 +47,7 @@ function frame(now) {
   try {
     if (ui.skip) doSkip();
     else if (!ui.paused && ui.speed > 0) { let gm = 24 * ui.speed * dtR; while (gm > 0) { const d = Math.min(10, gm); stepSim(d); gm -= d; } }
-    updateCamera(dtR); render(now / 1000); uiTick(now); tickChrome(); tickPowers(now); drawPortrait(now / 1000);
+    updateCamera(dtR); render(now / 1000); uiTick(now); tickChrome(); tickPowers(now); drawPortrait(now / 1000); tickSound(now, cam.z);
     if (G.set.autosave && now - saveAt > 30000) { saveAt = now; saveWorld(); }
     if (!G.people.length && !ui.skip && !G._ended) { G._ended = true; toast('Everyone has died. The island is quiet.', '🕊'); chron('The last villager died. The valley falls silent.', 'd1'); }
   } catch (e) {
@@ -92,6 +94,6 @@ tagline();
 window.__eden = {
   get G() { return G; }, step: stepSim, ui, ai, cam, storage, ACTIONS,
   begin, newWorld: () => { createWorld(); }, startConvo, sendToPerson, mindsTick, describe, worldRules, cleanPlan, fallbackPlan,
-  saveWorld, readSave, serialize, explore, nameLand, reachable, regionK, fx: { poke, hop, fxCount }, cast, usePower,
+  saveWorld, readSave, serialize, explore, nameLand, reachable, regionK, fx: { poke, hop, fxCount }, cast, usePower, sound: { snd, soundState, play },
 };
 requestAnimationFrame(frame);

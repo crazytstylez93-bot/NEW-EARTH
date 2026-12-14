@@ -6,7 +6,7 @@ Technology stops at the classical (ancient) era: no gunpowder, printing or engin
 
 **Status:** ✅ done · 🔨 in progress · ⬜ not started · ★ essential
 
-**Now working on:** Phase 11 (sound). Phases 0–10 are done; 11–13 are planned from your list after Phase 9.
+**Now working on:** Phase 12 (trade between areas). Phases 0–11 are done; 12 and 13 are planned from your list after Phase 9.
 
 **How we work:** one full phase at a time, not step by step. Each phase ends with tests, 100-year runs, both builds
 and a log entry, and every report says what is still left (phases and steps).
@@ -26,8 +26,8 @@ and a log entry, and every report says what is still left (phases and steps).
 | 8 | Open threads: couples, wood, thirst, speed | ✅ |
 | 9 | Play and feel: a livelier, funnier screen | ✅ |
 | 10 | The Lord's hand: powers and the Book of Deeds | ✅ |
-| 11 | Sound: ambience, music and effects | 🔨 |
-| 12 | Trade between areas | ⬜ |
+| 11 | Sound: ambience, music and effects | ✅ |
+| 12 | Trade between areas | 🔨 |
 | 13 | The village grows visibly | ⬜ |
 
 Each phase ends with a playable build, a test run and a short "what changed" note in the log at the bottom.
@@ -594,7 +594,44 @@ What was built:
   while seeds 2 and 4 grew faster than before). No deaths from hunger, cold or thirst in any of them. The Lord
   worked 161–185 miracles per village (mostly calm and signs) and reached 31–33 of the 46 deeds.
 
+## Phase 11 – Sound ✅
+Asked for after Phase 9 (idea 3 of the list). Everything is made in the browser while you play (Web Audio), so
+the page stays one file with no sound files in it.
+- ✅ 58. ★ The island sounds alive: birds, crickets, wind, the river, rain and fire.
+- ✅ 59. A quiet tune for each season.
+- ✅ 60. A sound for every big moment, every miracle and every button, with volume and a mute.
+
+What was built:
+- **Nature (58).** Birds sing by day (often in spring, now and then in summer and autumn, rarely in winter) and
+  never at night or in a storm. Crickets chirp on summer and autumn nights. The wind rises in winter, more in a
+  hard winter and most in a storm. The river murmurs, quieter under winter ice and when you zoom out. Rain is
+  heard in a storm and after the rain miracle, and a wildfire crackles.
+- **Music (59).** A slow tune that wanders over a five-note scale, with a soft chord every few bars. Each season
+  has its own key and pace: spring is lively and bright, summer warm and slower, autumn and winter in a minor key,
+  winter the slowest and sparsest. At night it slows down and leaves more silence.
+- **Moments (60).** A rising chime at a birth, a low note at a death, two bells when two become partners, a bright
+  ding for a first discovery, knocks and a "ta-da" when a building stands, a rumble for a disaster, a small
+  fanfare for a deed, a bell for a prayer at the shrine, a boing when you poke a villager (higher for a child),
+  soft clicks for buttons and tabs, and a "no" when a power cannot be used. Each miracle has its own sound
+  (rain, sparkles, a warm chord, a thunderclap…). The same sound is not repeated within a moment, so a busy
+  village at ×16 does not turn into noise, and nothing plays while skipping time.
+- **Control.** A speaker button in the top bar and the V key turn sound off and on. Options has a volume for all
+  of it, the music, nature and the effects. These are kept in this browser, not in the save, because they belong
+  to whoever is playing. Browsers allow sound only after a click, so it starts with the first click or key.
+  It works inside the claude.ai viewer (checked in its sandbox).
+- The simulation is unchanged: the sound only listens to what happens.
+- Tests: 6 new unit tests (`tests/unit/phase11.test.mjs`: what the island sounds like by season, hour and weather,
+  one tune per season, a sound for every miracle, nothing breaks without audio) and a browser check that starts
+  the sound with a click, plays every sound, mutes with V and keeps the Options levels. Measured in the browser:
+  real sound comes out, and the loudest effect (lightning) stays well below clipping.
+
 ## Log
+- **2026-12-14** – Phase 11 done (steps 58–60 as one piece): sound, all made in the browser. Birds, crickets,
+  wind, the river, rain and fire follow the season, the hour and the weather; a quiet tune changes with the seasons;
+  births, deaths, couples, discoveries, buildings, disasters, deeds, prayers, pokes, buttons and every miracle have
+  their own sound. Speaker button and V to mute, four volumes in Options, kept in the browser. The simulation is
+  unchanged (the 100-year runs match Phase 10 exactly). Tests: 135 unit tests and 16 browser checks pass on both
+  builds.
 - **2026-12-14** – Phase 10 done (steps 55–57 as one piece): the Lord's hand. Faith now gives grace once the
   shrine stands, and grace pays for eight miracles (rain, blessing, healing, manna, calm, a sign, forest,
   lightning), each with a price, a wait and its own picture. People remember them, and miracles that come too

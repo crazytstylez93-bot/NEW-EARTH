@@ -314,6 +314,41 @@ const years = (pg, n) => pg.evaluate(n => { const E = __eden, G = E.G, end = G.T
   await ctx.close();
 }
 
+// 6. Phase 11: sound. It starts on the first click, every kind of sound plays without errors, V and the speaker
+// button turn it off and on, and the settings in Options are kept in this browser.
+{
+  const ctx = await browser.newContext();
+  const pg = await page(ctx);
+  await check('sound: starts on the first click, plays every sound, V mutes, Options keep the levels', async () => {
+    assert.equal(await pg.evaluate(() => __eden.sound.soundState().ready), false, 'no sound before a click');
+    await pg.click('#newBtn');
+    await pg.waitForFunction(() => __eden.G && __eden.sound.soundState().state === 'running', null, { timeout: 5000 });
+    const played = await pg.evaluate(async () => {
+      const S = __eden.sound, names = ['birth', 'death', 'partners', 'discovery', 'built', 'deed', 'prayer', 'disaster', 'nope', 'book', 'aim',
+        ...['rain', 'bless', 'heal', 'manna', 'calm', 'sign', 'forest', 'bolt'].map(k => 'miracle.' + k)];
+      const ok = []; for (const n of names) { if (S.play(n)) ok.push(n); await new Promise(r => setTimeout(r, 20)); }
+      return { ok, again: [S.play('poke', false), S.play('poke', false)] };
+    });
+    assert.equal(played.ok.length, 19, 'every sound plays: ' + played.ok.join(' '));
+    assert.deepEqual(played.again, [true, false], 'the same sound right after is skipped');
+    await pg.evaluate(() => { __eden.ui.speed = 16; });
+    await pg.waitForTimeout(2500);                                   // ambience and music run with the world
+    await pg.keyboard.press('v');
+    await pg.waitForFunction(() => __eden.sound.soundState().state === 'suspended');
+    assert.equal(await pg.textContent('#sndBtn'), '🔇');
+    assert.equal(await pg.evaluate(() => __eden.sound.play('birth')), false, 'nothing plays while off');
+    await pg.click('#sndBtn');
+    await pg.waitForFunction(() => __eden.sound.soundState().state === 'running');
+    await pg.click('#tabs [data-t=opt]');
+    await pg.fill('[data-snd=music]', '0.2');
+    await pg.dispatchEvent('[data-snd=music]', 'input');
+    assert.match(await pg.textContent('#o_snd_music'), /20%/);
+    assert.equal(await pg.evaluate(() => JSON.parse(localStorage.getItem('eden.sound')).music), 0.2);
+    assert.deepEqual(pg.errors, []);
+  });
+  await ctx.close();
+}
+
 await browser.close();
 const failed = results.filter(r => r[0] === 'FAIL').length;
 console.log(`\n${results.length - failed}/${results.length} passed`);

@@ -1,12 +1,13 @@
 // Mouse, keyboard, camera, game speed and time skipping.
 import { W, H, TS, clamp } from '../core/util.js';
 import { DAY, YEAR, fmtT } from '../core/time.js';
-import { G, ui, personById, chron } from '../state.js';
+import { G, ui, personById, chron, age } from '../state.js';
 import { stepSim } from '../sim/world.js';
 import { cv, cam, view, sideWidth, sideHeight } from '../render/scene.js';
 import { poke } from '../render/fx.js';
+import { play, toggleSound } from '../audio/sound.js';
 import { $, toast } from './dom.js';
-import { togglePanel, toggleFull } from './chrome.js';
+import { togglePanel, toggleFull, syncSoundBtn } from './chrome.js';
 import { aim, aimClick, openBook, closeBook } from './powers.js';
 import { selectP } from './panels.js';
 import { saveWorld } from './save.js';
@@ -36,7 +37,7 @@ function personAt(sx, sy) {
 function clickWorld(sx, sy) {
   const p = personAt(sx, sy);
   if (ui.aim) { const [wx, wy] = toWorld(sx, sy); aimClick(p, wx / TS, wy / TS); return; }
-  if (p) { selectP(p.id); poke(p); if (G.lord) G.lord.pokes = (G.lord.pokes || 0) + 1; } else ui.sel = null;
+  if (p) { selectP(p.id); poke(p); play('poke', age(p) < 12); if (G.lord) G.lord.pokes = (G.lord.pokes || 0) + 1; } else ui.sel = null;
 }
 
 export function updateCamera(dt) {
@@ -63,6 +64,7 @@ addEventListener('keydown', e => {
   else if (e.key === 'f' && ui.sel) ui.follow = ui.follow ? null : ui.sel;
   else if (e.key === 'h' || e.key === 'H') togglePanel();
   else if (e.key === 'F') toggleFull();
+  else if (e.key === 'v' || e.key === 'V') { const on = toggleSound(); syncSoundBtn(); toast(on ? 'Sound on.' : 'Sound off.', on ? '🔊' : '🔇'); }
   else if (e.key === '+' || e.key === '=') { zoom.to = clamp((zoom.to ?? cam.z) * 1.25, .45, 3.2); zoom.sx = (view.CW - sideWidth()) / 2; zoom.sy = (view.CH - sideHeight()) / 2; }
   else if (e.key === '-') { zoom.to = clamp((zoom.to ?? cam.z) / 1.25, .45, 3.2); zoom.sx = (view.CW - sideWidth()) / 2; zoom.sy = (view.CH - sideHeight()) / 2; }
   const m = 14 / cam.z;

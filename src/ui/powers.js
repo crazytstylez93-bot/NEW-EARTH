@@ -7,6 +7,7 @@ import { MIRACLES, MIRACLE_ORDER, whyNot, readiness, cast, graceCap } from '../s
 import { DEEDS, deedCount } from '../sim/deeds.js';
 import { on } from '../sim/life.js';
 import { $, toast } from './dom.js';
+import { play } from '../audio/sound.js';
 
 const bar = $('powers');
 bar.innerHTML = MIRACLE_ORDER.map(id => { const m = MIRACLES[id]; return `<button class="pw" data-pw="${id}" aria-label="${esc(m.name)}"><span class="ring"></span><i>${m.icon}</i><b>${m.cost}</b><span class="tip"><strong>${esc(m.name)}</strong> · ${m.cost} grace<br>${esc(m.desc)}<em></em></span></button>`; }).join('');
@@ -22,12 +23,12 @@ bar.addEventListener('click', e => {
     aim(id); return;
   }
   const w = whyNot(id, m.need === 'place' ? { x: 0, y: 0 } : undefined); if (w) { nope(b, w); return; }
-  if (m.need === 'place') aim(id); else use(id);
+  if (m.need === 'place') { play('aim'); aim(id); } else use(id);
 });
-function nope(b, why) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); toast(why, '🙅'); }
+function nope(b, why) { play('nope'); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); toast(why, '🙅'); }
 export function use(id, target) {
   const r = cast(id, target);
-  if (r.ok) toast(r.text, MIRACLES[id].icon); else toast(r.text, '🙅');
+  if (r.ok) toast(r.text, MIRACLES[id].icon); else { play('nope'); toast(r.text, '🙅'); }
   aim(null);
   return r.ok;
 }
@@ -66,7 +67,7 @@ export function tickPowers(now) {
 
 // The Book of Deeds: what you and the village have done, and what is still ahead.
 let bookSig = '';
-export function openBook() { ui.book = true; $('book').classList.add('show'); bookSig = ''; renderBook(); }
+export function openBook() { play('book'); ui.book = true; $('book').classList.add('show'); bookSig = ''; renderBook(); }
 export function closeBook() { ui.book = false; $('book').classList.remove('show'); }
 function renderBook() {
   const got = G.deeds || {}, l = G.lord, sig = Object.keys(got).length + '|' + l.count + '|' + Math.floor(l.grace);

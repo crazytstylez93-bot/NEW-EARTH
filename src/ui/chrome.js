@@ -3,6 +3,7 @@
 import { G, ui } from '../state.js';
 import { hourOf, seasonIdx, nightAmt, temperature } from '../core/time.js';
 import { $, toast } from './dom.js';
+import { snd, toggleSound, play, wake } from '../audio/sound.js';
 
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 
@@ -28,6 +29,12 @@ function refused() {
 document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; document.body.classList.toggle('full', on); const b = $('fullBtn'); if (b) b.classList.toggle('on', on); });
 $('panelBtn').onclick = togglePanel;
 $('fullBtn').onclick = toggleFull;
+
+// Sound (Phase 11): the speaker button (V) and a soft click for every button; a tab gets its own sound.
+export function syncSoundBtn() { const b = $('sndBtn'); if (!b) return; b.textContent = snd.on ? '🔊' : '🔇'; b.classList.toggle('on', !snd.on); b.title = snd.on ? 'Sound on (V)' : 'Sound off (V)'; b.setAttribute('aria-pressed', String(!snd.on)); }
+$('sndBtn').onclick = () => { const on = toggleSound(); syncSoundBtn(); if (on) { wake(); play('click'); } };
+syncSoundBtn();
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (!b || b.id === 'sndBtn') return; play(b.closest('#tabs') ? 'tab' : 'click'); }, true);
 setPanel(store.get('eden.panel') !== '0');
 
 // The little sky in the clock: the sun by day, the moon by night, moving across.
