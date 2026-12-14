@@ -66,7 +66,7 @@ hooks.councilDecide = d => {
   const g = G;
   (async () => {
     let dec = null;
-    try { dec = readCouncil(parseJ(await callAI(councilPrompt(d), 'default')), d); } catch (e) { dec = null; }
+    try { dec = readCouncil(parseJ(await callAI(councilPrompt(d), 'default', 'council')), d); } catch (e) { dec = null; }
     busy = false;
     if (G !== g) return;   // a new world was started meanwhile
     applyDecision(dec || d, dec ? d : null);

@@ -19,7 +19,7 @@ export async function judgeWords(p, said, understood, q) {
       const ask = q && q.kind === 'dispute' ? `\nThe villager had asked about a dispute. Which verdict do the Lord's words point to? One of: ${PUNISH_ORDER.join(', ')}, or null if none.`
         : q && q.kind === 'decision' ? `\nThe villager had asked which way the village should go: ${q.ref.map(k => `${k} (${PROJECTS[k].label})`).join(' or ')}. Which do the Lord's words choose? One of those ids, or null.` : '';
       const prompt = `In a village simulation the Voice (the player, whom the villagers take for a god) said to ${p.name}: "${String(said).slice(0, 400)}"\n${p.name} understood it as: "${String(understood || '').slice(0, 200)}"\n${q ? `${p.name} had asked: "${String(q.text).slice(0, 200)}"\n` : ''}\nWhich of these teachings, if any, would ${p.name} take from it and tell the others? Only those the words clearly carry (0 to 3). Put each in ${p.name}'s own simple words (at most 20 words), as they would retell it; they may misread it a little.\n${list}${ask}\n\nOUTPUT JSON only: {"tenets":[{"k":"<id from the list>","text":"..."}],"verdict":null,"project":null}`;
-      const r = parseJ(await callAI(prompt, 'quick'));
+      const r = parseJ(await callAI(prompt, 'quick', 'faith'));
       if (r) {
         const ts = (Array.isArray(r.tenets) ? r.tenets : []).filter(t => t && TENETS[t.k]).slice(0, 3).map(t => ({ k: t.k, text: String(t.text || TENETS[t.k].readings[0][0]).slice(0, 160) }));
         const verdict = PUNISH_ORDER.includes(r.verdict) ? r.verdict : null;

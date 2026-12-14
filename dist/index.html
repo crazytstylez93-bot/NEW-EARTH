@@ -207,7 +207,7 @@ button:disabled{opacity:.4;cursor:default}
   function setG(g) {
     G = g;
   }
-  var DEFAULTSET = { fert: 1.5, think: 3, tags: true, night: true, autoSlow: true, autosave: true, ai: true, kin: true };
+  var DEFAULTSET = { fert: 1.5, think: 3, tags: true, night: true, autoSlow: true, autosave: true, ai: true, kin: true, aiBudget: 12, keyMinds: 6 };
   var ui = { sel: null, follow: null, tab: "vil", speed: 1, paused: false, skip: null, newPrayer: 0 };
   var hooks = {
     toast(_text) {
@@ -218,8 +218,12 @@ button:disabled{opacity:.4;cursor:default}
     },
     aiStatus(_state, _text) {
     },
-    judgeIdea: null
+    judgeIdea: null,
     // set by ai/judge.js when AI minds are on: (person, idea) => void
+    judgeAction: null,
+    // set by ai/judge.js: the world judge for free-form actions (person, what) => void
+    reflect: null
+    // set by ai/reflect.js: a key person looked back on a year (person, year, memories) => void
   };
   function age(p) {
     return (G.T - p.born) / YEAR;
@@ -230,12 +234,38 @@ button:disabled{opacity:.4;cursor:default}
     G.chron.push({ t: G.T, text, kind: kind || "" });
     if (G.chron.length > 500) G.chron.splice(0, G.chron.length - 500);
   }
-  function remember(p, text) {
-    const s = `${G.ds || fmtT(G.T).slice(0, -6)}: ${text}`;
+  var IMP = [
+    [10, /\b(died|death|killed|drowned|lost at sea)\b/i],
+    [9, /\b(voice|the lord)\b.*\b(spoke|said|answered)|\bspoke to me\b/i],
+    [8, /\b(born|my child|gave birth|carrying a child|driven out|exile)\b/i],
+    [7, /\b(partner|married|love|alone now|judged|founded|came home over the water|beyond the sea|raiders|first)\b/i],
+    [6, /\b(hurt|wound|ill with|sick|struck|stole|cheated|whisper|shadow|prophet|priest|chief|council)\b/i],
+    [5, /\b(learned|discovered|worked out|taught|read about|festival|feast|story|pilgrimage)\b/i],
+    [4, /\b(built|helped build|traded|moved|hut)\b/i]
+  ];
+  function importance(text) {
+    for (const [n, re] of IMP) if (re.test(text)) return n;
+    return 3;
+  }
+  var MEM_MAX = 24;
+  var memText = (m) => typeof m === "string" ? m : `${m.d}: ${m.text}`;
+  function remember(p, text, imp) {
+    text = String(text);
     const last3 = p.mem[p.mem.length - 1];
-    if (last3 && last3.slice(last3.indexOf(": ")) === s.slice(s.indexOf(": "))) return;
-    p.mem.push(s);
-    if (p.mem.length > 18) p.mem.shift();
+    if (last3 && (last3.text || last3) === text) return;
+    p.mem.push({ t: G.T, d: G.ds || fmtT(G.T).slice(0, -6), text, imp: imp || importance(text) });
+    if (p.mem.length > MEM_MAX) forgetOne(p);
+  }
+  function forgetOne(p) {
+    let wi = -1, ws = 1e9;
+    for (let i = 0; i < p.mem.length - 4; i++) {
+      const m = p.mem[i], s = (m.imp || 3) - (G.T - (m.t || 0)) / YEAR;
+      if (s < ws) {
+        ws = s;
+        wi = i;
+      }
+    }
+    p.mem.splice(Math.max(0, wi), 1);
   }
 
   // src/data/knowledge.js
@@ -461,7 +491,7 @@ button:disabled{opacity:.4;cursor:default}
   }
 
   // src/persist/migrate.js
-  var SAVE_VERSION = 9;
+  var SAVE_VERSION = 10;
   var OLDEST_SUPPORTED = 2;
   var TRANSIENT_WORLD = ["pmap", "_sf", "_si"];
   var TRANSIENT_PERSON = ["aiBusy"];
@@ -550,6 +580,21 @@ button:disabled{opacity:.4;cursor:default}
         p.aboard = false;
       }
       g.v = 9;
+      return g;
+    },
+    // v9 → v10: minds at scale (Phase 6). Memories become records with an importance; everyone starts a life story
+    // (p.past) that fills as the years are looked back on.
+    9(g) {
+      const imp = (t) => /died|death|drowned/i.test(t) ? 10 : /voice|lord|born|child|driven out/i.test(t) ? 8 : /partner|love|judged|founded|beyond the sea/i.test(t) ? 7 : 4;
+      for (const p of g.people || []) {
+        p.mem = (p.mem || []).map((m, i, a) => {
+          if (typeof m !== "string") return m;
+          const c = m.indexOf(": "), text = c > 0 ? m.slice(c + 2) : m;
+          return { t: (g.T || 0) - (a.length - i) * 60, d: c > 0 ? m.slice(0, c) : "", text, imp: imp(text) };
+        });
+        if (!Array.isArray(p.past)) p.past = [];
+      }
+      g.v = 10;
       return g;
     }
   };
@@ -788,11 +833,11 @@ button:disabled{opacity:.4;cursor:default}
     const rp = riverPt(0.5);
     const S2 = findClear(rp.x - 9, rp.y + 1, 3);
     G.shrinePos = { x: S2[0], y: S2[1] };
-    const near = (x, y) => Math.hypot(x - S2[0], y - S2[1]) < 6.5;
+    const near2 = (x, y) => Math.hypot(x - S2[0], y - S2[1]) < 6.5;
     const tryPlace = (type, extra, pred) => {
       for (let k = 0; k < 40; k++) {
         const x = Math.floor(rx(6, W - 6)), y = Math.floor(rx(6, H - 6));
-        if (!free(x, y) || near(x, y)) continue;
+        if (!free(x, y) || near2(x, y)) continue;
         if (pred && !pred(x, y)) continue;
         return addObj(type, x, y, extra());
       }
@@ -802,7 +847,7 @@ button:disabled{opacity:.4;cursor:default}
     for (let i = 0; i < 8; i++) centers.push([rx(10, 70), rx(10, 70)]);
     for (const [cx2, cy] of centers) for (let k = 0; k < 17; k++) {
       const x = Math.round(cx2 + (R2() + R2() + R2() - 1.5) * 7), y = Math.round(cy + (R2() + R2() + R2() - 1.5) * 7);
-      if (free(x, y) && !near(x, y)) addObj("tree", x, y, { wood: 4 });
+      if (free(x, y) && !near2(x, y)) addObj("tree", x, y, { wood: 4 });
     }
     for (let i = 0; i < 26; i++) tryPlace("tree", () => ({ wood: 4 }));
     for (let i = 0; i < 30; i++) tryPlace("fruit", () => ({ fruit: ri(2, 5) }));
@@ -1152,6 +1197,55 @@ button:disabled{opacity:.4;cursor:default}
     return p.path.length === 0;
   }
 
+  // src/ai/budget.js
+  var KINDS = {
+    lord: { label: "your words at the shrine", prio: 0, keep: 0 },
+    council: { label: "the leaders deciding", prio: 1, keep: 0 },
+    judge: { label: "judging attempts and hints", prio: 2, keep: 0 },
+    faith: { label: "what your words teach", prio: 2, keep: 0 },
+    whisper: { label: "the shadow", prio: 3, keep: 1 },
+    mind: { label: "minds of key people", prio: 3, keep: 1 },
+    mind2: { label: "minds of others", prio: 4, keep: 2 },
+    reflect: { label: "yearly reflections", prio: 5, keep: 3 }
+  };
+  var BUDGETS = [4, 8, 12, 20, 40];
+  var now = () => typeof performance !== "undefined" ? performance.now() : Date.now();
+  var budget = { tokens: 3, at: now(), used: {}, refused: {}, log: [], pausedUntil: 0 };
+  var perMin = () => G && G.set && G.set.aiBudget || 12;
+  var cap = () => Math.max(3, Math.ceil(perMin() / 3));
+  function refill() {
+    const t = now(), dt = (t - budget.at) / 6e4;
+    budget.at = t;
+    budget.tokens = Math.min(cap(), budget.tokens + dt * perMin());
+  }
+  function canSpend(kind) {
+    const k = KINDS[kind] || KINDS.mind;
+    if (k.prio === 0) return true;
+    if (now() < budget.pausedUntil) return false;
+    refill();
+    return budget.tokens >= 1 + k.keep;
+  }
+  function spend(kind) {
+    const k = KINDS[kind] || KINDS.mind;
+    if (!canSpend(kind)) {
+      budget.refused[kind] = (budget.refused[kind] || 0) + 1;
+      return false;
+    }
+    if (k.prio > 0) budget.tokens -= 1;
+    budget.used[kind] = (budget.used[kind] || 0) + 1;
+    budget.log.push({ t: now(), kind });
+    if (budget.log.length > 400) budget.log.splice(0, budget.log.length - 400);
+    return true;
+  }
+  function pauseFor(ms) {
+    budget.pausedUntil = Math.max(budget.pausedUntil, now() + ms);
+  }
+  function recent(min = 10) {
+    const since = now() - min * 6e4, out = {};
+    for (const e of budget.log) if (e.t >= since) out[e.kind] = (out[e.kind] || 0) + 1;
+    return out;
+  }
+
   // src/ai/client.js
   var ai = { sample: null, state: "off", busy: false, backoff: 0, last: 0, dBack: false };
   function setAI(st, txt) {
@@ -1179,9 +1273,21 @@ button:disabled{opacity:.4;cursor:default}
       } else setAI("on", "Minds: Claude");
     }
   }
-  async function callAI(prompt, tier) {
-    const r = await ai.sample(prompt, { modelTier: tier || "quick", cache: false });
-    return r && r.text || "";
+  async function callAI(prompt, tier, kind = "mind") {
+    if (!spend(kind)) {
+      const e = new Error("over the AI budget");
+      e.code = "budget";
+      throw e;
+    }
+    ai.calls = (ai.calls || 0) + 1;
+    try {
+      const r = await ai.sample(prompt, { modelTier: tier || "quick", cache: false });
+      return r && r.text || "";
+    } catch (e) {
+      if (e && e.code === "rate_limited") pauseFor(2e4);
+      ai.fails = (ai.fails || 0) + 1;
+      throw e;
+    }
   }
   function parseJ(txt) {
     if (!txt) return null;
@@ -2257,8 +2363,8 @@ button:disabled{opacity:.4;cursor:default}
       if (q && p.mood < 35) say(`${q.name} and I are drifting apart. How should I mend it, Voice?`);
     }
     if (G.stats.deaths > 0) say("Some of us have died, Voice. Where do they go?", "Why must the old ones leave us, Voice?");
-    if (p.mem.some((m) => /pink/i.test(m))) say("What is the pink tree, Voice? Is its fruit meant for us?", "Some say the pink fruit is forbidden. Is it true, Voice?");
-    if (p.mem.some((m) => /shadow/i.test(m))) say("A dark shadow whispers to us, Voice. Is it your enemy?", "The purple shadow told me you keep secrets. Is that so, Voice?");
+    if (p.mem.some((m) => /pink/i.test(memText(m)))) say("What is the pink tree, Voice? Is its fruit meant for us?", "Some say the pink fruit is forbidden. Is it true, Voice?");
+    if (p.mem.some((m) => /shadow/i.test(memText(m)))) say("A dark shadow whispers to us, Voice. Is it your enemy?", "The purple shadow told me you keep secrets. Is that so, Voice?");
     if (p.mission) say(`You said something about "${p.mission.slice(0, 70)}". I told the others. Did I understand you rightly, Voice?`);
     const se = seasonIdx(T);
     say([
@@ -3379,11 +3485,13 @@ button:disabled{opacity:.4;cursor:default}
       if (!a.s) {
         a.s = 1;
         p.bubble = { text: String(a.text || "\u2026").slice(0, 120), until: G.T + 90 };
-        remember(p, `I tried: ${String(a.text || "something").slice(0, 100)}`);
-        p.mood += 1;
       }
       if (a.t < 30) return false;
-      if (a.text && p.src === "ai" && hooks.judgeIdea) hooks.judgeIdea(p, a.text);
+      if (a.text && p.src === "ai" && hooks.judgeAction) hooks.judgeAction(p, a.text);
+      else {
+        remember(p, `I tried: ${String(a.text || "something").slice(0, 100)}`, 3);
+        p.mood += 1;
+      }
       return true;
     }
   });
@@ -3997,7 +4105,7 @@ button:disabled{opacity:.4;cursor:default}
     w = w[0].toUpperCase() + w.slice(1);
     return w.length < 3 ? w + pick(L2.vo) : w.slice(0, 10);
   }
-  var KINDS = {
+  var KINDS2 = {
     river: "River",
     lake: "Lake",
     pond: "Pond",
@@ -4052,7 +4160,7 @@ button:disabled{opacity:.4;cursor:default}
     }
   }
   function placeName(pl3) {
-    return !pl3.name ? "" : pl3.kind === "shrine" || pl3.kind === "graves" ? `${pl3.name}, the ${KINDS[pl3.kind].toLowerCase()}` : `${pl3.name} ${KINDS[pl3.kind]}`;
+    return !pl3.name ? "" : pl3.kind === "shrine" || pl3.kind === "graves" ? `${pl3.name}, the ${KINDS2[pl3.kind].toLowerCase()}` : `${pl3.name} ${KINDS2[pl3.kind]}`;
   }
   var namedPlaces = () => C().places.filter((p) => p.name);
   function placeNear(x, y, r) {
@@ -4137,8 +4245,8 @@ button:disabled{opacity:.4;cursor:default}
   on("disaster", (kind, e) => {
     const k = { flood: "flood", drought: "drought", wildfire: "fire", harsh_winter: "winter", famine: "famine" }[kind];
     if (!k) return;
-    const recent = C().stories.some((s) => s.kind === k && G.T - s.t < 10 * YD * DAY);
-    if (!recent) addStory(k, { place: placeNear(e.x || 40, e.y || 40, 30) || "the valley", n: String(Math.max(2, Math.round(rr(2, 6)))) });
+    const recent2 = C().stories.some((s) => s.kind === k && G.T - s.t < 10 * YD * DAY);
+    if (!recent2) addStory(k, { place: placeNear(e.x || 40, e.y || 40, 30) || "the valley", n: String(Math.max(2, Math.round(rr(2, 6)))) });
   });
   on("discovery", (p, k, first) => {
     if (!first) return;
@@ -4461,11 +4569,11 @@ button:disabled{opacity:.4;cursor:default}
   };
   var OBS_LIST = Object.entries(KNOWLEDGE).filter(([, d]) => d.observe).map(([k, d]) => [k, d.observe[0], d.observe[1]]);
   function observeDaily() {
-    const now = {};
-    for (const w of Object.keys(OBSERVE)) now[w] = OBSERVE[w]();
+    const now2 = {};
+    for (const w of Object.keys(OBSERVE)) now2[w] = OBSERVE[w]();
     for (const p of G.people) {
       if (age(p) < 12) continue;
-      for (const [k, w, ch] of OBS_LIST) if (now[w] && canDiscover(p, k) && rnd() < ch * boost(p, k)) {
+      for (const [k, w, ch] of OBS_LIST) if (now2[w] && canDiscover(p, k) && rnd() < ch * boost(p, k)) {
         discover(p, k, "observing");
         break;
       }
@@ -5321,14 +5429,14 @@ button:disabled{opacity:.4;cursor:default}
     return s;
   }
   function forget() {
-    const W_ = Wd(), alive = livingIds(), near = /* @__PURE__ */ new Set();
+    const W_ = Wd(), alive = livingIds(), near2 = /* @__PURE__ */ new Set();
     for (const s of W_.settlements) if (!s.gone) {
       const [x, y] = unkey(s.k);
-      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) near.add(key(x + dx, y + dy));
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) near2.add(key(x + dx, y + dy));
     }
     let lost = 0, named = null;
     for (const [k, e] of Object.entries(W_.known)) {
-      if (e.home || W_.charted[k] || near.has(k)) continue;
+      if (e.home || W_.charted[k] || near2.has(k)) continue;
       e.by = e.by.filter((id) => alive.has(id));
       if (!e.by.length) {
         delete W_.known[k];
@@ -5584,8 +5692,8 @@ button:disabled{opacity:.4;cursor:default}
     if (pt.leg === "home") return returnHome(pt);
     const k = pt.target;
     if (pt.kind === "explore") {
-      const used = (G.T - pt.departed) / DAY, budget = BUDGET[pt.boat];
-      const next = used < budget / 2 && frontier(k, pt.boat, budget / 2 - used, pt.seen);
+      const used = (G.T - pt.departed) / DAY, budget2 = BUDGET[pt.boat];
+      const next = used < budget2 / 2 && frontier(k, pt.boat, budget2 / 2 - used, pt.seen);
       if (next) {
         const r = macroPath(k, next, pt.boat, Wd().routes);
         if (r) {
@@ -5635,9 +5743,9 @@ button:disabled{opacity:.4;cursor:default}
     pt.nextT = G.T + stepDays(pt, 0) * DAY;
     if (pt.path.length < 2) returnHome(pt);
   }
-  function landingTile(near) {
+  function landingTile(near2) {
     const ok = (x, y) => x >= 0 && y >= 0 && x < W && y < H && !occ[y * W + x];
-    if (near && ok(near.x, near.y)) return near;
+    if (near2 && ok(near2.x, near2.y)) return near2;
     const sh = (byType.shrine || [])[0] || { x: 40, y: 40 };
     return (seaShore.filter(([x, y]) => ok(x, y)).sort((a, b) => Math.hypot(a[0] - sh.x, a[1] - sh.y) - Math.hypot(b[0] - sh.x, b[1] - sh.y))[0] || [sh.x, sh.y + 2]).reduce((o, v, i) => (i ? o.y = v : o.x = v, o), {});
   }
@@ -5940,7 +6048,7 @@ button:disabled{opacity:.4;cursor:default}
       s.food = Math.min(P.length * 60, s.food + ad.length * 2.1 * Math.max(0.15, b.food) * farm * seasonF * (s.know.includes("storage") ? 1.05 : 1) - P.length * 1.4);
       const hungry = s.food < 0;
       if (hungry) s.food = 0;
-      const cap = 25 + 70 * b.food * farm, crowd = clamp(1.4 - P.length / cap, 0.05, 1);
+      const cap2 = 25 + 70 * b.food * farm, crowd = clamp(1.4 - P.length / cap2, 0.05, 1);
       for (const m of P) {
         const a = ageAt(m);
         if (m.sex !== "f" || a < ADULT6 || a > 42 || !m.partner || G.T - (m.lastBirth || -1e12) < 2 * YEAR) continue;
@@ -6163,7 +6271,7 @@ button:disabled{opacity:.4;cursor:default}
     p.remote = s.id;
     p.x = -50;
     p.y = -50;
-    p.mem.push(`I live in ${s.name}, beyond the sea from Eden. I kneel at our altar and pray to the Voice.`);
+    remember(p, `I live in ${s.name}, beyond the sea from Eden. I kneel at our altar and pray to the Voice.`, 8);
     return p;
   }
   function remoteDone(p) {
@@ -6237,6 +6345,57 @@ button:disabled{opacity:.4;cursor:default}
   }
   var _t = { forget, tradeWith, mint, newParty, see, foundSettlement, relations };
 
+  // src/sim/memory.js
+  var PAST_MAX = 12;
+  var lc = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+  var clean = (s) => String(s).replace(/\s+/g, " ").trim().replace(/[.!?]*$/, "");
+  function addPast(p, e) {
+    if (!p.past) p.past = [];
+    const old = p.past.find((x) => x.y === e.y);
+    if (old) Object.assign(old, e);
+    else p.past.push(e);
+    while (p.past.length > PAST_MAX) {
+      let wi = 0;
+      for (let i = 1; i < p.past.length - 1; i++) if (p.past[i].imp < p.past[wi].imp) wi = i;
+      p.past.splice(wi, 1);
+    }
+  }
+  function ruleReflection(p, y, mems) {
+    const top = mems.slice().sort((a, b) => b.imp - a.imp || b.t - a.t).slice(0, 2);
+    if (!top.length || top[0].imp < 5) return { y, text: `Year ${y} passed quietly.`, imp: 2, by: "rules" };
+    const text = top.length > 1 && top[1].imp >= 5 ? `In year ${y}: ${clean(top[0].text)}; and ${lc(clean(top[1].text))}.` : `In year ${y}: ${clean(top[0].text)}.`;
+    return { y, text, imp: top[0].imp, by: "rules" };
+  }
+  function reflectYear() {
+    const y = yearOf(G.T) - 1, from = G.T - YEAR;
+    let n = 0;
+    for (const p of G.people) {
+      if (age(p) < 8 || !p.mem) continue;
+      const mems = p.mem.filter((m) => typeof m === "object" && m.t >= from);
+      const e = ruleReflection(p, y, mems);
+      if (e.imp > 2 || !p.past || !p.past.length) addPast(p, e);
+      p.mem = p.mem.filter((m) => typeof m !== "object" || m.t >= from && m.imp >= 4 || m.imp >= 6 || m.t >= G.T - 3 * 1440);
+      if (e.imp >= 5 && hooks.reflect) hooks.reflect(p, y, mems);
+      n++;
+    }
+    return n;
+  }
+  var lastYear = -1;
+  function hourlyMemory() {
+    const y = yearOf(G.T);
+    if (doyOf(G.T) === 0 && hourOf(G.T) === 2 && y !== lastYear && y > 1) {
+      lastYear = y;
+      reflectYear();
+    }
+  }
+  function restoreMemory() {
+    lastYear = doyOf(G.T) === 0 ? yearOf(G.T) : -1;
+  }
+  function keyMemories(p, n = 8) {
+    const now2 = G.T;
+    return p.mem.filter((m) => typeof m === "object").map((m, i) => [m, m.imp - (now2 - m.t) / YEAR * 1.5 + (i >= p.mem.length - 3 ? 4 : 0)]).sort((a, b) => b[1] - a[1]).slice(0, n).map(([m]) => m).sort((a, b) => a.t - b.t);
+  }
+
   // src/ai/plan.js
   var NONE = Symbol("none");
   var PARAM = {
@@ -6302,7 +6461,7 @@ button:disabled{opacity:.4;cursor:default}
     const farming = knows(p, "farming");
     const builds = Object.keys(BUILDINGS).filter((k) => canBuild(p, k));
     const world = [
-      "WORLD: Eden: a small green island surrounded by salty sea (not drinkable, cannot be crossed, but fish can be caught from the shore). A river, lake and pond (drinkable).",
+      "WORLD: Eden: a small green island surrounded by salty sea (not drinkable; fish can be caught from the shore; only a boat, once the village knows how to build one, can cross it to other lands). A river, lake and pond (drinkable).",
       `The year has 36 days in four seasons of 9: winter is freezing (without a lit fire or a hut you lose health), food stops growing in winter${farming ? ", crops grow only in warm weather" : ""}.`,
       knows(p, "fire") && "Fire pits burn out unless someone adds wood (tend_fire).",
       knows(p, "shelter") && "Villagers sleep inside their home hut.",
@@ -6383,7 +6542,7 @@ The world rules decide whether an action works; you may try anything, including 
   var word2 = (v, lo, mid, hi) => v < 0.35 ? lo : v > 0.65 ? hi : mid;
   function describe(p) {
     const T = G.T, n = p.needs;
-    const near = nearbyPeople(p, 9).slice(0, 6).map((q) => ({ id: q.id, name: q.name, age: ageY(q), sex: q.sex, feelsAboutThem: Math.round(rel(p, q)), asleep: q.asleep || void 0 }));
+    const near2 = nearbyPeople(p, 9).slice(0, 6).map((q) => ({ id: q.id, name: q.name, age: ageY(q), sex: q.sex, feelsAboutThem: Math.round(rel(p, q)), asleep: q.asleep || void 0 }));
     const sees = [];
     const pk = (byType.pinktree || [])[0];
     if (pk && Math.hypot(pk.x - p.x, pk.y - p.y) < 16) sees.push(`a strange tree with pink blossoms and sweet-smelling pink fruit, ${Math.round(Math.hypot(pk.x - p.x, pk.y - p.y))} tiles away`);
@@ -6439,9 +6598,10 @@ The world rules decide whether an action works; you may try anything, including 
       faith: faithText(p),
       beyondTheSea: worldText(p),
       nearPlace: placeNear(p.x, p.y, 8) || void 0,
-      nearby: near,
+      nearby: near2,
       sees,
-      memories: p.mem.slice(-8),
+      memories: keyMemories(p, 8).map((m) => `${m.d}: ${m.text}`),
+      lifeSoFar: (p.past || []).length ? p.past.slice(-4).map((x) => x.text + (x.lesson ? ` (I learned: ${x.lesson})` : "")) : void 0,
       teachingsFromTheVoiceAtTheShrine: p.beliefs.slice(-3),
       wantsToTellOthers: p.mission || void 0,
       lastThought: p.thought || void 0,
@@ -6459,6 +6619,88 @@ The world rules decide whether an action works; you may try anything, including 
     };
   }
 
+  // src/sim/freeform.js
+  var EFFECTS = ["mood", "rel", "need", "item", "skill", "hurt", "knowledge"];
+  var NEAR = 8;
+  var near = (p, o, d = NEAR) => Math.hypot(o.x + 0.5 - p.x, o.y + 0.5 - p.y) <= d;
+  function canGet(p, k) {
+    for (const [w, g] of Object.entries(GATHER)) {
+      if ((g.item || w) !== k || !knowsAll(p, GATHER_KNOW[w] || [])) continue;
+      if (g.spot) {
+        if (g.spot === "grass") return true;
+        continue;
+      }
+      if ((byType[g.type] || []).some((o) => (!g.ok || g.ok(o)) && near(p, o, 6))) return true;
+    }
+    const r = Object.values(RECIPES).find((r2) => r2.out[k] && knowsAll(p, r2.requires || []));
+    if (r && Object.entries(r.in).every(([i, n]) => inv(p, i) >= n)) return r;
+    return false;
+  }
+  function applyFreeform(p, what, verdict) {
+    const out = [];
+    const effects = Array.isArray(verdict && verdict.effects) ? verdict.effects.slice(0, 4) : [];
+    for (const e of effects) {
+      if (!e || !EFFECTS.includes(e.type)) continue;
+      const n = +e.n || 0;
+      if (e.type === "mood") {
+        const d = clamp(n, -10, 10);
+        if (!d) continue;
+        p.mood = clamp(p.mood + d, 0, 100);
+        out.push({ type: "mood", n: d });
+      } else if (e.type === "rel") {
+        const q = personById(+e.id);
+        if (!q || q === p || !near(p, { x: q.x - 0.5, y: q.y - 0.5 })) continue;
+        const d = clamp(n, -15, 15);
+        if (!d) continue;
+        bumpRel(p, q.id, d);
+        bumpRel(q, p.id, Math.round(d / 2));
+        out.push({ type: "rel", id: q.id, n: d });
+      } else if (e.type === "need") {
+        const k = e.need;
+        if (!["energy", "social", "food", "thirst"].includes(k)) continue;
+        let d = clamp(n, -20, 20);
+        if ((k === "food" || k === "thirst") && d > 0) d = 0;
+        if (!d) continue;
+        p.needs[k] = clamp(p.needs[k] + d, 0, 100);
+        out.push({ type: "need", need: k, n: d });
+      } else if (e.type === "item") {
+        const k = e.item;
+        if (!ITEMS[k]) continue;
+        if (n < 0) {
+          const d = Math.min(-n, inv(p, k), 3);
+          if (!d) continue;
+          addInv(p, k, -d);
+          out.push({ type: "item", item: k, n: -d });
+        } else if (n > 0) {
+          const how = canGet(p, k);
+          if (!how) continue;
+          const d = Math.min(n, 2);
+          const got = how === true ? d : how.out[k];
+          if (how !== true) for (const [i, m] of Object.entries(how.in)) addInv(p, i, -m);
+          addInv(p, k, got);
+          out.push({ type: "item", item: k, n: got });
+        }
+      } else if (e.type === "skill") {
+        if (!SKILLS[e.skill]) continue;
+        practice(p, e.skill, 0.03);
+        out.push({ type: "skill", skill: e.skill });
+      } else if (e.type === "hurt") {
+        if (out.some((x) => x.type === "hurt")) continue;
+        injure(p, 1, `I hurt myself trying to ${String(what).slice(0, 60)}.`);
+        out.push({ type: "hurt" });
+      } else if (e.type === "knowledge") {
+        if (!ideasFor(p).some(([k]) => k === e.k)) continue;
+        judgedIdea(p, e.k, null);
+        out.push({ type: "knowledge", k: e.k });
+      }
+    }
+    const said = verdict && typeof verdict.outcome === "string" ? verdict.outcome.replace(/\s+/g, " ").trim().slice(0, 160) : "";
+    const imp = clamp(Math.round(+(verdict && verdict.importance) || 4), 1, 8);
+    remember(p, said || `I tried to ${String(what).slice(0, 80)}.`, imp);
+    p.freeform = (p.freeform || 0) + 1;
+    return out;
+  }
+
   // src/ai/judge.js
   var on2 = () => !!(ai.sample && G && G.set.ai);
   var line = (k) => `${k}: ${KNOWLEDGE[k].name} \u2013 ${KNOWLEDGE[k].desc}`;
@@ -6474,7 +6716,7 @@ Does this teach or hint at ONE of these pieces of knowledge? Only say yes if the
 ${cands.map(line).join("\n")}
 
 OUTPUT JSON only: {"k":"<id from the list, or none>","clarity":0.0-1.0 (how clear and practical the hint is)}`;
-        const r = parseJ(await callAI(prompt, "quick"));
+        const r = parseJ(await callAI(prompt, "quick", "judge"));
         if (r && KNOWLEDGE[r.k]) {
           k = r.k;
           clarity = +r.clarity || 0.5;
@@ -6503,7 +6745,7 @@ Could this attempt, done by hand with what they have, lead to ONE of these disco
 ${ideas.map(line).join("\n")}
 
 OUTPUT JSON only: {"k":"<id from the list, or none>","what_happened":"one short first-person sentence by ${p.name} about how it went"}`;
-      const r = parseJ(await callAI(prompt, "quick"));
+      const r = parseJ(await callAI(prompt, "quick", "judge"));
       if (G.people.includes(p)) judgedIdea(p, r && ideas.includes(r.k) ? r.k : null, r && r.what_happened);
     } catch (e) {
       if (G.people.includes(p)) tryIdea(p);
@@ -6512,6 +6754,47 @@ OUTPUT JSON only: {"k":"<id from the list, or none>","what_happened":"one short 
   }
   hooks.judgeIdea = (p, idea) => {
     judgeIdea(p, idea);
+  };
+  function actionPrompt(p, what) {
+    const near2 = nearbyPeople(p, 8).slice(0, 5).map((q) => `${q.id}: ${q.name}`).join(", ") || "nobody";
+    const carry = Object.entries(p.inv).filter(([, n]) => n > 0).map(([k, n]) => `${k} ${n}`).join(", ") || "nothing";
+    const ideas = ideasFor(p).map(([k]) => k);
+    return `In a living-world village simulation (technology no further than the classical era), ${p.name} tries: "${String(what).slice(0, 200)}".
+They carry: ${carry}. Nearby: ${near2}. Mood ${Math.round(p.mood)}/100, energy ${Math.round(p.needs.energy)}, company ${Math.round(p.needs.social)}.
+Say plainly and realistically what comes of it, as a few effects. Small, believable outcomes; often nothing much happens.
+Effects (0 to 3), only from this menu:
+{"type":"mood","n":-10..10}
+{"type":"rel","id":<id of someone nearby>,"n":-15..15}
+{"type":"need","need":"energy|social|food|thirst","n":-20..20}   (effort costs food and water; only rest or company restore)
+{"type":"item","item":"<${Object.keys(ITEMS).join("|")}>","n":-3..2}   (gain only what could be gathered or made right there)
+{"type":"skill","skill":"<${Object.keys(SKILLS).join("|")}>"}
+{"type":"hurt"}   (only if it was risky)
+${ideas.length ? `{"type":"knowledge","k":"<${ideas.join("|")}>"}   (only if the attempt is really about it)` : ""}
+OUTPUT JSON only: {"outcome":"one short first-person sentence by ${p.name} about how it went","effects":[...],"importance":1-8}`;
+  }
+  var aBusy = false;
+  async function judgeAction(p, what) {
+    if (!on2() || aBusy) {
+      remember(p, `I tried: ${String(what).slice(0, 100)}`, 3);
+      p.mood += 1;
+      return null;
+    }
+    aBusy = true;
+    let applied = null;
+    try {
+      const r = parseJ(await callAI(actionPrompt(p, what), "quick", "judge"));
+      if (G.people.includes(p)) applied = applyFreeform(p, what, r || {});
+    } catch (e) {
+      if (G.people.includes(p)) {
+        remember(p, `I tried: ${String(what).slice(0, 100)}`, 3);
+        p.mood += 1;
+      }
+    }
+    aBusy = false;
+    return applied;
+  }
+  hooks.judgeAction = (p, what) => {
+    judgeAction(p, what);
   };
 
   // src/ai/faith-judge.js
@@ -6532,7 +6815,7 @@ Which of these teachings, if any, would ${p.name} take from it and tell the othe
 ${list}${ask}
 
 OUTPUT JSON only: {"tenets":[{"k":"<id from the list>","text":"..."}],"verdict":null,"project":null}`;
-        const r = parseJ(await callAI(prompt, "quick"));
+        const r = parseJ(await callAI(prompt, "quick", "faith"));
         if (r) {
           const ts = (Array.isArray(r.tenets) ? r.tenets : []).filter((t) => t && TENETS[t.k]).slice(0, 3).map((t) => ({ k: t.k, text: String(t.text || TENETS[t.k].readings[0][0]).slice(0, 160) }));
           const verdict = PUNISH_ORDER.includes(r.verdict) ? r.verdict : null;
@@ -6652,7 +6935,7 @@ ${lines || "(this is the first thing the voice has ever said)"}
 The Lord says now: "${text}"
 
 OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person, at most 60 words, beginning with how they understood the Lord's words in their own terms, and ending with a NEW question or request of their own that has not been asked before","will_tell":"what ${p.name} intends to tell the other villagers about this, in their own version, at most 30 words","feeling":"one or two words","trust":-10 to 10}`;
-        res = parseJ(await callAI(prompt, "default"));
+        res = parseJ(await callAI(prompt, "default", "lord"));
       } catch (e) {
         res = null;
       }
@@ -6763,6 +7046,8 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
       life: 60 + rnd() * 30,
       carer: 0,
       alive: true,
+      past: [],
+      tier: "routine",
       skill: fillSkills({}).skill,
       job: "",
       face: 1,
@@ -7035,8 +7320,8 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
     label: () => "Speaking of the Voice",
     run(p, a, dt) {
       if (!a.s) {
-        const near = nearbyPeople(p, 10).filter((q) => q.alive && !q.asleep && age(q) >= 5);
-        if (!near.length) return fail(p, a, "nobody was there to listen");
+        const near2 = nearbyPeople(p, 10).filter((q) => q.alive && !q.asleep && age(q) >= 5);
+        if (!near2.length) return fail(p, a, "nobody was there to listen");
         a.s = "work";
         a.t = 0;
       }
@@ -7158,11 +7443,11 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
     }
     for (const f of byType.field || []) if ((f.state === "empty" || s === 3 && f.state !== "ripe") && (f.fert ?? 1) < 1) f.fert = Math.min(1, (f.fert ?? 1) + (f.state === "empty" ? 0.03 : 0.02) * (1 + villageFx("soil")));
     if (doyOf(T) === 5) {
-      const trees = byType.tree || [], forest = villageFx("forest"), cap = (G.treeCap || (G.treeCap = Math.round(trees.length * 1.6))) * (1 + 0.3 * forest);
+      const trees = byType.tree || [], forest = villageFx("forest"), cap2 = (G.treeCap || (G.treeCap = Math.round(trees.length * 1.6))) * (1 + 0.3 * forest);
       for (const t of trees) if (t.cuts) t.cuts = Math.max(0, t.cuts - 1);
       let grown = 0;
       for (const t of trees.slice()) {
-        if (trees.length >= cap) break;
+        if (trees.length >= cap2) break;
         if (rnd() < 0.06 * (1 + 2 * forest)) {
           for (let k = 0; k < 8; k++) {
             const x = t.x + ri(-3, 3), y = t.y + ri(-3, 3);
@@ -7189,19 +7474,126 @@ OUTPUT JSON only: {"reply":"what ${p.name} says out loud in reply, first person,
     return c;
   };
 
+  // src/ai/tiers.js
+  var keyCount = () => G.set && G.set.keyMinds || 6;
+  var AWARE = 12;
+  function importanceOf(p) {
+    if (age(p) < 8) return [-10, "a child"];
+    let s = 0, why = "";
+    const add = (n, w) => {
+      s += n;
+      if (!why || n >= 6) why = w;
+    };
+    if (G.convo && G.convo.pid === p.id) add(30, "speaking with you");
+    if (ui.sel === p.id || ui.follow === p.id) add(20, "you are watching");
+    const role = roleOf(p);
+    if (role === "chief") add(12, "the chief");
+    else if (role === "council") add(7, "on the council");
+    else if (role === "elder") add(4, "an elder");
+    const r = religionOf(p);
+    if (r && r.high === p.id) add(9, "high priest");
+    else if (p.prophet) add(7, "a prophet");
+    else if (p.job === "priest") add(3, "a priest");
+    if (r && r.founder === p.id) add(4, "founder of a faith");
+    if (p.heard) add(Math.min(p.heard, 5) * 1.5, "has heard your voice");
+    if (G.inbox && G.inbox.some((m) => m.pid === p.id && !m.answered)) add(4, "praying to you");
+    if (openCases().some((c) => c.a === p.id || c.b === p.id)) add(6, "in a dispute before the leaders");
+    if (p.voyage) add(5, "about to sail");
+    if (p.tempted && p.tempted.until > G.T) add(3, "tempted by the shadow");
+    if (p.whispered) add(Math.min(p.whispered, 4), "the shadow whispers to them");
+    const sel = personById(ui.sel);
+    if (sel && sel !== p && (sel.partner === p.id || sel.kids.includes(p.id) || p.kids.includes(sel.id))) add(5, "family of the one you watch");
+    s += (p.traits.curious + p.traits.social) * 1.2 + (age(p) >= 16 && age(p) <= 60 ? 1 : 0);
+    return [s, why || "ordinary life"];
+  }
+  function assignTiers() {
+    const ranked = G.people.map((p) => [p, ...importanceOf(p)]).sort((a, b) => b[1] - a[1]);
+    const K = keyCount();
+    ranked.forEach(([p, s, why], i) => {
+      p.tier = s < -5 ? "routine" : i < K ? "key" : i < K + AWARE ? "aware" : "routine";
+      p.tierWhy = why;
+    });
+    for (const id of [ui.sel, ui.follow, G.convo && G.convo.pid]) {
+      const p = personById(id);
+      if (p) {
+        p.tier = "key";
+        p.tierWhy = importanceOf(p)[1];
+      }
+    }
+    G.tiersAt = G.T;
+    return ranked.length;
+  }
+  var tierCounts = () => G.people.reduce((o, p) => (o[p.tier || "routine"]++, o), { key: 0, aware: 0, routine: 0 });
+
+  // src/ai/reflect.js
+  var queue = [];
+  var busy2 = false;
+  hooks.reflect = (p, y, mems) => {
+    if (p.tier !== "key" || !ai.sample || !G.set.ai) return;
+    if (queue.some((q) => q.id === p.id && q.y === y)) return;
+    queue.push({ id: p.id, y, mems: mems.slice().sort((a, b) => b.imp - a.imp).slice(0, 8).sort((a, b) => a.t - b.t).map((m) => m.text) });
+    if (queue.length > 12) queue.shift();
+  };
+  function reflectPrompt(p, y, mems) {
+    return `In a living-world village simulation, ${p.name} (${Math.floor(age(p))}, ${p.sex === "f" ? "woman" : "man"}) looks back on year ${y} of their life in the village. What happened that year, in their own memories:
+${mems.map((m) => "- " + m).join("\n")}
+${(p.past || []).filter((x) => x.y < y).slice(-3).map((x) => `Earlier: ${x.text}`).join("\n")}
+
+As ${p.name}, say in one or two short first-person sentences what this year meant to them, and one short lesson or belief they now hold because of it. Plain words, no names of gods unless they learned them.
+OUTPUT JSON only: {"reflection":"...","lesson":"...","importance":1-10}`;
+  }
+  function readReflection(r) {
+    if (!r || typeof r.reflection !== "string") return null;
+    const text = r.reflection.replace(/\s+/g, " ").trim().slice(0, 240);
+    if (text.length < 8) return null;
+    const lesson = typeof r.lesson === "string" ? r.lesson.replace(/\s+/g, " ").trim().slice(0, 120) : "";
+    const imp = Math.max(1, Math.min(10, Math.round(+r.importance || 6)));
+    return { text, lesson: lesson || void 0, imp };
+  }
+  async function reflectTick() {
+    if (busy2 || !queue.length || !ai.sample || !G.set.ai || !canSpend("reflect")) return false;
+    const q = queue.shift(), p = personById(q.id);
+    if (!p) return false;
+    busy2 = true;
+    const g = G;
+    try {
+      const out = readReflection(parseJ(await callAI(reflectPrompt(p, q.y, q.mems), "quick", "reflect")));
+      if (out && G === g && p.alive) addPast(p, Object.assign({ y: q.y, by: "ai" }, out));
+    } catch (e) {
+    }
+    busy2 = false;
+    return true;
+  }
+
   // src/ai/minds.js
   async function mindsTick() {
     if (!ai.sample || !G || !G.set.ai || ai.busy || ui.skip || ui.paused || ui.speed === 0) return;
-    const now = performance.now();
-    if (now < ai.backoff || now - ai.last < 2200) return;
+    const now2 = performance.now();
+    if (now2 < ai.backoff || now2 - ai.last < 2200) return;
     const T = G.T, cd = G.set.think * 60;
-    const c = G.people.filter((p) => p.alive && age(p) >= 5 && !p.asleep && !p.held && !p.aiBusy && p.src === "rules" && (p.urgent && T - p.lastThink >= 30 || T - p.lastThink >= cd) && !(p.plan.length && p.plan[0].a === "raise"));
-    if (!c.length) return;
-    c.sort((x, y) => (y.urgent ? 1e9 : 0) + (T - y.lastThink) - ((x.urgent ? 1e9 : 0) + (T - x.lastThink)));
+    if (G.tiersAt === void 0 || T - G.tiersAt > 360 || ui.sel !== ai.tierSel) {
+      ai.tierSel = ui.sel;
+      assignTiers();
+    }
+    const due = (p) => {
+      const k = p.tier === "key" ? 1 : p.tier === "aware" ? 4 : 0;
+      return k && (p.urgent && T - p.lastThink >= 30 * k || T - p.lastThink >= cd * k);
+    };
+    const c = G.people.filter((p) => p.alive && age(p) >= 5 && !p.asleep && !p.held && !p.aiBusy && p.src === "rules" && due(p) && !(p.plan.length && p.plan[0].a === "raise"));
+    if (!c.length) {
+      reflectTick();
+      return;
+    }
+    c.sort((x, y) => (y.tier === "key" ? 1e10 : 0) + (y.urgent ? 1e9 : 0) + (T - y.lastThink) - ((x.tier === "key" ? 1e10 : 0) + (x.urgent ? 1e9 : 0) + (T - x.lastThink)));
+    const kind = c[0].tier === "key" ? "mind" : "mind2";
+    if (!canSpend(kind)) {
+      setAI("on", "Minds: Claude (saving the AI budget)");
+      return;
+    }
     const sig2 = knowSig(c[0]);
-    const batch = c.filter((p) => knowSig(p) === sig2).slice(0, 4);
+    const batch = c.filter((p) => knowSig(p) === sig2 && (kind === "mind2" || p.tier === "key")).slice(0, 4);
     ai.busy = true;
-    ai.last = now;
+    ai.last = now2;
     batch.forEach((p) => p.aiBusy = true);
     setAI("busy", "Minds thinking\u2026");
     try {
@@ -7213,7 +7605,7 @@ OUTPUT: JSON only, an array with one object per villager: [{"id":ID,"thought":"s
 
 VILLAGERS:
 ${JSON.stringify(batch.map(describe))}`;
-      const txt = await callAI(prompt, "quick");
+      const txt = await callAI(prompt, "quick", kind);
       let arr = parseJ(txt);
       if (arr && !Array.isArray(arr)) arr = arr.villagers || arr.minds || [arr];
       if (Array.isArray(arr)) for (const r of arr) {
@@ -7234,7 +7626,8 @@ ${JSON.stringify(batch.map(describe))}`;
       });
       setAI("on", "Minds: Claude");
     } catch (e) {
-      if (e && e.code === "rate_limited") {
+      if (e && e.code === "budget") setAI("on", "Minds: Claude (saving the AI budget)");
+      else if (e && e.code === "rate_limited") {
         ai.backoff = performance.now() + 2e4;
         setAI("on", "Minds: Claude (waiting for rate limit)");
       } else if (e && e.code === "not_granted") {
@@ -7267,7 +7660,7 @@ ${JSON.stringify(describe(t))}
 YOUR RECENT WHISPERS: ${JSON.stringify(d.hist.slice(-3))}
 
 OUTPUT JSON only: {"whisper":"..."}`;
-      const r = parseJ(await callAI(prompt, "default"));
+      const r = parseJ(await callAI(prompt, "default", "whisper"));
       d.whisper = String(r && r.whisper || fall()).slice(0, 220);
     } catch (e) {
       d.whisper = fall();
@@ -7331,8 +7724,8 @@ OUTPUT JSON only: {"whisper":"..."}`;
       whisperRequest(t);
     }
     if (d.delivered) d.vis = Math.max(0, d.vis - dt * 0.02);
-    const near = d.whisper ? 2.4 : 7;
-    if (dist2 > near) {
+    const near2 = d.whisper ? 2.4 : 7;
+    if (dist2 > near2) {
       const L2 = dist2 || 1;
       d.x += (t.x - d.x) / L2 * 0.18 * dt;
       d.y += (t.y - d.y) / L2 * 0.18 * dt;
@@ -7934,12 +8327,12 @@ OUTPUT JSON only: {"whisper":"..."}`;
     a.rel[e.id] = 70;
     e.rel[a.id] = 70;
     for (const p of [a, e]) {
-      p.mem.push("I awoke in a green valley beside a river. I remember nothing before this.");
-      p.mem.push("A strong feeling in my chest tells me to raise stones in the clearing nearby, and I do not know why.");
+      remember(p, "I awoke in a green valley beside a river. I remember nothing before this.", 9);
+      remember(p, "A strong feeling in my chest tells me to raise stones in the clearing nearby, and I do not know why.", 8);
       p.plan = [{ a: "raise" }];
     }
-    a.mem.push(`${e.name} woke beside me. I feel close to her.`);
-    e.mem.push(`${a.name} woke beside me. I feel close to him.`);
+    remember(a, `${e.name} woke beside me. I feel close to her.`, 9);
+    remember(e, `${a.name} woke beside me. I feel close to him.`, 9);
     initTech();
     initClans();
     initSociety();
@@ -7973,6 +8366,8 @@ OUTPUT JSON only: {"whisper":"..."}`;
     if (!G.faith) initFaith();
     restoreWorldState();
     restoreRoads();
+    restoreMemory();
+    for (const p of G.people) if (!p.past) p.past = [];
     G.devil.pend = false;
     G.devil.asked = false;
     return G;
@@ -8016,6 +8411,8 @@ OUTPUT JSON only: {"whisper":"..."}`;
       dailyRoads();
     }
     updateParties();
+    hourlyMemory();
+    if (hod === 7) assignTiers();
     if (hod === 20) teachAtHome();
     updateHealth();
     learnByWatching();
@@ -8083,7 +8480,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
   }
 
   // src/ai/council.js
-  var busy2 = false;
+  var busy3 = false;
   var word3 = (v, lo, mid, hi) => v < 0.35 ? lo : v > 0.65 ? hi : mid;
   function councilPrompt(d) {
     const s = G.society, L2 = leaders();
@@ -8127,18 +8524,18 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     return out;
   }
   hooks.councilDecide = (d) => {
-    if (!ai.sample || !G || !G.set.ai || busy2 || ui.skip || !leaders().length) return false;
+    if (!ai.sample || !G || !G.set.ai || busy3 || ui.skip || !leaders().length) return false;
     if (!openCases().length && !d.norm && !d.festival && (!d.project || G.society.project && G.society.project.k === d.project)) return false;
-    busy2 = true;
+    busy3 = true;
     const g = G;
     (async () => {
       let dec = null;
       try {
-        dec = readCouncil(parseJ(await callAI(councilPrompt(d), "default")), d);
+        dec = readCouncil(parseJ(await callAI(councilPrompt(d), "default", "council")), d);
       } catch (e) {
         dec = null;
       }
-      busy2 = false;
+      busy3 = false;
       if (G !== g) return;
       applyDecision(dec || d, dec ? d : null);
     })();
@@ -9222,8 +9619,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     cam.z = 1.5;
   }
   var butterflies = Array.from({ length: 14 }, (_, i) => ({ x: hash2(i, 1) * W, y: hash2(i, 2) * H, a: hash2(i, 3) * 6, c: ["#ffd24a", "#ff8ac0", "#8ad0ff", "#ffffff"][i % 4] }));
-  function render(now) {
-    const tm = now, z = cam.z;
+  function render(now2) {
+    const tm = now2, z = cam.z;
     cx.setTransform(DPR, 0, 0, DPR, 0, 0);
     cx.fillStyle = "#1b5f96";
     cx.fillRect(0, 0, CW, CH);
@@ -9766,6 +10163,11 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   }
 
   // src/ui/panels.js
+  function aiUseText() {
+    const r = recent(10), tot = Object.values(r).reduce((a, b) => a + b, 0), tc = tierCounts();
+    const ref = Object.values(budget.refused).reduce((a, b) => a + b, 0);
+    return `Minds: ${tc.key} key \xB7 ${tc.aware} aware \xB7 ${tc.routine} routine<br>AI calls in the last 10 minutes: ${tot}${tot ? " (" + Object.entries(r).map(([k, n]) => `${KINDS[k] ? KINDS[k].label : k} ${n}`).join(", ") + ")" : ""}${ref ? `<br><span class="note">${ref} calls left to the rules to stay within budget</span>` : ""}`;
+  }
   function foodText() {
     const y = foodYears();
     const t = y >= 2 ? `<b>${Math.floor(y)} years</b>` : y >= 1 / 12 ? `<b>${Math.round(y * 12)} months</b>` : "<b>almost nothing</b>";
@@ -9826,6 +10228,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     let h2 = `<div style="display:flex;justify-content:space-between;align-items:center"><div><b style="font-size:17px">${esc(p.name)}</b> <span class="note">${p.sex === "f" ? "woman" : "man"}${a < 16 ? " (child)" : ""}, age ${a}</span></div><div><button data-act="follow">${ui.follow === p.id ? "Unfollow" : "Follow"}</button> <button data-act="call">Call</button></div></div>
   <div class="note" style="margin-top:4px">${esc(actText(p))}${st.length ? " \xB7 " + st.join(", ") : ""}</div>
   ${p.thought ? `<div class="mem" style="margin-top:6px"><i>\u201C${esc(p.thought)}\u201D</i></div>` : ""}
+  <div class="note" style="margin-top:4px">Mind: <b>${{ key: "key mind", aware: "aware", routine: "routine" }[p.tier || "routine"]}</b>${p.tierWhy && p.tier !== "routine" ? " \xB7 " + esc(p.tierWhy) : ""}${p.tier === "routine" ? " \xB7 follows the rules (AI goes to the people who matter most now)" : ""}</div>
   <div class="sec">Needs</div>
   <div class="lbl"><span>Food</span><span>${Math.round(n.food)}</span></div>${bar(n.food, "#e0a040")}
   <div class="lbl"><span>Water</span><span>${Math.round(n.thirst)}</span></div>${bar(n.thirst, "#4aa8e8")}
@@ -9844,7 +10247,8 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   <div class="sec">Knows how to</div><div>${p.know.map((k) => `<span class="tag" data-tech="${k}" style="cursor:pointer">${esc(KNOWLEDGE[k] ? KNOWLEDGE[k].name : k)}</span>`).join("") || '<span class="note">nothing yet</span>'}</div>
   <div class="sec">Friends and rivals</div><div class="mem">${fr.slice(0, 3).filter((x) => x[1] > 5).map(([q, v]) => pl3(q) + " (" + Math.round(v) + ")").join(", ") || "\u2014"}${fr.length && fr[fr.length - 1][1] < -5 ? "<br>Dislikes: " + fr.slice(-2).filter((x) => x[1] < -5).map(([q, v]) => pl3(q) + " (" + Math.round(v) + ")").join(", ") : ""}</div>
   ${p.beliefs.length ? `<div class="sec">What they believe about the Voice</div>${p.beliefs.slice(-3).map((b) => `<div class="mem">${esc(b)}</div>`).join("")}` : ""}
-  <div class="sec">Memories</div>${p.mem.slice(-7).reverse().map((m) => `<div class="mem">${esc(m)}</div>`).join("") || '<div class="note">\u2014</div>'}`;
+  ${(p.past || []).length ? `<div class="sec">Life so far</div>${p.past.slice(-6).reverse().map((x) => `<div class="mem">${esc(x.text)}${x.lesson ? `<br><span class="note">Learned: ${esc(x.lesson)}</span>` : ""}</div>`).join("")}` : ""}
+  <div class="sec">Memories</div>${p.mem.slice(-7).reverse().map((m) => `<div class="mem"${(m.imp || 0) >= 7 ? ' style="border-left:2px solid var(--acc)"' : ""}>${esc(memText(m))}</div>`).join("") || '<div class="note">\u2014</div>'}`;
     if (lastHtml.vil !== h2) {
       e.innerHTML = h2;
       lastHtml.vil = h2;
@@ -9982,6 +10386,9 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     e.innerHTML = `<div class="opt"><span>Fertility<br><span class="note">how often couples have children</span></span><span><input type="range" min="0.3" max="4" step="0.1" value="${s.fert}" data-o="fert"> <b id="o_fert">${s.fert}\xD7</b></span></div>
   <div class="opt"><span>How often minds think<br><span class="note">game hours between thoughts</span></span><span><input type="range" min="1" max="12" step="1" value="${s.think}" data-o="think"> <b id="o_think">${s.think}h</b></span></div>
   <div class="opt"><span>AI minds</span><input type="checkbox" ${s.ai ? "checked" : ""} data-o="ai"></div>
+  <div class="opt"><span>Key minds<br><span class="note">people who think with the AI at full pace</span></span><span><input type="range" min="2" max="20" step="1" value="${s.keyMinds}" data-o="keyMinds"> <b id="o_keyMinds">${s.keyMinds}</b></span></div>
+  <div class="opt"><span>AI budget<br><span class="note">calls a minute; your words always go through</span></span><span><input type="range" min="0" max="${BUDGETS.length - 1}" step="1" value="${Math.max(0, BUDGETS.indexOf(s.aiBudget))}" data-o="aiBudgetI"> <b id="o_aiBudgetI">${s.aiBudget}/min</b></span></div>
+  <div class="mem" id="aiUse">${aiUseText()}</div>
   <div class="opt"><span>Names above villagers</span><input type="checkbox" ${s.tags ? "checked" : ""} data-o="tags"></div>
   <div class="opt"><span>Day and night</span><input type="checkbox" ${s.night ? "checked" : ""} data-o="night"></div>
   <div class="opt"><span>Slow to \xD71 when someone prays</span><input type="checkbox" ${s.autoSlow ? "checked" : ""} data-o="autoSlow"></div>
@@ -9992,10 +10399,14 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     e.querySelectorAll("[data-o]").forEach((i) => i.oninput = () => {
       const k = i.dataset.o;
       if (i.type === "checkbox") G.set[k] = i.checked;
-      else {
+      else if (k === "aiBudgetI") {
+        G.set.aiBudget = BUDGETS[+i.value];
+        $("o_aiBudgetI").textContent = G.set.aiBudget + "/min";
+      } else {
         G.set[k] = +i.value;
         const lab = $("o_" + k);
-        if (lab) lab.textContent = k === "fert" ? i.value + "\xD7" : i.value + "h";
+        if (lab) lab.textContent = k === "fert" ? i.value + "\xD7" : k === "keyMinds" ? i.value : i.value + "h";
+        if (k === "keyMinds") assignTiers();
       }
       if (k === "ai" && G.set.ai && !ai.sample) initAI();
     });
@@ -10107,15 +10518,22 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     sendToPerson(v);
   };
   $("cvEnd").onclick = () => endConvo();
-  function uiTick(now) {
-    if (now - lastUI < 250 && !panel.force) return;
-    lastUI = now;
+  function uiTick(now2) {
+    if (now2 - lastUI < 250 && !panel.force) return;
+    lastUI = now2;
     panel.force = false;
     $("clk").textContent = `Year ${yearOf(G.T)} \xB7 ${SEASONS[seasonIdx(G.T)]} ${doyOf(G.T) % 9 + 1}/9`;
     $("clk2").textContent = `${String(hourOf(G.T)).padStart(2, "0")}:${String(Math.floor(G.T % 60)).padStart(2, "0")}`;
     $("pop").textContent = `Pop ${G.people.length} \xB7 ${Math.round(temperature(G.T))}\xB0C`;
     renderShrine();
     if (G.convo) renderConvo();
+    if (ui.tab === "opt") {
+      const u = $("aiUse");
+      if (u) {
+        const h2 = aiUseText();
+        if (u.innerHTML !== h2) u.innerHTML = h2;
+      }
+    }
     if (ui.tab === "vil") renderVillager();
     else if (ui.tab === "ppl") renderPeople();
     else if (ui.tab === "vg") renderVillage();
@@ -10301,9 +10719,9 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   var started = false;
   var last2 = performance.now();
   var saveAt = 0;
-  function frame(now) {
-    const dtR = Math.min(0.1, (now - last2) / 1e3);
-    last2 = now;
+  function frame(now2) {
+    const dtR = Math.min(0.1, (now2 - last2) / 1e3);
+    last2 = now2;
     if (G && started) {
       if (ui.skip) doSkip();
       else if (!ui.paused && ui.speed > 0) {
@@ -10315,10 +10733,10 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         }
       }
       updateCamera(dtR);
-      render(now / 1e3);
-      uiTick(now);
-      if (G.set.autosave && now - saveAt > 3e4) {
-        saveAt = now;
+      render(now2 / 1e3);
+      uiTick(now2);
+      if (G.set.autosave && now2 - saveAt > 3e4) {
+        saveAt = now2;
         saveWorld();
       }
       if (!G.people.length && !ui.skip && !G._ended) {

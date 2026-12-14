@@ -1,7 +1,7 @@
 // The rule brain: what a villager does when no AI plan is queued, plus needs, health and mood each tick.
 import { rnd, pick, clamp } from '../core/util.js';
 import { DAY, isNight, seasonIdx } from '../core/time.js';
-import { G, age, personById, remember } from '../state.js';
+import { G, age, personById, remember, memText } from '../state.js';
 import { FOOD, FV } from '../data/registry.js';
 import { knows, withinReach } from '../data/knowledge.js';
 import { byType, hasObj, litFires, nearFire } from '../world/objects.js';
@@ -37,8 +37,8 @@ export function prayerText(p) {
     if (q && p.mood < 35) say(`${q.name} and I are drifting apart. How should I mend it, Voice?`);
   }
   if (G.stats.deaths > 0) say('Some of us have died, Voice. Where do they go?', 'Why must the old ones leave us, Voice?');
-  if (p.mem.some(m => /pink/i.test(m))) say('What is the pink tree, Voice? Is its fruit meant for us?', 'Some say the pink fruit is forbidden. Is it true, Voice?');
-  if (p.mem.some(m => /shadow/i.test(m))) say('A dark shadow whispers to us, Voice. Is it your enemy?', 'The purple shadow told me you keep secrets. Is that so, Voice?');
+  if (p.mem.some(m => /pink/i.test(memText(m)))) say('What is the pink tree, Voice? Is its fruit meant for us?', 'Some say the pink fruit is forbidden. Is it true, Voice?');
+  if (p.mem.some(m => /shadow/i.test(memText(m)))) say('A dark shadow whispers to us, Voice. Is it your enemy?', 'The purple shadow told me you keep secrets. Is that so, Voice?');
   if (p.mission) say(`You said something about "${p.mission.slice(0, 70)}". I told the others. Did I understand you rightly, Voice?`);
   const se = seasonIdx(T);
   say([

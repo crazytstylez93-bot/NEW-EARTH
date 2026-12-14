@@ -1,7 +1,7 @@
 // The side panel: shrine inbox and conversation, and the Villager / People / Village / Society / Knowledge / Chronicle / Options tabs.
 import { clamp, esc } from '../core/util.js';
 import { SEASONS, fmtT, yearOf, seasonIdx, doyOf, hourOf, isNight, sunrise, sunset, temperature } from '../core/time.js';
-import { G, ui, age, ageY, personById } from '../state.js';
+import { G, ui, age, ageY, personById, memText } from '../state.js';
 import { BUILDINGS } from '../data/registry.js';
 import { KNOWLEDGE, ERAS } from '../data/knowledge.js';
 import { techStatus, eraReached, eraIndex } from '../sim/research.js';
@@ -24,6 +24,14 @@ import { saveWorld } from './save.js';
 import { renderSociety, villagerSociety } from './society-panel.js';
 import { renderFaith, villagerFaith } from './faith-panel.js';
 import { renderWorld, drawMini, drawBig, openMap } from './world-panel.js';
+import { BUDGETS, KINDS, recent, budget } from '../ai/budget.js';
+import { assignTiers, tierCounts } from '../ai/tiers.js';
+// How the AI budget was spent (Options tab).
+function aiUseText(){
+  const r=recent(10),tot=Object.values(r).reduce((a,b)=>a+b,0),tc=tierCounts();
+  const ref=Object.values(budget.refused).reduce((a,b)=>a+b,0);
+  return `Minds: ${tc.key} key · ${tc.aware} aware · ${tc.routine} routine<br>AI calls in the last 10 minutes: ${tot}${tot?' ('+Object.entries(r).map(([k,n])=>`${KINDS[k]?KINDS[k].label:k} ${n}`).join(', ')+')':''}${ref?`<br><span class="note">${ref} calls left to the rules to stay within budget</span>`:''}`;
+}
 import { QUESTIONS } from '../data/faith.js';
 
 // How long the village could eat from what it has put by. Fewer children are born below three years.
@@ -51,6 +59,7 @@ function renderVillager(){
   let h=`<div style="display:flex;justify-content:space-between;align-items:center"><div><b style="font-size:17px">${esc(p.name)}</b> <span class="note">${p.sex==='f'?'woman':'man'}${a<16?' (child)':''}, age ${a}</span></div><div><button data-act="follow">${ui.follow===p.id?'Unfollow':'Follow'}</button> <button data-act="call">Call</button></div></div>
   <div class="note" style="margin-top:4px">${esc(actText(p))}${st.length?' · '+st.join(', '):''}</div>
   ${p.thought?`<div class="mem" style="margin-top:6px"><i>“${esc(p.thought)}”</i></div>`:''}
+  <div class="note" style="margin-top:4px">Mind: <b>${{key:'key mind',aware:'aware',routine:'routine'}[p.tier||'routine']}</b>${p.tierWhy&&p.tier!=='routine'?' · '+esc(p.tierWhy):''}${p.tier==='routine'?' · follows the rules (AI goes to the people who matter most now)':''}</div>
   <div class="sec">Needs</div>
   <div class="lbl"><span>Food</span><span>${Math.round(n.food)}</span></div>${bar(n.food,'#e0a040')}
   <div class="lbl"><span>Water</span><span>${Math.round(n.thirst)}</span></div>${bar(n.thirst,'#4aa8e8')}
@@ -69,7 +78,8 @@ function renderVillager(){
   <div class="sec">Knows how to</div><div>${p.know.map(k=>`<span class="tag" data-tech="${k}" style="cursor:pointer">${esc(KNOWLEDGE[k]?KNOWLEDGE[k].name:k)}</span>`).join('')||'<span class="note">nothing yet</span>'}</div>
   <div class="sec">Friends and rivals</div><div class="mem">${fr.slice(0,3).filter(x=>x[1]>5).map(([q,v])=>pl(q)+' ('+Math.round(v)+')').join(', ')||'—'}${fr.length&&fr[fr.length-1][1]<-5?'<br>Dislikes: '+fr.slice(-2).filter(x=>x[1]<-5).map(([q,v])=>pl(q)+' ('+Math.round(v)+')').join(', '):''}</div>
   ${p.beliefs.length?`<div class="sec">What they believe about the Voice</div>${p.beliefs.slice(-3).map(b=>`<div class="mem">${esc(b)}</div>`).join('')}`:''}
-  <div class="sec">Memories</div>${p.mem.slice(-7).reverse().map(m=>`<div class="mem">${esc(m)}</div>`).join('')||'<div class="note">—</div>'}`;
+  ${(p.past||[]).length?`<div class="sec">Life so far</div>${p.past.slice(-6).reverse().map(x=>`<div class="mem">${esc(x.text)}${x.lesson?`<br><span class="note">Learned: ${esc(x.lesson)}</span>`:''}</div>`).join('')}`:''}
+  <div class="sec">Memories</div>${p.mem.slice(-7).reverse().map(m=>`<div class="mem"${(m.imp||0)>=7?' style="border-left:2px solid var(--acc)"':''}>${esc(memText(m))}</div>`).join('')||'<div class="note">—</div>'}`;
   if(lastHtml.vil!==h){e.innerHTML=h;lastHtml.vil=h}
 }
 let pplFilter='';
@@ -172,6 +182,9 @@ export function renderOptions(){
   e.innerHTML=`<div class="opt"><span>Fertility<br><span class="note">how often couples have children</span></span><span><input type="range" min="0.3" max="4" step="0.1" value="${s.fert}" data-o="fert"> <b id="o_fert">${s.fert}×</b></span></div>
   <div class="opt"><span>How often minds think<br><span class="note">game hours between thoughts</span></span><span><input type="range" min="1" max="12" step="1" value="${s.think}" data-o="think"> <b id="o_think">${s.think}h</b></span></div>
   <div class="opt"><span>AI minds</span><input type="checkbox" ${s.ai?'checked':''} data-o="ai"></div>
+  <div class="opt"><span>Key minds<br><span class="note">people who think with the AI at full pace</span></span><span><input type="range" min="2" max="20" step="1" value="${s.keyMinds}" data-o="keyMinds"> <b id="o_keyMinds">${s.keyMinds}</b></span></div>
+  <div class="opt"><span>AI budget<br><span class="note">calls a minute; your words always go through</span></span><span><input type="range" min="0" max="${BUDGETS.length-1}" step="1" value="${Math.max(0,BUDGETS.indexOf(s.aiBudget))}" data-o="aiBudgetI"> <b id="o_aiBudgetI">${s.aiBudget}/min</b></span></div>
+  <div class="mem" id="aiUse">${aiUseText()}</div>
   <div class="opt"><span>Names above villagers</span><input type="checkbox" ${s.tags?'checked':''} data-o="tags"></div>
   <div class="opt"><span>Day and night</span><input type="checkbox" ${s.night?'checked':''} data-o="night"></div>
   <div class="opt"><span>Slow to ×1 when someone prays</span><input type="checkbox" ${s.autoSlow?'checked':''} data-o="autoSlow"></div>
@@ -179,7 +192,7 @@ export function renderOptions(){
   <div class="opt"><span>Autosave</span><input type="checkbox" ${s.autosave?'checked':''} data-o="autosave"></div>
   <div style="display:flex;gap:8px;margin-top:14px"><button id="saveNow">Save now</button><span class="note" id="saveInfo" style="align-self:center">${storage.backend==='none'?'':'saved in '+storage.backend}</span><button id="resetW" style="margin-left:auto;border-color:#a44">Delete save and restart</button></div>
   <p class="note" style="margin-top:14px">At ×1 one day lasts 60 seconds. Controls: drag to move, wheel to zoom, F follows the selected person.</p>`;
-  e.querySelectorAll('[data-o]').forEach(i=>i.oninput=()=>{const k=i.dataset.o;if(i.type==='checkbox')G.set[k]=i.checked;else{G.set[k]=+i.value;const lab=$('o_'+k);if(lab)lab.textContent=k==='fert'?i.value+'×':i.value+'h'}if(k==='ai'&&G.set.ai&&!ai.sample)initAI()});
+  e.querySelectorAll('[data-o]').forEach(i=>i.oninput=()=>{const k=i.dataset.o;if(i.type==='checkbox')G.set[k]=i.checked;else if(k==='aiBudgetI'){G.set.aiBudget=BUDGETS[+i.value];$('o_aiBudgetI').textContent=G.set.aiBudget+'/min'}else{G.set[k]=+i.value;const lab=$('o_'+k);if(lab)lab.textContent=k==='fert'?i.value+'×':k==='keyMinds'?i.value:i.value+'h';if(k==='keyMinds')assignTiers()}if(k==='ai'&&G.set.ai&&!ai.sample)initAI()});
   $('saveNow').onclick=async()=>{const ok=await saveWorld();toast(ok?'World saved.':'Could not save the world.');const i=$('saveInfo');if(i)i.textContent=ok?'saved in '+storage.backend:''};
   $('resetW').onclick=async()=>{if(confirm('Delete the saved world and start over?')){ui.resetting=true;await deleteSave();location.reload()}};
 }
@@ -219,6 +232,7 @@ export function uiTick(now){
   if(now-lastUI<250&&!panel.force)return;lastUI=now;panel.force=false;
   $('clk').textContent=`Year ${yearOf(G.T)} · ${SEASONS[seasonIdx(G.T)]} ${doyOf(G.T)%9+1}/9`;$('clk2').textContent=`${String(hourOf(G.T)).padStart(2,'0')}:${String(Math.floor(G.T%60)).padStart(2,'0')}`;$('pop').textContent=`Pop ${G.people.length} · ${Math.round(temperature(G.T))}°C`;
   renderShrine();if(G.convo)renderConvo();
+  if(ui.tab==='opt'){const u=$('aiUse');if(u){const h=aiUseText();if(u.innerHTML!==h)u.innerHTML=h}}
   if(ui.tab==='vil')renderVillager();else if(ui.tab==='ppl')renderPeople();else if(ui.tab==='vg')renderVillage();else if(ui.tab==='chr')renderChron();else if(ui.tab==='tree')renderTree();else if(ui.tab==='soc'){const h=renderSociety();if(lastHtml.soc!==h){$('tabBody').innerHTML=h;lastHtml.soc=h}}else if(ui.tab==='fth'){const h=renderFaith();if(lastHtml.fth!==h){$('tabBody').innerHTML=h;lastHtml.fth=h}}else if(ui.tab==='wld'){const h=renderWorld();if(lastHtml.wld!==h){$('tabBody').innerHTML=h;lastHtml.wld=h}drawMini()}
   drawBig();
 }

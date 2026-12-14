@@ -581,7 +581,7 @@ export function remoteSpeaker(sid, pid) {
   const s = liveSettlements().find(x => x.id === sid), r = s && s.people.find(x => x.id === pid);
   if (!r) return null;
   const p = fromRecord(r, false); p.remote = s.id; p.x = -50; p.y = -50;
-  p.mem.push(`I live in ${s.name}, beyond the sea from Eden. I kneel at our altar and pray to the Voice.`);
+  remember(p, `I live in ${s.name}, beyond the sea from Eden. I kneel at our altar and pray to the Voice.`, 8);
   return p;
 }
 export function remoteDone(p) {

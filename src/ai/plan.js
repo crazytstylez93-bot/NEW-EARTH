@@ -21,6 +21,7 @@ import { clanName, clanRel } from '../sim/clans.js';
 import { storiesOf, storyText, festivalToday, placeNear } from '../sim/culture.js';
 import { the, religionOf, holySite } from '../sim/faith.js';
 import { worldText } from '../sim/explore.js';
+import { keyMemories } from '../sim/memory.js';
 
 /* ---------- plan validation ---------- */
 const NONE = Symbol('none');
@@ -70,7 +71,7 @@ function buildRules(p) {
   const farming = knows(p, 'farming');
   const builds = Object.keys(BUILDINGS).filter(k => canBuild(p, k));
   const world = [
-    'WORLD: Eden: a small green island surrounded by salty sea (not drinkable, cannot be crossed, but fish can be caught from the shore). A river, lake and pond (drinkable).',
+    'WORLD: Eden: a small green island surrounded by salty sea (not drinkable; fish can be caught from the shore; only a boat, once the village knows how to build one, can cross it to other lands). A river, lake and pond (drinkable).',
     `The year has 36 days in four seasons of 9: winter is freezing (without a lit fire or a hut you lose health), food stops growing in winter${farming ? ', crops grow only in warm weather' : ''}.`,
     knows(p, 'fire') && 'Fire pits burn out unless someone adds wood (tend_fire).',
     knows(p, 'shelter') && 'Villagers sleep inside their home hut.',
@@ -186,7 +187,7 @@ export function describe(p) {
     faith: faithText(p),
     beyondTheSea: worldText(p),
     nearPlace: placeNear(p.x, p.y, 8) || undefined,
-    nearby: near, sees, memories: p.mem.slice(-8), teachingsFromTheVoiceAtTheShrine: p.beliefs.slice(-3),
+    nearby: near, sees, memories: keyMemories(p, 8).map(m => `${m.d}: ${m.text}`), lifeSoFar: (p.past || []).length ? p.past.slice(-4).map(x => x.text + (x.lesson ? ` (I learned: ${x.lesson})` : '')) : undefined, teachingsFromTheVoiceAtTheShrine: p.beliefs.slice(-3),
     wantsToTellOthers: p.mission || undefined, lastThought: p.thought || undefined,
     earlierPrayers: (p.prayed || []).slice(-4), insideHut: !!p.inside, feelingCold: !!p.cold,
     openBuildSites: (byType.site || []).slice(0, 5).map(s => ({

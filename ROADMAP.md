@@ -6,7 +6,7 @@ Technology stops at the classical (ancient) era: no gunpowder, printing or engin
 
 **Status:** ✅ done · 🔨 in progress · ⬜ not started · ★ essential
 
-**Now working on:** Phase 6 (AI architecture at scale), all of it as one piece
+**Now working on:** Phase 7 (following along), all of it as one piece
 
 **How we work:** one full phase at a time, not step by step. Each phase ends with tests, 100-year runs, both builds
 and a log entry, and every report says what is still left (phases and steps).
@@ -21,8 +21,8 @@ and a log entry, and every report says what is still left (phases and steps).
 | 3 | Society | ✅ |
 | 4 | Faith as a system | ✅ |
 | 5 | A vast world and exploration | ✅ |
-| 6 | AI architecture at scale | 🔨 next |
-| 7 | Following along (history, faith panel) | ⬜ |
+| 6 | AI architecture at scale | ✅ |
+| 7 | Following along (history, faith panel) | 🔨 next |
 
 Each phase ends with a playable build, a test run and a short "what changed" note in the log at the bottom.
 
@@ -388,11 +388,45 @@ What was built:
 - Saves move to version 9. The test harness prints the best boat, regions known, voyages, finds, colonies and
   trails.
 
-## Phase 6 – AI architecture ⬜
-- ⬜ 40. ★ Tiered minds: AI for important people, routines for the rest.
-- ⬜ 41. ★ Structured long-term memory with importance and yearly reflection.
-- ⬜ 42. ★ World-judge AI for free-form actions, always validated.
-- ⬜ 43. AI budget scheduler.
+## Phase 6 – AI architecture ✅
+- ✅ 40. ★ Tiered minds: AI for important people, routines for the rest.
+- ✅ 41. ★ Structured long-term memory with importance and yearly reflection.
+- ✅ 42. ★ World-judge AI for free-form actions, always validated.
+- ✅ 43. AI budget scheduler.
+
+What was built:
+- **Tiered minds** (`ai/tiers.js`). Each game day, and whenever you pick someone, the village is ranked by how
+  much each person matters right now: the one you speak to or watch, the chief and council, the high priest and
+  prophets, those who have heard you, those praying to you, the accused, explorers about to sail, those the
+  shadow works on, the family of the one you watch. The top few (Options: *Key minds*, 6 by default) are **key
+  minds**: they think with the AI at the usual pace and reflect on their years with it. The next twelve are
+  **aware**: the AI now and then (four times less often). Everyone else is **routine**: the rules, which already
+  run work, love, prayer and grief for all. The Villager tab says which and why.
+- **Memory with importance** (`state.js` remember, `sim/memory.js`). Every memory has an importance from 1 to 10
+  (a death 10, the Voice 9, a birth or exile 8, love, judgement or a voyage 7, a wound or a whisper 6, something
+  learned 5, everyday things 3). When there are too many, the least important and oldest go first, never the
+  newest. Minds are shown the memories that matter most, not just the latest. Memories with weight are marked in
+  the Villager tab.
+- **Yearly reflection.** On the first morning of each year everyone looks back: the year's weightiest memories
+  become a line of their life story ("In year 31: Ana died; and I was judged for stealing"), and the small things
+  of the year are let go. Key people may then reflect with the AI: one or two sentences in their own words and a
+  lesson they now hold, checked before it is kept. Minds are told their life so far; the Villager tab shows it.
+- **The world judge for free-form actions** (`ai/judge.js`, `sim/freeform.js`). When a mind tries something of
+  its own ("carve a flute", "tell a joke", "hide food"), the AI judge says what comes of it, but only as effects
+  from a fixed menu, and every one is checked before it happens: mood ±10; feelings towards someone actually
+  nearby ±15 (they feel half); energy or company ±20 (effort may cost food and water, never give it); items only
+  lost if carried, gained only if a source is right there (at most 2) or a known recipe can make them from what
+  they carry; practice in a skill; a small hurt; knowledge only through the research tree when within reach. At
+  most four effects; anything else is dropped. Without the AI, the rules give a memory and a little mood.
+- **The AI budget** (`ai/budget.js`). Every AI call is paid for from one bucket that refills at a set number of
+  calls a minute (Options: *AI budget*, 4 to 40, 12 by default), with priorities: your words at the shrine always
+  go through; the leaders and the judges come next; whispers and key minds only spend while a reserve is left;
+  aware minds and yearly reflections only from what is left over. A refused call falls back to the rules, as with
+  the AI off, and a rate-limit from the service pauses the low-priority calls. Options shows how many people are
+  key, aware and routine, and how the calls of the last ten minutes were spent.
+- Minds are now told that boats can cross the sea (Phase 5). Saves move to version 10 (old memories get an
+  importance; everyone starts a life story). The test harness prints key/aware/routine, memories per person and
+  years of life story.
 
 ## Phase 7 – Following along ⬜
 - ⬜ 44. ★ History book / timeline and graphs.

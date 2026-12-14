@@ -570,9 +570,11 @@ defineAction('other', {
   label: a => a.text || 'Doing something',
   run(p, a, dt) {
     a.t = (a.t || 0) + dt;
-    if (!a.s) { a.s = 1; p.bubble = { text: String(a.text || '…').slice(0, 120), until: G.T + 90 }; remember(p, `I tried: ${String(a.text || 'something').slice(0, 100)}`); p.mood += 1; }
+    if (!a.s) { a.s = 1; p.bubble = { text: String(a.text || '…').slice(0, 120), until: G.T + 90 }; }
     if (a.t < 30) return false;
-    if (a.text && p.src === 'ai' && hooks.judgeIdea) hooks.judgeIdea(p, a.text);   // free-form attempts may lead somewhere
+    // The world judge says what came of it (ai/judge.js, checked in sim/freeform.js); without it, the rules.
+    if (a.text && p.src === 'ai' && hooks.judgeAction) hooks.judgeAction(p, a.text);
+    else { remember(p, `I tried: ${String(a.text || 'something').slice(0, 100)}`, 3); p.mood += 1; }
     return true;
   },
 });

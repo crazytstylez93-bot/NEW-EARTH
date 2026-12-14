@@ -28,6 +28,8 @@ import { initFaith, dailyFaithSystem } from './faith.js';
 import { holyBuildings } from './actions-faith.js';
 import { initWorld, restoreWorldState, updateParties, dailyWorld } from './explore.js';
 import { initRoads, restoreRoads, dailyRoads } from './roads.js';
+import { hourlyMemory, restoreMemory } from './memory.js';
+import { assignTiers } from '../ai/tiers.js';
 
 const BIRTH_GAP = 2 * YEAR;
 
@@ -48,11 +50,11 @@ export function createWorld(seed) {
   const a = spawn('Adam', 'm', -2), e = spawn('Eva', 'f', 2);
   a.partner = e.id; e.partner = a.id; a.rel[e.id] = 70; e.rel[a.id] = 70;
   for (const p of [a, e]) {
-    p.mem.push('I awoke in a green valley beside a river. I remember nothing before this.');
-    p.mem.push('A strong feeling in my chest tells me to raise stones in the clearing nearby, and I do not know why.');
+    remember(p, 'I awoke in a green valley beside a river. I remember nothing before this.', 9);
+    remember(p, 'A strong feeling in my chest tells me to raise stones in the clearing nearby, and I do not know why.', 8);
     p.plan = [{ a: 'raise' }];
   }
-  a.mem.push(`${e.name} woke beside me. I feel close to her.`); e.mem.push(`${a.name} woke beside me. I feel close to him.`);
+  remember(a, `${e.name} woke beside me. I feel close to her.`, 9); remember(e, `${a.name} woke beside me. I feel close to him.`, 9);
   initTech(); initClans(); initSociety(); initCulture(); initFaith(); initWorld(); initRoads();
   chron('Adam and Eva wake in a green valley.', 'f1');
   rebuildIndex(); planVillage();
@@ -72,7 +74,8 @@ export function restoreWorld(g) {
   if (!G.society) initSociety();
   if (!G.culture) initCulture();
   if (!G.faith) initFaith();
-  restoreWorldState(); restoreRoads();
+  restoreWorldState(); restoreRoads(); restoreMemory();
+  for (const p of G.people) if (!p.past) p.past = [];
   G.devil.pend = false; G.devil.asked = false;
   return G;
 }
@@ -94,7 +97,8 @@ function hourly(h) {
   if (hod === 6) { dailyFaithSystem(); if (Math.floor(h / 24) % 6 === 0) holyBuildings(); }
   if (hod === 8) dailySociety();
   if (hod === 9) { dailyWorld(); dailyRoads(); }
-  updateParties();
+  updateParties(); hourlyMemory();
+  if (hod === 7) assignTiers();
   if (hod === 20) teachAtHome();
   updateHealth(); learnByWatching();
   for (const o of byType.fruit || []) if (o.fruit < 6 && rnd() < .028 * SM) o.fruit++;

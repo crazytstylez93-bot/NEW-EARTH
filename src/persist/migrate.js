@@ -5,7 +5,7 @@
 import { START_KNOWLEDGE } from '../data/knowledge.js';
 import { fillSkills } from '../sim/skills.js';
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 export const OLDEST_SUPPORTED = 2;
 
 // Fields that only exist while the game runs.
@@ -83,6 +83,21 @@ export const MIGRATIONS = {
   8(g) {
     for (const p of g.people || []) { if (p.voyage === undefined) p.voyage = 0; p.aboard = false; }
     g.v = 9;
+    return g;
+  },
+  // v9 → v10: minds at scale (Phase 6). Memories become records with an importance; everyone starts a life story
+  // (p.past) that fills as the years are looked back on.
+  9(g) {
+    const imp = t => /died|death|drowned/i.test(t) ? 10 : /voice|lord|born|child|driven out/i.test(t) ? 8 : /partner|love|judged|founded|beyond the sea/i.test(t) ? 7 : 4;
+    for (const p of g.people || []) {
+      p.mem = (p.mem || []).map((m, i, a) => {
+        if (typeof m !== 'string') return m;
+        const c = m.indexOf(': '), text = c > 0 ? m.slice(c + 2) : m;
+        return { t: (g.T || 0) - (a.length - i) * 60, d: c > 0 ? m.slice(0, c) : '', text, imp: imp(text) };
+      });
+      if (!Array.isArray(p.past)) p.past = [];
+    }
+    g.v = 10;
     return g;
   },
 };

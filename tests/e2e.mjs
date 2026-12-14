@@ -191,6 +191,21 @@ const years = (pg, n) => pg.evaluate(n => { const E = __eden, G = E.G, end = G.T
     await pg.waitForFunction(() => __calls.minds > 0 && __eden.G.people.some(p => p.thought), null, { timeout: 15000 });
     assert.match(await pg.textContent('#ai'), /Claude/);
   });
+  await check('minds at scale: tiers, the AI budget in Options, and a life story', async () => {
+    const id = await pg.evaluate(() => {
+      const E = __eden, p = E.G.people[0];
+      p.past = [{ y: 2, text: 'In year 2: we raised the shrine together.', imp: 7, by: 'rules' }];
+      E.ui.sel = p.id; return p.id;
+    });
+    await pg.click('#tabs button[data-t=vil]'); await pg.waitForTimeout(600);
+    const v = await pg.textContent('#tabBody');
+    assert.match(v, /Mind: key mind/); assert.match(v, /Life so far/); assert.match(v, /raised the shrine/);
+    await pg.click('#tabs button[data-t=opt]'); await pg.waitForTimeout(400);
+    const o = await pg.textContent('#tabBody');
+    assert.match(o, /AI budget/); assert.match(o, /Key minds/); assert.match(o, /key · \d+ aware/); assert.match(o, /AI calls in the last 10 minutes: [1-9]/);
+    await pg.click('#tabs button[data-t=vil]'); await pg.waitForTimeout(150);
+    assert.deepEqual(pg.errors, []);
+  });
   await check('the Lord speaks to a villager and gets an answer', async () => {
     const id = await pg.evaluate(() => __eden.G.people[0].id);
     await pg.selectOption('#callSel', String(id));

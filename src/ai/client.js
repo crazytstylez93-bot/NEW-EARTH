@@ -1,5 +1,6 @@
 // Access to Claude through the artifact's `sample` capability. Without it, rules run everything.
 import { hooks } from '../state.js';
+import { spend, pauseFor } from './budget.js';
 
 export const ai = { sample: null, state: 'off', busy: false, backoff: 0, last: 0, dBack: false };
 
@@ -16,9 +17,18 @@ export async function initAI() {
   }
 }
 
-export async function callAI(prompt, tier) {
-  const r = await ai.sample(prompt, { modelTier: tier || 'quick', cache: false });
-  return (r && r.text) || '';
+// kind: what the call is for (ai/budget.js). A call over budget throws { code: 'budget' }: callers fall back to rules.
+export async function callAI(prompt, tier, kind = 'mind') {
+  if (!spend(kind)) { const e = new Error('over the AI budget'); e.code = 'budget'; throw e; }
+  ai.calls = (ai.calls || 0) + 1;
+  try {
+    const r = await ai.sample(prompt, { modelTier: tier || 'quick', cache: false });
+    return (r && r.text) || '';
+  } catch (e) {
+    if (e && e.code === 'rate_limited') pauseFor(20000);
+    ai.fails = (ai.fails || 0) + 1;
+    throw e;
+  }
 }
 
 // Lenient JSON: plain, fenced, or the first array/object found in the text.

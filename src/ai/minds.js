@@ -1,9 +1,14 @@
 // AI minds: villagers think in batches of up to 4 that share the same knowledge (so they share one rule text).
+// Only key and aware people think with the AI (ai/tiers.js); everyone else follows the rules. Every call is paid
+// for from the AI budget (ai/budget.js); when it runs low, minds wait and the rules carry on.
 import { pick, rnd } from '../core/util.js';
 import { G, ui, age } from '../state.js';
 import { knowSig } from '../data/knowledge.js';
 import { ai, setAI, callAI, parseJ } from './client.js';
 import { cleanPlan, describe, worldRules } from './plan.js';
+import { assignTiers } from './tiers.js';
+import { canSpend } from './budget.js';
+import { reflectTick } from './reflect.js';
 import { WHISPERS, temptWords } from '../sim/devil.js';
 import { personById } from '../state.js';
 
@@ -12,16 +17,21 @@ export async function mindsTick() {
   const now = performance.now();
   if (now < ai.backoff || now - ai.last < 2200) return;
   const T = G.T, cd = G.set.think * 60;
-  const c = G.people.filter(p => p.alive && age(p) >= 5 && !p.asleep && !p.held && !p.aiBusy && p.src === 'rules'
-    && (p.urgent && T - p.lastThink >= 30 || T - p.lastThink >= cd) && !(p.plan.length && p.plan[0].a === 'raise'));
-  if (!c.length) return;
-  c.sort((x, y) => (y.urgent ? 1e9 : 0) + (T - y.lastThink) - ((x.urgent ? 1e9 : 0) + (T - x.lastThink)));
+  if (G.tiersAt === undefined || T - G.tiersAt > 360 || ui.sel !== ai.tierSel) { ai.tierSel = ui.sel; assignTiers(); }
+  // Key people think at the usual pace; aware people four times less often; routine people never (rules).
+  const due = p => { const k = p.tier === 'key' ? 1 : p.tier === 'aware' ? 4 : 0; return k && (p.urgent && T - p.lastThink >= 30 * k || T - p.lastThink >= cd * k); };
+  const c = G.people.filter(p => p.alive && age(p) >= 5 && !p.asleep && !p.held && !p.aiBusy && p.src === 'rules' && due(p)
+    && !(p.plan.length && p.plan[0].a === 'raise'));
+  if (!c.length) { reflectTick(); return; }
+  c.sort((x, y) => (y.tier === 'key' ? 1e10 : 0) + (y.urgent ? 1e9 : 0) + (T - y.lastThink) - ((x.tier === 'key' ? 1e10 : 0) + (x.urgent ? 1e9 : 0) + (T - x.lastThink)));
+  const kind = c[0].tier === 'key' ? 'mind' : 'mind2';
+  if (!canSpend(kind)) { setAI('on', 'Minds: Claude (saving the AI budget)'); return; }
   const sig = knowSig(c[0]);
-  const batch = c.filter(p => knowSig(p) === sig).slice(0, 4);
+  const batch = c.filter(p => knowSig(p) === sig && (kind === 'mind2' || p.tier === 'key')).slice(0, 4);
   ai.busy = true; ai.last = now; batch.forEach(p => p.aiBusy = true); setAI('busy', 'Minds thinking…');
   try {
     const prompt = `You are the inner minds of villagers in a living-world simulation. For EACH villager below, decide what that person does next, as that individual would, from their personality, needs, memories and beliefs. Be human: vary behaviour, hold opinions, make friends and enemies, take risks, be curious, gossip, share or hoard. Survival matters but is not everything. Keep each thought short and in the first person.\n\n${worldRules(batch[0])}\n\nOUTPUT: JSON only, an array with one object per villager: [{"id":ID,"thought":"short first-person thought","say":"optional words said aloud right now (may be empty)","plan":[ ...actions... ]}]\n\nVILLAGERS:\n${JSON.stringify(batch.map(describe))}`;
-    const txt = await callAI(prompt, 'quick');
+    const txt = await callAI(prompt, 'quick', kind);
     let arr = parseJ(txt);
     if (arr && !Array.isArray(arr)) arr = arr.villagers || arr.minds || [arr];
     if (Array.isArray(arr)) for (const r of arr) {
@@ -35,7 +45,8 @@ export async function mindsTick() {
     batch.forEach(p => { if (p.src !== 'ai') p.lastThink = T - cd * .6; });
     setAI('on', 'Minds: Claude');
   } catch (e) {
-    if (e && e.code === 'rate_limited') { ai.backoff = performance.now() + 20000; setAI('on', 'Minds: Claude (waiting for rate limit)'); }
+    if (e && e.code === 'budget') setAI('on', 'Minds: Claude (saving the AI budget)');
+    else if (e && e.code === 'rate_limited') { ai.backoff = performance.now() + 20000; setAI('on', 'Minds: Claude (waiting for rate limit)'); }
     else if (e && e.code === 'not_granted') { ai.sample = null; setAI('off', 'Minds: rules (permission not granted)'); }
     else { ai.backoff = performance.now() + 6000; setAI('on', 'Minds: Claude (retrying)'); }
     batch.forEach(p => p.lastThink = T - cd * .5);
@@ -50,7 +61,7 @@ export async function whisperRequest(t) {
   d.pend = true;
   try {
     const prompt = `You are a cunning, malevolent trickster spirit of darkness in a living-world simulation. You appear to villagers as a dark purple shadow with glowing eyes. You cannot touch anyone. You only whisper. Your aim is to sow doubt, envy, pride and distrust, to turn villagers against the mysterious Voice at the shrine and against one another, and to tempt them to eat the pink fruit of the strange pink tree. Be subtle, personal and specific to this villager's situation: use their lonely moments, hurts and desires. Lie plausibly. One or two sentences, in simple words. Do not encourage anyone to harm or kill themselves or others; keep it psychological, not violent.\n\nTHIS TIME, TEMPT THEM TOWARD: ${kind} (${{ greed: 'taking more than their share, stealing, cheating at trade', drink: 'drinking too much', pride: 'thinking themselves above the chief and the others', envy: 'envying what others have', sloth: 'idleness, leaving the work to others', pink: 'eating the forbidden pink fruit', doubt: 'doubting the Voice and its priests' }[kind]}).\n\nVICTIM:\n${JSON.stringify(describe(t))}\nYOUR RECENT WHISPERS: ${JSON.stringify(d.hist.slice(-3))}\n\nOUTPUT JSON only: {"whisper":"..."}`;
-    const r = parseJ(await callAI(prompt, 'default'));
+    const r = parseJ(await callAI(prompt, 'default', 'whisper'));
     d.whisper = String((r && r.whisper) || fall()).slice(0, 220);
   } catch (e) {
     d.whisper = fall();
