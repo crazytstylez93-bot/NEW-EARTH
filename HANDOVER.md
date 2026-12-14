@@ -228,6 +228,9 @@ All nine phases are done ✅.
 - **100-year runs** (five seeds, with the stand-in Lord answering every 4 days):
   - every village survives with 233–300 people (seed 3: 233, was 51)
   - no thirst deaths (11 before), 2 cold deaths (7 before)
+  - these runs were made before the brake on births. With it, five 130-year runs: 113–154 people at year 100
+    and 289–409 at year 130, no famine, 264–298 of 300 trees with wood; over the whole 130 years 6 deaths
+    from hunger, 6 from cold and 1 from thirst across all five villages
 - **Sea age:**
   - Sail and galleys belong to era 3–4, so they normally arrive after the first century.
   - A test run that gave the village sail at year 35 reached 868 regions, 17 voyages, 10 finds, one colony

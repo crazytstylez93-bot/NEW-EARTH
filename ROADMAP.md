@@ -517,7 +517,10 @@ What was found and built:
   sites given up. Speed: 1.8× faster at 800+ people. Tests: 120 unit tests and 13 browser checks pass on both
   builds. 100-year runs, five seeds, stand-in Lord every 4 days: all survive with 233–300 people (before:
   51–274; seed 3 233, was 51), health 80–98, no thirst deaths (11 before), 2 cold deaths (7 before), one
-  starvation; 211–240 of 240 trees carry wood at year 101.
+  starvation; 211–240 of 240 trees carry wood at year 101. That run was made before the brake on births; with it, five
+  130-year runs all survive and grow steadily (113–154 people at year 100, 289–409 at year 130), no famine (food
+  stores 0.7–4.8 years at the end), 264–298 of 300 trees with wood, and over the whole 130 years 6 deaths from
+  hunger, 6 from cold and 1 from thirst across all five villages.
 - **2026-12-14** – Phase 7 done (steps 44–46 as one piece): a yearly record and a history book kept for the whole
   game, a History tab with graphs (hover readout, table view) and the book filtered by kind, the family of faiths,
   followers over time and a map of holy places in the Faith tab, and pop-up news you can filter by kind. Tests: 105
