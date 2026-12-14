@@ -740,7 +740,7 @@ What was built:
   nobody can supply no longer traps people, and no building may shut a pocket of ground. Saves are version 14.
   Five 100-year runs all survive (67–159 people) with no deaths from hunger, thirst or cold; with the knowledge
   taught at year 50 every home is a tiled house within ten years. Tests: 149 unit tests and 18 browser checks pass
-  on both builds.
+  on both builds. Published to the live page (Phases 9–13) with the owner's yes.
 - **2026-12-14** – Phase 12 done (steps 61–64 as one piece): trade between areas. Prices follow what is scarce;
   crews sail to work camps in the near lands (timber, quarries, salt pans, fishing, grain, herbs, furs) when the
   village is short and bring home a boatload; camps grow into outposts; colonies ship what their land gives;

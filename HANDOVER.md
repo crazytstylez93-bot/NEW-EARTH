@@ -9,7 +9,7 @@ Paste this into a new chat to pick the project up where we left off. The full de
 |---|---|
 | Repository | `crazytstylez93-bot/new-earth` on GitHub |
 | Branches | `claude/loving-einstein-crk307` (Phases 8–12), `claude/gifted-bohr-rnkxvk` (Phases 0–7, GitHub default) and `main` (Phases 0–7) |
-| Playable page with AI minds | "Eden — a living world": https://claude.ai/artifact/UoymDf4GRZwvviyZ5iRR5t (private to the owner; artifact slug `e135f034-7fcf-4ce8-b646-f6ce19e8014b`). Updated to the Phase 8 build on 2026-12-14 |
+| Playable page with AI minds | "Eden — a living world": https://claude.ai/artifact/UoymDf4GRZwvviyZ5iRR5t (private to the owner; artifact slug `e135f034-7fcf-4ce8-b646-f6ce19e8014b`). Updated to the Phase 13 build on 2026-12-14 |
 | Standalone file | `release/index.html` (about 330 KB). It opens in any browser, but outside claude.ai the villagers run on rules only, with no AI |
 | Plan and log | `ROADMAP.md` |
 | Code map and how to add things | `README.md` |
@@ -303,4 +303,5 @@ Phases 0–13 are done ✅. Nothing further is planned yet.
   homes, wells and walls show in the second century (or sooner if the Lord teaches it). `--teach` in
   `tests/sim.mjs` tries them earlier.
 - **Nothing more is planned.** The owner's list after Phase 9 (ideas 1, 2, 3, 5, 6) is done as Phases 10–13.
-- The live page still runs the Phase 8 build; ask the owner before publishing a newer one (Phases 9–13 are not on it).
+- The live page runs the Phase 13 build (published 2026-12-14 with the owner's yes). Ask the owner before
+  publishing again.
