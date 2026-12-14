@@ -197,7 +197,7 @@ export function genObjects() {
   place('tree', { wood: 4 }, [[-10, 6], [11, -1], [4, 10], [12, 3], [-3, 12]]);
   // The crash site (Phase 14): ORA's core in the ship's nose, and the pieces of the ship round it.
   addObj('shrine', S[0], S[1], { built: true, prog: 1 });
-  for (const w of WRECK) { const p = findClear(S[0] + w.dx, S[1] + w.dy, 0); if (free(p[0], p[1]) && keepsWaysOpen(p[0], p[1])) addObj('wreck', p[0], p[1], { part: w.part, metal: w.metal, parts: w.parts }); }
+  for (const w of WRECK) { const p = findClear(S[0] + w.dx, S[1] + w.dy, 0); if (free(p[0], p[1]) && keepsWaysOpen(p[0], p[1])) addObj('wreck', p[0], p[1], { part: w.part, metal: w.metal, m0: w.metal, parts: w.parts }); }
   for (let i = 0; i < 20 * A; i++) spawnAnimal();
 }
 

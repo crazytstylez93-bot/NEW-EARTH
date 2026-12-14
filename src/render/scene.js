@@ -33,14 +33,14 @@ addEventListener('resize', resize); resize();
 
 export function centerOnShrine() { cam.x = G.shrinePos.x * TS + TS / 2; cam.y = (G.shrinePos.y + 3) * TS; cam.z = 1.5; }
 
-const butterflies = Array.from({ length: 14 }, (_, i) => ({ x: hash2(i, 1) * W, y: hash2(i, 2) * H, a: hash2(i, 3) * 6, c: ['#ffd24a', '#ff8ac0', '#8ad0ff', '#ffffff'][i % 4] }));
+const butterflies = Array.from({ length: 14 }, (_, i) => ({ x: hash2(i, 1) * W, y: hash2(i, 2) * H, a: hash2(i, 3) * 6, c: ['#5ff2e6', '#ff5fb0', '#d7ff5a', '#b59bff'][i % 4] }));
 
 export function render(now){
   // The frame can start at no size (a viewer that opens hidden) and miss the resize event: check every frame.
   if(innerWidth&&innerHeight&&(innerWidth!==CW||innerHeight!==CH||Math.min(2,devicePixelRatio||1)!==DPR))resize();
   tickFx(now);
   const tm=now,z=cam.z,[shx,shy]=shakeOffset();
-  cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle='#1b5f96';cx.fillRect(0,0,CW,CH);
+  cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle='hsl(194,48%,27%)';cx.fillRect(0,0,CW,CH);
   {const sI=seasonIdx(G.T),pos=doyOf(G.T)%9;RS.SEAI=seasonIdx(G.T+DAY*.6);RS.LC=LEAF[RS.SEAI];RS.TC=TREEC[RS.SEAI];G._sf=clamp((pos-6.5)/2.5,0,1);G._si=sI;RS.INHUT.clear();RS.WORKOBJ.clear();for(const q of G.people){if(q.inside)RS.INHUT.set(q.inside,1);const a=q.cur;if(a&&a.s==='work'&&a.oid&&a.a==='gather')RS.WORKOBJ.set(a.oid,1)}}
   const sideW=sideWidth(),sideH=sideHeight(),VH=CH-sideH;
   cx.save();cx.translate((CW-sideW)/2+shx,VH/2+shy);cx.scale(z,z);cx.translate(-cam.x,-cam.y);
@@ -81,11 +81,16 @@ export function render(now){
   if(G.world)for(const a of G.world.anims){const f=(G.T-a.t)/360;if(f<0||f>1)continue;const sh=byType.shrine&&byType.shrine[0]||{x:W/2,y:H/2};let dx=a.x-sh.x,dy=a.y-sh.y;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;const d=(a.dir<0?f:1-f)*7;cx.globalAlpha=Math.min(1,(1-(a.dir<0?f:1-f))*1.6);{cx.save();cx.translate((CW-sideW)/2,VH/2);cx.scale(z,z);cx.translate(-cam.x,-cam.y);drawBoat(cx,(a.x+.5+dx*d)*TS,(a.y+.9+dy*d)*TS,a.boat,tm,false);cx.restore()};cx.globalAlpha=1}
   // night
   const na=G.set.night?nightAmt(G.T):0;
-  if(na>.02){const nc=nightCanvas(CW,CH);const n=nc.getContext('2d');n.globalCompositeOperation='source-over';n.clearRect(0,0,CW,CH);n.fillStyle=`rgba(10,16,52,${.62*na})`;n.fillRect(0,0,CW,CH);n.globalCompositeOperation='destination-out';
+  if(na>.02){const nc=nightCanvas(CW,CH);const n=nc.getContext('2d');n.globalCompositeOperation='source-over';n.clearRect(0,0,CW,CH);n.fillStyle=`rgba(16,10,50,${.64*na})`;n.fillRect(0,0,CW,CH);n.globalCompositeOperation='destination-out';
     const light=(wx,wy,r,a)=>{const sx=(wx*TS-cam.x)*z+(CW-sideW)/2,sy=(wy*TS-cam.y)*z+VH/2;const g=n.createRadialGradient(sx,sy,0,sx,sy,r*z);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');n.fillStyle=g;n.beginPath();n.arc(sx,sy,r*z,0,7);n.fill()};
     for(const o of byType.fire||[])if(o.fuel>0)light(o.x+.5,o.y+.3,130,.9);for(const o of byType.hut||[])if(RS.INHUT.get(o.id))light(o.x+.5,o.y,60,.55);const sh=byType.shrine&&byType.shrine[0];if(sh&&sh.built)light(sh.x+.5,sh.y-.3,150,.85);
     for(const o of byType.pinktree||[])light(o.x+.5,o.y-.6,60,.35);
-    cx.drawImage(nc,0,0,CW,CH)}
+    cx.drawImage(nc,0,0,CW,CH);
+    // Phase 14: at night the planet's plants glow (lantern pods amber, coral berries cyan), only those in view.
+    if(na>.25){const vx0=cam.x-(CW-sideW)/2/z,vy0=cam.y-VH/2/z,vx1=vx0+(CW-sideW)/z,vy1=vy0+VH/z;cx.save();cx.globalCompositeOperation='lighter';
+      const glow=(wx,wy,r,col)=>{const X=wx*TS,Y=wy*TS;if(X<vx0-40||X>vx1+40||Y<vy0-40||Y>vy1+40)return;const sx=(X-cam.x)*z+(CW-sideW)/2,sy=(Y-cam.y)*z+VH/2,g=cx.createRadialGradient(sx,sy,0,sx,sy,r*z);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.beginPath();cx.arc(sx,sy,r*z,0,7);cx.fill()};
+      const a=(na-.25)/.75;for(const o of byType.fruit||[])if(o.fruit>0)glow(o.x+.5,o.y+.1,22,`rgba(255,170,60,${.35*a})`);for(const o of byType.bush||[])if(o.berries>0)glow(o.x+.5,o.y+.6,14,`rgba(80,240,230,${.3*a})`);
+      for(const o of byType.hut||[])if(o.mat==='metal'&&!o.lvl)glow(o.x+.85,o.y-.5,8,`rgba(120,255,230,${.5*a})`);cx.restore()}}
 }
 const PART=[];let lastW=0;
 function weather(c,tm,sideW,VH){
@@ -95,7 +100,7 @@ function weather(c,tm,sideW,VH){
   while(PART.length>want)PART.pop();
   for(const q of PART){q.ph+=dt*2;q.x+=(q.vx+Math.sin(q.ph)*14)*dt;q.y+=q.vy*dt;if(q.y>VH+10||q.x<-20||q.x>vw+20){q.y=-10;q.x=mr()*vw}
     if(si===3){c.fillStyle='rgba(255,255,255,.85)';c.beginPath();c.arc(q.x,q.y,q.r,0,7);c.fill()}
-    else{c.fillStyle=si===2?(q.ph%2>1?'#d9822e':'#c4562a'):'rgba(255,170,205,.9)';c.save();c.translate(q.x,q.y);c.rotate(q.ph);c.beginPath();c.ellipse(0,0,q.r*1.6,q.r*.9,0,0,7);c.fill();c.restore()}}
+    else{c.fillStyle=si===2?(q.ph%2>1?'#c2205e':'#7a2f6e'):si===0?'rgba(150,255,230,.85)':'rgba(255,170,205,.9)';c.save();c.translate(q.x,q.y);c.rotate(q.ph);c.beginPath();c.ellipse(0,0,q.r*1.6,q.r*.9,0,0,7);c.fill();c.restore()}}
 }
 let _nc=null;function nightCanvas(w,h){if(!_nc||_nc.width!==w||_nc.height!==h){_nc=document.createElement('canvas');_nc.width=w;_nc.height=h}return _nc}
 

@@ -86,6 +86,11 @@ function goToShore(p, a, list) {
   a.s = 'go'; return true;
 }
 
+function salvaged(p, o) {
+  if (!G.firsts.salvage) { G.firsts.salvage = 1; chron(`${p.name} cuts the first hull plates from the wreck of the Asterion.`, 'f1'); remember(p, 'I cut hull plates from the wreck. It still smells of burnt metal.'); }
+  if (o.metal <= 0) chron(`Nothing more can be taken from a ${o.part === 'debris' ? 'piece of debris' : o.part === 'pod' ? 'sleeper pod' : `${o.part} of the Asterion`}.`, '');
+}
+
 export function eatPink(p) {
   p.needs.food = Math.min(100, p.needs.food + 30);
   const r = rnd(), nm = p.name;
@@ -120,6 +125,8 @@ export const GATHER = {
   berries: { type: 'bush', ok: o => o.berries > 0, time: 10, n: 5, label: 'berry bush', take(p, o) { o.berries--; addInv(p, 'berries', 1); if (rnd() < .15) addInv(p, 'seeds', 1); } },
   wood: { type: 'tree', ok: o => o.wood > 0, coppice: o => o.wood > 1, time: 35, n: 4, label: 'tree', take(p, o) { o.wood--; addInv(p, 'wood', 1); if (o.wood <= 0) { o.cuts = (o.cuts || 0) + 1; o.regrow = G.T + Math.min(15, 3 * (1 + .6 * o.cuts)) / (1 + villageFx('forest')) * DAY; } } },
   stone: { type: 'rock', ok: o => o.stone > 0, time: 45, n: 2, label: 'rock', take(p, o) { o.stone--; addInv(p, 'stone', 1); } },
+  // Salvage (Phase 14): hull plates cut from the wreck; now and then a part worth keeping comes loose.
+  metal: { type: 'wreck', ok: o => o.metal > 0, time: 30, n: 3, label: 'wreck', take(p, o) { o.metal--; addInv(p, 'metal', 1); if (o.parts > 0 && rnd() < .15) { o.parts--; addInv(p, 'parts', 1); } salvaged(p, o); } },
   pink_fruit: { type: 'pinktree', ok: o => o.fruit > 0 && (G.T - o.bornT) > 180, time: 8, n: 1, label: 'glowfruit tree', take(p, o) { o.fruit--; eatPink(p); } },
   // Found in a place rather than on an object: in the grass anywhere, on the sea shore, at the river bank.
   seeds: { spot: 'grass', item: 'seeds', time: 20, n: 3 },

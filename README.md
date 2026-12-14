@@ -1,8 +1,10 @@
 # NEW EARTH (Eden)
 
-A browser god game: a living island where every villager has its own mind. You are **The Lord**. You can watch,
-change the speed, skip time, and speak to one person at a time at the shrine. They tell the others what they
-*understood*, and decide for themselves what to believe.
+A browser colony game on an alien planet, Eden. The colony ship Asterion crashed there and five of its crew walked
+out of the wreck; every colonist has their own mind. You are **ORA**, the ship's AI. You can watch, change the
+speed, skip time, use your powers, and speak to one person at a time at your terminal. They tell the others what
+they *understood*, and decide for themselves what to believe. After a few generations, ORA may be only a myth.
+(Through Phase 13 this was a god game on an island; inside the code many old names remain, see below.)
 
 The plan, with progress: **[ROADMAP.md](ROADMAP.md)**. To pick the project up in a new chat: **[HANDOVER.md](HANDOVER.md)**.
 
@@ -81,8 +83,21 @@ The simulation (`core`, `data`, `world`, `sim`, `ai`, `persist/migrate.js`) neve
 
 ## Saves
 
-Stored in IndexedDB (`eden` database), with localStorage as a fallback. Saves from the old v2 game
-(`eden_world_v2` in localStorage) are found and migrated automatically when you press *Continue*.
+Stored in IndexedDB (`eden` database), with localStorage as a fallback. Saves are version 15 (Phase 14). A world
+from before the landing (version 14 or older, or the old v2 game) cannot continue: the start screen says so and
+keeps the save until a new landing starts. The old migrations stay in `migrate.js` for the record.
+
+## The colony (Phase 14)
+
+- `src/data/colony.js`: the story (Solvane Interstellar, the Asterion, ORA), the five crew and their trades, the
+  pieces of the wreck, and `oraKnown(p)`, what each generation knows of ORA (used in the AI prompts).
+- The land is `W × H = 160 × 160` tiles; `K = W / 80` scales distances and counts that were made for the old
+  80×80 island. The ground is drawn in pieces of 16×16 tiles (`src/render/terrain.js`: `chunk`, `drawGroundPieces`,
+  the alien palette `PAL`), and as one small map (`terrain.mini`) when zoomed out and in the History and Beliefs maps.
+- Old names inside the code: the terminal is the object type `shrine`, energy is `G.lord.grace`, interventions are
+  `MIRACLES`, the glowfruit is `pink_fruit` and `pinktree`, the Whisperer is `G.devil`, the Colony tab is `vg`.
+- Salvage: `metal` from `wreck` objects through the `gather` action; hull-plate shelters and the metal kept back
+  for machines (`PLATE`, `METAL_RESERVE`, `metalToSpare`) are in `src/sim/sites.js`.
 
 ## History
 

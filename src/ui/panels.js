@@ -1,4 +1,5 @@
 // The side panel: shrine inbox and conversation, and the Colonist / People / Village / Society / Knowledge / Chronicle / Options tabs.
+import { wreckLeft, metalToSpare, PLATE } from '../sim/sites.js';
 import { clamp, esc } from '../core/util.js';
 import { SEASONS, fmtT, yearOf, seasonIdx, doyOf, hourOf, isNight, sunrise, sunset, temperature } from '../core/time.js';
 import { G, ui, age, ageY, personById, memText } from '../state.js';
@@ -118,6 +119,11 @@ function listPeople(){
   const h=list.map(p=>`<div class="pr" data-sel="${p.id}"><span>${esc(p.name)} <small>${p.sex==='f'?'♀':'♂'} ${ageY(p)}</small></span><small>${esc(actText(p))}</small></div>`).join('')+(tot>150?`<div class="note">…and ${tot-150} more. Use search.</div>`:'');
   const pl=$('pl');if(pl&&lastHtml.ppl!==h){pl.innerHTML=h;lastHtml.ppl=h}
 }
+// What is left to salvage (Phase 14). Ship parts are kept for the machines of Phase 15.
+function wreckSec(){
+  const w=wreckLeft(),n=(byType.wreck||[]).filter(o=>o.metal>0).length,sh=(byType.hut||[]).filter(o=>o.mat==='metal'&&!o.lvl).length;
+  return `<div class="ev">Hull metal left <b>${w.metal}</b> in ${n} piece${n===1?'':'s'} · ship parts <b>${w.parts}</b><br>Hull-plate shelters: <b>${sh}</b>${metalToSpare()<PLATE.metal?' · the last metal is kept for machines':''}</div>`;
+}
 function renderVillage(){
   const e=$('tabBody'),T=G.T,sea=seasonIdx(T),tp=temperature(T);
   const cnt=t=>(byType[t]||[]).length;
@@ -128,6 +134,7 @@ function renderVillage(){
   const h=`<div class="ev f1"><b>${SEASONS[sea]}</b>, day ${doyOf(T)%9+1} of 9 · ${Math.round(tp)}°C · ${isNight(T)?'night':'day'} (sun ${sunrise(T).toFixed(1)}–${sunset(T).toFixed(1)}h)</div>
   <div class="ev">Population <b>${G.people.length}</b> · huts <b>${cnt('hut')}</b> · homeless adults <b>${homeless}</b><br>Fires: ${fires}<br>Fields ${cnt('field')} · storage ${cnt('storage')}<br>Stored: ${Object.entries(st).map(([k,v])=>k+' '+v).join(', ')||'nothing'}<br>Food put by: ${foodText()}</div>
   ${troubles()}
+  <h4 style="margin:10px 0 4px">The wreck of the Asterion</h4>${wreckSec()}
   <h4 style="margin:10px 0 4px">Work</h4>${work()}
   <h4 style="margin:10px 0 4px">Trade</h4>${tradeSec()}
   <h4 style="margin:10px 0 4px">Health and land</h4>${land()}

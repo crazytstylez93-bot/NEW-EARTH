@@ -13,12 +13,29 @@ import { emit } from './life.js';
 
 export const canBuild = (p, kind) => !!BUILDINGS[kind] && knowsAll(p, BUILDINGS[kind].requires);
 
+// Hull plates for one shelter, and how much of the wreck's metal is kept back for the machines to come (Phase 15).
+export const PLATE = { metal: 6, wood: 2 };
+export const METAL_RESERVE = 100;
+export function wreckLeft() {
+  let metal = 0, parts = 0;
+  for (const o of byType.wreck || []) { metal += o.metal || 0; parts += o.parts || 0; }
+  return { metal, parts };
+}
+export function metalToSpare() {
+  const stored = (byType.storage || []).reduce((n, z) => n + (z.inv.metal || 0), 0);
+  const pending = (byType.site || []).reduce((n, z) => n + (z.mat === 'metal' ? Math.max(0, (z.need.metal || 0) - (z.have.metal || 0)) : 0), 0);
+  return wreckLeft().metal + stored - pending - METAL_RESERVE;
+}
+
 export function createSite(kind, forIds, ax, ay) {
   const b = BUILDINGS[kind]; if (!b) return null;
   const sp = findSite(kind, Math.round(ax), Math.round(ay)); if (!sp) return null;
   const need = Object.assign({}, b.cost);
   if (kind === 'hut' && need.wood) need.wood = Math.max(3, need.wood - villageFx('hutWood'));   // mud brick saves wood
-  const s = addObj('site', sp[0], sp[1], { kind, need, have: {}, prog: 0, forIds: forIds || [], work: 0, made: G.T });
+  // While the wreck has metal to spare, a new home is a shelter of hull plates (Phase 14): less wood, quicker.
+  const mat = kind === 'hut' && metalToSpare() >= PLATE.metal ? 'metal' : undefined;
+  if (mat) { delete need.stone; Object.assign(need, PLATE); }
+  const s = addObj('site', sp[0], sp[1], { kind, need, have: {}, prog: 0, forIds: forIds || [], work: 0, made: G.T, mat });
   chron(`The villagers mark a place for ${b.article}.`, '');
   return s;
 }
@@ -41,6 +58,7 @@ export function completeSite(s, p) {
   delObj(s);
   const o = addObj(kind, s.x, s.y, b.init());
   if (s.extra) Object.assign(o, s.extra);
+  if (s.mat) o.mat = s.mat;
   else if (kind === 'boat') for (const k of BOAT_ORDER) if (villageKnows(BOATS[k].know)) o.boat = k;   // the best boat they know how to make
   if (kind === 'hut') { if (s.replaces) rehouse(s, o); else settleNewHut(o, s.forIds); }
   emit('built', o, p);
@@ -57,7 +75,7 @@ export function siteMissing(p, s) {
 }
 
 // How many of a material one trip gathers.
-const TRIP = { wood: 8, stone: 4 };
+const TRIP = { wood: 8, stone: 4, metal: 6 };
 export function gatherFor(missing) {
   const out = [];
   for (const k in missing) if (GATHER_KNOW[k]) out.push({ a: 'gather', what: k, n: Math.min(TRIP[k] || missing[k], missing[k]) });

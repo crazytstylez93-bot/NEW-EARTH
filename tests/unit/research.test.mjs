@@ -5,7 +5,7 @@ import { seedRandom } from '../../src/core/util.js';
 import { DAY, YEAR } from '../../src/core/time.js';
 import { G } from '../../src/state.js';
 import { createWorld, stepSim } from '../../src/sim/world.js';
-import { findClear } from '../../src/world/objects.js';
+import { findClear, byType } from '../../src/world/objects.js';
 import { mkPerson, die } from '../../src/sim/people.js';
 import { KNOWLEDGE, ERAS, START_KNOWLEDGE, withinReach } from '../../src/data/knowledge.js';
 import { runAct } from '../../src/sim/actions.js';
@@ -138,6 +138,7 @@ test('what knowledge does: better harvests, warmth, granaries, mud brick, forest
   assert.ok(cut('spoil') < .7, 'granaries keep food');
   assert.ok(villageFx('forest') >= 1);
   const [x, y] = findClear(G.shrinePos.x - 8, G.shrinePos.y + 8, 1);
+  for (const o of byType.wreck || []) o.metal = 0;   // no hull plates to spare (Phase 14)
   const s = createSite('hut', [], x, y);
   assert.equal(s.need.wood, 5, 'mud brick huts need less wood');
 });

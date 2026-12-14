@@ -1,12 +1,14 @@
 # NEW EARTH – Roadmap
 
 Goal: a self-developing world of individuals who survive on their own, learn, explore a vast world,
-practise faith in The Lord (the player) and found their own beliefs, while still addressing The Lord.
-Technology stops at the classical (ancient) era: no gunpowder, printing or engines.
+practise faith and found their own beliefs. Since Phase 14 Eden is an alien planet: five survivors of the crashed
+colony ship Asterion start a colony, and the player is ORA, the ship's AI, which later generations may only know
+as a myth. Through Phase 13 the player was The Lord and technology stopped at the classical era; from Phase 17 the
+colony may work its way back up to rebuilding ships.
 
 **Status:** ✅ done · 🔨 in progress · ⬜ not started · ★ essential
 
-**Now working on:** nothing planned. All fourteen phases (0–13) are done; the owner chooses what comes next.
+**Now working on:** Phase 15 (Power) is next. Phases 0–14 are done; Phases 15–19 make up the colony plan below.
 
 **How we work:** one full phase at a time, not step by step. Each phase ends with tests, 100-year runs, both builds
 and a log entry, and every report says what is still left (phases and steps).
@@ -29,6 +31,12 @@ and a log entry, and every report says what is still left (phases and steps).
 | 11 | Sound: ambience, music and effects | ✅ |
 | 12 | Trade between areas | ✅ |
 | 13 | The village grows visibly | ✅ |
+| 14 | Landfall: the alien planet, five crew, ORA, the wreck | ✅ |
+| 15 | Power: the bioreactor, energy and ORA's new powers | ⬜ |
+| 16 | The alien world: species, food, the encyclopedia, art and sound | ⬜ |
+| 17 | What we remember: knowledge up to rebuilding ships; Earth fading | ⬜ |
+| 18 | Trust in the machine: trust, factions, ORA as myth, the alien influence | ⬜ |
+| 19 | Beyond the landing zone: rovers, other drop pods, ruins, the beacon | ⬜ |
 
 Each phase ends with a playable build, a test run and a short "what changed" note in the log at the bottom.
 
@@ -733,7 +741,82 @@ What was built:
   deaths from hunger, thirst or cold, and no shut-in pockets of ground on any of the five maps at year 100 (before
   the fixes: ten thirst deaths in seed 3, and a village without pottery that starved).
 
+## The colony plan (Phases 14–19)
+Asked for on 2026-12-14: "can we build this game to a space ship drop on an alien (breathable planet) instead?"
+Five colonists land on a patch of land four times as large as the old island; instead of a shrine there is the
+ship's AI, connected to an energy source that runs on biofuel. The owner's choices:
+- **Keep Eden, make it alien:** the same game and page, with an alien look in the style of the owner's painting
+  (teal and sea-green sky and water, magenta, crimson and violet plants, dark violet trunks, pink-red ground).
+- **Technology:** as far as rebuilding ships.
+- **Species:** enough of them, predators and others, and flora, each with an entry in an encyclopedia the colony
+  writes, so people remember what is safe and what hunts them.
+- **The AI:** made by a powerful company to assist space travel; over the generations it may become a myth.
+  All names are made up: the company Solvane Interstellar, the ship Asterion, the AI ORA (Onboard Resource
+  Assistant). The planet and the colony keep the name Eden.
+- "Ideas to make it fun: I love them all": they are spread over Phases 15–19 below.
+
+| Phase | What it brings |
+|---|---|
+| 14 | A land 4× as large, drawn in pieces; five crew with trades; the crash site with ORA's core in place of the shrine; salvage from the wreck; all text rewritten; the alien look |
+| 15 | Power: a bioreactor fed with biofuel; energy replaces grace; new powers for ORA (scan, analyse a sample, med bay, storm warning, grow lamps, fabricate, drone, defence, wake the sleepers); lights at night; brownouts |
+| 16 | The alien world: many species (grazers, predators, swarms, plants that help or harm), untested food, the encyclopedia, art and sound |
+| 17 | What we remember: a new knowledge tree up to rebuilding ships; what the crew knew of Earth fades over the generations |
+| 18 | Trust in the machine: trust and factions, worship and myth of ORA, an alien influence in place of the devil |
+| 19 | Beyond the landing zone: rovers, other drop pods, ruins and the beacon |
+
+## Phase 14 – Landfall ✅
+- ✅ 69. ★ A land four times as large (160×160 tiles), drawn in pieces as you look around.
+- ✅ 70. ★ Landfall: five crew of the Asterion with trades, the wreck strewn round ORA's core, which works from day one.
+- ✅ 71. ★ ORA: the player is the ship's AI; every text, the start screen and the AI minds' prompts tell the colony story.
+- ✅ 72. Salvage: hull metal and ship parts from the wreck; hull-plate shelters.
+- ✅ 73. The alien look: trees, ground, water, plants, animals, the wreck, the core, flight suits, night glow, the start screen.
+
+What was built:
+- **A land 4× as large (69).** The landing zone is 160×160 tiles (was 80×80), with the river, a creek from the west,
+  two lakes and two ponds, and fords so that every piece of land can be walked to (checked by a test). The ground is
+  drawn in pieces of 16×16 tiles as they come into view (at most 72 kept, six new ones a frame), and as a small map
+  when zoomed out (you can now zoom out to a fifth). Twice as far to walk, so trees, fruit, bushes, rocks and animals
+  are four times as many, and the map, landmarks, strays and paths were scaled to match.
+- **Landfall (70).** Jonah (engineer, 38), Ilse (medic, 35), Tomas (botanist, 31), Aiko (pilot, 29) and Nadia
+  (geologist, 26) walk out of the wreck. Each trade gives a head start in a few skills and a little knowledge; Jonah
+  and Ilse, and Tomas and Aiko, are couples. They wear Solvane flight suits with a stripe; children do not. They all
+  remember the Asterion, the company and ORA. Seven pieces of the ship lie round the core: two hull sections, the
+  engine, a wing, debris and a sleeper pod. The terminal works from the start, so the old shrine-raising is gone.
+- **ORA (71).** The Lord is now ORA: the Voice, the shrine, prayers, grace and miracles became ORA, the terminal,
+  messages, energy and interventions, and the powers have new names (cloud seeding, grow lamps, medical bay, ration
+  drop, storm shield, sky lights, seed drones, arc strike). The tabs say Colonist, Colony and Beliefs. The pink fruit
+  is the glowfruit and the dark shadow is the Whisperer, something native to the planet. What a person knows of ORA
+  depends on their generation: the crew know the machine and Solvane Interstellar; their children know it from
+  them; after three generations it is "a machine from Earth, some say", and after that nobody alive remembers what
+  it is. The AI minds are told this, and the faiths' stories now begin with the five who came down from the stars.
+- **Salvage (72).** Hull metal is gathered from the wreck like stone from a rock; now and then a ship part comes
+  loose. While the wreck has more metal than the 100 kept back for machines, a new home is a shelter of hull plates
+  (6 metal and 2 wood, instead of 10 wood and 2 stone). Better homes (Phase 13) are still built of brick. The Colony
+  tab shows what is left in the wreck. Ship parts are only collected for now: they are for the machines of Phase 15.
+- **The alien look (73).** Spire trees with crimson blades, weepers with teal crowns and fan trees with a glowing
+  heart; lantern trees with amber pods; coral bushes with cyan berries; a six-legged grazer with a frill and a
+  hopping puff; a glowfruit tree that glows from inside; teal ground and water with pink shores, coloured smoothly
+  rather than tile by tile; the wreck, the ship's nose with the terminal and the reactor, hull-plate shelters with a
+  blinking light; teal spores in spring, crimson leaves in autumn, glowing moths; at night the plants and shelters
+  glow. The start screen has a teal sky with two moons over violet hills.
+- **Old saves.** A world from before the landing cannot continue (saves are now version 15). The start screen says
+  so and keeps the old save until a new landing is started.
+- Tests: 6 new unit tests (`tests/unit/phase14.test.mjs`); tests that loaded saves from older versions now only
+  check that the current version survives a save. The browser checks were updated for the new story.
+- **100-year runs** (five seeds, `--lord 4`): every colony survives, with 117, 97, 122, 65 and 94 people at year
+  101 (32, 25, 30, 19 and 27 homes). Seed 1 had 11 deaths from hunger (Phase 13: none in any seed); the other seeds had none. Open thread for Phase 15: why seed 1 went hungry on the larger land.
+- **The same with the stand-in ORA using its powers** (`--lord 4 --powers 2`, as the Phase 13 runs): every colony
+  survives, with 78, 118, 112, 86 and 115 people at year 101 (Phase 13: 67–159 at year 100), and nobody died of
+  hunger, thirst or cold.
+
 ## Log
+- **2026-12-14** – Phase 14 done (steps 69–73 as one piece): Landfall. Eden is now an alien planet. The land is
+  four times as large and drawn in pieces; five crew of the Asterion walk out of the wreck; the player is ORA, the
+  ship's AI, at a terminal that works from day one; every text and AI prompt tells the colony story, and what a
+  person knows of ORA fades over the generations. Hull metal is salvaged from the wreck for hull-plate shelters.
+  Alien trees, plants, animals, ground, water and night glow, and a new start screen. Saves are version 15; worlds
+  from before the landing are kept but cannot continue. Five 100-year runs all survive (65–122 people; with powers 78–118 and no deaths from hunger, thirst or cold).
+  Tests: 153 unit tests and 18 browser checks pass on both builds. Not published yet: waiting for the owner's yes.
 - **2026-12-14** – Phase 13 done (steps 65–68 as one piece): the village grows visibly. Homes are rebuilt as
   mud-brick cottages and tiled houses as the village learns, and rest people better; wells, walls with a gatehouse
   and a square; gardens, chimney smoke and fences; a picture every ten years in the History tab; six deeds. A site

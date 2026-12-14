@@ -12,9 +12,15 @@ export const terrain = { mini: null, seasons: [], ver: 0 };
 const chunks = new Map();                                    // 'cx,cy' → canvas, oldest first
 
 // The palette (alien, Phase 14).
+// Smooth noise (value noise over cells of 6 tiles): colours drift across the land instead of changing tile by tile.
+const sn = (x, y, k = 0) => {
+  const gx = x / 6, gy = y / 6, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const a = hash2(ix + k * 97, iy), b = hash2(ix + 1 + k * 97, iy), c = hash2(ix + k * 97, iy + 1), d = hash2(ix + 1 + k * 97, iy + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+};
 export const PAL = {
   sea: d => `hsl(${176 + d * 2},${66 - d * 2}%,${54 - d * 3}%)`,
-  ground: h => `hsl(${156 + h * 6},${42 + h * 5}%,${46 + h * 3}%)`,
+  ground: h => `hsl(${152 + h * 14},${40 + h * 8}%,${44 + h * 5}%)`,
   sand: (a, b) => `hsl(${344 + a * 10},${46 + b * 8}%,${70 + b * 6}%)`,
   water: (a, b) => `hsl(${170 + a * 8},${62 + b * 6}%,${48 + b * 6}%)`,
   ford: '#9ff2dc',
@@ -31,7 +37,7 @@ export function renderTerrain() {
   const m = document.createElement('canvas'); m.width = W * 8; m.height = H * 8; const k = m.getContext('2d');
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const t = ter[y * W + x], h = hash2(x, y);
-    k.fillStyle = t === T_SEA ? PAL.sea(Math.min(seaDist[y * W + x], 9)) : t === T_SAND ? PAL.sand(h, hash2(y, x)) : t === T_FORD ? PAL.ford : t === T_WATER ? PAL.water(h, hash2(y, x)) : PAL.ground(h);
+    k.fillStyle = t === T_SEA ? PAL.sea(Math.min(seaDist[y * W + x], 9)) : t === T_SAND ? PAL.sand(sn(x, y, 1), sn(x, y, 2)) : t === T_FORD ? PAL.ford : t === T_WATER ? PAL.water(sn(x, y, 3), sn(x, y, 4)) : PAL.ground(sn(x, y));
     k.fillRect(x * 8, y * 8, 8, 8);
   }
   terrain.mini = m;
@@ -59,15 +65,15 @@ function paintChunk(cx, cy) {
   const x0 = Math.max(0, cx * CHK - 3), y0 = Math.max(0, cy * CHK - 3), x1 = Math.min(W - 1, (cx + 1) * CHK + 2), y1 = Math.min(H - 1, (cy + 1) * CHK + 2);
   const rrect = (x, y, w, h, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); };
   const each = f => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) f(x, y, ter[y * W + x]); };
-  each((x, y, t) => { c.fillStyle = t === T_SEA ? PAL.sea(Math.min(seaDist[y * W + x], 9)) : PAL.ground(hash2(x, y)); c.fillRect(x * TS, y * TS, TS + 1, TS + 1); });
+  each((x, y, t) => { c.fillStyle = t === T_SEA ? PAL.sea(Math.min(seaDist[y * W + x], 9)) : PAL.ground(sn(x, y)); c.fillRect(x * TS, y * TS, TS + 1, TS + 1); });
   const L = cx * CPX - 90, R = (cx + 1) * CPX + 90, T = cy * CPX - 90, B = (cy + 1) * CPX + 90;
   for (let i = 0; i < PATCHES; i++) {
     const e = patch(i); if (e.x < L || e.x > R || e.y < T || e.y > B) continue;
     if (tAt(Math.floor(e.x / TS), Math.floor(e.y / TS)) !== T_GRASS) continue;
     c.fillStyle = PAL.patch(i); c.beginPath(); c.ellipse(e.x, e.y, e.rx, e.ry, 0, 0, 7); c.fill();
   }
-  each((x, y, t) => { if (t === T_SAND) { c.fillStyle = PAL.sand(hash2(x, y), hash2(y, x)); rrect(x * TS - 2, y * TS - 2, TS + 4, TS + 4, 12); c.fill(); } });
-  each((x, y, t) => { if (t === T_WATER || t === T_FORD) { c.fillStyle = t === T_FORD ? PAL.ford : PAL.water(hash2(x, y), hash2(y, x)); rrect(x * TS - 1, y * TS - 1, TS + 2, TS + 2, t === T_FORD ? 4 : 13); c.fill(); } });
+  each((x, y, t) => { if (t === T_SAND) { c.fillStyle = PAL.sand(sn(x, y, 1), sn(x, y, 2)); rrect(x * TS - 2, y * TS - 2, TS + 4, TS + 4, 12); c.fill(); } });
+  each((x, y, t) => { if (t === T_WATER || t === T_FORD) { c.fillStyle = t === T_FORD ? PAL.ford : PAL.water(sn(x, y, 3), sn(x, y, 4)); rrect(x * TS - 1, y * TS - 1, TS + 2, TS + 2, t === T_FORD ? 4 : 13); c.fill(); } });
   each((x, y, t) => { if (t === T_FORD) { c.fillStyle = 'rgba(70,90,110,.85)'; for (let k = 0; k < 4; k++) { c.beginPath(); c.ellipse(x * TS + 6 + hash2(x + k, y) * 20, y * TS + 6 + hash2(x, y + k) * 20, 4, 3, 0, 0, 7); c.fill(); } } });
   c.strokeStyle = 'rgba(225,255,250,.45)'; c.lineWidth = 2;
   each((x, y, t) => {

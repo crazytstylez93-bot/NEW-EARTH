@@ -74,8 +74,8 @@ test('a work camp: when wood is short the crew sail to a forest, cut timber and 
   assert.equal(pt.state, 'done');
   const crew = 4 - pt.dead.length, want = Math.min(BOATS.canoe.cargo, Math.round(crew * CAMPS.wood.rate * CAMP_DAYS));
   assert.ok(crew > 0, 'someone came home');
-  // The two who stayed home may add a little wood of their own.
-  assert.ok(st.inv.wood >= want && st.inv.wood <= want + 10, `a boatload of timber in the shed (${st.inv.wood} of ${want})`);
+  // The two who stayed home may add wood of their own; what the camp brought is checked below.
+  assert.ok(st.inv.wood >= want, `a boatload of timber in the shed (${st.inv.wood} of ${want})`);
   const c = liveCamps()[0];
   assert.ok(c && c.k === k && c.good === 'wood' && c.trips === 1 && c.brought === want);
   assert.equal(G.market.imports.camp.wood, want);

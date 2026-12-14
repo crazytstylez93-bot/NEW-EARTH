@@ -8,20 +8,28 @@ Paste this into a new chat to pick the project up where we left off. The full de
 | What | Where |
 |---|---|
 | Repository | `crazytstylez93-bot/new-earth` on GitHub |
-| Branches | `claude/loving-einstein-crk307` (Phases 8–12), `claude/gifted-bohr-rnkxvk` (Phases 0–7, GitHub default) and `main` (Phases 0–7) |
-| Playable page with AI minds | "Eden — a living world": https://claude.ai/artifact/UoymDf4GRZwvviyZ5iRR5t (private to the owner; artifact slug `e135f034-7fcf-4ce8-b646-f6ce19e8014b`). Updated to the Phase 13 build on 2026-12-14 |
-| Standalone file | `release/index.html` (about 330 KB). It opens in any browser, but outside claude.ai the villagers run on rules only, with no AI |
+| Branches | `claude/loving-einstein-crk307` (Phases 8–14), `claude/gifted-bohr-rnkxvk` (Phases 0–7, GitHub default) and `main` (Phases 0–7) |
+| Playable page with AI minds | "Eden — a living world": https://claude.ai/artifact/UoymDf4GRZwvviyZ5iRR5t (private to the owner; artifact slug `e135f034-7fcf-4ce8-b646-f6ce19e8014b`). Runs the Phase 13 build (published 2026-12-14); Phase 14 is not published yet |
+| Standalone file | `release/index.html` (about 455 KB). It opens in any browser, but outside claude.ai the colonists run on rules only, with no AI |
 | Plan and log | `ROADMAP.md` |
 | Code map and how to add things | `README.md` |
 
 ## The game
 
-A browser god game. Villagers live on an island called Eden and each one has a mind of their own. The AI
-comes through the claude.ai artifact's `sample` capability. When the AI is not available, built-in rules
-run the villagers instead. The player is **The Lord**. The Lord can watch, change the speed and skip
-time, and speaks to one villager at a time at the shrine. That villager tells the others what they
-*understood*, and each person decides for themselves what to believe. Technology stops at the classical
-era: no gunpowder, printing or engines.
+A browser colony game (a god game until Phase 13). Since Phase 14, Eden is an alien planet with a teal sky,
+violet trees and pink shores. The colony ship **Asterion** of the (made-up) company **Solvane Interstellar**
+crashed there, and five of its crew walked out of the wreck: Jonah, Ilse, Tomas, Aiko and Nadia. Each colonist has
+a mind of their own. The AI comes through the claude.ai artifact's `sample` capability. When the AI is not
+available, built-in rules run the colonists instead. The player is **ORA**, the ship's AI, speaking from a terminal
+in the wreck. ORA can watch, change the speed and skip time, use its powers with energy, and speaks to one colonist
+at a time. That colonist tells the others what they *understood*, and each person decides for themselves what to
+believe. The crew know ORA as a machine; after a few generations it is a myth. The plan (Phases 15–19) takes the
+colony's knowledge as far as rebuilding ships.
+
+Inside the code the old names remain: the terminal is the object type `shrine` (`G.shrineBuilt`, `G.shrinePos`),
+energy is `G.lord.grace`, interventions are `MIRACLES`, the glowfruit is `pink_fruit`/`pinktree` and the Whisperer
+is `G.devil`. Only the text the player and the AI minds see was changed. The story's names and the crew are in
+`src/data/colony.js`.
 
 ## How we work (the owner's rules)
 
@@ -271,9 +279,26 @@ Phases 0–13 are done ✅. Nothing further is planned yet.
   knows pottery stopped a test village from farming); nothing may be built that shuts a pocket of ground in, of
   any size (a 24-tile pocket closed by a new house killed ten people by thirst in a test run).
 
-## Results at the end (2026-12-14, after Phase 13)
+### Phase 14: Landfall (steps 69–73)
+- **A land 4× as large** (160×160 tiles; `K = W / 80` in `src/core/util.js` scales distances), drawn in pieces of
+  16×16 tiles (`src/render/terrain.js`) and as a small map when zoomed out. Every piece of land can be walked to.
+- **Five crew** with trades (`CREW` in `src/data/colony.js`), the wreck in seven pieces round ORA's core, the
+  terminal working from day one. `oraKnown(p)` says what each generation knows of ORA.
+- **All text rewritten** for the colony: ORA, the terminal, messages, energy, interventions, the glowfruit, the
+  Whisperer; the tabs Colonist, Colony and Beliefs; the AI minds' prompts describe the alien planet and the crash.
+- **Salvage:** hull metal (and now and then a ship part) gathered from the wreck; while there is more than 100
+  metal left a new home is a hull-plate shelter. Ship parts wait for Phase 15. Code: `src/sim/sites.js`.
+- **The alien look:** trees, plants, animals, ground and water, the wreck and the core, flight suits, night glow,
+  the start screen.
+- Saves are version 15. A world from before the landing cannot continue; the start screen says so and keeps it
+  until a new landing starts.
 
-- **Tests:** 149 unit tests and 18 browser checks pass on both builds.
+## Results at the end (2026-12-14, after Phase 14)
+
+- **Tests:** 153 unit tests and 18 browser checks pass on both builds.
+- **Phase 14 runs** (five seeds, 100 years): all five colonies survive with 65–122 people at year 101. Seed 1 had
+  11 deaths from hunger, the other seeds none (Phase 13: none). See the open threads. With powers (`--powers 2`,
+  as in Phase 13): all survive with 78–118 people, no deaths from hunger, thirst or cold.
 - **Phase 13 runs** (five seeds, 100 years, with powers): all survive with 67–159 people, no deaths from hunger,
   thirst or cold. With pottery, mud brick, kiln and walls taught at year 50 (`--teach`): all survive with 49–175
   people, every home a tiled house, 2–5 wells, four villages walled.
@@ -302,6 +327,10 @@ Phases 0–13 are done ✅. Nothing further is planned yet.
 - **Mud brick comes late.** In the five 100-year runs no village learns mud brick before year 100, so the new
   homes, wells and walls show in the second century (or sooner if the Lord teaches it). `--teach` in
   `tests/sim.mjs` tries them earlier.
-- **Nothing more is planned.** The owner's list after Phase 9 (ideas 1, 2, 3, 5, 6) is done as Phases 10–13.
-- The live page runs the Phase 13 build (published 2026-12-14 with the owner's yes). Ask the owner before
-  publishing again.
+- **Hunger on the larger land.** Seed 1 of the Phase 14 runs lost 11 people to hunger, where Phase 13 had none.
+  Walks are twice as long on the 4× land; look into it at the start of Phase 15.
+- **Next: Phase 15 (Power).** The bioreactor and biofuel, energy from the reactor in place of grace, ORA's new
+  powers, lights at night, brownouts. Ship parts from the wreck are collected and waiting for it. Then Phases 16–19
+  (see the colony plan in `ROADMAP.md`).
+- The live page still runs the Phase 13 build (published 2026-12-14 with the owner's yes). Ask the owner before
+  publishing Phase 14.

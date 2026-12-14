@@ -56,7 +56,7 @@ function canMake(cost, kind, also = []) {
 }
 function rebuild(h, lvl) {
   const L = HOME_LEVELS[lvl], s = createSite('hut', adultsIn(h).map(p => p.id), h.x + rr(-3, 3), h.y + rr(-2, 3)); if (!s) return null;
-  s.need = Object.assign({}, L.cost); s.extra = { lvl }; s.replaces = h.id;
+  s.need = Object.assign({}, L.cost); s.extra = { lvl }; s.replaces = h.id; delete s.mat;   // a better home is not of hull plates
   return s;
 }
 
