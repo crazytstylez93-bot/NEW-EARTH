@@ -92,6 +92,14 @@ export const SFX = {
     sign: () => [72, 74, 76, 79, 81, 84, 86, 88, 91].forEach((m, i) => pluck(m, i * .06, .08, busSfx, 1.6)),
     forest: () => { noise({ dur: 1.4, vol: .18, freq: 2500, type: 'bandpass', q: .8, attack: .3 }); bell(79, .4, .1); },
     bolt: () => { noise({ dur: .25, vol: .7, freq: 6000, type: 'highpass' }); noise({ at: .05, dur: 2.6, vol: .55, freq: 220, sweep: .3, attack: .05 }); tone(42, { at: .05, dur: 2, vol: .3 }); },
+    // Phase 15: the ship's own machines: square beeps, sweeps and hums.
+    scan: () => { [84, 84, 91].forEach((m, i) => tone(hz(m), { at: i * .18, dur: .12, vol: .05, type: 'square' })); tone(hz(60), { dur: 1.2, vol: .04, attack: .2, vib: 6 }); },
+    analyse: () => [79, 83, 86, 91].forEach((m, i) => tone(hz(m), { at: i * .09, dur: .1, vol: .04, type: 'square' })),
+    warn: () => [0, .5, 1].forEach(at => { tone(hz(81), { at, dur: .25, vol: .06, type: 'square' }); tone(hz(76), { at: at + .25, dur: .25, vol: .06, type: 'square' }); }),
+    fabricate: () => { for (let i = 0; i < 6; i++) noise({ at: i * .14, dur: .08, vol: .2, freq: 1800, type: 'bandpass', q: 3 }); bell(79, 1, .08); },
+    drone: () => { tone(hz(55), { dur: 2.5, vol: .06, attack: .5, vib: 12, type: 'sawtooth' }); noise({ dur: 2.5, vol: .08, freq: 900, type: 'bandpass', attack: .6 }); },
+    defence: () => { tone(hz(48), { dur: 3, vol: .1, attack: .8, vib: 3 }); tone(hz(55), { dur: 3, vol: .06, attack: 1 }); bell(84, .6, .06, 2); },
+    wake: () => { noise({ dur: 1.5, vol: .2, freq: 4000, type: 'highpass', attack: .1 }); [67, 71, 74, 79].forEach((m, i) => tone(hz(m), { at: .8 + i * .2, dur: 1.4, vol: .05, attack: .2 })); },
   },
 };
 // The same sound at most every GAP ms, so a busy village at ×16 does not turn into noise.
@@ -105,6 +113,7 @@ export function play(name, ...a) {
 }
 
 on('birth', () => play('birth'));
+on('woken', () => play('birth'));
 on('death', () => play('death'));
 on('partners', () => play('partners'));
 on('discovery', (p, k, first) => { if (first) play('discovery'); });

@@ -3,6 +3,7 @@
 // Skilled people work faster (actions get more work time per minute, see runAct) and get better results where
 // an action says so (hunting, farming, healing).
 import { personFx } from './tech.js';
+import { toolBonus } from './power.js';
 
 export const SKILLS = {
   forage: 'foraging', woodcut: 'woodcutting', mason: 'stone work', farm: 'farming', fish: 'fishing', hunt: 'hunting',
@@ -39,7 +40,7 @@ export function practice(p, s, amt = .03) {
 }
 
 // Work-time multiplier: a master works 60% faster than a beginner.
-export const workSpeed = (p, s) => (1 + .6 * skill(p, s)) * (1 + personFx(p, 'speed', s));   // skill, and tools that are known
+export const workSpeed = (p, s) => (1 + .6 * skill(p, s)) * (1 + personFx(p, 'speed', s)) * (1 + toolBonus());   // skill, known tools, ORA's fabricated tools
 
 // The skills someone is best at, for the UI and the AI prompt.
 export function topSkills(p, n = 3) {

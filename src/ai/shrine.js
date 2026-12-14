@@ -9,6 +9,7 @@ import { judgeHint } from './judge.js';
 import { KNOWLEDGE } from '../data/knowledge.js';
 import { QUESTIONS } from '../data/faith.js';
 import { oraKnown } from '../data/colony.js';
+import { brownout } from '../sim/power.js';
 import { faithFromWords } from './faith-judge.js';
 import { the, religionOf } from '../sim/faith.js';
 import { remoteSpeaker, remoteDone } from '../sim/explore.js';
@@ -16,6 +17,7 @@ import { remoteSpeaker, remoteDone } from '../sim/explore.js';
 // remote: the id of a colony far away; its people pray at their own altar and are heard at once (sim/explore.js).
 export function startConvo(pid, remote) {
   if (!G.shrineBuilt) { hooks.toast('The terminal is not finished yet.'); return; }
+  if (brownout()) { hooks.toast('The terminal is dark: there is no power. The reactor needs biomass.'); return; }
   if (ui.skip) { hooks.toast('Stop skipping first.'); return; }
   if (remote && !personById(pid)) {
     if (G.convo) { hooks.toast('You can only speak to one person at a time. Let them go first.'); return; }

@@ -9,6 +9,7 @@
 //
 // Exits with code 1 if any run dies out before the end, so it can be used as a survival check.
 import fs from 'fs';
+import { warned } from '../src/sim/power.js';
 import { seedRandom } from '../src/core/util.js';
 import { YEAR, yearOf } from '../src/core/time.js';
 import { G, age } from '../src/state.js';
@@ -63,6 +64,11 @@ function lordActs() {
   if (foodYears() < .3 && try_('manna')) return;
   if (forestThin() && try_('forest')) return;
   if (G.devil && G.devil.vis > .3 && try_('bolt', { x: G.devil.x, y: G.devil.y })) return;
+  // Phase 15: ORA's own tools.
+  if (G.lord.grace > 70 && try_('wake')) return;
+  if (G.power.tools.length < 3 && G.lord.grace > 40 && try_('fabricate')) return;
+  if (!warned() && G.lord.grace > 50 && try_('warn')) return;
+  if (G.T - (G.lord.last.drone ?? -1e9) > 10 * YEAR && try_('drone')) return;
   if (G.lord.grace > graceCap() * .8 && G.T - (G.lord.last.sign ?? -1e9) > YEAR) try_('sign');
 }
 
@@ -97,7 +103,8 @@ function snapshot() {
   };
 }
 
-const causes = () => G.dead.reduce((m, d) => (m[d.cause] = (m[d.cause] || 0) + 1, m), {});
+// Deaths in Eden by cause; deaths in far colonies (d.where) are counted apart, with "colony:" before the cause.
+const causes = () => G.dead.reduce((m, d) => { const k = d.where ? 'colony:' + d.cause : d.cause; m[k] = (m[k] || 0) + 1; return m; }, {});
 const cols = ['year', 'pop', 'adults', 'births', 'deaths', 'huts', 'maxInHut', 'homeless', 'fields', 'storedFood', 'foodYears', 'wood', 'trees', 'health', 'faith', 'known', 'era', 'lost', 'rule', 'houses', 'cases', 'norms', 'trades', 'culture', 'faiths', 'world', 'roads', 'homes', 'trade', 'minds', 'lord'];
 const pad = (v, w) => String(v).padStart(w);
 

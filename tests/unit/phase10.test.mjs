@@ -19,7 +19,7 @@ function adult(extra = {}) { return mkPerson(Object.assign({ name: 'A' + G.peopl
 function shed(inv) { const [x, y] = findClear(G.shrinePos.x + 5, G.shrinePos.y + 5, 1); return addObj('storage', x, y, { inv }); }
 const rich = () => { G.lord.grace = 300; };
 
-test('no grace before the shrine; afterwards the faithful give it, more for deeper faith, up to a cap', () => {
+test('no energy before the terminal works; afterwards the reactor gives it (not faith), up to a cap', () => {
   world(); G.shrineBuilt = false;
   assert.equal(dailyGrace(), 0);
   G.shrineBuilt = true;
@@ -27,8 +27,9 @@ test('no grace before the shrine; afterwards the faithful give it, more for deep
   const low = dailyGrace();
   for (const p of G.people) p.faith = 1;
   const high = dailyGrace();
-  assert.ok(low > 0 && high > low, `faith gives more grace (${low.toFixed(2)} → ${high.toFixed(2)})`);
-  for (let i = 0; i < 500; i++) dailyGrace();
+  assert.ok(low > 0, `the reactor gives energy (${low.toFixed(2)})`);
+  assert.ok(Math.abs(high - low) < 1e-9, 'faith no longer changes it (Phase 15)');
+  for (let i = 0; i < 500; i++) { G.power.fuel = 100; dailyGrace(); }
   assert.equal(G.lord.grace, graceCap());
 });
 

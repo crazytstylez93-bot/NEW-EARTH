@@ -45,7 +45,7 @@ test('a person can only plan what they know, and is only told about that', () =>
       [{ a: 'gather', what: 'fruit' }]);
     const r = worldRules(adam);
     for (const s of ['"a":"fish"', '"a":"hunt"', '"a":"build"', '"a":"craft"', 'tend_fire', 'CRAFT:']) assert.ok(!r.includes(s), `should not mention ${s}`);
-    assert.ok(r.includes('"a":"gather","what":"fruit|berries|wood|stone|metal|pink_fruit|seeds"'));
+    assert.ok(r.includes('"a":"gather","what":"fruit|berries|wood|stone|metal|pink_fruit|seeds|biomass"'));
     assert.deepEqual(describe(adam).knowsHowTo, ['foraging']);
   } finally { adam.know = saved; }
 });

@@ -74,7 +74,7 @@ test('a voyage: the crew walk to the boat, sail out, see new lands, come home an
   const pt = _t.newParty('explore', b, ps.slice(0, 3), land);
   const end = G.T + 40 * DAY;
   let left = false;
-  while (G.T < end && G.world.parties.length) { stepSim(10); if (pt.state === 'away') left = true; if (left) assert.equal(G.people.length, 3 + (pt.state === 'done' ? 3 : 0)); }
+  while (G.T < end && G.world.parties.length) { stepSim(10); if (pt.state === 'away') left = true; if (left) assert.equal(G.people.length, 3 + (pt.state === 'done' ? 3 - pt.dead.length : 0)); }
   assert.ok(left, 'they sailed');
   assert.equal(pt.state, 'done');
   assert.equal(G.people.length, 6 - pt.dead.length, 'the survivors are home');

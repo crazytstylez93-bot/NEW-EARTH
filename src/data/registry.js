@@ -37,6 +37,8 @@ export const ITEMS = {
   // From the wreck of the Asterion (Phase 14): hull metal for shelters; parts are kept for the machines of Phase 15.
   metal: { label: 'hull metal' },
   parts: { label: 'ship parts' },
+  // Fuel for the reactor (Phase 15): fronds cut from the alien grass.
+  biomass: { label: 'biomass', cap: 16 },
 };
 // How food is preserved: which raw foods, the result, the knowledge, and what else it needs.
 export const PRESERVE = {
@@ -118,7 +120,7 @@ export const RECIPES = {
 
 // Which raw materials can be gathered, and what they need (the gathering logic is in sim/actions.js).
 export const GATHER_KNOW = {
-  fruit: ['foraging'], berries: ['foraging'], seeds: ['foraging'], wood: [], stone: [], pink_fruit: [], metal: [],
+  fruit: ['foraging'], berries: ['foraging'], seeds: ['foraging'], wood: [], stone: [], pink_fruit: [], metal: [], biomass: [],
   herbs: ['herbalism'], clay: ['pottery'], salt: ['salting'],
 };
 

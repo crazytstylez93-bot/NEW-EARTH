@@ -298,6 +298,11 @@ const years = (pg, n) => pg.evaluate(n => { const E = __eden, G = E.G, end = G.T
     await years(pg, 1);
     await pg.evaluate(() => { __eden.G.lord.grace = 150; });
     await pg.waitForTimeout(400);
+    // Phase 15: the reactor line, and all fifteen powers in the bar.
+    assert.equal(await pg.locator('#powers [data-pw]').count(), 15);
+    assert.match(await pg.textContent('#reactor'), /⚛ \d+\/(120|240)/);
+    await pg.click('#powers [data-pw=warn]');
+    assert.ok(await pg.evaluate(() => __eden.G.lord.used.warn === 1), 'the storm warning was given');
     await pg.click('#powers [data-pw=sign]');
     assert.ok(await pg.evaluate(() => __eden.G.lord.used.sign === 1), 'the rainbow was worked');
     await pg.click('#powers [data-pw=bolt]');

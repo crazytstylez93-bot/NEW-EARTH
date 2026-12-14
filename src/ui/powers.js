@@ -4,6 +4,7 @@ import { G, ui, personById } from '../state.js';
 import { fmtT, yearOf } from '../core/time.js';
 import { esc } from '../core/util.js';
 import { MIRACLES, MIRACLE_ORDER, whyNot, readiness, cast, graceCap } from '../sim/miracles.js';
+import { P, fuelCap, burnRate, PER_FUEL, TRICKLE, TERMINAL_COST, LIGHT_COST, litHomes } from '../sim/power.js';
 import { DEEDS, deedCount } from '../sim/deeds.js';
 import { on } from '../sim/life.js';
 import { $, toast } from './dom.js';
@@ -61,8 +62,22 @@ export function tickPowers(now) {
   const f = Math.min(1, l.grace / cap);
   $('graceFill').style.height = (f * 100).toFixed(1) + '%'; $('graceN').textContent = Math.floor(l.grace);
   $('deedsN').textContent = `${deedCount()}/${DEEDS.length}`;
-  $('graceBtn').title = `Energy ${Math.floor(l.grace)} of ${cap}. The faithful give a little every day. Click for the Book of Deeds.`;
+  $('graceBtn').title = `Energy ${Math.floor(l.grace)} of ${cap}. The reactor charges ORA's cells every day. Click for the Book of Deeds.`;
+  reactorLine();
   if (ui.book) renderBook();
+}
+
+// The reactor under the terminal's title (Phase 15): fuel, energy a day, the lights; dark in a brownout.
+let rSig = '';
+function reactorLine() {
+  const pw = P(), cap = fuelCap(), burn = Math.min(pw.fuel, burnRate()), lit = litHomes().length;
+  const net = burn * PER_FUEL + TRICKLE - TERMINAL_COST - lit * LIGHT_COST;
+  const sig = [Math.round(pw.fuel), cap, pw.brown, pw.lights, lit, net.toFixed(1)].join('|'); if (sig === rSig) return; rSig = sig;
+  const e = $('reactor'); e.classList.toggle('brown', pw.brown); $('shrine').classList.toggle('dark', pw.brown);
+  e.innerHTML = `<span title="Fuel in the reactor">⚛ ${Math.round(pw.fuel)}/${cap}</span><span class="fuel"><i style="width:${Math.min(100, pw.fuel / cap * 100).toFixed(0)}%"></i></span>`
+    + `<span title="Energy a day after the terminal and the lights">${pw.brown ? 'Brownout' : (net >= 0 ? '+' : '') + net.toFixed(1) + ' ⚡/day'}</span>`
+    + `<button id="lightsBtn" title="Electric light in the homes near the wreck at night">${pw.lights ? '💡 on' : '💡 off'}</button>`;
+  $('lightsBtn').onclick = () => { pw.lights = !pw.lights; rSig = ''; reactorLine(); };
 }
 
 // The Book of Deeds: what you and the village have done, and what is still ahead.
@@ -73,7 +88,7 @@ function renderBook() {
   const got = G.deeds || {}, l = G.lord, sig = Object.keys(got).length + '|' + l.count + '|' + Math.floor(l.grace);
   if (sig === bookSig) return; bookSig = sig;
   const groups = [...new Set(DEEDS.map(d => d.group))];
-  $('bookBody').innerHTML = `<div class="bkTop"><div class="bkStat"><b>${deedCount()}</b><span>of ${DEEDS.length} deeds</span></div><div class="bkStat"><b>${Math.floor(l.grace)}</b><span>energy now</span></div><div class="bkStat"><b>${l.count}</b><span>interventions</span></div><div class="bkStat"><b>${Math.round(l.given)}</b><span>energy given by the faithful</span></div></div>
+  $('bookBody').innerHTML = `<div class="bkTop"><div class="bkStat"><b>${deedCount()}</b><span>of ${DEEDS.length} deeds</span></div><div class="bkStat"><b>${Math.floor(l.grace)}</b><span>energy now</span></div><div class="bkStat"><b>${l.count}</b><span>interventions</span></div><div class="bkStat"><b>${Math.round(l.given)}</b><span>energy from the reactor</span></div></div>
   ${groups.map(g => `<h3>${esc(g)}</h3><div class="deeds">${DEEDS.filter(d => d.group === g).map(d => `<div class="deed${got[d.id] != null ? ' got' : ''}"><i>${d.icon}</i><div><b>${esc(d.title)}</b><span>${esc(d.text)}</span><small>${got[d.id] != null ? 'Year ' + yearOf(got[d.id]) : '+' + d.grace + ' grace'}</small></div></div>`).join('')}</div>`).join('')}
   ${l.log.length ? `<h3>Your interventions</h3>${l.log.slice(-12).reverse().map(x => `<div class="ev pk"><time>${fmtT(x.t)}</time>${MIRACLES[x.id] ? MIRACLES[x.id].icon : ''} ${esc(x.text)}</div>`).join('')}` : ''}`;
 }

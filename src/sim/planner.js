@@ -21,6 +21,7 @@ import { foodYears, foodBalance } from './food.js';
 import { PROJECTS } from '../data/society.js';
 import { planGrowth, bestHomeFor } from './growth.js';
 import { treeCap } from './ecology.js';
+import { fuelCap } from './power.js';
 
 const ADULT = 16, OLD = 65;
 const WOOD_PER_FIRE_WINTER = 30;   // a fire burns about 3 wood a day; winter lasts 9 days
@@ -39,6 +40,8 @@ export const JOBS = {
   healer: { label: 'healer', requires: ['herbalism'], skill: 'heal', trait: 'kind', why: 'to care for the sick and the hurt with herbs' },
   priest: { label: 'priest', requires: [], skill: 'lore', faith: .5, why: 'to call ORA at the terminal and speak of ORA to the others' },
   crafter: { label: 'crafter', requires: ['pottery'], skill: 'craft', trait: 'curious', why: 'to make clay jars that keep the food in the sheds' },
+  // Phase 15: someone has to keep ORA's reactor fed.
+  tender: { label: 'reactor tender', requires: [], why: 'to cut biomass and feed the reactor that powers ORA and the lights' },
 };
 // Which trait makes someone suited to a job (on top of skill).
 const TRAIT = { hunter: 'brave', builder: 'brave', healer: 'kind', crafter: 'curious', keeper: 'curious', priest: null };
@@ -146,13 +149,17 @@ export function jobQuotas(workers) {
   q.priest = G.shrineBuilt ? Math.min(able('priest'), Math.max(1, Math.floor(pop / 40))) : 0;
   const jars = (byType.storage || []).reduce((t, o) => t + (o.jars || 0), 0), jarsWanted = (byType.storage || []).length * 6;
   q.crafter = jars < jarsWanted ? Math.min(able('crafter'), Math.max(1, Math.floor(pop / 60))) : 0;
+  // The reactor: one tender while it is less than two-thirds full, one more for a big colony, two in a brownout.
+  const pw = G.power, low = pw && G.shrineBuilt && pw.fuel < fuelCap() * .66;
+  q.tender = pw && G.shrineBuilt ? Math.min(able('tender'), pw.brown && W >= 8 ? 2 : low ? Math.max(1, Math.floor(pop / 60)) : 0) : 0;
+  if (pw && pw.brown) needs.push('biomass for the reactor (brownout)');
   const raw = rawInStorage();
   q.keeper = Math.min(able('keeper'), raw > pop * 2 || fs.short ? Math.max(1, Math.ceil(W * (fs.short ? .15 : .08))) : 0);
   if (raw > pop * 2 && able('keeper')) needs.push('raw food kept before it spoils');
 
   // Everyone else gets food: fields first (two farmers for every three fields), then hunting, fishing, foraging.
   // Food always gets at least half the workers.
-  const notFood = ['woodcutter', 'builder', 'firekeeper', 'crafter', 'priest', 'healer', 'keeper'];
+  const notFood = ['woodcutter', 'builder', 'firekeeper', 'crafter', 'priest', 'healer', 'keeper', 'tender'];
   // The leaders' project (sim/society.js) shifts hands between jobs.
   const proj = G.society && G.society.project && PROJECTS[G.society.project.k];
   if (proj) {
@@ -160,7 +167,7 @@ export function jobQuotas(workers) {
     if (G.society.project.k === 'food') for (const k of ['woodcutter', 'builder', 'crafter', 'priest', 'keeper']) q[k] = Math.floor(q[k] * .7);
   }
   let over = notFood.reduce((t, k) => t + q[k], 0) - (W - Math.ceil(W * .5));
-  for (const k of ['crafter', 'woodcutter', 'builder', 'priest', 'keeper', 'healer', 'firekeeper']) {
+  for (const k of ['crafter', 'woodcutter', 'builder', 'priest', 'keeper', 'healer', 'tender', 'firekeeper']) {
     if (over <= 0) break;
     const d = Math.min(over, q[k] - (k === 'firekeeper' && fires ? 1 : 0));
     if (d > 0) { q[k] -= d; over -= d; }
@@ -245,6 +252,7 @@ export function jobPlan(p) {
       }
       return foodCount(p) > 6 ? deposit.length ? deposit : null : null;
     }
+    case 'tender': return inv(p, 'biomass') >= 6 ? [{ a: 'fuel_reactor' }] : [{ a: 'gather', what: 'biomass', n: 8 }, { a: 'fuel_reactor' }];
     case 'forager': return [pick([{ a: 'gather', what: 'fruit', n: 6 }, { a: 'gather', what: 'berries', n: 8 }]), ...deposit];
     case 'fisher': return [{ a: 'fish' }, { a: 'fish' }, ...deposit];
     case 'hunter':

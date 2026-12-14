@@ -31,6 +31,7 @@ function dust(o, n) { const { x, y } = at(o); for (let i = 0; i < n; i++) add({ 
 function ring(o, col, dy = 20) { const { x, y } = at(o); add({ kind: 'ring', x, y: y - dy, col, life: .9, size: 60 }); }
 
 on('birth', kid => { if (quiet()) return; ring(kid, 'rgba(255,170,215,.9)'); burst(kid, ['💖', '⭐', '✨'], 9); text(kid, `👶 Welcome, ${kid.name}!`, { col: '#ffe1f0', size: 14 }); });
+on('woken', p => { if (quiet()) return; ring(p, 'rgba(150,230,255,.9)'); burst(p, ['❄️', '✨', '⭐'], 9); text(p, `🧊 ${p.name} wakes from cryosleep`, { col: '#dff6ff', size: 14 }); });
 on('death', (p, cause) => { if (quiet()) return; const { x, y } = at(p); add({ kind: 'ghost', x, y: y - 30, vy: -14, life: 3.6, size: 22 }); text(p, `Farewell, ${p.name}`, { col: '#dfe6ff', dy: 66, rise: 10, life: 3, size: 12 }); });
 on('partners', (p, q) => { if (quiet()) return; const m = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }; burst(m, ['❤️', '💕', '💗'], 10, { g: -10, speed: .6, dy: 40 }); text(m, `${p.name} 💞 ${q.name}`, { col: '#ffd0e4', dy: 70 }); });
 on('discovery', (p, k, first) => { if (quiet()) return; const { x, y } = at(p);

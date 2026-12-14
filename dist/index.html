@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Eden — a living world</title>
+<title>Eden - A New World</title>
 <meta name="claude:search" content="A top-down cartoon colony simulation. Five survivors of a crashed colony ship start over on an alien planet, and the player is ORA, the ship's AI. Every villager has an AI mind, needs, friendships, children and a death. You are The Lord: read prayers at the shrine, speak to one person at a time, poke villagers to make them hop, and speed time up or skip years. Hearts, ghosts, light bulbs and confetti mark the big moments. A pink tree and a dark purple shadow test their faith.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -242,14 +242,14 @@ body.nopanel #top{right:12px}
 @keyframes orb{50%{box-shadow:0 0 0 2px rgba(255,220,140,.7),0 0 20px rgba(255,210,120,.6)}}
 #graceN{font:700 15px var(--head);color:var(--acc2);min-width:20px}
 #graceBtn .dn{font:600 12px var(--head);color:#d8c8ff}
-#powers{position:fixed;bottom:14px;left:calc((100% - 400px)/2);transform:translateX(-50%);display:flex;gap:6px;padding:6px;background:var(--panel);backdrop-filter:blur(6px);border:1px solid rgba(255,220,140,.22);border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:4;transition:left .35s ease,bottom .4s,opacity .4s;animation:drop .7s .3s var(--spring) both}
-body.nopanel #powers{left:50%}
+#powers{position:fixed;bottom:14px;left:calc((100% - 400px)/2);transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 440px);gap:5px;padding:6px;background:var(--panel);backdrop-filter:blur(6px);border:1px solid rgba(255,220,140,.22);border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:4;transition:left .35s ease,bottom .4s,opacity .4s;animation:drop .7s .3s var(--spring) both}
+body.nopanel #powers{left:50%;max-width:calc(100vw - 40px)}
 #powers.sleep{opacity:.55}
-.pw{--r:1;position:relative;width:48px;height:48px;border-radius:50%;padding:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#3b3360,#221d3a);border-color:rgba(255,220,140,.3)}
-.pw i{font-style:normal;font-size:22px;line-height:1;transition:transform .2s var(--spring)}
+.pw{--r:1;position:relative;width:44px;height:44px;border-radius:50%;padding:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#3b3360,#221d3a);border-color:rgba(255,220,140,.3)}
+.pw i{font-style:normal;font-size:20px;line-height:1;transition:transform .2s var(--spring)}
 .pw:hover i{transform:scale(1.2) rotate(-8deg)}
 .pw b{position:absolute;right:-3px;bottom:-3px;font:700 10px var(--head);background:var(--acc);color:#2a1c04;border-radius:999px;padding:1px 5px;box-shadow:0 1px 0 #a8741c}
-.pw .ring{position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(var(--acc2) calc(var(--r)*360deg),rgba(255,255,255,.08) 0);-webkit-mask:radial-gradient(circle,transparent 25px,#000 26px);mask:radial-gradient(circle,transparent 25px,#000 26px);pointer-events:none}
+.pw .ring{position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(var(--acc2) calc(var(--r)*360deg),rgba(255,255,255,.08) 0);-webkit-mask:radial-gradient(circle,transparent 23px,#000 24px);mask:radial-gradient(circle,transparent 23px,#000 24px);pointer-events:none}
 .pw.off{filter:grayscale(.8) brightness(.7)}
 .pw.aim{box-shadow:0 0 0 3px var(--acc2),0 0 20px rgba(255,215,120,.7);animation:glow 1s infinite}
 .pw.no{animation:shakeX .4s}
@@ -314,6 +314,10 @@ body.nopanel #deedBanner{left:50%}
 .tlYear{margin:10px 0 2px;font-weight:700;color:var(--acc);font-size:12px}
 .tlEra{font-weight:700}
 
+/* Phase 15: the reactor */
+#reactor{display:flex;align-items:center;gap:8px;font-size:12px;margin:2px 0 8px;color:#bfe9e2}#reactor .fuel{flex:1;height:8px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}#reactor .fuel i{display:block;height:100%;background:linear-gradient(90deg,#2fb7a6,#7ff7e0);border-radius:6px;transition:width .4s}#reactor.brown{color:#ff9a8a}#reactor.brown .fuel i{background:#c2405e}#reactor button{font-size:11px;padding:2px 8px}
+#shrine.dark .cvBox,#shrine.dark #inbox{opacity:.45;filter:grayscale(.6)}
+
 </style>
 </head>
 <body>
@@ -345,6 +349,7 @@ body.nopanel #deedBanner{left:50%}
 <aside id="side">
   <section id="shrine">
     <h2><span><span class="candle" aria-hidden="true"><i></i></span>ORA's terminal</span><small id="shrineState"></small></h2>
+    <div id="reactor"></div>
     <div id="inbox"></div>
     <div id="convo">
       <div id="cvHead"></div>
@@ -536,6 +541,7 @@ body.nopanel #deedBanner{left:50%}
     cooking: { name: "Cooking", era: 1, prereq: ["fire"], desc: "Cook meat and fish over a fire.", shownBy: ["cook"], fx: { life: 2 }, words: ["cook", "roast"] },
     storage: { name: "Shared storage", era: 1, prereq: ["shelter"], desc: "Build a shed to keep food and materials for all.", shownBy: ["deposit", "withdraw"], words: ["store", "shed"] },
     herbalism: { name: "Herbal medicine", era: 1, prereq: ["foraging"], desc: "Know which herbs ease fever and close wounds.", shownBy: ["heal", "gather:herbs"], by: [["gather:berries", 6e-4]], observe: ["sickness", 4e-3], fx: { life: 4 }, words: ["herb", "medicine", "heal", "plant", "leaf", "leaves", "fever", "wound"] },
+    biofuel: { name: "Biofuel", era: 1, prereq: [], desc: "Press and ferment alien fronds into biofuel: the reactor gets twice the power from the same biomass, and holds twice as much.", shownBy: ["fuel_reactor"], by: [["fuel_reactor", 0.06]], words: ["biofuel", "ferment", "reactor", "fuel"] },
     drying: { name: "Drying food", era: 1, prereq: ["foraging"], desc: "Dry fruit, berries, meat and fish in the sun so they keep.", shownBy: ["preserve:dry"], by: [["gather:fruit", 4e-4]], words: ["dry", "sun"] },
     smoking: { name: "Smoking food", era: 1, prereq: ["cooking"], desc: "Smoke meat and fish over a fire so they keep for a season.", shownBy: ["preserve:smoke"], by: [["cook", 8e-4]], words: ["smoke"] },
     rope: { name: "Cordage", era: 1, prereq: ["foraging"], desc: "Twist plant fibre into strong cord.", shownBy: ["gather:herbs", "gather:seeds"], by: [["gather:seeds", 1e-3], ["gather:herbs", 1e-3], ["gather:berries", 2e-4]], fx: { speed: { forage: 0.15, build: 0.1 } }, words: ["rope", "cord", "twist", "fibre", "fiber", "string"] },
@@ -647,6 +653,14 @@ body.nopanel #deedBanner{left:50%}
     if (g <= 3) return `${p.name}'s grandparents' grandparents came down from the sky in a ship. ORA is the old voice in the ship's terminal: some say a machine made by people on a world called Earth, others say it is more than that.`;
     return `To ${p.name}, ORA is the voice in the old terminal from the time of the first five, who came down from the stars. What ORA really is, nobody alive remembers; the stories say many things.`;
   }
+  var SLEEPERS = [
+    { name: "Ruth", sex: "f", age: 41, trade: "teacher", know: ["language", "counting"], skill: { lore: 0.5 } },
+    { name: "Kofi", sex: "m", age: 28, trade: "carpenter", know: ["rope"], skill: { build: 0.5, woodcut: 0.4 } },
+    { name: "Lena", sex: "f", age: 30, trade: "biologist", know: ["herbalism"], skill: { forage: 0.4, heal: 0.3 } },
+    { name: "Mateo", sex: "m", age: 33, trade: "farmer", know: ["drying"], skill: { farm: 0.5 } },
+    { name: "Yara", sex: "f", age: 24, trade: "navigator", know: ["counting"], skill: { fish: 0.4 } },
+    { name: "Sam", sex: "m", age: 36, trade: "mechanic", know: ["knapping"], skill: { craft: 0.55 } }
+  ];
 
   // src/sim/tech.js
   var cacheKey = "";
@@ -722,341 +736,6 @@ body.nopanel #deedBanner{left:50%}
     return out2;
   }
 
-  // src/sim/skills.js
-  var SKILLS = {
-    forage: "foraging",
-    woodcut: "woodcutting",
-    mason: "stone work",
-    farm: "farming",
-    fish: "fishing",
-    hunt: "hunting",
-    build: "building",
-    cook: "cooking",
-    craft: "crafting",
-    preserve: "keeping food",
-    heal: "healing",
-    lore: "faith and lore"
-  };
-  function skillFor(a) {
-    if (!a) return "";
-    switch (a.a) {
-      case "gather":
-        return a.what === "wood" ? "woodcut" : a.what === "stone" || a.what === "clay" ? "mason" : a.what === "herbs" ? "heal" : "forage";
-      case "fish":
-        return "fish";
-      case "hunt":
-        return "hunt";
-      case "build":
-        return "build";
-      case "farm":
-        return "farm";
-      case "cook":
-        return "cook";
-      case "craft":
-        return "craft";
-      case "preserve":
-        return "preserve";
-      case "heal":
-        return "heal";
-      case "pray":
-      case "preach":
-      case "teach":
-      case "experiment":
-        return "lore";
-      case "play":
-        return a.role || "";
-    }
-    return "";
-  }
-  var skill = (p, s) => p.skill && p.skill[s] || 0;
-  function practice(p, s, amt = 0.03) {
-    if (!s || !SKILLS[s]) return;
-    if (!p.skill) p.skill = {};
-    const cur = p.skill[s] || 0, rate = 0.8 + 0.4 * (p.traits && p.traits.curious || 0.5);
-    p.skill[s] = Math.min(1, cur + amt * rate * (1 - cur));
-  }
-  var workSpeed = (p, s) => (1 + 0.6 * skill(p, s)) * (1 + personFx(p, "speed", s));
-  function topSkills(p, n2 = 3) {
-    return Object.entries(p.skill || {}).filter(([k, v]) => SKILLS[k] && v >= 0.05).sort((a, b) => b[1] - a[1]).slice(0, n2).map(([k, v]) => ({ key: k, name: SKILLS[k], level: v, word: v >= 0.7 ? "master" : v >= 0.4 ? "skilled" : "learning" }));
-  }
-  function fillSkills(p) {
-    p.skill = p.skill || {};
-    for (const k in SKILLS) if (typeof p.skill[k] !== "number") p.skill[k] = 0;
-    return p;
-  }
-
-  // src/persist/migrate.js
-  var SAVE_VERSION = 15;
-  var OLDEST_SUPPORTED = 15;
-  var PRE_LANDING = "pre-landing";
-  var TRANSIENT_WORLD = ["pmap", "_sf", "_si"];
-  var TRANSIENT_PERSON = ["aiBusy"];
-  var renameVerb = (a) => a && a.a === "craft_spear" ? Object.assign({}, a, { a: "craft", what: "spear" }) : a;
-  var MIGRATIONS = {
-    // v2 → v3: knowledge per person, generic craft verb, world seed.
-    2(g) {
-      g.seed = g.seed || 1337;
-      for (const p of g.people || []) {
-        if (!Array.isArray(p.know)) p.know = START_KNOWLEDGE.slice();
-        p.plan = (p.plan || []).map(renameVerb);
-        p.cur = renameVerb(p.cur);
-      }
-      g.v = 3;
-      return g;
-    },
-    // v3 → v4: huts have owners (the eldest adult living there, with their partner). Overfull huts are
-    // sorted out by sim/housing.js once the world runs.
-    3(g) {
-      const yr = 36 * 1440, age2 = (p) => (g.T - p.born) / yr;
-      for (const h3 of g.objs) {
-        if (h3.type !== "hut" || Array.isArray(h3.owners)) continue;
-        const adults2 = g.people.filter((p) => p.home === h3.id && age2(p) >= 16).sort((a, b) => a.born - b.born);
-        h3.owners = [];
-        if (adults2[0]) {
-          h3.owners.push(adults2[0].id);
-          const q = adults2.find((p) => p.id === adults2[0].partner);
-          if (q) h3.owners.push(q.id);
-        }
-      }
-      g.v = 4;
-      return g;
-    },
-    // v4 → v5 (Phase 1): every skill, field fertility, disasters list, jobs.
-    4(g) {
-      for (const p of g.people || []) {
-        fillSkills(p);
-        if (typeof p.job !== "string") p.job = "";
-        if (typeof p.faith0 !== "number") p.faith0 = Math.min(p.faith, 0.65);
-      }
-      for (const o of g.objs || []) if (o.type === "field" && typeof o.fert !== "number") o.fert = 1;
-      if (!Array.isArray(g.events)) g.events = [];
-      g.v = 5;
-      return g;
-    },
-    // 5 → 6 (Phase 2): the history of each piece of knowledge, and myths.
-    5(g) {
-      if (!g.tech) {
-        g.tech = {};
-        for (const k of START_KNOWLEDGE) g.tech[k] = { t: 0, by: "the crew", start: true };
-        for (const d of g.discoveries || []) if (!g.tech[d.k]) g.tech[d.k] = { t: d.t, by: d.name, how: "doing" };
-        for (const p of g.people || []) for (const k of p.know || []) if (!g.tech[k]) g.tech[k] = { t: g.T, by: "the elders" };
-      }
-      if (!Array.isArray(g.myths)) g.myths = [];
-      g.v = 6;
-      return g;
-    },
-    // v6 → v7: society (Phase 3). Houses, leaders, customs and culture start from nothing and are set up when the
-    // world runs (sim/world.js restoreWorld, then once a day): the adults found houses, the elders choose a chief.
-    6(g) {
-      for (const p of g.people || []) {
-        if (p.rep === void 0) p.rep = 50;
-        if (!Array.isArray(p.stories)) p.stories = [];
-      }
-      g.v = 7;
-      return g;
-    },
-    // v7 → v8: faith (Phase 4) and the lighter skin tones. Religions start from nothing and form as the world runs
-    // (sim/world.js restoreWorld sets up G.faith); everyone keeps the same place in the range of skin tones.
-    7(g) {
-      const OLD2 = ["#f6d3b3", "#e8b48a", "#c98c5e", "#a56a3f", "#7a4a2a"], NEW = ["#fde7d6", "#f9dcc4", "#f6d3b3", "#f1c7a5", "#ecbf9a"];
-      for (const p of g.people || []) {
-        const i = OLD2.indexOf(p.skin);
-        if (i >= 0) p.skin = NEW[i];
-        if (p.religion === void 0) p.religion = 0;
-        if (p.heard === void 0) p.heard = 0;
-      }
-      g.v = 8;
-      return g;
-    },
-    // v8 → v9: the wide world (Phase 5). The world beyond the sea, voyages, colonies and roads start from nothing
-    // when the world runs (sim/world.js restoreWorld): the village knows only Eden until someone sails out.
-    8(g) {
-      for (const p of g.people || []) {
-        if (p.voyage === void 0) p.voyage = 0;
-        p.aboard = false;
-      }
-      g.v = 9;
-      return g;
-    },
-    // v9 → v10: minds at scale (Phase 6). Memories become records with an importance; everyone starts a life story
-    // (p.past) that fills as the years are looked back on.
-    9(g) {
-      const imp = (t) => /died|death|drowned/i.test(t) ? 10 : /voice|lord|born|child|driven out/i.test(t) ? 8 : /partner|love|judged|founded|beyond the sea/i.test(t) ? 7 : 4;
-      for (const p of g.people || []) {
-        p.mem = (p.mem || []).map((m, i, a) => {
-          if (typeof m !== "string") return m;
-          const c = m.indexOf(": "), text2 = c > 0 ? m.slice(c + 2) : m;
-          return { t: (g.T || 0) - (a.length - i) * 60, d: c > 0 ? m.slice(0, c) : "", text: text2, imp: imp(text2) };
-        });
-        if (!Array.isArray(p.past)) p.past = [];
-      }
-      g.v = 10;
-      return g;
-    },
-    // v10 → v11: following along (Phase 7). The yearly record and the history book start when the world runs
-    // (sim/history.js restoreHistory takes the firsts and faith from the chronicle); notifications are all on.
-    10(g) {
-      if (!Array.isArray(g.hist)) g.hist = [];
-      if (g.set && !Array.isArray(g.set.mute)) g.set.mute = [];
-      g.v = 11;
-      return g;
-    },
-    // 11 → 12 (Phase 10): the Lord's grace and powers, and the Book of Deeds (earned again as the world runs).
-    11(g) {
-      if (!g.lord) g.lord = { grace: g.shrineBuilt ? 20 : 0, last: {}, used: {}, count: 0, recent: [], log: [], pokes: 0, given: 0 };
-      if (!g.deeds) g.deeds = {};
-      g.v = 12;
-      return g;
-    },
-    // 12 → 13 (Phase 12): work camps in the near lands, and prices (set from the stocks when the world loads).
-    12(g) {
-      if (g.world && !g.world.camps) g.world.camps = {};
-      g.v = 13;
-      return g;
-    },
-    // 13 → 14 (Phase 13): pictures of the village every ten years (from now on).
-    13(g) {
-      if (!Array.isArray(g.snaps)) g.snaps = [];
-      g.v = 14;
-      return g;
-    }
-  };
-  function serialize(G2) {
-    const world = {};
-    for (const k in G2) if (!TRANSIENT_WORLD.includes(k)) world[k] = G2[k];
-    const json = JSON.stringify({ app: "eden", version: SAVE_VERSION, savedAt: Date.now(), world }, (k, v) => TRANSIENT_PERSON.includes(k) ? void 0 : v);
-    return json;
-  }
-  function deserialize(json) {
-    const data = typeof json === "string" ? JSON.parse(json) : json;
-    const g = data && data.app === "eden" ? data.world : data;
-    if (!g || !Array.isArray(g.people) || !Array.isArray(g.objs)) throw new Error("This is not an Eden save.");
-    let v = g.v || 1;
-    if (v < OLDEST_SUPPORTED) {
-      const e = new Error("This world is from Eden before the landing. It cannot continue in this version: start a new landing.");
-      e.code = PRE_LANDING;
-      throw e;
-    }
-    if (v > SAVE_VERSION) throw new Error(`Save version ${v} is newer than this game (${SAVE_VERSION}).`);
-    while (v < SAVE_VERSION) {
-      const step = MIGRATIONS[v];
-      if (!step) throw new Error(`No migration from save version ${v}.`);
-      step(g);
-      if (g.v <= v) throw new Error(`Migration from version ${v} did not advance.`);
-      v = g.v;
-    }
-    return g;
-  }
-
-  // src/world/terrain.js
-  var T_GRASS = 0;
-  var T_WATER = 1;
-  var T_SAND = 2;
-  var T_FORD = 4;
-  var T_SEA = 5;
-  var ter = new Uint8Array(W * H);
-  var occ = new Int32Array(W * H);
-  var seaDist = new Float32Array(W * H);
-  var shore = [];
-  var seaShore = [];
-  var tAt = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? T_SEA : ter[y * W + x];
-  var isWat = (t) => t === T_WATER || t === T_FORD || t === T_SEA;
-  var walk = (x, y) => x >= 0 && y >= 0 && x < W && y < H && ter[y * W + x] !== T_SEA && ter[y * W + x] !== T_WATER && !occ[y * W + x];
-  var free = (x, y) => x >= 0 && y >= 0 && x < W && y < H && ter[y * W + x] === T_GRASS && !occ[y * W + x];
-  function riverPt(u) {
-    return { x: K * (30 + 26 * u + Math.sin(u * 7) * 4), y: K * (18 + 32 * u) };
-  }
-  function creekPt(u) {
-    const r = riverPt(0.42);
-    return { x: K * (12 + 14 * u) + u * (r.x - K * 26), y: K * (40 + Math.sin(u * 6.283) * 3) + u * (r.y - K * 40) };
-  }
-  function genTerrain() {
-    ter.fill(T_SEA);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const dx = x + 0.5 - W / 2, dy = y + 0.5 - H / 2, an = Math.atan2(dy, dx);
-      const R3 = K * (31 + 2.6 * Math.sin(3 * an + 1) + 2 * Math.sin(5 * an + 2.3) + 1.5 * Math.sin(2 * an + 4)) + 1.2 * Math.sin(x * 0.4 + y * 0.3) + 2 * Math.sin(x * 0.13 - y * 0.17);
-      if (Math.hypot(dx, dy) < R3) ter[y * W + x] = T_GRASS;
-    }
-    const carve = (cx2, cy, r) => {
-      for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++) for (let x = Math.floor(cx2 - r - 1); x <= cx2 + r + 1; x++) {
-        if (x < 0 || y < 0 || x >= W || y >= H) continue;
-        if (Math.hypot(x + 0.5 - cx2, y + 0.5 - cy) <= r && ter[y * W + x] === T_GRASS) ter[y * W + x] = T_WATER;
-      }
-    };
-    for (let u = 0; u <= 1; u += 1e-3) {
-      const p = riverPt(u);
-      carve(p.x, p.y, 1.6 + 0.6 * Math.sin(u * 13) + (u > 0.85 ? 1.2 : 0));
-    }
-    for (let u = 0; u <= 1; u += 2e-3) {
-      const c = creekPt(u);
-      carve(c.x, c.y, 1.1 + 0.3 * Math.sin(u * 9));
-    }
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const dd = Math.hypot(x + 0.5 - 56 * K, y + 0.5 - 50 * K);
-      if (dd < K * 6 + 1.6 * Math.sin(x * 0.3) + 1.6 * Math.cos(y * 0.27) && ter[y * W + x] === T_GRASS) ter[y * W + x] = T_WATER;
-    }
-    carve(24 * K, 52 * K, 3.1 * K);
-    carve(58 * K, 22 * K, 2.6 * K);
-    carve(20 * K, 26 * K, 2.2 * K);
-    for (const p of [0.16, 0.3, 0.42, 0.55, 0.65, 0.74, 0.88].map(riverPt).concat([0.25, 0.5, 0.78].map(creekPt))) {
-      for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
-        const x = Math.round(p.x) + dx, y = Math.round(p.y) + dy;
-        if (x >= 0 && y >= 0 && x < W && y < H && ter[y * W + x] === T_WATER && Math.hypot(dx, dy) <= 3.2) ter[y * W + x] = T_FORD;
-      }
-    }
-    const ring2 = (pred) => {
-      const s = [];
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        if (ter[y * W + x] !== T_GRASS) continue;
-        let n2 = false;
-        for (let dy = -1; dy <= 1 && !n2; dy++) for (let dx = -1; dx <= 1; dx++) if (pred(tAt(x + dx, y + dy))) {
-          n2 = true;
-          break;
-        }
-        if (n2) s.push(y * W + x);
-      }
-      for (const i of s) ter[i] = T_SAND;
-    };
-    ring2(isWat);
-    const s2 = [];
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      if (ter[y * W + x] !== T_GRASS) continue;
-      let n2 = false;
-      for (let dy = -2; dy <= 2 && !n2; dy++) for (let dx = -2; dx <= 2; dx++) if (tAt(x + dx, y + dy) === T_SEA) {
-        n2 = true;
-        break;
-      }
-      if (n2) s2.push(y * W + x);
-    }
-    for (const i of s2) ter[i] = T_SAND;
-    shore.length = 0;
-    seaShore.length = 0;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const t = ter[y * W + x];
-      if (t === T_WATER || t === T_SEA) continue;
-      if (tAt(x + 1, y) === T_WATER || tAt(x - 1, y) === T_WATER || tAt(x, y + 1) === T_WATER || tAt(x, y - 1) === T_WATER) shore.push([x, y]);
-      if (tAt(x + 1, y) === T_SEA || tAt(x - 1, y) === T_SEA || tAt(x, y + 1) === T_SEA || tAt(x, y - 1) === T_SEA) seaShore.push([x, y]);
-    }
-    seaDist.fill(99);
-    const q = [];
-    for (let i = 0; i < W * H; i++) if (ter[i] !== T_SEA) {
-      seaDist[i] = 0;
-      q.push(i);
-    }
-    for (let h3 = 0; h3 < q.length; h3++) {
-      const i = q[h3], x = i % W, y = i / W | 0;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const nx = x + dx, ny = y + dy;
-        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-        const j = ny * W + nx;
-        if (seaDist[j] > seaDist[i] + 1) {
-          seaDist[j] = seaDist[i] + 1;
-          q.push(j);
-        }
-      }
-    }
-  }
-
   // src/sim/life.js
   var L = {};
   function on(kind, f) {
@@ -1097,7 +776,9 @@ body.nopanel #deedBanner{left:50%}
     coin: { label: "coins", cap: 40 },
     // From the wreck of the Asterion (Phase 14): hull metal for shelters; parts are kept for the machines of Phase 15.
     metal: { label: "hull metal" },
-    parts: { label: "ship parts" }
+    parts: { label: "ship parts" },
+    // Fuel for the reactor (Phase 15): fronds cut from the alien grass.
+    biomass: { label: "biomass", cap: 16 }
   };
   var PRESERVE = {
     dry: { label: "Drying", from: ["fruit", "berries", "meat", "fish"], to: "dried", requires: ["drying"], time: 30, batch: 4, noWinter: true },
@@ -1233,11 +914,121 @@ body.nopanel #deedBanner{left:50%}
     stone: [],
     pink_fruit: [],
     metal: [],
+    biomass: [],
     herbs: ["herbalism"],
     clay: ["pottery"],
     salt: ["salting"]
   };
   var costText = (c) => Object.entries(c).map(([k, v]) => `${v} ${k}`).join(" + ");
+
+  // src/world/terrain.js
+  var T_GRASS = 0;
+  var T_WATER = 1;
+  var T_SAND = 2;
+  var T_FORD = 4;
+  var T_SEA = 5;
+  var ter = new Uint8Array(W * H);
+  var occ = new Int32Array(W * H);
+  var seaDist = new Float32Array(W * H);
+  var shore = [];
+  var seaShore = [];
+  var tAt = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? T_SEA : ter[y * W + x];
+  var isWat = (t) => t === T_WATER || t === T_FORD || t === T_SEA;
+  var walk = (x, y) => x >= 0 && y >= 0 && x < W && y < H && ter[y * W + x] !== T_SEA && ter[y * W + x] !== T_WATER && !occ[y * W + x];
+  var free = (x, y) => x >= 0 && y >= 0 && x < W && y < H && ter[y * W + x] === T_GRASS && !occ[y * W + x];
+  function riverPt(u) {
+    return { x: K * (30 + 26 * u + Math.sin(u * 7) * 4), y: K * (18 + 32 * u) };
+  }
+  function creekPt(u) {
+    const r = riverPt(0.42);
+    return { x: K * (12 + 14 * u) + u * (r.x - K * 26), y: K * (40 + Math.sin(u * 6.283) * 3) + u * (r.y - K * 40) };
+  }
+  function genTerrain() {
+    ter.fill(T_SEA);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const dx = x + 0.5 - W / 2, dy = y + 0.5 - H / 2, an = Math.atan2(dy, dx);
+      const R3 = K * (31 + 2.6 * Math.sin(3 * an + 1) + 2 * Math.sin(5 * an + 2.3) + 1.5 * Math.sin(2 * an + 4)) + 1.2 * Math.sin(x * 0.4 + y * 0.3) + 2 * Math.sin(x * 0.13 - y * 0.17);
+      if (Math.hypot(dx, dy) < R3) ter[y * W + x] = T_GRASS;
+    }
+    const carve = (cx2, cy, r) => {
+      for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++) for (let x = Math.floor(cx2 - r - 1); x <= cx2 + r + 1; x++) {
+        if (x < 0 || y < 0 || x >= W || y >= H) continue;
+        if (Math.hypot(x + 0.5 - cx2, y + 0.5 - cy) <= r && ter[y * W + x] === T_GRASS) ter[y * W + x] = T_WATER;
+      }
+    };
+    for (let u = 0; u <= 1; u += 1e-3) {
+      const p = riverPt(u);
+      carve(p.x, p.y, 1.6 + 0.6 * Math.sin(u * 13) + (u > 0.85 ? 1.2 : 0));
+    }
+    for (let u = 0; u <= 1; u += 2e-3) {
+      const c = creekPt(u);
+      carve(c.x, c.y, 1.1 + 0.3 * Math.sin(u * 9));
+    }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const dd = Math.hypot(x + 0.5 - 56 * K, y + 0.5 - 50 * K);
+      if (dd < K * 6 + 1.6 * Math.sin(x * 0.3) + 1.6 * Math.cos(y * 0.27) && ter[y * W + x] === T_GRASS) ter[y * W + x] = T_WATER;
+    }
+    carve(24 * K, 52 * K, 3.1 * K);
+    carve(58 * K, 22 * K, 2.6 * K);
+    carve(20 * K, 26 * K, 2.2 * K);
+    for (const p of [0.16, 0.3, 0.42, 0.55, 0.65, 0.74, 0.88].map(riverPt).concat([0.25, 0.5, 0.78].map(creekPt))) {
+      for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+        const x = Math.round(p.x) + dx, y = Math.round(p.y) + dy;
+        if (x >= 0 && y >= 0 && x < W && y < H && ter[y * W + x] === T_WATER && Math.hypot(dx, dy) <= 3.2) ter[y * W + x] = T_FORD;
+      }
+    }
+    const ring2 = (pred) => {
+      const s = [];
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        if (ter[y * W + x] !== T_GRASS) continue;
+        let n2 = false;
+        for (let dy = -1; dy <= 1 && !n2; dy++) for (let dx = -1; dx <= 1; dx++) if (pred(tAt(x + dx, y + dy))) {
+          n2 = true;
+          break;
+        }
+        if (n2) s.push(y * W + x);
+      }
+      for (const i of s) ter[i] = T_SAND;
+    };
+    ring2(isWat);
+    const s2 = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (ter[y * W + x] !== T_GRASS) continue;
+      let n2 = false;
+      for (let dy = -2; dy <= 2 && !n2; dy++) for (let dx = -2; dx <= 2; dx++) if (tAt(x + dx, y + dy) === T_SEA) {
+        n2 = true;
+        break;
+      }
+      if (n2) s2.push(y * W + x);
+    }
+    for (const i of s2) ter[i] = T_SAND;
+    shore.length = 0;
+    seaShore.length = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const t = ter[y * W + x];
+      if (t === T_WATER || t === T_SEA) continue;
+      if (tAt(x + 1, y) === T_WATER || tAt(x - 1, y) === T_WATER || tAt(x, y + 1) === T_WATER || tAt(x, y - 1) === T_WATER) shore.push([x, y]);
+      if (tAt(x + 1, y) === T_SEA || tAt(x - 1, y) === T_SEA || tAt(x, y + 1) === T_SEA || tAt(x, y - 1) === T_SEA) seaShore.push([x, y]);
+    }
+    seaDist.fill(99);
+    const q = [];
+    for (let i = 0; i < W * H; i++) if (ter[i] !== T_SEA) {
+      seaDist[i] = 0;
+      q.push(i);
+    }
+    for (let h3 = 0; h3 < q.length; h3++) {
+      const i = q[h3], x = i % W, y = i / W | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const j = ny * W + nx;
+        if (seaDist[j] > seaDist[i] + 1) {
+          seaDist[j] = seaDist[i] + 1;
+          q.push(j);
+        }
+      }
+    }
+  }
 
   // src/sim/food.js
   var DAILY = { adult: 22, child: 13 };
@@ -1367,9 +1158,11 @@ body.nopanel #deedBanner{left:50%}
   }
   function storm() {
     start("storm", 1);
-    for (const f of byType.fire || []) if (rnd() < 0.6) f.fuel = 0;
+    const w = warned();
+    if (w) chron("ORA warned the colony in time: fires were covered and crops staked before the storm.", "f1");
+    for (const f of byType.fire || []) if (rnd() < (w ? 0.15 : 0.6)) f.fuel = 0;
     let flat = 0;
-    for (const f of byType.field || []) if (f.state === "planted" && rnd() < 0.25) {
+    for (const f of byType.field || []) if (f.state === "planted" && rnd() < (w ? 0.06 : 0.25)) {
       f.state = "empty";
       f.grow = 0;
       flat++;
@@ -1379,14 +1172,19 @@ body.nopanel #deedBanner{left:50%}
   function flood() {
     start("flood", 2);
     let lost = 0;
+    const w = warned();
+    if (w) chron("ORA warned the colony in time: the food was carried up from the river before the water came.", "f1");
     for (const f of byType.field || []) if (nearRiver(f.x, f.y, 4)) {
+      if (w && f.state === "ripe") continue;
       if (f.state !== "empty") lost++;
       f.state = "empty";
       f.grow = 0;
       f.fert = Math.min(1, (f.fert ?? 1) + 0.3);
     }
-    for (const s of byType.storage || []) if (nearRiver(s.x, s.y, 3)) {
-      for (const k in s.inv) if (FOOD.includes(k) || k === "seeds") s.inv[k] = Math.floor(s.inv[k] * 0.8);
+    if (!w) {
+      for (const s of byType.storage || []) if (nearRiver(s.x, s.y, 3)) {
+        for (const k in s.inv) if (FOOD.includes(k) || k === "seeds") s.inv[k] = Math.floor(s.inv[k] * 0.8);
+      }
     }
     if (lost) chron(`The flood washed out ${lost} field${lost > 1 ? "s" : ""}.`, "d1");
   }
@@ -1405,7 +1203,7 @@ body.nopanel #deedBanner{left:50%}
       o.fruit = 0;
       o.berries = 0;
     }
-    for (const h3 of (byType.hut || []).slice()) if (Math.hypot(h3.x - c.x, h3.y - c.y) <= R3 && rnd() < 0.3) {
+    for (const h3 of (byType.hut || []).slice()) if (Math.hypot(h3.x - c.x, h3.y - c.y) <= R3 && rnd() < (warned() ? 0.05 : 0.3)) {
       for (const p of G.people) if (p.home === h3.id) {
         remember(p, "The fire burned our hut down.");
         p.urgent = true;
@@ -1640,6 +1438,312 @@ body.nopanel #deedBanner{left:50%}
       G.animals.push({ id: G.nextId++, kind: rab ? "rabbit" : "deer", x: x + 0.5, y: y + 0.5, meat: rab ? 2 : 4, flee: 0, fx: 0, fy: 0, dir: rnd() * 6.28 });
       return;
     }
+  }
+
+  // src/sim/power.js
+  var burnRate = () => 3 + Math.floor(G.people.length / 15);
+  var PER_FUEL = 1.5;
+  var TRICKLE = 1;
+  var TERMINAL_COST = 1;
+  var LIGHT_COST = 0.2;
+  var LIGHT_R = 24;
+  var BACK_ON = 10;
+  function initPower() {
+    G.power = { fuel: 40, fed: 0, made: 0, used: 0, brown: false, brownouts: 0, lights: true, sleepers: SLEEPERS.length, woken: 0, warnUntil: 0, shieldUntil: 0, tools: [], scans: [], lit: 0 };
+  }
+  var P = () => G.power || (initPower(), G.power);
+  var fuelCap = () => villageKnows("biofuel") ? 240 : 120;
+  var fuelPer = () => villageKnows("biofuel") ? 2 : 1;
+  var brownout = () => !!(G.power && G.power.brown);
+  function litHomes() {
+    const s = G.shrinePos;
+    if (!s || brownout() || !P().lights) return [];
+    return (byType.hut || []).filter((h3) => Math.hypot(h3.x - s.x, h3.y - s.y) <= LIGHT_R);
+  }
+  function feed(p, biomass) {
+    const pw = P(), room = Math.max(0, fuelCap() - pw.fuel), per = fuelPer();
+    const n2 = Math.min(biomass, Math.ceil(room / per));
+    if (n2 <= 0) return 0;
+    pw.fuel = Math.min(fuelCap(), pw.fuel + n2 * per);
+    pw.fed += n2 * per;
+    if (!G.firsts.reactor) {
+      G.firsts.reactor = 1;
+      chron(`${p.name} feeds the first load of biomass into the Asterion's reactor. ORA's cells begin to charge.`, "f1");
+    }
+    if (pw.brown && (G.lord.grace >= BACK_ON || pw.fuel >= BACK_ON)) backOn();
+    return n2;
+  }
+  function backOn() {
+    const pw = P();
+    pw.brown = false;
+    chron("The reactor hums again. ORA's terminal lights up.", "f1");
+    for (const p of G.people) remember(p, "ORA's terminal came back on. The colony has power again.", 5);
+  }
+  function dailyPower(cap2) {
+    const pw = P(), l = G.lord;
+    const burn = Math.min(pw.fuel, burnRate());
+    pw.fuel -= burn;
+    const made = burn * PER_FUEL + TRICKLE;
+    const lit = litHomes().length;
+    pw.lit = lit;
+    const use2 = TERMINAL_COST + (lit ? lit * LIGHT_COST : 0);
+    const before = l.grace;
+    l.grace = clamp(l.grace + made - use2, 0, Math.max(cap2, l.grace));
+    pw.made += made;
+    pw.used += use2;
+    l.given += Math.max(0, l.grace - before);
+    if (!pw.brown && l.grace <= 0 && pw.fuel <= 0) {
+      pw.brown = true;
+      pw.brownouts++;
+      chron("Brownout: the reactor has run dry. ORA's terminal goes dark and the lights go out.", "d1");
+      for (const p of G.people) {
+        remember(p, "The power failed. ORA went silent and the lights went out.", 6);
+        p.urgent = true;
+      }
+      if (G.convo) G.convo = null;
+    } else if (pw.brown && (l.grace >= BACK_ON || pw.fuel >= BACK_ON)) backOn();
+    if (lit && !G.firsts.lights && !pw.brown) {
+      G.firsts.lights = 1;
+      chron("Electric light shines from the shelters near the wreck for the first time since the landing.", "f1");
+    }
+    pw.tools = pw.tools.filter((t) => G.T - t < 3 * YEAR);
+    pw.scans = pw.scans.filter((s) => G.T - s.t < 4 * DAY);
+    return l.grace - before;
+  }
+  var toolBonus = () => G.power ? Math.min(0.25, 0.05 * G.power.tools.length) : 0;
+  var warned = () => !!(G.power && G.T < G.power.warnUntil);
+  var shielded = () => !!(G.power && G.T < G.power.shieldUntil);
+
+  // src/sim/skills.js
+  var SKILLS = {
+    forage: "foraging",
+    woodcut: "woodcutting",
+    mason: "stone work",
+    farm: "farming",
+    fish: "fishing",
+    hunt: "hunting",
+    build: "building",
+    cook: "cooking",
+    craft: "crafting",
+    preserve: "keeping food",
+    heal: "healing",
+    lore: "faith and lore"
+  };
+  function skillFor(a) {
+    if (!a) return "";
+    switch (a.a) {
+      case "gather":
+        return a.what === "wood" ? "woodcut" : a.what === "stone" || a.what === "clay" ? "mason" : a.what === "herbs" ? "heal" : "forage";
+      case "fish":
+        return "fish";
+      case "hunt":
+        return "hunt";
+      case "build":
+        return "build";
+      case "farm":
+        return "farm";
+      case "cook":
+        return "cook";
+      case "craft":
+        return "craft";
+      case "preserve":
+        return "preserve";
+      case "heal":
+        return "heal";
+      case "pray":
+      case "preach":
+      case "teach":
+      case "experiment":
+        return "lore";
+      case "play":
+        return a.role || "";
+    }
+    return "";
+  }
+  var skill = (p, s) => p.skill && p.skill[s] || 0;
+  function practice(p, s, amt = 0.03) {
+    if (!s || !SKILLS[s]) return;
+    if (!p.skill) p.skill = {};
+    const cur = p.skill[s] || 0, rate = 0.8 + 0.4 * (p.traits && p.traits.curious || 0.5);
+    p.skill[s] = Math.min(1, cur + amt * rate * (1 - cur));
+  }
+  var workSpeed = (p, s) => (1 + 0.6 * skill(p, s)) * (1 + personFx(p, "speed", s)) * (1 + toolBonus());
+  function topSkills(p, n2 = 3) {
+    return Object.entries(p.skill || {}).filter(([k, v]) => SKILLS[k] && v >= 0.05).sort((a, b) => b[1] - a[1]).slice(0, n2).map(([k, v]) => ({ key: k, name: SKILLS[k], level: v, word: v >= 0.7 ? "master" : v >= 0.4 ? "skilled" : "learning" }));
+  }
+  function fillSkills(p) {
+    p.skill = p.skill || {};
+    for (const k in SKILLS) if (typeof p.skill[k] !== "number") p.skill[k] = 0;
+    return p;
+  }
+
+  // src/persist/migrate.js
+  var SAVE_VERSION = 16;
+  var OLDEST_SUPPORTED = 15;
+  var PRE_LANDING = "pre-landing";
+  var TRANSIENT_WORLD = ["pmap", "_sf", "_si"];
+  var TRANSIENT_PERSON = ["aiBusy"];
+  var renameVerb = (a) => a && a.a === "craft_spear" ? Object.assign({}, a, { a: "craft", what: "spear" }) : a;
+  var MIGRATIONS = {
+    // v2 → v3: knowledge per person, generic craft verb, world seed.
+    2(g) {
+      g.seed = g.seed || 1337;
+      for (const p of g.people || []) {
+        if (!Array.isArray(p.know)) p.know = START_KNOWLEDGE.slice();
+        p.plan = (p.plan || []).map(renameVerb);
+        p.cur = renameVerb(p.cur);
+      }
+      g.v = 3;
+      return g;
+    },
+    // v3 → v4: huts have owners (the eldest adult living there, with their partner). Overfull huts are
+    // sorted out by sim/housing.js once the world runs.
+    3(g) {
+      const yr = 36 * 1440, age2 = (p) => (g.T - p.born) / yr;
+      for (const h3 of g.objs) {
+        if (h3.type !== "hut" || Array.isArray(h3.owners)) continue;
+        const adults2 = g.people.filter((p) => p.home === h3.id && age2(p) >= 16).sort((a, b) => a.born - b.born);
+        h3.owners = [];
+        if (adults2[0]) {
+          h3.owners.push(adults2[0].id);
+          const q = adults2.find((p) => p.id === adults2[0].partner);
+          if (q) h3.owners.push(q.id);
+        }
+      }
+      g.v = 4;
+      return g;
+    },
+    // v4 → v5 (Phase 1): every skill, field fertility, disasters list, jobs.
+    4(g) {
+      for (const p of g.people || []) {
+        fillSkills(p);
+        if (typeof p.job !== "string") p.job = "";
+        if (typeof p.faith0 !== "number") p.faith0 = Math.min(p.faith, 0.65);
+      }
+      for (const o of g.objs || []) if (o.type === "field" && typeof o.fert !== "number") o.fert = 1;
+      if (!Array.isArray(g.events)) g.events = [];
+      g.v = 5;
+      return g;
+    },
+    // 5 → 6 (Phase 2): the history of each piece of knowledge, and myths.
+    5(g) {
+      if (!g.tech) {
+        g.tech = {};
+        for (const k of START_KNOWLEDGE) g.tech[k] = { t: 0, by: "the crew", start: true };
+        for (const d of g.discoveries || []) if (!g.tech[d.k]) g.tech[d.k] = { t: d.t, by: d.name, how: "doing" };
+        for (const p of g.people || []) for (const k of p.know || []) if (!g.tech[k]) g.tech[k] = { t: g.T, by: "the elders" };
+      }
+      if (!Array.isArray(g.myths)) g.myths = [];
+      g.v = 6;
+      return g;
+    },
+    // v6 → v7: society (Phase 3). Houses, leaders, customs and culture start from nothing and are set up when the
+    // world runs (sim/world.js restoreWorld, then once a day): the adults found houses, the elders choose a chief.
+    6(g) {
+      for (const p of g.people || []) {
+        if (p.rep === void 0) p.rep = 50;
+        if (!Array.isArray(p.stories)) p.stories = [];
+      }
+      g.v = 7;
+      return g;
+    },
+    // v7 → v8: faith (Phase 4) and the lighter skin tones. Religions start from nothing and form as the world runs
+    // (sim/world.js restoreWorld sets up G.faith); everyone keeps the same place in the range of skin tones.
+    7(g) {
+      const OLD2 = ["#f6d3b3", "#e8b48a", "#c98c5e", "#a56a3f", "#7a4a2a"], NEW = ["#fde7d6", "#f9dcc4", "#f6d3b3", "#f1c7a5", "#ecbf9a"];
+      for (const p of g.people || []) {
+        const i = OLD2.indexOf(p.skin);
+        if (i >= 0) p.skin = NEW[i];
+        if (p.religion === void 0) p.religion = 0;
+        if (p.heard === void 0) p.heard = 0;
+      }
+      g.v = 8;
+      return g;
+    },
+    // v8 → v9: the wide world (Phase 5). The world beyond the sea, voyages, colonies and roads start from nothing
+    // when the world runs (sim/world.js restoreWorld): the village knows only Eden until someone sails out.
+    8(g) {
+      for (const p of g.people || []) {
+        if (p.voyage === void 0) p.voyage = 0;
+        p.aboard = false;
+      }
+      g.v = 9;
+      return g;
+    },
+    // v9 → v10: minds at scale (Phase 6). Memories become records with an importance; everyone starts a life story
+    // (p.past) that fills as the years are looked back on.
+    9(g) {
+      const imp = (t) => /died|death|drowned/i.test(t) ? 10 : /voice|lord|born|child|driven out/i.test(t) ? 8 : /partner|love|judged|founded|beyond the sea/i.test(t) ? 7 : 4;
+      for (const p of g.people || []) {
+        p.mem = (p.mem || []).map((m, i, a) => {
+          if (typeof m !== "string") return m;
+          const c = m.indexOf(": "), text2 = c > 0 ? m.slice(c + 2) : m;
+          return { t: (g.T || 0) - (a.length - i) * 60, d: c > 0 ? m.slice(0, c) : "", text: text2, imp: imp(text2) };
+        });
+        if (!Array.isArray(p.past)) p.past = [];
+      }
+      g.v = 10;
+      return g;
+    },
+    // v10 → v11: following along (Phase 7). The yearly record and the history book start when the world runs
+    // (sim/history.js restoreHistory takes the firsts and faith from the chronicle); notifications are all on.
+    10(g) {
+      if (!Array.isArray(g.hist)) g.hist = [];
+      if (g.set && !Array.isArray(g.set.mute)) g.set.mute = [];
+      g.v = 11;
+      return g;
+    },
+    // 11 → 12 (Phase 10): the Lord's grace and powers, and the Book of Deeds (earned again as the world runs).
+    11(g) {
+      if (!g.lord) g.lord = { grace: g.shrineBuilt ? 20 : 0, last: {}, used: {}, count: 0, recent: [], log: [], pokes: 0, given: 0 };
+      if (!g.deeds) g.deeds = {};
+      g.v = 12;
+      return g;
+    },
+    // 12 → 13 (Phase 12): work camps in the near lands, and prices (set from the stocks when the world loads).
+    12(g) {
+      if (g.world && !g.world.camps) g.world.camps = {};
+      g.v = 13;
+      return g;
+    },
+    // 13 → 14 (Phase 13): pictures of the village every ten years (from now on).
+    13(g) {
+      if (!Array.isArray(g.snaps)) g.snaps = [];
+      g.v = 14;
+      return g;
+    },
+    // 15 → 16 (Phase 15): the reactor, energy from fuel, the sleepers in the pod.
+    15(g) {
+      if (!g.power) g.power = { fuel: 40, fed: 0, made: 0, used: 0, brown: false, brownouts: 0, lights: true, sleepers: 6, woken: 0, warnUntil: 0, shieldUntil: 0, tools: [], scans: [], lit: 0 };
+      g.v = 16;
+      return g;
+    }
+  };
+  function serialize(G2) {
+    const world = {};
+    for (const k in G2) if (!TRANSIENT_WORLD.includes(k)) world[k] = G2[k];
+    const json = JSON.stringify({ app: "eden", version: SAVE_VERSION, savedAt: Date.now(), world }, (k, v) => TRANSIENT_PERSON.includes(k) ? void 0 : v);
+    return json;
+  }
+  function deserialize(json) {
+    const data = typeof json === "string" ? JSON.parse(json) : json;
+    const g = data && data.app === "eden" ? data.world : data;
+    if (!g || !Array.isArray(g.people) || !Array.isArray(g.objs)) throw new Error("This is not an Eden save.");
+    let v = g.v || 1;
+    if (v < OLDEST_SUPPORTED) {
+      const e = new Error("This world is from Eden before the landing. It cannot continue in this version: start a new landing.");
+      e.code = PRE_LANDING;
+      throw e;
+    }
+    if (v > SAVE_VERSION) throw new Error(`Save version ${v} is newer than this game (${SAVE_VERSION}).`);
+    while (v < SAVE_VERSION) {
+      const step = MIGRATIONS[v];
+      if (!step) throw new Error(`No migration from save version ${v}.`);
+      step(g);
+      if (g.v <= v) throw new Error(`Migration from version ${v} did not advance.`);
+      v = g.v;
+    }
+    return g;
   }
 
   // src/sim/roads.js
@@ -2804,7 +2908,9 @@ body.nopanel #deedBanner{left:50%}
     keeper: { label: "food keeper", requires: [], anyOf: ["drying", "smoking", "salting"], skill: "preserve", why: "to dry, smoke and salt food so it keeps through winter" },
     healer: { label: "healer", requires: ["herbalism"], skill: "heal", trait: "kind", why: "to care for the sick and the hurt with herbs" },
     priest: { label: "priest", requires: [], skill: "lore", faith: 0.5, why: "to call ORA at the terminal and speak of ORA to the others" },
-    crafter: { label: "crafter", requires: ["pottery"], skill: "craft", trait: "curious", why: "to make clay jars that keep the food in the sheds" }
+    crafter: { label: "crafter", requires: ["pottery"], skill: "craft", trait: "curious", why: "to make clay jars that keep the food in the sheds" },
+    // Phase 15: someone has to keep ORA's reactor fed.
+    tender: { label: "reactor tender", requires: [], why: "to cut biomass and feed the reactor that powers ORA and the lights" }
   };
   var TRAIT = { hunter: "brave", builder: "brave", healer: "kind", crafter: "curious", keeper: "curious", priest: null };
   var canDo = (p, job) => {
@@ -2892,17 +2998,20 @@ body.nopanel #deedBanner{left:50%}
     q.priest = G.shrineBuilt ? Math.min(able("priest"), Math.max(1, Math.floor(pop / 40))) : 0;
     const jars = (byType.storage || []).reduce((t, o) => t + (o.jars || 0), 0), jarsWanted = (byType.storage || []).length * 6;
     q.crafter = jars < jarsWanted ? Math.min(able("crafter"), Math.max(1, Math.floor(pop / 60))) : 0;
+    const pw = G.power, low = pw && G.shrineBuilt && pw.fuel < fuelCap() * 0.66;
+    q.tender = pw && G.shrineBuilt ? Math.min(able("tender"), pw.brown && W2 >= 8 ? 2 : low ? Math.max(1, Math.floor(pop / 60)) : 0) : 0;
+    if (pw && pw.brown) needs.push("biomass for the reactor (brownout)");
     const raw = rawInStorage();
     q.keeper = Math.min(able("keeper"), raw > pop * 2 || fs.short ? Math.max(1, Math.ceil(W2 * (fs.short ? 0.15 : 0.08))) : 0);
     if (raw > pop * 2 && able("keeper")) needs.push("raw food kept before it spoils");
-    const notFood = ["woodcutter", "builder", "firekeeper", "crafter", "priest", "healer", "keeper"];
+    const notFood = ["woodcutter", "builder", "firekeeper", "crafter", "priest", "healer", "keeper", "tender"];
     const proj = G.society && G.society.project && PROJECTS[G.society.project.k];
     if (proj) {
       for (const k of notFood) if (proj.jobs && proj.jobs[k]) q[k] = Math.min(able(k), Math.round(Math.max(q[k], proj.jobs[k] > 1 ? 1 : 0) * proj.jobs[k]));
       if (G.society.project.k === "food") for (const k of ["woodcutter", "builder", "crafter", "priest", "keeper"]) q[k] = Math.floor(q[k] * 0.7);
     }
     let over = notFood.reduce((t, k) => t + q[k], 0) - (W2 - Math.ceil(W2 * 0.5));
-    for (const k of ["crafter", "woodcutter", "builder", "priest", "keeper", "healer", "firekeeper"]) {
+    for (const k of ["crafter", "woodcutter", "builder", "priest", "keeper", "healer", "tender", "firekeeper"]) {
       if (over <= 0) break;
       const d = Math.min(over, q[k] - (k === "firekeeper" && fires ? 1 : 0));
       if (d > 0) {
@@ -3002,6 +3111,8 @@ body.nopanel #deedBanner{left:50%}
         }
         return foodCount(p) > 6 ? deposit.length ? deposit : null : null;
       }
+      case "tender":
+        return inv(p, "biomass") >= 6 ? [{ a: "fuel_reactor" }] : [{ a: "gather", what: "biomass", n: 8 }, { a: "fuel_reactor" }];
       case "forager":
         return [pick([{ a: "gather", what: "fruit", n: 6 }, { a: "gather", what: "berries", n: 8 }]), ...deposit];
       case "fisher":
@@ -3608,6 +3719,7 @@ body.nopanel #deedBanner{left:50%}
     } },
     // Found in a place rather than on an object: in the grass anywhere, on the sea shore, at the river bank.
     seeds: { spot: "grass", item: "seeds", time: 20, n: 3 },
+    biomass: { spot: "grass", item: "biomass", time: 6, n: 8 },
     herbs: { spot: "grass", item: "herbs", time: 25, n: 2 },
     salt: { spot: "sea", item: "salt", time: 30, n: 2 },
     clay: { spot: "river", item: "clay", time: 25, n: 3 }
@@ -4085,7 +4197,7 @@ body.nopanel #deedBanner{left:50%}
           addInv(p, k, -mv);
         }
       }
-      const KEEP2 = { wood: 4, stone: 4, seeds: 2, herbs: 3, salt: 2, clay: 0 };
+      const KEEP2 = { wood: 4, stone: 4, seeds: 2, herbs: 3, salt: 2, clay: 0, metal: 6, parts: 0 };
       for (const k in KEEP2) {
         const n2 = inv(p, k) - KEEP2[k];
         if (n2 > 0) {
@@ -4120,7 +4232,7 @@ body.nopanel #deedBanner{left:50%}
   defineAction("deposit", { requires: ["storage"], doc: '{"a":"deposit"}', label: () => "Storing goods", run: storageRun });
   defineAction("withdraw", {
     requires: ["storage"],
-    params: { what: { type: "enum", values: ["food", "raw", "wood", "stone", "seeds", "herbs", "salt", "clay"], default: "food" } },
+    params: { what: { type: "enum", values: ["food", "raw", "wood", "stone", "seeds", "herbs", "salt", "clay", "metal"], default: "food" } },
     doc: '{"a":"withdraw","what":"<what>"}',
     label: () => "Fetching from storage",
     run: storageRun
@@ -4368,6 +4480,34 @@ body.nopanel #deedBanner{left:50%}
         remember(p, `I tried: ${String(a.text || "something").slice(0, 100)}`, 3);
         p.mood += 1;
       }
+      return true;
+    }
+  });
+  defineAction("fuel_reactor", {
+    params: {},
+    doc: '{"a":"fuel_reactor"}   (carry the biomass you have to the reactor in the wreck and feed it in: it powers ORA and the lights)',
+    label: () => "Feeding the reactor",
+    run(p, a, dt) {
+      const sh = byType.shrine && byType.shrine[0];
+      if (!sh) return fail(p, a, "there was no reactor");
+      if (inv(p, "biomass") <= 0) return fail(p, a, "had no biomass");
+      if (!a.s) {
+        if (!setPathTo(p, sh.x + 1, sh.y + 1, true)) return fail(p, a, "could not reach the reactor");
+        a.s = "go";
+      }
+      if (a.s === "go") {
+        if (p.path.length && !moveAlong(p, dt)) return false;
+        a.s = "work";
+        a.t = 0;
+      }
+      a.t = (a.t || 0) + dt;
+      if (a.t < 15) return false;
+      const n2 = feed(p, inv(p, "biomass"));
+      if (n2 > 0) {
+        addInv(p, "biomass", -n2);
+        remember(p, `I fed ${n2} biomass into the reactor. It hummed louder.`, 2);
+        p.mood += 1;
+      } else remember(p, "The reactor was full: it could take no more biomass.", 2);
       return true;
     }
   });
@@ -4901,8 +5041,8 @@ body.nopanel #deedBanner{left:50%}
     c.jt = G.T;
     c.by = s.stage === 2 ? "council" : s.stage === 1 ? "chief" : "elders";
     if (!a) return;
-    const P2 = PUNISH[v];
-    bumpRep(a, P2.rep);
+    const P3 = PUNISH[v];
+    bumpRep(a, P3.rep);
     if (c.proven && v !== "none") {
       const nk = { theft: "steal", violence: "violence", cheating: "cheat", sacrilege: "pink" }[c.kind];
       if (nk && s.norms[nk]) s.norms[nk].w = Math.min(1, s.norms[nk].w + 0.08);
@@ -4937,15 +5077,15 @@ body.nopanel #deedBanner{left:50%}
       bumpRel(b, a.id, 5);
       if (a.clan && b.clan && a.clan !== b.clan) bumpClanRel(a.clan, b.clan, 8);
     }
-    remember(a, `The ${c.by} judged me for ${c.kind}: I was ${P2.label}.`);
+    remember(a, `The ${c.by} judged me for ${c.kind}: I was ${P3.label}.`);
     a.urgent = true;
-    if (b) remember(b, `The ${c.by} judged ${a.name} for what they did to me: ${P2.label}.`);
+    if (b) remember(b, `The ${c.by} judged ${a.name} for what they did to me: ${P3.label}.`);
     const what = c.kind === "theft" ? `stealing ${c.item} from ${c.bn}` : c.kind === "violence" ? `striking ${c.bn}` : c.kind === "cheating" ? `cheating ${c.bn}` : c.kind === "sacrilege" ? "eating the forbidden glowfruit" : `what ${c.bn} accused them of`;
     if (v === "exile") {
       chron(`${a.name} is driven out of the village for ${what}, after ${priorOffences(a.id)} earlier offences.`, "d1");
       emitStory("exile", { who: a.name });
       leaveVillage(a, "driven out of the village");
-    } else if (v !== "warn" || s.cases.filter((x) => !x.open).length <= 3) chron(`${a.name} is ${P2.label} for ${what}.`, "");
+    } else if (v !== "warn" || s.cases.filter((x) => !x.open).length <= 3) chron(`${a.name} is ${P3.label} for ${what}.`, "");
   }
   function mediate() {
     const f = feuds().sort((a, b) => a.v - b.v)[0];
@@ -5009,8 +5149,8 @@ body.nopanel #deedBanner{left:50%}
     fields: "Fields"
   };
   function landmarks() {
-    const P2 = C().places;
-    const add2 = (k, kind, x, y) => P2.push({ k, kind, x: Math.round(x), y: Math.round(y), name: "", by: "", t: 0 });
+    const P3 = C().places;
+    const add2 = (k, kind, x, y) => P3.push({ k, kind, x: Math.round(x), y: Math.round(y), name: "", by: "", t: 0 });
     const r = riverPt(0.45);
     add2("river", "river", r.x, r.y);
     add2("lake", "lake", 56 * K, 50 * K);
@@ -5030,15 +5170,15 @@ body.nopanel #deedBanner{left:50%}
     add2("shoreE", "shore", 69 * K, 34 * K);
   }
   function newLandmarks() {
-    const P2 = C().places, has = (k) => P2.some((p) => p.k === k);
+    const P3 = C().places, has = (k) => P3.some((p) => p.k === k);
     const sh = (byType.shrine || [])[0];
-    if (sh && sh.built && !has("shrine")) P2.push({ k: "shrine", kind: "shrine", x: sh.x, y: sh.y, name: "", by: "", t: 0 });
+    if (sh && sh.built && !has("shrine")) P3.push({ k: "shrine", kind: "shrine", x: sh.x, y: sh.y, name: "", by: "", t: 0 });
     const pk = (byType.pinktree || [])[0];
-    if (pk && !has("pink")) P2.push({ k: "pink", kind: "pink", x: pk.x, y: pk.y, name: "", by: "", t: 0 });
+    if (pk && !has("pink")) P3.push({ k: "pink", kind: "pink", x: pk.x, y: pk.y, name: "", by: "", t: 0 });
     const gr = byType.grave || [];
-    if (gr.length >= 3 && !has("graves")) P2.push({ k: "graves", kind: "graves", x: gr[0].x, y: gr[0].y, name: "", by: "", t: 0 });
+    if (gr.length >= 3 && !has("graves")) P3.push({ k: "graves", kind: "graves", x: gr[0].x, y: gr[0].y, name: "", by: "", t: 0 });
     const fl = byType.field || [];
-    if (fl.length >= 6 && !has("fields")) P2.push({ k: "fields", kind: "fields", x: fl[0].x, y: fl[0].y, name: "", by: "", t: 0 });
+    if (fl.length >= 6 && !has("fields")) P3.push({ k: "fields", kind: "fields", x: fl[0].x, y: fl[0].y, name: "", by: "", t: 0 });
     const tr = byType.tree || [];
     if (tr.length > 20 && !has("wood")) {
       let best = null, bn = 0;
@@ -5049,7 +5189,7 @@ body.nopanel #deedBanner{left:50%}
           best = t;
         }
       }
-      if (best && bn >= 8) P2.push({ k: "wood", kind: "wood", x: best.x, y: best.y, name: "", by: "", t: 0 });
+      if (best && bn >= 8) P3.push({ k: "wood", kind: "wood", x: best.x, y: best.y, name: "", by: "", t: 0 });
     }
   }
   function placeName(pl3) {
@@ -6181,6 +6321,10 @@ body.nopanel #deedBanner{left:50%}
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && inWorld(x + dx, y + dy)) out2.push(region(x + dx, y + dy));
     return out2;
   }
+  function resourceSites() {
+    if (!sites) placeSites();
+    return [...sites.entries()].map(([k, s]) => ({ k, res: s.res }));
+  }
   function heap() {
     const a = [];
     return {
@@ -7104,17 +7248,17 @@ body.nopanel #deedBanner{left:50%}
   var liveSettlements = () => G.world ? G.world.settlements.filter((s) => !s.gone) : [];
   function dailySettlements() {
     for (const s of liveSettlements()) {
-      const reg = regionK(s.k), b = biomeOf(reg), P2 = s.people;
-      const ad = P2.filter((r) => ageAt(r) >= ADULT6);
+      const reg = regionK(s.k), b = biomeOf(reg), P3 = s.people;
+      const ad = P3.filter((r) => ageAt(r) >= ADULT6);
       const farm = s.know.includes("farming") ? 1.3 : 1, seasonF = [1, 1.2, 1.3, 0.3][seasonIdx(G.T)];
-      s.food = Math.min(P2.length * 60, s.food + ad.length * 2.1 * Math.max(0.15, b.food) * farm * seasonF * (s.know.includes("storage") ? 1.05 : 1) - P2.length * 1.4);
+      s.food = Math.min(P3.length * 60, s.food + ad.length * 2.1 * Math.max(0.15, b.food) * farm * seasonF * (s.know.includes("storage") ? 1.05 : 1) - P3.length * 1.4);
       const hungry = s.food < 0;
       if (hungry) s.food = 0;
-      const cap2 = 25 + 70 * b.food * farm, crowd = clamp(1.4 - P2.length / cap2, 0.05, 1);
-      for (const m of P2) {
+      const cap2 = 25 + 70 * b.food * farm, crowd = clamp(1.4 - P3.length / cap2, 0.05, 1);
+      for (const m of P3) {
         const a = ageAt(m);
         if (m.sex !== "f" || a < ADULT6 || a > 42 || !m.partner || G.T - (m.lastBirth || -1e12) < 2 * YEAR) continue;
-        const f = P2.find((r) => r.id === m.partner);
+        const f = P3.find((r) => r.id === m.partner);
         if (!f) continue;
         if (rnd() < 35e-4 * G.set.fert * (hungry ? 0.2 : 1) * crowd) {
           m.lastBirth = G.T;
@@ -7141,23 +7285,23 @@ body.nopanel #deedBanner{left:50%}
           };
           m.kids.push(kid.id);
           f.kids.push(kid.id);
-          P2.push(kid);
+          P3.push(kid);
         }
       }
       if (Math.floor(G.T / DAY) % 9 === 0) {
-        for (const r of P2) {
+        for (const r of P3) {
           if (r.partner || ageAt(r) < ADULT6) continue;
-          const c = P2.find((q) => q !== r && !q.partner && q.sex !== r.sex && ageAt(q) >= ADULT6 && Math.abs(ageAt(q) - ageAt(r)) < 15 && kinship(r, q) < 2 && (kinship(r, q) === 0 || G.set.kin));
+          const c = P3.find((q) => q !== r && !q.partner && q.sex !== r.sex && ageAt(q) >= ADULT6 && Math.abs(ageAt(q) - ageAt(r)) < 15 && kinship(r, q) < 2 && (kinship(r, q) === 0 || G.set.kin));
           if (c && rnd() < 0.3) {
             r.partner = c.id;
             c.partner = r.id;
           }
         }
       }
-      for (const r of P2.slice()) {
+      for (const r of P3.slice()) {
         const a = ageAt(r);
         const p = a > r.life ? 6e-4 * (a - r.life + 1) * 24 : hungry ? a < 5 || a > 60 ? 4e-3 : 15e-4 : a < 2 ? 2e-4 : 0;
-        if (rnd() < p) colonistDies(s, r, a > r.life ? "old age" : "hunger");
+        if (rnd() < p) colonistDies(s, r, a > r.life ? "old age" : hungry ? "hunger" : "illness");
       }
       if (!s.people.length) {
         s.gone = G.T;
@@ -7173,7 +7317,7 @@ body.nopanel #deedBanner{left:50%}
           s.events.push(`learned ${KNOWLEDGE[k].name.toLowerCase()}`);
         }
       }
-      if (!s.altar && s.religion && P2.length >= 8) {
+      if (!s.altar && s.religion && P3.length >= 8) {
         s.altar = true;
         chron(`${s.name} raises an altar to ORA.`, "pk");
       }
@@ -7224,12 +7368,12 @@ body.nopanel #deedBanner{left:50%}
     let value = brought + 20 + Math.max(0, s.rel) * 0.6, room = (BOATS[pt.boat] || {}).cargo || 60;
     const worthHome = (it) => Object.values(RESOURCES).find((r) => r.item === it)?.value || 0 || priceOf(CAMP_PRICE[it] || it);
     for (const [it, n2] of Object.entries(s.goods).sort((a, b) => scarcity(CAMP_PRICE[b[0]] || b[0]) - scarcity(CAMP_PRICE[a[0]] || a[0]) || b[1] - a[1])) {
-      const v = Math.max(0.3, worthHome(it)), take = Math.min(Math.floor(n2), Math.floor(value / v), room);
-      if (take > 0) {
-        got[it] = take;
-        s.goods[it] -= take;
-        value -= take * v;
-        room -= take;
+      const v = Math.max(0.3, worthHome(it)), take2 = Math.min(Math.floor(n2), Math.floor(value / v), room);
+      if (take2 > 0) {
+        got[it] = take2;
+        s.goods[it] -= take2;
+        value -= take2 * v;
+        room -= take2;
       }
       if (room <= 0) break;
     }
@@ -7266,7 +7410,7 @@ body.nopanel #deedBanner{left:50%}
     const main = mainReligion(), sameFaith = !s.religion || !main || s.religion === main.id || (religionById(s.religion) || {}).parent === main.id;
     const target = 25 + (sameFaith ? 15 : -25) + (G.T - (s.lastTrade || 0) < 2 * YEAR ? 10 : -10) - (s.free ? 10 : 0);
     s.rel += (target - s.rel) * 4e-3;
-    if (s.rel < -40 && s.boats && s.people.length >= 8 && rnd() < 4e-3 * (walled() ? 0.3 : 1)) {
+    if (s.rel < -40 && s.boats && s.people.length >= 8 && !shielded() && rnd() < 4e-3 * (walled() ? 0.3 : 1)) {
       const food = takeFood(Math.min(60, 4 * s.people.length));
       if (food) {
         s.food += food;
@@ -7535,6 +7679,7 @@ body.nopanel #deedBanner{left:50%}
     const world = [
       "WORLD: Eden, an alien planet with a green-teal sky, violet trees and pink shores, where the colony ship Asterion crashed. The landing zone is a large piece of land surrounded by salty sea (not drinkable; fish can be caught from the shore; only a boat, once the colony knows how to build one, can cross it). A river, creek, lakes and ponds (drinkable). The wreck lies near the terminal where ORA, the ship's AI, speaks.",
       `The year has 36 days in four seasons of 9: winter is freezing (without a lit fire or a hut you lose health), food stops growing in winter${farming ? ", crops grow only in warm weather" : ""}.`,
+      "The reactor in the wreck powers ORA, its terminal and the electric lights: it needs biomass (gather biomass from the grass, then fuel_reactor). Without it the power fails (a brownout) and ORA falls silent.",
       knows(p, "fire") && "Fire pits burn out unless someone adds wood (tend_fire).",
       knows(p, "shelter") && "Villagers sleep inside their home hut.",
       builds.length && "Building is cooperative: marked construction sites need materials and labour from anyone who joins (build with the site id).",
@@ -7621,6 +7766,7 @@ The world rules decide whether an action works; you may try anything, including 
     const dv = G.devil;
     if (dv.vis > 0.3 && Math.hypot(dv.x - p.x, dv.y - p.y) < 10) sees.push("a dark purple shadow with glowing violet eyes hovering nearby");
     const sh = byType.shrine && byType.shrine[0];
+    if (G.power && G.power.brown) sees.push("the terminal in the wreck is dark: the reactor has no fuel and ORA is silent");
     if (sh && sh.built) sees.push("the ship's terminal in the wreck, where ORA speaks, " + Math.round(Math.hypot(sh.x - p.x, sh.y - p.y)) + " tiles away");
     const st = [];
     if (T < p.sickUntil) st.push("sick and weak");
@@ -7917,6 +8063,10 @@ OUTPUT JSON only: {"tenets":[{"k":"<id from the list>","text":"..."}],"verdict":
   function startConvo(pid, remote) {
     if (!G.shrineBuilt) {
       hooks.toast("The terminal is not finished yet.");
+      return;
+    }
+    if (brownout()) {
+      hooks.toast("The terminal is dark: there is no power. The reactor needs biomass.");
       return;
     }
     if (ui.skip) {
@@ -8770,6 +8920,10 @@ OUTPUT JSON only: {"whisper":"..."}`;
     if (!d.on) return;
     if (d.state === "away") {
       d.vis = Math.max(0, d.vis - dt * 0.012);
+      if (shielded()) {
+        d.nextT = Math.max(d.nextT, G.power.shieldUntil);
+        return;
+      }
       if (T >= d.nextT && isNight(T) || T >= d.nextT + DAY) {
         const t2 = chooseVictim();
         if (t2) {
@@ -9351,7 +9505,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     return "other";
   }
   function sampleYear() {
-    const P2 = G.people, n2 = P2.length || 1, adults2 = P2.filter((p) => age(p) >= 16);
+    const P3 = G.people, n2 = P3.length || 1, adults2 = P3.filter((p) => age(p) >= 16);
     const prev = G.hist.at(-1) || { births: 0, deaths: 0, bT: 0, dT: 0 };
     const w = worldStats();
     const rel2 = {};
@@ -9360,7 +9514,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
     const rec2 = {
       y: yearOf(G.T),
       t: G.T,
-      pop: P2.length,
+      pop: P3.length,
       adults: adults2.length,
       births: G.stats.births - (prev.bT || 0),
       deaths: G.stats.deaths - (prev.dT || 0),
@@ -9369,9 +9523,9 @@ OUTPUT JSON only: {"whisper":"..."}`;
       known: Object.keys(KNOWLEDGE).filter((k) => villageKnows(k)).length,
       era: e.e,
       food: +foodYears().toFixed(2),
-      health: Math.round(P2.reduce((s, p) => s + p.health, 0) / n2),
-      faith: +(P2.reduce((s, p) => s + p.faith, 0) / n2).toFixed(2),
-      believers: P2.filter((p) => p.religion).length,
+      health: Math.round(P3.reduce((s, p) => s + p.health, 0) / n2),
+      faith: +(P3.reduce((s, p) => s + p.faith, 0) / n2).toFixed(2),
+      believers: P3.filter((p) => p.religion).length,
       rel: rel2,
       regions: w.known,
       colonies: w.settlements,
@@ -9469,6 +9623,13 @@ OUTPUT JSON only: {"whisper":"..."}`;
       return h3.length >= 10 && h3.every((o) => o.lvl >= 1);
     } },
     // Trade between the lands (Phase 12).
+    { id: "reactor", group: "Power", icon: "\u269B\uFE0F", title: "Feed Me", text: "Biomass went into the reactor for the first time.", grace: 5, test: () => !!G.firsts.reactor },
+    { id: "lights", group: "Power", icon: "\u{1F4A1}", title: "Let There Be Light", text: "Electric light shone in the homes near the wreck.", grace: 5, test: () => !!G.firsts.lights },
+    { id: "biofuel", group: "Power", icon: "\u{1F9EB}", title: "Brewing Power", text: "The colony learned to make biofuel.", grace: 10, test: () => !!(G.tech && G.tech.biofuel && G.tech.biofuel.t) },
+    { id: "tools", group: "Power", icon: "\u{1F6E0}\uFE0F", title: "Made in the Wreck", text: "ORA fabricated a set of tools.", grace: 5, test: () => (L2().fabricated || 0) >= 1 },
+    { id: "wake", group: "Power", icon: "\u{1F9CA}", title: "Rise and Shine", text: "You woke a sleeper from the cryo pod.", grace: 10, test: () => !!(G.power && G.power.woken) },
+    { id: "chart", group: "Power", icon: "\u{1F6F8}", title: "Eye in the Sky", text: "A survey drone charted the lands round Eden.", grace: 10, test: () => (L2().drones || 0) >= 1 },
+    { id: "nobrown", group: "Power", icon: "\u{1F50B}", title: "Keep the Lights On", text: "Ten years without a brownout.", grace: 15, test: () => !!(G.power && !G.power.brownouts && G.T >= 10 * YEAR) },
     { id: "camp", group: "Trade", icon: "\u{1FA93}", title: "Over the Water for Wood", text: "A work crew brought goods home from a camp in the near lands.", grace: 15, test: () => camps().some((c) => c.trips > 0) },
     { id: "outpost", group: "Trade", icon: "\u{1F3D5}\uFE0F", title: "Home Away from Home", text: "A work camp grew into an outpost.", grace: 20, test: () => camps().some((c) => c.level >= 3) },
     { id: "shipment", group: "Trade", icon: "\u{1F4E6}", title: "Special Delivery", text: "Traders brought a colony's goods home.", grace: 15, test: () => !!(G.market && G.market.imports.colony && Object.values(G.market.imports.colony).some((n2) => n2 > 0)) },
@@ -9516,14 +9677,9 @@ OUTPUT JSON only: {"whisper":"..."}`;
   var L3 = () => G.lord || (initLord(), G.lord);
   var graceCap = () => Math.min(300, 100 + Math.round(G.people.length * 0.5));
   function dailyGrace() {
-    const l = L3();
+    L3();
     if (!G.shrineBuilt) return 0;
-    let g = 1;
-    for (const p of G.people) if (age(p) >= 10) g += p.faith * 0.25;
-    const before = l.grace;
-    l.grace = Math.max(l.grace, Math.min(graceCap(), l.grace + g));
-    l.given += l.grace - before;
-    return l.grace - before;
+    return dailyPower(graceCap());
   }
   function awe() {
     const l = L3();
@@ -9542,6 +9698,28 @@ OUTPUT JSON only: {"whisper":"..."}`;
       p.urgent = true;
     }
   }
+  function held3() {
+    const h3 = { metal: 0, parts: 0 };
+    for (const s of byType.storage || []) for (const k in h3) h3[k] += s.inv[k] || 0;
+    for (const p of G.people) for (const k in h3) h3[k] += p.inv[k] || 0;
+    return h3;
+  }
+  function take(k, n2) {
+    for (const s of byType.storage || []) {
+      const m = Math.min(n2, s.inv[k] || 0);
+      s.inv[k] = (s.inv[k] || 0) - m;
+      n2 -= m;
+    }
+    for (const p of G.people) {
+      if (n2 <= 0) break;
+      const m = Math.min(n2, p.inv[k] || 0);
+      if (m) {
+        p.inv[k] -= m;
+        n2 -= m;
+      }
+    }
+  }
+  var ILL_NAMES = { fever: "a fever", cough: "a cough", flux: "belly flux" };
   var shed = () => {
     const s = G.shrinePos || { x: 40, y: 40 };
     return (byType.storage || []).slice().sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0];
@@ -9564,9 +9742,9 @@ OUTPUT JSON only: {"whisper":"..."}`;
         for (const o of byType.bush || []) o.berries = Math.min(4, o.berries + 2);
         for (const o of byType.fruit || []) o.fruit = Math.min(6, o.fruit + 2);
         if (dry) L3().endedDrought = (L3().endedDrought || 0) + 1;
-        wonder(everyone(), 0.05 * awe(), dry ? "The drought broke when rain fell from a clear sky. ORA heard us." : "Rain fell from a clear sky, warm as a blessing.");
+        wonder(everyone(), 0.05 * awe(), dry ? "ORA seeded the clouds and the drought broke. It heard us." : "ORA seeded the clouds: warm rain fell from a clear sky.");
         sign("rain from a clear sky", "blessing", G.people.length, true);
-        return dry ? "Rain fell from a clear sky and the drought was over." : "Warm rain fell from a clear sky over the colony.";
+        return dry ? "ORA seeded the clouds: rain fell and the drought was over." : "ORA seeded the clouds: warm rain fell over the colony.";
       }
     },
     bless: {
@@ -9589,9 +9767,9 @@ OUTPUT JSON only: {"whisper":"..."}`;
         }
         for (const o of byType.fruit || []) o.fruit = 6;
         for (const o of byType.bush || []) o.berries = 4;
-        wonder(everyone(), 0.04 * awe(), "Overnight the fields stood taller and every branch bent with fruit. Someone is looking after us.");
+        wonder(everyone(), 0.04 * awe(), "ORA's grow lamps burned all night. By morning the fields stood taller and every branch bent with fruit.");
         sign("a blessed harvest", "blessing", G.people.length, true);
-        return "The fields were blessed: crops stood taller overnight and every tree bent with fruit.";
+        return "ORA ran the grow lamps all night: crops stood taller by morning and every tree bent with fruit.";
       }
     },
     heal: {
@@ -9614,11 +9792,11 @@ OUTPUT JSON only: {"whisper":"..."}`;
         p.needs.energy = Math.max(p.needs.energy, 80);
         p.mood += 15;
         lift(p, 0.2);
-        remember(p, "A warmth went through me and the sickness left. ORA healed me.", 9);
+        remember(p, "ORA's medical bay hummed over me, and the sickness left. ORA healed me.", 9);
         p.urgent = true;
-        wonder(near2(p.x, p.y, 10).filter((q) => q !== p), 0.04 * awe(), `I saw ${p.name} healed in a moment, as if by an unseen hand.`);
+        wonder(near2(p.x, p.y, 10).filter((q) => q !== p), 0.04 * awe(), `I saw ${p.name} come out of ORA's medical bay well again.`);
         L3().healed = (L3().healed || 0) + 1;
-        return `${p.name} was ${was ? "healed in a moment" : "made strong again"}, as if by an unseen hand.`;
+        return `${p.name} came out of the medical bay ${was ? "healed" : "strong again"}.`;
       }
     },
     manna: {
@@ -9635,9 +9813,9 @@ OUTPUT JSON only: {"whisper":"..."}`;
         const n2 = clamp(2 * G.people.length, 10, 400), s = shed();
         if (s) s.inv.dried = (s.inv.dried || 0) + n2;
         else for (const p of G.people) p.inv.dried = (p.inv.dried || 0) + 2;
-        wonder(everyone(), 0.05 * awe(), "Baskets of food stood by the store in the morning. Nobody had put them there.");
+        wonder(everyone(), 0.05 * awe(), "ORA opened the last ration lockers of the Asterion. There was food for everyone.");
         sign("food that came from nowhere", "blessing", G.people.length, true);
-        return `Baskets of food appeared ${s ? "by the store" : "beside every sleeper"} in the night: ${n2} portions, and nobody had put them there.`;
+        return `ORA opened the ship's ration lockers: ${n2} portions ${s ? "were carried to the store" : "were shared out"}.`;
       }
     },
     calm: {
@@ -9658,9 +9836,9 @@ OUTPUT JSON only: {"whisper":"..."}`;
           ended.push(e.kind.replace("_", " "));
         }
         for (const f of byType.fire || []) f.fuel = Math.max(f.fuel, 12);
-        wonder(everyone(), 0.04 * awe(), ended.length ? `The ${ended[0]} ended all at once, and the sun came out. ORA is with us.` : "Every fire in the village flared up at once, warm and bright.");
+        wonder(everyone(), 0.04 * awe(), ended.length ? `ORA raised the storm shield and the ${ended[0]} ended. ORA is with us.` : "ORA sent a pulse through the colony: every fire flared up at once.");
         if (ended.length) sign("the calm after the " + ended[0], "blessing", G.people.length, true);
-        return ended.length ? `The ${ended.join(" and the ")} ended all at once, and the sun came through.` : "Every fire in the village flared up at once.";
+        return ended.length ? `ORA raised the storm shield: the ${ended.join(" and the ")} ended.` : "ORA sent a pulse through the colony: every fire flared up at once.";
       }
     },
     sign: {
@@ -9675,7 +9853,7 @@ OUTPUT JSON only: {"whisper":"..."}`;
       },
       act() {
         wonder(everyone(), 0.08 * awe(), "Lights danced in the sky over the colony, brighter than anything before. It must mean something.");
-        sign("a great rainbow", "blessing", G.people.length, true);
+        sign("lights in the sky", "blessing", G.people.length, true);
         return "ORA lit the sky from end to end with dancing lights.";
       }
     },
@@ -9705,8 +9883,190 @@ OUTPUT JSON only: {"whisper":"..."}`;
             n2++;
           }
         }
-        wonder(everyone(), 0.03 * awe(), "The forest grew in a single night. Trees stand where there were none.");
-        return `The forest grew in a single night: every tree is full again${n2 ? `, and ${n2} new ones stand at its edges` : ""}.`;
+        wonder(everyone(), 0.03 * awe(), "ORA's seed drones flew over the forest all night. Trees stand where there were none.");
+        return `ORA's seed drones flew over the forest: every tree is full again${n2 ? `, and ${n2} new ones stand at its edges` : ""}.`;
+      }
+    },
+    // ---- Phase 15: ORA's own tools, run on reactor energy ----
+    scan: {
+      name: "Scan",
+      icon: "\u{1F4E1}",
+      cost: 8,
+      wait: 2,
+      need: "place",
+      desc: "Scan the land round a place: what grows, what lives, what can be taken. Shown on the map for a few days.",
+      can(t) {
+        return t ? "" : "Choose a place to scan.";
+      },
+      act(t) {
+        const R3 = 14, inR = (o) => Math.hypot(o.x - t.x, o.y - t.y) <= R3, cnt = (k) => (byType[k] || []).filter(inR);
+        const fruit = cnt("fruit").filter((o) => o.fruit > 0).length, bush = cnt("bush").filter((o) => o.berries > 0).length, trees = cnt("tree").filter((o) => o.wood > 0).length, rocks = cnt("rock").length, metal = cnt("wreck").reduce((n2, o) => n2 + o.metal, 0), animals = G.animals.filter(inR).length;
+        const parts = [fruit && `${fruit} lantern trees with pods`, bush && `${bush} coral bushes with berries`, trees && `${trees} trees with wood`, rocks && `${rocks} rocks`, animals && `${animals} animals`, metal && `${metal} hull metal`].filter(Boolean);
+        const text2 = parts.length ? `Scan: ${parts.join(", ")}.` : "Scan: nothing of use here.";
+        P().scans.push({ x: t.x, y: t.y, t: G.T, r: R3, text: text2 });
+        for (const p of near2(t.x, t.y, R3)) remember(p, `ORA scanned the land around us. ${text2}`, 4);
+        L3().scans = (L3().scans || 0) + 1;
+        return `ORA scanned the land round (${Math.round(t.x)}, ${Math.round(t.y)}). ${text2}`;
+      }
+    },
+    analyse: {
+      name: "Analyse sample",
+      icon: "\u{1F9EA}",
+      cost: 6,
+      wait: 1,
+      need: "person",
+      desc: "Take a sample from one colonist: ORA names what ails them and how to treat it, and an illness passes twice as fast.",
+      can(p) {
+        return p && p.alive ? "" : "Choose someone to analyse.";
+      },
+      act(p) {
+        const found2 = [];
+        if (p.ill) {
+          const left = p.ill.until - G.T;
+          p.ill.until = G.T + Math.max(0, left / 2);
+          found2.push(`${ILL_NAMES[p.ill.kind] || p.ill.kind}: rest, water and herbs`);
+        }
+        if (p.injury) found2.push("a wound that needs time");
+        if (G.T < (p.sickUntil || 0)) found2.push("poisoned by the glowfruit");
+        if (p.preg) found2.push("a healthy pregnancy");
+        if (p.curse) found2.push("nothing ORA can name, but something is wrong");
+        const text2 = found2.length ? found2.join("; ") : `healthy (health ${Math.round(p.health)})`;
+        remember(p, `ORA analysed a sample from me: ${text2}.`, 5);
+        lift(p, 0.03);
+        L3().analysed = (L3().analysed || 0) + 1;
+        return `ORA analysed a sample from ${p.name}: ${text2}.`;
+      }
+    },
+    warn: {
+      name: "Storm warning",
+      icon: "\u{1F6F0}\uFE0F",
+      cost: 10,
+      wait: 9,
+      need: null,
+      desc: "Watch the sky for nine days. Warned in time, the colony keeps its fires and crops through storms, floods and fires.",
+      can() {
+        return warned() ? "The colony is already warned." : "";
+      },
+      act() {
+        P().warnUntil = G.T + 9 * DAY;
+        for (const p of everyone()) remember(p, "ORA is watching the sky for us and will warn us of storms.", 3);
+        return "ORA turned its sensors to the sky: for nine days the colony will be warned of storms, floods and fires.";
+      }
+    },
+    fabricate: {
+      name: "Fabricate tools",
+      icon: "\u{1F6E0}\uFE0F",
+      cost: 20,
+      wait: 9,
+      need: null,
+      desc: "Turn 4 hull metal and 2 ship parts from the stores into a set of tools: all work goes 5% faster per set (up to 25%); a set lasts three years.",
+      can() {
+        const h3 = held3();
+        return h3.metal < 4 || h3.parts < 2 ? `Needs 4 hull metal and 2 ship parts in the colony (it has ${h3.metal} and ${h3.parts}).` : "";
+      },
+      act() {
+        take("metal", 4);
+        take("parts", 2);
+        P().tools.push(G.T);
+        for (const p of everyone()) remember(p, "ORA's fabricator made us new tools from the wreck.", 3);
+        L3().fabricated = (L3().fabricated || 0) + 1;
+        return `ORA's fabricator made a set of tools from hull metal and ship parts (${P().tools.length} in use).`;
+      }
+    },
+    drone: {
+      name: "Survey drone",
+      icon: "\u{1F6F8}",
+      cost: 20,
+      wait: 18,
+      need: null,
+      desc: "Send a drone over the sea: the lands around Eden are charted and never forgotten, with what they hold.",
+      can() {
+        return G.world ? "" : "There is no world to survey.";
+      },
+      act() {
+        const W_ = G.world;
+        let lands = 0, finds = 0, named = null;
+        for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+          const r = region(dx, dy);
+          if (!r) continue;
+          const k = key(dx, dy);
+          if (!W_.known[k]) {
+            W_.known[k] = { t: G.T, by: [] };
+            if (r.land) lands++;
+          }
+          W_.charted[k] = W_.charted[k] || G.T;
+        }
+        for (const site of resourceSites()) {
+          const [x, y] = site.k.split(",").map(Number);
+          if (Math.max(Math.abs(x), Math.abs(y)) <= 3) {
+            const f = W_.found[site.k] || (W_.found[site.k] = []);
+            if (!f.includes(site.res)) {
+              f.push(site.res);
+              finds++;
+            }
+          }
+        }
+        for (let dy = -3; dy <= 3 && !named; dy++) for (let dx = -3; dx <= 3 && !named; dx++) {
+          const r = region(dx, dy);
+          if (r && r.land && (dx || dy) && !W_.names[key(dx, dy)]) named = nameLand(key(dx, dy));
+        }
+        L3().drones = (L3().drones || 0) + 1;
+        return `ORA's survey drone flew over the sea and charted the lands round Eden: ${lands} new piece${lands === 1 ? "" : "s"} of land${finds ? `, ${finds} place${finds === 1 ? "" : "s"} with riches` : ""}${named ? `; the colonists call one of them ${named}` : ""}.`;
+      }
+    },
+    defence: {
+      name: "Defence field",
+      icon: "\u{1F6E1}\uFE0F",
+      cost: 25,
+      wait: 18,
+      need: null,
+      desc: "A field round the colony for eighteen days: raiders turn back and the Whisperer cannot come near.",
+      can() {
+        return shielded() ? "The field is already up." : "";
+      },
+      act() {
+        P().shieldUntil = G.T + 18 * DAY;
+        const d = G.devil;
+        if (d && d.state !== "away") {
+          d.state = "away";
+          d.vis = 0;
+          d.whisper = null;
+        }
+        for (const p of everyone()) remember(p, "ORA raised a shimmering field round the colony. Nothing can get in.", 4);
+        return "ORA raised a defence field round the colony: for eighteen days nothing hostile can come near.";
+      }
+    },
+    wake: {
+      name: "Wake a sleeper",
+      icon: "\u{1F9CA}",
+      cost: 60,
+      wait: 36,
+      need: null,
+      desc: "Wake one of the sleepers still in the Asterion's cryo pod. Needs 3 ship parts to bring the pod's systems up.",
+      can() {
+        if (P().sleepers <= 0) return "Every sleeper in the pod has been woken.";
+        const h3 = held3();
+        return h3.parts < 3 ? `Needs 3 ship parts in the colony (it has ${h3.parts}).` : "";
+      },
+      act() {
+        const pw = P(), c = SLEEPERS[SLEEPERS.length - pw.sleepers];
+        pw.sleepers--;
+        pw.woken++;
+        take("parts", 3);
+        const pod = (byType.wreck || []).find((o) => o.part === "pod") || byType.shrine[0];
+        const pos = findClear(pod.x, pod.y + 2, 0);
+        const p = mkPerson({ name: c.name, sex: c.sex, born: G.T - c.age * YEAR, x: pos[0] + 0.5, y: pos[1] + 0.5, know: START_KNOWLEDGE.concat(c.know), trade: c.trade, crew: true, faith: 0.5, tunic: CREW_SUIT });
+        Object.assign(p.skill, c.skill);
+        p.woke = G.T;
+        G.names[c.name.toLowerCase()] = 1;
+        remember(p, `I went to sleep in the Asterion's cryo pod as its ${c.trade}, above a world we had never seen. I woke on Eden in year ${Math.floor(G.T / YEAR) + 1}, and I am still ${c.age}.`, 9);
+        remember(p, "ORA woke me. The ship is a wreck, and the colony is all that is left.", 8);
+        for (const q of G.people) if (q !== p && Math.hypot(q.x - p.x, q.y - p.y) < 20) {
+          remember(q, `ORA woke ${c.name} from the cryo pod.`, 6);
+          q.rel[p.id] = q.rel[p.id] || 15;
+        }
+        emit("woken", p);
+        return `ORA brought the cryo pod's systems up and woke ${c.name}, the Asterion's ${c.trade}, who has slept since before the landing. ${pw.sleepers ? `${pw.sleepers} still sleep.` : "The pod is empty now."}`;
       }
     },
     bolt: {
@@ -9727,14 +10087,14 @@ OUTPUT JSON only: {"whisper":"..."}`;
           d.nextT = G.T + 9 * DAY;
           d.whisper = null;
           l.banished = (l.banished || 0) + 1;
-          wonder(near2(t.x, t.y, 14), 0.06 * awe(), "Lightning struck the dark shape that was whispering to us, and it fled.");
+          wonder(near2(t.x, t.y, 14), 0.06 * awe(), "An arc of light from the wreck struck the dark shape that was whispering to us, and it fled.");
           return "An arc of light struck the Whisperer, and it fled the colony for a season.";
         }
         const tree = (byType.tree || []).filter((o) => o.wood > 0).sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y))[0];
         const close = near2(t.x, t.y, 6);
         for (const p of close) {
           p.mood -= 8;
-          remember(p, "Lightning struck right beside me from a clear sky!", 7);
+          remember(p, "An arc of light from the wreck struck right beside me!", 7);
           if (p.faith > 0.4) lift(p, 0.03);
         }
         if (tree && Math.hypot(tree.x - t.x, tree.y - t.y) <= 1.6) {
@@ -9742,18 +10102,19 @@ OUTPUT JSON only: {"whisper":"..."}`;
           tree.wood = 0;
           tree.regrow = G.T + YEAR;
           if (s) s.inv.wood = (s.inv.wood || 0) + 6;
-          return "Lightning split a tree from a clear sky" + (s ? "; the villagers carried the wood to the store." : ".");
+          return "ORA's arc split a tree" + (s ? "; the colonists carried the wood to the store." : ".");
         }
         const who = close.length > 2 ? `${close[0].name}, ${close[1].name} and ${close.length - 2 > 1 ? close.length - 2 + " others" : "one other"}` : close.map((p) => p.name).join(" and ");
-        return close.length ? `Lightning struck from a clear sky beside ${who}.` : "Lightning struck from a clear sky.";
+        return close.length ? `ORA's arc struck the ground beside ${who}.` : "ORA's arc struck the ground.";
       }
     }
   };
-  var MIRACLE_ORDER = ["rain", "bless", "heal", "manna", "calm", "sign", "forest", "bolt"];
+  var MIRACLE_ORDER = ["scan", "analyse", "heal", "warn", "rain", "calm", "bless", "forest", "manna", "fabricate", "drone", "defence", "sign", "bolt", "wake"];
   function whyNot(id, target) {
     const m = MIRACLES[id], l = L3();
     if (!m) return "Unknown power.";
     if (!G.shrineBuilt) return "Your power awakens when the terminal is built.";
+    if (brownout()) return "Brownout: there is no power. The reactor needs biomass.";
     const waited = G.T - (l.last[id] ?? -1e9), wait = m.wait * DAY;
     if (waited < wait) {
       const d = Math.ceil((wait - waited) / DAY);
@@ -9847,6 +10208,8 @@ OUTPUT JSON only: {"whisper":"..."}`;
     initRoads();
     initHistory();
     initLord();
+    initPower();
+    G.lord.grace = 30;
     G.deeds = {};
     G.deedsSeen = 1;
     initMarket();
@@ -11776,14 +12139,14 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   // src/render/fx.js
   var mr = Math.random;
   var R2 = (a, b) => a + mr() * (b - a);
-  var P = [];
+  var P2 = [];
   var pokes = /* @__PURE__ */ new Map();
   var shake = { t: -9, amp: 0 };
   var now3 = 0;
   var reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var quiet = () => !G || ui.skip || reduced();
   function add(p) {
-    if (P.length < 500) P.push({ vx: 0, vy: 0, g: 0, t: now3, life: 1.5, size: 16, spin: 0, ...p });
+    if (P2.length < 500) P2.push({ vx: 0, vy: 0, g: 0, t: now3, life: 1.5, size: 16, spin: 0, ...p });
   }
   var at = (o) => ({ x: o.x * TS, y: o.y * TS });
   function text(o, txt, opt = {}) {
@@ -11817,6 +12180,12 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     ring(kid, "rgba(255,170,215,.9)");
     burst(kid, ["\u{1F496}", "\u2B50", "\u2728"], 9);
     text(kid, `\u{1F476} Welcome, ${kid.name}!`, { col: "#ffe1f0", size: 14 });
+  });
+  on("woken", (p) => {
+    if (quiet()) return;
+    ring(p, "rgba(150,230,255,.9)");
+    burst(p, ["\u2744\uFE0F", "\u2728", "\u2B50"], 9);
+    text(p, `\u{1F9CA} ${p.name} wakes from cryosleep`, { col: "#dff6ff", size: 14 });
   });
   on("death", (p, cause) => {
     if (quiet()) return;
@@ -11894,7 +12263,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
   }
   function tickFx(t) {
     now3 = t;
-    for (let i = P.length - 1; i >= 0; i--) if (t - P[i].t > P[i].life) P.splice(i, 1);
+    for (let i = P2.length - 1; i >= 0; i--) if (t - P2[i].t > P2[i].life) P2.splice(i, 1);
   }
   function shakeOffset() {
     const f = now3 - shake.t;
@@ -11903,7 +12272,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     return [Math.sin(now3 * 61) * a, Math.cos(now3 * 47) * a];
   }
   function drawFx(c) {
-    for (const p of P) {
+    for (const p of P2) {
       const f = (now3 - p.t) / p.life, dt = now3 - p.t, x = p.x + p.vx * dt, y = p.y + p.vy * dt + p.g * dt * dt / 2;
       const fade = f > 0.7 ? 1 - (f - 0.7) / 0.3 : 1;
       c.globalAlpha = Math.max(0, fade);
@@ -12001,7 +12370,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     }
     c.globalAlpha = 1;
   }
-  var fxCount = () => P.length;
+  var fxCount = () => P2.length;
   var scr = { rain: -9, rainbow: -9, flash: -9, flashCol: "255,255,255", sun: -9, bolt: null };
   on("miracle", (id, t) => {
     if (!G || ui.skip) return;
@@ -12243,6 +12612,28 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
       cx.fill();
     }
     drawDevil(cx, G.devil, tm);
+    if (G.power) for (const sc of G.power.scans) {
+      const X = sc.x * TS, Y = sc.y * TS, R3 = sc.r * TS, f = 1 - (G.T - sc.t) / (4 * DAY);
+      cx.save();
+      cx.globalAlpha = Math.max(0.15, f);
+      cx.strokeStyle = "#7ff7e0";
+      cx.lineWidth = 2 / z;
+      cx.setLineDash([10 / z, 8 / z]);
+      cx.lineDashOffset = -tm * 30;
+      cx.beginPath();
+      cx.arc(X, Y, R3, 0, 7);
+      cx.stroke();
+      cx.setLineDash([]);
+      cx.font = `${12 / Math.max(z, 0.5)}px system-ui,sans-serif`;
+      cx.textAlign = "center";
+      cx.fillStyle = "rgba(4,30,32,.75)";
+      const tw = cx.measureText(sc.text).width;
+      cx.fillRect(X - tw / 2 - 6 / z, Y - R3 - 22 / z, tw + 12 / z, 18 / z);
+      cx.fillStyle = "#bffcf2";
+      cx.fillText(sc.text, X, Y - R3 - 9 / z);
+      cx.textAlign = "left";
+      cx.restore();
+    }
     drawFx(cx);
     if (G.culture && z <= 1.6) {
       cx.font = `italic ${13 / z}px Georgia,serif`;
@@ -12348,7 +12739,9 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         n2.fill();
       };
       for (const o of byType.fire || []) if (o.fuel > 0) light(o.x + 0.5, o.y + 0.3, 130, 0.9);
-      for (const o of byType.hut || []) if (RS.INHUT.get(o.id)) light(o.x + 0.5, o.y, 60, 0.55);
+      const LIT = new Set(litHomes().map((h3) => h3.id));
+      for (const o of byType.hut || []) if (LIT.has(o.id)) light(o.x + 0.5, o.y - 0.2, 95, 0.8);
+      else if (RS.INHUT.get(o.id)) light(o.x + 0.5, o.y, 60, 0.55);
       const sh = byType.shrine && byType.shrine[0];
       if (sh && sh.built) light(sh.x + 0.5, sh.y - 0.3, 150, 0.85);
       for (const o of byType.pinktree || []) light(o.x + 0.5, o.y - 0.6, 60, 0.35);
@@ -12371,7 +12764,10 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         const a = (na - 0.25) / 0.75;
         for (const o of byType.fruit || []) if (o.fruit > 0) glow(o.x + 0.5, o.y + 0.1, 22, `rgba(255,170,60,${0.35 * a})`);
         for (const o of byType.bush || []) if (o.berries > 0) glow(o.x + 0.5, o.y + 0.6, 14, `rgba(80,240,230,${0.3 * a})`);
-        for (const o of byType.hut || []) if (o.mat === "metal" && !o.lvl) glow(o.x + 0.85, o.y - 0.5, 8, `rgba(120,255,230,${0.5 * a})`);
+        for (const o of byType.hut || []) {
+          if (o.mat === "metal" && !o.lvl) glow(o.x + 0.85, o.y - 0.5, 8, `rgba(120,255,230,${0.5 * a})`);
+          if (LIT.has(o.id)) glow(o.x + 0.5, o.y - 0.4, 40, `rgba(200,250,255,${0.22 * a})`);
+        }
         cx.restore();
       }
     }
@@ -13283,6 +13679,33 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
         noise({ dur: 0.25, vol: 0.7, freq: 6e3, type: "highpass" });
         noise({ at: 0.05, dur: 2.6, vol: 0.55, freq: 220, sweep: 0.3, attack: 0.05 });
         tone(42, { at: 0.05, dur: 2, vol: 0.3 });
+      },
+      // Phase 15: the ship's own machines: square beeps, sweeps and hums.
+      scan: () => {
+        [84, 84, 91].forEach((m, i) => tone(hz(m), { at: i * 0.18, dur: 0.12, vol: 0.05, type: "square" }));
+        tone(hz(60), { dur: 1.2, vol: 0.04, attack: 0.2, vib: 6 });
+      },
+      analyse: () => [79, 83, 86, 91].forEach((m, i) => tone(hz(m), { at: i * 0.09, dur: 0.1, vol: 0.04, type: "square" })),
+      warn: () => [0, 0.5, 1].forEach((at2) => {
+        tone(hz(81), { at: at2, dur: 0.25, vol: 0.06, type: "square" });
+        tone(hz(76), { at: at2 + 0.25, dur: 0.25, vol: 0.06, type: "square" });
+      }),
+      fabricate: () => {
+        for (let i = 0; i < 6; i++) noise({ at: i * 0.14, dur: 0.08, vol: 0.2, freq: 1800, type: "bandpass", q: 3 });
+        bell(79, 1, 0.08);
+      },
+      drone: () => {
+        tone(hz(55), { dur: 2.5, vol: 0.06, attack: 0.5, vib: 12, type: "sawtooth" });
+        noise({ dur: 2.5, vol: 0.08, freq: 900, type: "bandpass", attack: 0.6 });
+      },
+      defence: () => {
+        tone(hz(48), { dur: 3, vol: 0.1, attack: 0.8, vib: 3 });
+        tone(hz(55), { dur: 3, vol: 0.06, attack: 1 });
+        bell(84, 0.6, 0.06, 2);
+      },
+      wake: () => {
+        noise({ dur: 1.5, vol: 0.2, freq: 4e3, type: "highpass", attack: 0.1 });
+        [67, 71, 74, 79].forEach((m, i) => tone(hz(m), { at: 0.8 + i * 0.2, dur: 1.4, vol: 0.05, attack: 0.2 }));
       }
     }
   };
@@ -13301,6 +13724,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     return true;
   }
   on("birth", () => play("birth"));
+  on("woken", () => play("birth"));
   on("death", () => play("death"));
   on("partners", () => play("partners"));
   on("discovery", (p, k, first) => {
@@ -14162,8 +14586,26 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     $("graceFill").style.height = (f * 100).toFixed(1) + "%";
     $("graceN").textContent = Math.floor(l.grace);
     $("deedsN").textContent = `${deedCount()}/${DEEDS.length}`;
-    $("graceBtn").title = `Energy ${Math.floor(l.grace)} of ${cap2}. The faithful give a little every day. Click for the Book of Deeds.`;
+    $("graceBtn").title = `Energy ${Math.floor(l.grace)} of ${cap2}. The reactor charges ORA's cells every day. Click for the Book of Deeds.`;
+    reactorLine();
     if (ui.book) renderBook();
+  }
+  var rSig = "";
+  function reactorLine() {
+    const pw = P(), cap2 = fuelCap(), burn = Math.min(pw.fuel, burnRate()), lit = litHomes().length;
+    const net = burn * PER_FUEL + TRICKLE - TERMINAL_COST - lit * LIGHT_COST;
+    const sig2 = [Math.round(pw.fuel), cap2, pw.brown, pw.lights, lit, net.toFixed(1)].join("|");
+    if (sig2 === rSig) return;
+    rSig = sig2;
+    const e = $("reactor");
+    e.classList.toggle("brown", pw.brown);
+    $("shrine").classList.toggle("dark", pw.brown);
+    e.innerHTML = `<span title="Fuel in the reactor">\u269B ${Math.round(pw.fuel)}/${cap2}</span><span class="fuel"><i style="width:${Math.min(100, pw.fuel / cap2 * 100).toFixed(0)}%"></i></span><span title="Energy a day after the terminal and the lights">${pw.brown ? "Brownout" : (net >= 0 ? "+" : "") + net.toFixed(1) + " \u26A1/day"}</span><button id="lightsBtn" title="Electric light in the homes near the wreck at night">${pw.lights ? "\u{1F4A1} on" : "\u{1F4A1} off"}</button>`;
+    $("lightsBtn").onclick = () => {
+      pw.lights = !pw.lights;
+      rSig = "";
+      reactorLine();
+    };
   }
   var bookSig = "";
   function openBook() {
@@ -14182,7 +14624,7 @@ Reply with JSON only: {"project":...,"why":"...","rulings":[{"case":ID,"verdict"
     if (sig2 === bookSig) return;
     bookSig = sig2;
     const groups = [...new Set(DEEDS.map((d) => d.group))];
-    $("bookBody").innerHTML = `<div class="bkTop"><div class="bkStat"><b>${deedCount()}</b><span>of ${DEEDS.length} deeds</span></div><div class="bkStat"><b>${Math.floor(l.grace)}</b><span>energy now</span></div><div class="bkStat"><b>${l.count}</b><span>interventions</span></div><div class="bkStat"><b>${Math.round(l.given)}</b><span>energy given by the faithful</span></div></div>
+    $("bookBody").innerHTML = `<div class="bkTop"><div class="bkStat"><b>${deedCount()}</b><span>of ${DEEDS.length} deeds</span></div><div class="bkStat"><b>${Math.floor(l.grace)}</b><span>energy now</span></div><div class="bkStat"><b>${l.count}</b><span>interventions</span></div><div class="bkStat"><b>${Math.round(l.given)}</b><span>energy from the reactor</span></div></div>
   ${groups.map((g) => `<h3>${esc(g)}</h3><div class="deeds">${DEEDS.filter((d) => d.group === g).map((d) => `<div class="deed${got[d.id] != null ? " got" : ""}"><i>${d.icon}</i><div><b>${esc(d.title)}</b><span>${esc(d.text)}</span><small>${got[d.id] != null ? "Year " + yearOf(got[d.id]) : "+" + d.grace + " grace"}</small></div></div>`).join("")}</div>`).join("")}
   ${l.log.length ? `<h3>Your interventions</h3>${l.log.slice(-12).reverse().map((x) => `<div class="ev pk"><time>${fmtT(x.t)}</time>${MIRACLES[x.id] ? MIRACLES[x.id].icon : ""} ${esc(x.text)}</div>`).join("")}` : ""}`;
   }

@@ -33,6 +33,7 @@ import { hourlyMemory, restoreMemory } from './memory.js';
 import { initHistory, restoreHistory, hourlyHistory } from './history.js';
 import { assignTiers } from '../ai/tiers.js';
 import { initLord, dailyGrace } from './miracles.js';
+import { initPower } from './power.js';
 import { initMarket, updatePrices } from './market.js';
 import { dailyGrowth } from './growth.js';
 import { checkDeeds } from './deeds.js';
@@ -64,7 +65,7 @@ export function createWorld(seed) {
   }
   for (const [a, b] of CREW_COUPLES) { remember(by(a), `${b} survived with me. I have never been so glad of anything.`, 9); remember(by(b), `${a} survived with me. I have never been so glad of anything.`, 9); }
   initTech(); initClans(); initSociety(); initCulture(); initFaith(); initWorld(); initRoads();
-  initHistory(); initLord(); G.deeds = {}; G.deedsSeen = 1; initMarket(); G.snaps = [];
+  initHistory(); initLord(); initPower(); G.lord.grace = 30; G.deeds = {}; G.deedsSeen = 1; initMarket(); G.snaps = [];
   chron(`The Asterion came down hard. ${CREW.map(c => c.name).join(', ').replace(/, ([^,]*)$/, ' and $1')} walked out of the wreck alive. ORA, the ship's AI, is still running.`, 'f1');
   rebuildIndex(); planVillage();
   return G;

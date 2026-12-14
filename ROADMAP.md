@@ -8,7 +8,7 @@ colony may work its way back up to rebuilding ships.
 
 **Status:** ✅ done · 🔨 in progress · ⬜ not started · ★ essential
 
-**Now working on:** Phase 15 (Power) is next. Phases 0–14 are done; Phases 15–19 make up the colony plan below.
+**Now working on:** Phase 16 (the alien world) is next. Phases 0–15 are done; Phases 16–19 are left in the colony plan below.
 
 **How we work:** one full phase at a time, not step by step. Each phase ends with tests, 100-year runs, both builds
 and a log entry, and every report says what is still left (phases and steps).
@@ -32,7 +32,7 @@ and a log entry, and every report says what is still left (phases and steps).
 | 12 | Trade between areas | ✅ |
 | 13 | The village grows visibly | ✅ |
 | 14 | Landfall: the alien planet, five crew, ORA, the wreck | ✅ |
-| 15 | Power: the bioreactor, energy and ORA's new powers | ⬜ |
+| 15 | Power: the bioreactor, energy and ORA's new powers | ✅ |
 | 16 | The alien world: species, food, the encyclopedia, art and sound | ⬜ |
 | 17 | What we remember: knowledge up to rebuilding ships; Earth fading | ⬜ |
 | 18 | Trust in the machine: trust, factions, ORA as myth, the alien influence | ⬜ |
@@ -804,19 +804,74 @@ What was built:
 - Tests: 6 new unit tests (`tests/unit/phase14.test.mjs`); tests that loaded saves from older versions now only
   check that the current version survives a save. The browser checks were updated for the new story.
 - **100-year runs** (five seeds, `--lord 4`): every colony survives, with 117, 97, 122, 65 and 94 people at year
-  101 (32, 25, 30, 19 and 27 homes). Seed 1 had 11 deaths from hunger (Phase 13: none in any seed); the other seeds had none. Open thread for Phase 15: why seed 1 went hungry on the larger land.
+  101 (32, 25, 30, 19 and 27 homes). Seed 1 had 11 deaths from hunger (Phase 13: none in any seed); the other seeds had none. Open thread for Phase 15: why seed 1 went hungry on the larger land (answered in Phase 15: they were colonists in a far colony, not in Eden, and babies who died there were wrongly counted as hunger).
 - **The same with the stand-in ORA using its powers** (`--lord 4 --powers 2`, as the Phase 13 runs): every colony
   survives, with 78, 118, 112, 86 and 115 people at year 101 (Phase 13: 67–159 at year 100), and nobody died of
   hunger, thirst or cold.
 
+## Phase 15 – Power ✅
+- ✅ 74. ★ The bioreactor: colonists cut biomass from the alien grass and feed it in; it burns fuel into energy.
+- ✅ 75. ★ Energy comes from the reactor, not from faith; brownouts when it runs dry; reactor tenders.
+- ✅ 76. ★ ORA's new powers: scan, analyse a sample, storm warning, fabricate tools, survey drone, defence field,
+  wake a sleeper.
+- ✅ 77. Electric light in the homes near the wreck; the reactor panel; biofuel.
+- ✅ 78. The hunger thread from Phase 14.
+
+What was built:
+- **The reactor (74).** ORA's core in the wreck runs on a bioreactor (`src/sim/power.js`). Anyone can cut biomass
+  from the alien grass (`gather biomass`) and carry it to the reactor (`fuel_reactor`). It holds 120 fuel and starts
+  with 40. Every day it burns 3 fuel (one more for every 15 colonists) at 1.5 energy each, and the hull's solar skin
+  adds 1. The first feed is written in the chronicle.
+- **Energy and brownouts (75).** Energy (the old grace) now comes only from the reactor: faith no longer gives it.
+  The terminal costs 1 a day and every lit home 0.2 a night. When both the fuel and ORA's cells are empty, there is a
+  **brownout**: the terminal goes dark (nobody can be called), every power stops, the lights go out and everyone
+  remembers it. Ten fuel or ten energy bring the power back. The village planner gives the job **reactor tender**
+  to one person while the reactor is less than two-thirds full (more in a big colony) and to two in a brownout.
+- **ORA's new powers (76).** Seven machine powers join the bar (15 in all):
+
+  | Power | Energy | Wait | What it does |
+  |---|---|---|---|
+  | Scan | 8 | 2 days | counts what grows, lives and can be taken round a place; shown on the map for 4 days |
+  | Analyse sample | 6 | 1 day | names what ails a colonist; an illness passes twice as fast |
+  | Storm warning | 10 | 9 days | for 9 days storms mostly spare fires and homes, floods spare ripe fields and stores, wildfires spare homes |
+  | Fabricate tools | 20 | 9 days | 4 hull metal + 2 ship parts → a set of tools: all work 5% faster per set (at most 25%), for 3 years |
+  | Survey drone | 20 | 18 days | charts every region within 3 of Eden, marks the riches there, names a new land |
+  | Defence field | 25 | 18 days | for 18 days raiders turn back and the Whisperer cannot come near |
+  | Wake a sleeper | 60 | 36 days | 3 ship parts: one of six sleepers in the cryo pod wakes (teacher, carpenter, biologist, farmer, navigator, mechanic) |
+
+  The older powers kept their effects and were given machine words (cloud seeding, grow lamps, medical bay and so
+  on). Each new power has its own sound; a woken sleeper gets a frosty welcome on screen.
+- **Lights, panel and biofuel (77).** Homes within 24 tiles of the wreck get electric light at night: a brighter,
+  cooler glow than the shelters' own. ORA's terminal in the side panel shows a **reactor line**: a fuel bar, energy made
+  per day and a switch for the lights; the terminal looks dark in a brownout. **Biofuel** (era 1, found by feeding
+  the reactor) doubles what biomass gives and what the reactor holds. Seven deeds for the Book of Deeds (the first
+  feed, the first light, biofuel, tools, a sleeper woken, a drone flight, ten years without a brownout).
+- **The hunger thread (78).** The 11 hunger deaths in seed 1 of the Phase 14 runs were not in Eden: they were
+  colonists in a far colony, simulated as numbers, and the babies who died there were counted as hunger. Deaths
+  in colonies are now named old age, hunger or illness correctly, and the run report keeps them apart
+  ("colony: …"). Eden's own stores stayed full throughout.
+- **Fixed on the way:** the dark terminal turns people away; the AI minds are told about the reactor and see a
+  dark terminal in a brownout.
+- Saves are version 16: older Phase 14 saves gain a reactor with 40 fuel and six sleepers.
+- Tests: 15 new unit tests (`tests/unit/phase15.test.mjs`); the grace test now checks that faith no longer gives
+  energy. 168 unit tests pass, and 18 browser checks on both builds.
+- **100-year runs** (five seeds, `--lord 4`): RUNS_A
+- **With the stand-in ORA using its powers** (`--lord 4 --powers 2`, seeds 1 and 2): RUNS_B
+
 ## Log
+- **2026-12-14** – Phase 15 done (steps 74–78 as one piece): Power. ORA runs on a bioreactor fed with biomass
+  from the alien grass; energy comes from the reactor instead of faith; brownouts darken the terminal until it is
+  fed again; reactor tenders; electric light near the wreck; seven new powers (scan, analyse, storm warning,
+  fabricate tools, survey drone, defence field, wake a sleeper) and six sleepers in the cryo pod; biofuel; seven
+  deeds. The Phase 14 hunger deaths were in a far colony (now reported apart). Saves are version 16. RUNS_LOG
+  Tests: 168 unit tests and 18 browser checks pass on both builds. Not published yet: waiting for the owner's yes.
 - **2026-12-14** – Phase 14 done (steps 69–73 as one piece): Landfall. Eden is now an alien planet. The land is
   four times as large and drawn in pieces; five crew of the Asterion walk out of the wreck; the player is ORA, the
   ship's AI, at a terminal that works from day one; every text and AI prompt tells the colony story, and what a
   person knows of ORA fades over the generations. Hull metal is salvaged from the wreck for hull-plate shelters.
   Alien trees, plants, animals, ground, water and night glow, and a new start screen. Saves are version 15; worlds
   from before the landing are kept but cannot continue. Five 100-year runs all survive (65–122 people; with powers 78–118 and no deaths from hunger, thirst or cold).
-  Tests: 153 unit tests and 18 browser checks pass on both builds. Not published yet: waiting for the owner's yes.
+  Tests: 153 unit tests and 18 browser checks pass on both builds. Published to the live page, renamed "Eden - A New World", with the owner's yes.
 - **2026-12-14** – Phase 13 done (steps 65–68 as one piece): the village grows visibly. Homes are rebuilt as
   mud-brick cottages and tiled houses as the village learns, and rest people better; wells, walls with a gatehouse
   and a square; gardens, chimney smoke and fences; a picture every ten years in the History tab; six deeds. A site

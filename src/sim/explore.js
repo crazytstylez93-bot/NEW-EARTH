@@ -15,6 +15,7 @@
 // A region is only known while someone alive who saw it remembers (or it is charted, or a colony is near):
 // explorers who die take their knowledge with them unless the village can draw maps.
 import { rnd, rr, pick, clamp, W, H } from '../core/util.js';
+import { shielded } from './power.js';
 import { DAY, YEAR, seasonIdx, hourOf, doyOf } from '../core/time.js';
 import { G, ui, age, personById, chron, remember, hooks } from '../state.js';
 import { BIOMES, RESOURCES, BOATS, BOAT_ORDER, PARTY_KINDS, LAND_FORMS, SETTLEMENT_FORMS, CAMPS, CAMP_PRICE, CAMP_DAYS } from '../data/world.js';
@@ -529,7 +530,7 @@ export function dailySettlements() {
     for (const r of P.slice()) {
       const a = ageAt(r);
       const p = a > r.life ? .0006 * (a - r.life + 1) * 24 : hungry ? (a < 5 || a > 60 ? .004 : .0015) : a < 2 ? .0002 : 0;
-      if (rnd() < p) colonistDies(s, r, a > r.life ? 'old age' : 'hunger');
+      if (rnd() < p) colonistDies(s, r, a > r.life ? 'old age' : hungry ? 'hunger' : 'illness');   // a baby lost when food is plenty is not hunger
     }
     if (!s.people.length) { s.gone = G.T; chron(`No one lives in ${s.name} any more.`, 'd1'); continue; }
     s.peak = Math.max(s.peak, s.people.length);
@@ -602,7 +603,7 @@ function relations(s) {
   const target = 25 + (sameFaith ? 15 : -25) + (G.T - (s.lastTrade || 0) < 2 * YEAR ? 10 : -10) - (s.free ? 10 : 0);
   s.rel += (target - s.rel) * .004;
   // A quarrel turned bitter: raiders take food from Eden's stores (tame: goods, and at worst a wound).
-  if (s.rel < -40 && s.boats && s.people.length >= 8 && rnd() < .004 * (walled() ? .3 : 1)) {   // walls make raiders think twice (Phase 13)
+  if (s.rel < -40 && s.boats && s.people.length >= 8 && !shielded() && rnd() < .004 * (walled() ? .3 : 1)) {   // ORA's defence field turns raiders back (Phase 15)   // walls make raiders think twice (Phase 13)
     const food = takeFood(Math.min(60, 4 * s.people.length));
     if (food) {
       s.food += food; chron(`Raiders from ${s.name} land by night and carry off ${food} food from the stores.`, 'd1');

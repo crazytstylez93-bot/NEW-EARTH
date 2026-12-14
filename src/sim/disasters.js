@@ -7,6 +7,7 @@
 //   famine        when the stores are empty and people starve (recorded, so people pray about it)
 // Active disasters are in G.events. Everyone remembers the start; the chronicle records it; prayers mention it.
 import { emit } from './life.js';
+import { warned } from './power.js';
 import { rnd, ri, pick } from '../core/util.js';
 import { DAY, YEAR, seasonIdx, doyOf } from '../core/time.js';
 import { FOOD } from '../data/registry.js';
@@ -61,16 +62,19 @@ export function dailyDisasters() {
 
 function storm() {
   start('storm', 1);
-  for (const f of byType.fire || []) if (rnd() < .6) f.fuel = 0;
-  let flat = 0; for (const f of byType.field || []) if (f.state === 'planted' && rnd() < .25) { f.state = 'empty'; f.grow = 0; flat++; }
+  // Warned by ORA (storm warning, Phase 15), the colony covers its fires and stakes its crops.
+  const w = warned(); if (w) chron('ORA warned the colony in time: fires were covered and crops staked before the storm.', 'f1');
+  for (const f of byType.fire || []) if (rnd() < (w ? .15 : .6)) f.fuel = 0;
+  let flat = 0; for (const f of byType.field || []) if (f.state === 'planted' && rnd() < (w ? .06 : .25)) { f.state = 'empty'; f.grow = 0; flat++; }
   if (flat) chron(`The storm flattened the crops on ${flat} field${flat > 1 ? 's' : ''}.`, 'd1');
 }
 
 function flood() {
   start('flood', 2);
-  let lost = 0;
-  for (const f of byType.field || []) if (nearRiver(f.x, f.y, 4)) { if (f.state !== 'empty') lost++; f.state = 'empty'; f.grow = 0; f.fert = Math.min(1, (f.fert ?? 1) + .3); }
-  for (const s of byType.storage || []) if (nearRiver(s.x, s.y, 3)) for (const k in s.inv) if (FOOD.includes(k) || k === 'seeds') s.inv[k] = Math.floor(s.inv[k] * .8);   // wet grain and food rot
+  let lost = 0; const w = warned();
+  if (w) chron('ORA warned the colony in time: the food was carried up from the river before the water came.', 'f1');
+  for (const f of byType.field || []) if (nearRiver(f.x, f.y, 4)) { if (w && f.state === 'ripe') continue; if (f.state !== 'empty') lost++; f.state = 'empty'; f.grow = 0; f.fert = Math.min(1, (f.fert ?? 1) + .3); }
+  if (!w) for (const s of byType.storage || []) if (nearRiver(s.x, s.y, 3)) for (const k in s.inv) if (FOOD.includes(k) || k === 'seeds') s.inv[k] = Math.floor(s.inv[k] * .8);   // wet grain and food rot
   if (lost) chron(`The flood washed out ${lost} field${lost > 1 ? 's' : ''}.`, 'd1');
 }
 
@@ -82,7 +86,7 @@ function wildfire() {
   let burnt = 0, huts = 0;
   for (const t of byType.tree || []) if (Math.hypot(t.x - c.x, t.y - c.y) <= R) { t.wood = 0; t.regrow = G.T + YEAR; burnt++; }
   for (const o of (byType.fruit || []).concat(byType.bush || [])) if (Math.hypot(o.x - c.x, o.y - c.y) <= R) { o.fruit = 0; o.berries = 0; }
-  for (const h of (byType.hut || []).slice()) if (Math.hypot(h.x - c.x, h.y - c.y) <= R && rnd() < .3) {
+  for (const h of (byType.hut || []).slice()) if (Math.hypot(h.x - c.x, h.y - c.y) <= R && rnd() < (warned() ? .05 : .3)) {
     for (const p of G.people) if (p.home === h.id) { remember(p, 'The fire burned our hut down.'); p.urgent = true; }
     delObj(h); huts++;
   }

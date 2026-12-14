@@ -41,3 +41,14 @@ export function oraKnown(p) {
   if (g <= 3) return `${p.name}'s grandparents' grandparents came down from the sky in a ship. ORA is the old voice in the ship's terminal: some say a machine made by people on a world called Earth, others say it is more than that.`;
   return `To ${p.name}, ORA is the voice in the old terminal from the time of the first five, who came down from the stars. What ORA really is, nobody alive remembers; the stories say many things.`;
 }
+
+// Sleepers still in the Asterion's cryo pod (Phase 15): ORA can wake one at a time with energy and ship parts.
+// Cold sleep keeps them the age they were when they went to sleep.
+export const SLEEPERS = [
+  { name: 'Ruth', sex: 'f', age: 41, trade: 'teacher', know: ['language', 'counting'], skill: { lore: .5 } },
+  { name: 'Kofi', sex: 'm', age: 28, trade: 'carpenter', know: ['rope'], skill: { build: .5, woodcut: .4 } },
+  { name: 'Lena', sex: 'f', age: 30, trade: 'biologist', know: ['herbalism'], skill: { forage: .4, heal: .3 } },
+  { name: 'Mateo', sex: 'm', age: 33, trade: 'farmer', know: ['drying'], skill: { farm: .5 } },
+  { name: 'Yara', sex: 'f', age: 24, trade: 'navigator', know: ['counting'], skill: { fish: .4 } },
+  { name: 'Sam', sex: 'm', age: 36, trade: 'mechanic', know: ['knapping'], skill: { craft: .55 } },
+];

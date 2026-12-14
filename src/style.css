@@ -231,14 +231,14 @@ body.nopanel #top{right:12px}
 @keyframes orb{50%{box-shadow:0 0 0 2px rgba(255,220,140,.7),0 0 20px rgba(255,210,120,.6)}}
 #graceN{font:700 15px var(--head);color:var(--acc2);min-width:20px}
 #graceBtn .dn{font:600 12px var(--head);color:#d8c8ff}
-#powers{position:fixed;bottom:14px;left:calc((100% - 400px)/2);transform:translateX(-50%);display:flex;gap:6px;padding:6px;background:var(--panel);backdrop-filter:blur(6px);border:1px solid rgba(255,220,140,.22);border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:4;transition:left .35s ease,bottom .4s,opacity .4s;animation:drop .7s .3s var(--spring) both}
-body.nopanel #powers{left:50%}
+#powers{position:fixed;bottom:14px;left:calc((100% - 400px)/2);transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 440px);gap:5px;padding:6px;background:var(--panel);backdrop-filter:blur(6px);border:1px solid rgba(255,220,140,.22);border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:4;transition:left .35s ease,bottom .4s,opacity .4s;animation:drop .7s .3s var(--spring) both}
+body.nopanel #powers{left:50%;max-width:calc(100vw - 40px)}
 #powers.sleep{opacity:.55}
-.pw{--r:1;position:relative;width:48px;height:48px;border-radius:50%;padding:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#3b3360,#221d3a);border-color:rgba(255,220,140,.3)}
-.pw i{font-style:normal;font-size:22px;line-height:1;transition:transform .2s var(--spring)}
+.pw{--r:1;position:relative;width:44px;height:44px;border-radius:50%;padding:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#3b3360,#221d3a);border-color:rgba(255,220,140,.3)}
+.pw i{font-style:normal;font-size:20px;line-height:1;transition:transform .2s var(--spring)}
 .pw:hover i{transform:scale(1.2) rotate(-8deg)}
 .pw b{position:absolute;right:-3px;bottom:-3px;font:700 10px var(--head);background:var(--acc);color:#2a1c04;border-radius:999px;padding:1px 5px;box-shadow:0 1px 0 #a8741c}
-.pw .ring{position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(var(--acc2) calc(var(--r)*360deg),rgba(255,255,255,.08) 0);-webkit-mask:radial-gradient(circle,transparent 25px,#000 26px);mask:radial-gradient(circle,transparent 25px,#000 26px);pointer-events:none}
+.pw .ring{position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(var(--acc2) calc(var(--r)*360deg),rgba(255,255,255,.08) 0);-webkit-mask:radial-gradient(circle,transparent 23px,#000 24px);mask:radial-gradient(circle,transparent 23px,#000 24px);pointer-events:none}
 .pw.off{filter:grayscale(.8) brightness(.7)}
 .pw.aim{box-shadow:0 0 0 3px var(--acc2),0 0 20px rgba(255,215,120,.7);animation:glow 1s infinite}
 .pw.no{animation:shakeX .4s}
@@ -302,3 +302,7 @@ body.nopanel #deedBanner{left:50%}
 .tree>li{margin:3px 0}
 .tlYear{margin:10px 0 2px;font-weight:700;color:var(--acc);font-size:12px}
 .tlEra{font-weight:700}
+
+/* Phase 15: the reactor */
+#reactor{display:flex;align-items:center;gap:8px;font-size:12px;margin:2px 0 8px;color:#bfe9e2}#reactor .fuel{flex:1;height:8px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}#reactor .fuel i{display:block;height:100%;background:linear-gradient(90deg,#2fb7a6,#7ff7e0);border-radius:6px;transition:width .4s}#reactor.brown{color:#ff9a8a}#reactor.brown .fuel i{background:#c2405e}#reactor button{font-size:11px;padding:2px 8px}
+#shrine.dark .cvBox,#shrine.dark #inbox{opacity:.45;filter:grayscale(.6)}

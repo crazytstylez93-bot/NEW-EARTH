@@ -73,6 +73,7 @@ function buildRules(p) {
   const world = [
     'WORLD: Eden, an alien planet with a green-teal sky, violet trees and pink shores, where the colony ship Asterion crashed. The landing zone is a large piece of land surrounded by salty sea (not drinkable; fish can be caught from the shore; only a boat, once the colony knows how to build one, can cross it). A river, creek, lakes and ponds (drinkable). The wreck lies near the terminal where ORA, the ship\'s AI, speaks.',
     `The year has 36 days in four seasons of 9: winter is freezing (without a lit fire or a hut you lose health), food stops growing in winter${farming ? ', crops grow only in warm weather' : ''}.`,
+    'The reactor in the wreck powers ORA, its terminal and the electric lights: it needs biomass (gather biomass from the grass, then fuel_reactor). Without it the power fails (a brownout) and ORA falls silent.',
     knows(p, 'fire') && 'Fire pits burn out unless someone adds wood (tend_fire).',
     knows(p, 'shelter') && 'Villagers sleep inside their home hut.',
     builds.length && 'Building is cooperative: marked construction sites need materials and labour from anyone who joins (build with the site id).',
@@ -148,6 +149,7 @@ export function describe(p) {
   const dv = G.devil;
   if (dv.vis > .3 && Math.hypot(dv.x - p.x, dv.y - p.y) < 10) sees.push('a dark purple shadow with glowing violet eyes hovering nearby');
   const sh = byType.shrine && byType.shrine[0];
+  if (G.power && G.power.brown) sees.push('the terminal in the wreck is dark: the reactor has no fuel and ORA is silent');
   if (sh && sh.built) sees.push('the ship\'s terminal in the wreck, where ORA speaks, ' + Math.round(Math.hypot(sh.x - p.x, sh.y - p.y)) + ' tiles away');
   const st = [];
   if (T < p.sickUntil) st.push('sick and weak');

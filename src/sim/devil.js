@@ -1,5 +1,6 @@
 // The dark purple shadow: roams after The Lord first speaks and whispers to the weak.
 import { rnd, rr } from '../core/util.js';
+import { shielded } from './power.js';
 import { DAY, isNight } from '../core/time.js';
 import { G, age, personById, chron, remember } from '../state.js';
 import { nearbyPeople, bumpRel } from './people.js';
@@ -24,6 +25,7 @@ export function updateDevil(dt) {
   if (!d.on) return;
   if (d.state === 'away') {
     d.vis = Math.max(0, d.vis - dt * .012);
+    if (shielded()) { d.nextT = Math.max(d.nextT, G.power.shieldUntil); return; }   // ORA's defence field (Phase 15)
     if ((T >= d.nextT && isNight(T)) || T >= d.nextT + DAY) {
       const t = chooseVictim();
       if (t) { d.state = 'roam'; d.target = t.id; d.x = t.x + rr(-9, 9); d.y = t.y + rr(-9, 9); d.until = T + rr(240, 420); d.whisper = null; d.pend = false; d.asked = false; d.delivered = false; d.tempt = temptationFor(t); }

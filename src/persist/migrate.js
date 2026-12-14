@@ -5,7 +5,7 @@
 import { START_KNOWLEDGE } from '../data/knowledge.js';
 import { fillSkills } from '../sim/skills.js';
 
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 // Saves from before the landing (Phase 14: a new land four times as large, a new story) cannot continue: the
 // migrations below are kept for the record, but nothing older than version 15 loads.
 export const OLDEST_SUPPORTED = 15;
@@ -128,6 +128,12 @@ export const MIGRATIONS = {
   13(g) {
     if (!Array.isArray(g.snaps)) g.snaps = [];
     g.v = 14;
+    return g;
+  },
+  // 15 → 16 (Phase 15): the reactor, energy from fuel, the sleepers in the pod.
+  15(g) {
+    if (!g.power) g.power = { fuel: 40, fed: 0, made: 0, used: 0, brown: false, brownouts: 0, lights: true, sleepers: 6, woken: 0, warnUntil: 0, shieldUntil: 0, tools: [], scans: [], lit: 0 };
+    g.v = 16;
     return g;
   },
 };

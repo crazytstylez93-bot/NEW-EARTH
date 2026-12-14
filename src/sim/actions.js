@@ -22,6 +22,7 @@ import { rulePlans, afterWork } from './work.js';
 import { householdsNeedingHuts } from './housing.js';
 import { personFx, villageFx } from './tech.js';
 import { emit } from './life.js';
+import { feed } from './power.js';
 
 export const ACTIONS = {};
 export function defineAction(verb, def) {
@@ -130,6 +131,7 @@ export const GATHER = {
   pink_fruit: { type: 'pinktree', ok: o => o.fruit > 0 && (G.T - o.bornT) > 180, time: 8, n: 1, label: 'glowfruit tree', take(p, o) { o.fruit--; eatPink(p); } },
   // Found in a place rather than on an object: in the grass anywhere, on the sea shore, at the river bank.
   seeds: { spot: 'grass', item: 'seeds', time: 20, n: 3 },
+  biomass: { spot: 'grass', item: 'biomass', time: 6, n: 8 },
   herbs: { spot: 'grass', item: 'herbs', time: 25, n: 2 },
   salt: { spot: 'sea', item: 'salt', time: 30, n: 2 },
   clay: { spot: 'river', item: 'clay', time: 25, n: 3 },
@@ -431,7 +433,7 @@ function storageRun(p, a, dt) {
       keep -= Math.min(keep, n);
       if (mv > 0) { s.inv[k] = (s.inv[k] || 0) + mv; addInv(p, k, -mv); }
     }
-    const KEEP = { wood: 4, stone: 4, seeds: 2, herbs: 3, salt: 2, clay: 0 };
+    const KEEP = { wood: 4, stone: 4, seeds: 2, herbs: 3, salt: 2, clay: 0, metal: 6, parts: 0 };   // ship parts all go to the shed (Phase 15)
     for (const k in KEEP) { const n = inv(p, k) - KEEP[k]; if (n > 0) { s.inv[k] = (s.inv[k] || 0) + n; addInv(p, k, -n); } }
     if (inv(p, 'jar') > 0) { s.jars = (s.jars || 0) + inv(p, 'jar'); delete p.inv.jar; }   // jars stay in the shed and keep its food
   } else {
@@ -447,7 +449,7 @@ function storageRun(p, a, dt) {
 defineAction('deposit', { requires: ['storage'], doc: '{"a":"deposit"}', label: () => 'Storing goods', run: storageRun });
 defineAction('withdraw', {
   requires: ['storage'],
-  params: { what: { type: 'enum', values: ['food', 'raw', 'wood', 'stone', 'seeds', 'herbs', 'salt', 'clay'], default: 'food' } },
+  params: { what: { type: 'enum', values: ['food', 'raw', 'wood', 'stone', 'seeds', 'herbs', 'salt', 'clay', 'metal'], default: 'food' } },
   doc: '{"a":"withdraw","what":"<what>"}', label: () => 'Fetching from storage', run: storageRun,
 });
 
@@ -616,6 +618,24 @@ defineAction('other', {
     // The world judge says what came of it (ai/judge.js, checked in sim/freeform.js); without it, the rules.
     if (a.text && p.src === 'ai' && hooks.judgeAction) hooks.judgeAction(p, a.text);
     else { remember(p, `I tried: ${String(a.text || 'something').slice(0, 100)}`, 3); p.mood += 1; }
+    return true;
+  },
+});
+
+// Feeding the reactor (Phase 15): bring biomass to the wreck and put it in. The reactor charges ORA's cells.
+defineAction('fuel_reactor', {
+  params: {},
+  doc: '{"a":"fuel_reactor"}   (carry the biomass you have to the reactor in the wreck and feed it in: it powers ORA and the lights)',
+  label: () => 'Feeding the reactor',
+  run(p, a, dt) {
+    const sh = byType.shrine && byType.shrine[0]; if (!sh) return fail(p, a, 'there was no reactor');
+    if (inv(p, 'biomass') <= 0) return fail(p, a, 'had no biomass');
+    if (!a.s) { if (!setPathTo(p, sh.x + 1, sh.y + 1, true)) return fail(p, a, 'could not reach the reactor'); a.s = 'go'; }
+    if (a.s === 'go') { if (p.path.length && !moveAlong(p, dt)) return false; a.s = 'work'; a.t = 0; }
+    a.t = (a.t || 0) + dt; if (a.t < 15) return false;
+    const n = feed(p, inv(p, 'biomass'));
+    if (n > 0) { addInv(p, 'biomass', -n); remember(p, `I fed ${n} biomass into the reactor. It hummed louder.`, 2); p.mood += 1; }
+    else remember(p, 'The reactor was full: it could take no more biomass.', 2);
     return true;
   },
 });

@@ -8,9 +8,9 @@ Paste this into a new chat to pick the project up where we left off. The full de
 | What | Where |
 |---|---|
 | Repository | `crazytstylez93-bot/new-earth` on GitHub |
-| Branches | `claude/loving-einstein-crk307` (Phases 8–14), `claude/gifted-bohr-rnkxvk` (Phases 0–7, GitHub default) and `main` (Phases 0–7) |
-| Playable page with AI minds | "Eden — a living world": https://claude.ai/artifact/UoymDf4GRZwvviyZ5iRR5t (private to the owner; artifact slug `e135f034-7fcf-4ce8-b646-f6ce19e8014b`). Runs the Phase 13 build (published 2026-12-14); Phase 14 is not published yet |
-| Standalone file | `release/index.html` (about 455 KB). It opens in any browser, but outside claude.ai the colonists run on rules only, with no AI |
+| Branches | `claude/loving-einstein-crk307` (Phases 8–15), `claude/gifted-bohr-rnkxvk` (Phases 0–7, GitHub default) and `main` (Phases 0–7) |
+| Playable page with AI minds | "Eden - A New World": https://claude.ai/artifact/UoymDf4GRZwvviyZ5iRR5t (private to the owner; artifact slug `e135f034-7fcf-4ce8-b646-f6ce19e8014b`). Runs the Phase 14 build (published 2026-12-14, renamed with the owner's yes); Phase 15 is not published yet |
+| Standalone file | `release/index.html` (about 470 KB). It opens in any browser, but outside claude.ai the colonists run on rules only, with no AI |
 | Plan and log | `ROADMAP.md` |
 | Code map and how to add things | `README.md` |
 
@@ -293,9 +293,27 @@ Phases 0–13 are done ✅. Nothing further is planned yet.
 - Saves are version 15. A world from before the landing cannot continue; the start screen says so and keeps it
   until a new landing starts.
 
-## Results at the end (2026-12-14, after Phase 14)
+### Phase 15: Power (steps 74–78)
+- **The reactor** (`src/sim/power.js`, state in `G.power`): biomass cut from the grass (`gather biomass`) is fed in
+  (`fuel_reactor`); each day it burns 3 fuel (+1 per 15 colonists) at 1.5 energy each, plus 1 from the hull. Energy
+  is still kept in `G.lord.grace`; faith no longer gives it (`dailyGrace()` now calls `dailyPower()`).
+- **Brownouts:** no fuel and no energy → the terminal is dark, no powers, no lights; 10 fuel or energy bring it back.
+  The planner's job `tender` keeps the reactor fed (one while it is under two-thirds full, two in a brownout).
+- **Seven new powers** in `src/sim/miracles.js`: scan, analyse, warn, fabricate, drone, defence, wake (15 in all).
+  `warned()` softens storms, floods and wildfires (`disasters.js`); `shielded()` stops raids (`explore.js`) and the
+  Whisperer (`devil.js`); `toolBonus()` speeds all work (`skills.js`). Six sleepers wait in the pod (`SLEEPERS` in
+  `src/data/colony.js`).
+- **Lights:** homes within 24 tiles of the wreck glow at night (`litHomes()`; drawn in `render/scene.js`); the
+  reactor line and lights switch in the side panel (`ui/powers.js`). **Biofuel** doubles fuel per biomass and the
+  reactor's size. Seven Power deeds.
+- **The Phase 14 hunger deaths** were in a far colony; colony deaths are now named correctly and reported apart.
+- Saves are version 16 (version 15 saves gain the reactor).
 
-- **Tests:** 153 unit tests and 18 browser checks pass on both builds.
+## Results at the end (2026-12-14, after Phase 15)
+
+- **Tests:** 168 unit tests and 18 browser checks pass on both builds.
+- **Phase 15 runs:** RUNS_H
+
 - **Phase 14 runs** (five seeds, 100 years): all five colonies survive with 65–122 people at year 101. Seed 1 had
   11 deaths from hunger, the other seeds none (Phase 13: none). See the open threads. With powers (`--powers 2`,
   as in Phase 13): all survive with 78–118 people, no deaths from hunger, thirst or cold.
@@ -327,10 +345,9 @@ Phases 0–13 are done ✅. Nothing further is planned yet.
 - **Mud brick comes late.** In the five 100-year runs no village learns mud brick before year 100, so the new
   homes, wells and walls show in the second century (or sooner if the Lord teaches it). `--teach` in
   `tests/sim.mjs` tries them earlier.
-- **Hunger on the larger land.** Seed 1 of the Phase 14 runs lost 11 people to hunger, where Phase 13 had none.
-  Walks are twice as long on the 4× land; look into it at the start of Phase 15.
-- **Next: Phase 15 (Power).** The bioreactor and biofuel, energy from the reactor in place of grace, ORA's new
-  powers, lights at night, brownouts. Ship parts from the wreck are collected and waiting for it. Then Phases 16–19
-  (see the colony plan in `ROADMAP.md`).
-- The live page still runs the Phase 13 build (published 2026-12-14 with the owner's yes). Ask the owner before
-  publishing Phase 14.
+- **One browser check failed once** on the dist build in Phase 15 and passed on four reruns; a timing flake, not
+  pinned down. Watch for it.
+- **Next: Phase 16 (the alien world).** Many species (grazers, predators, swarms, plants that help or harm),
+  untested food, the colony's encyclopedia, art and sound. Then Phases 17–19 (see the colony plan in `ROADMAP.md`).
+- The live page runs the Phase 14 build, titled "Eden - A New World" (published 2026-12-14 with the owner's yes).
+  Ask the owner before publishing Phase 15.

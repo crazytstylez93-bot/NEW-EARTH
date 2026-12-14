@@ -10,6 +10,7 @@ import { RS, LEAF, TREEC, drawObj, drawPerson, drawAnimal, drawDevil, bubble, dr
 import { roadLvl, roadInfo } from '../sim/roads.js';
 import { drawGround } from './village.js';
 import { villageKnows } from '../sim/tech.js';
+import { litHomes } from '../sim/power.js';
 import { drawFx, tickFx, hop, pokeLine, popScale, mood, shakeOffset, drawScreenFx } from './fx.js';
 
 const mr = Math.random, mrr = (a, b) => a + mr() * (b - a);   // visual randomness only
@@ -64,6 +65,9 @@ export function render(now){
   // butterflies
   for(const b of butterflies){b.a+=.02;b.x+=Math.cos(b.a)*.012;b.y+=Math.sin(b.a*1.3)*.012;const X=b.x*TS,Y=b.y*TS-20+Math.sin(tm*3+b.a)*3,w=Math.abs(Math.sin(tm*14+b.a))*5+1;cx.fillStyle=b.c;cx.beginPath();cx.ellipse(X-w/2,Y,w,3,0,0,7);cx.ellipse(X+w/2,Y,w,3,0,0,7);cx.fill()}
   drawDevil(cx,G.devil,tm);
+  // ORA's scans (Phase 15): a ring and what was found, for a few days
+  if(G.power)for(const sc of G.power.scans){const X=sc.x*TS,Y=sc.y*TS,R=sc.r*TS,f=1-(G.T-sc.t)/(4*DAY);cx.save();cx.globalAlpha=Math.max(.15,f);cx.strokeStyle='#7ff7e0';cx.lineWidth=2/z;cx.setLineDash([10/z,8/z]);cx.lineDashOffset=-tm*30;cx.beginPath();cx.arc(X,Y,R,0,7);cx.stroke();cx.setLineDash([]);
+    cx.font=`${12/Math.max(z,.5)}px system-ui,sans-serif`;cx.textAlign='center';cx.fillStyle='rgba(4,30,32,.75)';const tw=cx.measureText(sc.text).width;cx.fillRect(X-tw/2-6/z,Y-R-22/z,tw+12/z,18/z);cx.fillStyle='#bffcf2';cx.fillText(sc.text,X,Y-R-9/z);cx.textAlign='left';cx.restore()}
   drawFx(cx);
   // place names the villagers gave (Phase 3, culture)
   if(G.culture&&z<=1.6){cx.font=`italic ${13/z}px Georgia,serif`;cx.textAlign='center';for(const p of G.culture.places){if(!p.name)continue;const X=p.x*TS+TS/2,Y=p.y*TS;if(X<vx0||X>vx1||Y<vy0||Y>vy1)continue;const t=placeName(p);cx.fillStyle='rgba(0,0,0,.35)';cx.fillText(t,X+1/z,Y+1/z);cx.fillStyle='rgba(255,250,230,.85)';cx.fillText(t,X,Y)}cx.textAlign='left'}
@@ -83,14 +87,14 @@ export function render(now){
   const na=G.set.night?nightAmt(G.T):0;
   if(na>.02){const nc=nightCanvas(CW,CH);const n=nc.getContext('2d');n.globalCompositeOperation='source-over';n.clearRect(0,0,CW,CH);n.fillStyle=`rgba(16,10,50,${.64*na})`;n.fillRect(0,0,CW,CH);n.globalCompositeOperation='destination-out';
     const light=(wx,wy,r,a)=>{const sx=(wx*TS-cam.x)*z+(CW-sideW)/2,sy=(wy*TS-cam.y)*z+VH/2;const g=n.createRadialGradient(sx,sy,0,sx,sy,r*z);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');n.fillStyle=g;n.beginPath();n.arc(sx,sy,r*z,0,7);n.fill()};
-    for(const o of byType.fire||[])if(o.fuel>0)light(o.x+.5,o.y+.3,130,.9);for(const o of byType.hut||[])if(RS.INHUT.get(o.id))light(o.x+.5,o.y,60,.55);const sh=byType.shrine&&byType.shrine[0];if(sh&&sh.built)light(sh.x+.5,sh.y-.3,150,.85);
+    for(const o of byType.fire||[])if(o.fuel>0)light(o.x+.5,o.y+.3,130,.9);const LIT=new Set(litHomes().map(h=>h.id));for(const o of byType.hut||[])if(LIT.has(o.id))light(o.x+.5,o.y-.2,95,.8);else if(RS.INHUT.get(o.id))light(o.x+.5,o.y,60,.55);const sh=byType.shrine&&byType.shrine[0];if(sh&&sh.built)light(sh.x+.5,sh.y-.3,150,.85);
     for(const o of byType.pinktree||[])light(o.x+.5,o.y-.6,60,.35);
     cx.drawImage(nc,0,0,CW,CH);
     // Phase 14: at night the planet's plants glow (lantern pods amber, coral berries cyan), only those in view.
     if(na>.25){const vx0=cam.x-(CW-sideW)/2/z,vy0=cam.y-VH/2/z,vx1=vx0+(CW-sideW)/z,vy1=vy0+VH/z;cx.save();cx.globalCompositeOperation='lighter';
       const glow=(wx,wy,r,col)=>{const X=wx*TS,Y=wy*TS;if(X<vx0-40||X>vx1+40||Y<vy0-40||Y>vy1+40)return;const sx=(X-cam.x)*z+(CW-sideW)/2,sy=(Y-cam.y)*z+VH/2,g=cx.createRadialGradient(sx,sy,0,sx,sy,r*z);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.beginPath();cx.arc(sx,sy,r*z,0,7);cx.fill()};
       const a=(na-.25)/.75;for(const o of byType.fruit||[])if(o.fruit>0)glow(o.x+.5,o.y+.1,22,`rgba(255,170,60,${.35*a})`);for(const o of byType.bush||[])if(o.berries>0)glow(o.x+.5,o.y+.6,14,`rgba(80,240,230,${.3*a})`);
-      for(const o of byType.hut||[])if(o.mat==='metal'&&!o.lvl)glow(o.x+.85,o.y-.5,8,`rgba(120,255,230,${.5*a})`);cx.restore()}}
+      for(const o of byType.hut||[]){if(o.mat==='metal'&&!o.lvl)glow(o.x+.85,o.y-.5,8,`rgba(120,255,230,${.5*a})`);if(LIT.has(o.id))glow(o.x+.5,o.y-.4,40,`rgba(200,250,255,${.22*a})`)}cx.restore()}}
 }
 const PART=[];let lastW=0;
 function weather(c,tm,sideW,VH){

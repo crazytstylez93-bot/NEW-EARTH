@@ -61,6 +61,13 @@ export const DEEDS = [
   { id: 'walls', group: 'The village', icon: '🏰', title: 'Good Fences', text: 'The village was walled, with a gatehouse.', grace: 25, test: () => (byType.gate || []).length > 0 },
   { id: 'allbrick', group: 'The village', icon: '🧱', title: 'No More Mud Huts', text: 'Every family lives in a cottage or better (ten homes at least).', grace: 25, test: () => { const h = byType.hut || []; return h.length >= 10 && h.every(o => o.lvl >= 1); } },
   // Trade between the lands (Phase 12).
+  { id: 'reactor', group: 'Power', icon: '⚛️', title: 'Feed Me', text: 'Biomass went into the reactor for the first time.', grace: 5, test: () => !!G.firsts.reactor },
+  { id: 'lights', group: 'Power', icon: '💡', title: 'Let There Be Light', text: 'Electric light shone in the homes near the wreck.', grace: 5, test: () => !!G.firsts.lights },
+  { id: 'biofuel', group: 'Power', icon: '🧫', title: 'Brewing Power', text: 'The colony learned to make biofuel.', grace: 10, test: () => !!(G.tech && G.tech.biofuel && G.tech.biofuel.t) },
+  { id: 'tools', group: 'Power', icon: '🛠️', title: 'Made in the Wreck', text: 'ORA fabricated a set of tools.', grace: 5, test: () => (L().fabricated || 0) >= 1 },
+  { id: 'wake', group: 'Power', icon: '🧊', title: 'Rise and Shine', text: 'You woke a sleeper from the cryo pod.', grace: 10, test: () => !!(G.power && G.power.woken) },
+  { id: 'chart', group: 'Power', icon: '🛸', title: 'Eye in the Sky', text: 'A survey drone charted the lands round Eden.', grace: 10, test: () => (L().drones || 0) >= 1 },
+  { id: 'nobrown', group: 'Power', icon: '🔋', title: 'Keep the Lights On', text: 'Ten years without a brownout.', grace: 15, test: () => !!(G.power && !G.power.brownouts && G.T >= 10 * YEAR) },
   { id: 'camp', group: 'Trade', icon: '🪓', title: 'Over the Water for Wood', text: 'A work crew brought goods home from a camp in the near lands.', grace: 15, test: () => camps().some(c => c.trips > 0) },
   { id: 'outpost', group: 'Trade', icon: '🏕️', title: 'Home Away from Home', text: 'A work camp grew into an outpost.', grace: 20, test: () => camps().some(c => c.level >= 3) },
   { id: 'shipment', group: 'Trade', icon: '📦', title: 'Special Delivery', text: 'Traders brought a colony\'s goods home.', grace: 15, test: () => !!(G.market && G.market.imports.colony && Object.values(G.market.imports.colony).some(n => n > 0)) },
